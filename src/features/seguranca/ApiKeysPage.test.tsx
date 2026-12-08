@@ -106,6 +106,13 @@ describe('ApiKeysPage', () => {
 
   it('envia a expiracao informada e oculta a chave ao pedir', async () => {
     const user = userEvent.setup();
+    // userEvent.setup() restaura o clipboard nativo do jsdom, descartando o
+    // mock do beforeEach; reaplica o mock depois do setup.
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true
+    });
     apiKeysApiMock.listar.mockResolvedValue([]);
     apiKeysApiMock.criar.mockResolvedValue(chaveCriada);
 
@@ -126,7 +133,7 @@ describe('ApiKeysPage', () => {
     expect(await screen.findByTestId('chave-criada')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Copiar chave' }));
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('cfk_1234567890abcdef');
+    expect(writeText).toHaveBeenCalledWith('cfk_1234567890abcdef');
 
     await user.click(screen.getByRole('button', { name: 'Ocultar chave' }));
     expect(screen.queryByTestId('chave-criada')).not.toBeInTheDocument();
