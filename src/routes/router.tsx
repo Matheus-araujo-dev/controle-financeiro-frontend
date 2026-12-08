@@ -1,4 +1,4 @@
-﻿import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RouteErrorPage } from './RouteErrorPage';
 import { lazyWithRetry as lazy } from './lazy-with-retry';
@@ -19,6 +19,7 @@ const WhatsappVinculoPage = lazy(() => import('../features/agente/WhatsappVincul
 const PlanosPage = lazy(() => import('../features/planos/PlanosPage').then(m => ({ default: m.PlanosPage })));
 const InvestimentosPage = lazy(() => import('../features/investimentos/InvestimentosPage').then(m => ({ default: m.InvestimentosPage })));
 const AlertasConfigPage = lazy(() => import('../features/alertas/AlertasConfigPage').then(m => ({ default: m.AlertasConfigPage })));
+const ApiKeysPage = lazy(() => import('../features/seguranca/ApiKeysPage').then(m => ({ default: m.ApiKeysPage })));
 const FechamentoPage = lazy(() => import('../features/fechamento/FechamentoPage').then(m => ({ default: m.FechamentoPage })));
 const SimuladorCompraPage = lazy(() => import('../features/simulador/SimuladorCompraPage').then(m => ({ default: m.SimuladorCompraPage })));
 
@@ -109,6 +110,11 @@ export const appRoutes: RouteObject[] = [
         path: 'alertas',
         element: <AlertasConfigPage />,
         handle: { title: 'Notificações' }
+      },
+      {
+        path: 'seguranca/api-keys',
+        element: <ApiKeysPage />,
+        handle: { title: 'Chaves de API' }
       },
       {
         path: 'agente/chat',
