@@ -9,6 +9,7 @@ import '../features/dashboard/pages/DashboardPage';
 import '../features/financeiro/FaturasPage';
 import '../features/importacoes-whatsapp/ImportacoesWhatsappPage';
 import '../features/cadastros/MasterDataFormPage';
+import '../features/seguranca/ApiKeysPage';
 import './NotFoundPage';
 
 function renderWithQuery(ui: React.ReactElement) {
@@ -33,6 +34,12 @@ const importacoesWhatsappApiMock = vi.hoisted(() => ({
   rejeitarItem: vi.fn()
 }));
 
+const apiKeysApiMock = vi.hoisted(() => ({
+  criar: vi.fn(),
+  listar: vi.fn(),
+  revogar: vi.fn()
+}));
+
 const apiClientMock = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
@@ -50,6 +57,10 @@ vi.mock('../services/http/dashboard-api', () => ({
 
 vi.mock('../services/http/importacoes-whatsapp-api', () => ({
   importacoesWhatsappApi: importacoesWhatsappApiMock
+}));
+
+vi.mock('../services/http/api-keys-api', () => ({
+  apiKeysApi: apiKeysApiMock
 }));
 
 describe('appRoutes', () => {
@@ -116,6 +127,7 @@ describe('appRoutes', () => {
       totalItems: 0,
       totalPages: 0
     });
+    apiKeysApiMock.listar.mockResolvedValue([]);
     apiClientMock.get.mockResolvedValue({
       data: {
         items: [],
@@ -221,5 +233,16 @@ describe('appRoutes', () => {
     expect(await screen.findByText('Título da Compra', undefined, { timeout: 15000 })).toBeInTheDocument();
     expect(screen.getByText('Classificação Técnica')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Confirmar Planejamento' })).toBeInTheDocument();
+  }, 30000);
+
+  it('renders the api keys route with the seguranca page', async () => {
+    const router = createMemoryRouter(appRoutes, {
+      initialEntries: ['/seguranca/api-keys']
+    });
+
+    renderWithQuery(<RouterProvider router={router} />);
+
+    expect((await screen.findAllByRole('heading', { name: 'Chaves de API' })).length).toBeGreaterThan(0);
+    expect(await screen.findByText('Nenhuma chave criada ainda')).toBeInTheDocument();
   }, 30000);
 });

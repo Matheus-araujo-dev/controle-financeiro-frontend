@@ -1,0 +1,279 @@
+import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button } from '../../components/ui/Button';
+import { PageState } from '../../components/states/PageState';
+import { apiKeysApi } from '../../services/http/api-keys-api';
+import { notify } from '../../store/notification-store';
+import { getApiErrorMessage } from '../../services/http/api-error';
+import type { ApiKey, ApiKeyCriada } from '../../types/api-keys';
+
+function formatarData(iso: string | null): string {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+}
+
+export function ApiKeysPage() {
+  const qc = useQueryClient();
+  const [nome, setNome] = useState('');
+  const [expiracao, setExpiracao] = useState('');
+  const [confirmarCriacao, setConfirmarCriacao] = useState(false);
+  const [criando, setCriando] = useState(false);
+  // A chave completa vive apenas neste estado local: nunca vai para
+  // localStorage, store persistida, cache de query, URL ou console.
+  const [chaveCriada, setChaveCriada] = useState<ApiKeyCriada | null>(null);
+  const [copiado, setCopiado] = useState(false);
+  const [revogarId, setRevogarId] = useState<string | null>(null);
+  const [revogandoId, setRevogandoId] = useState<string | null>(null);
+
+  const {
+    data: chaves,
+    isLoading,
+    isError,
+    error,
+    refetch
+  } = useQuery({
+    queryKey: ['api-keys'],
+    queryFn: apiKeysApi.listar
+  });
+
+  // Ao sair da página a chave some da memória junto com o componente.
+  useEffect(() => {
+    return () => {
+      setChaveCriada(null);
+    };
+  }, []);
+
+  async function confirmarCriarChave() {
+    const nomeNormalizado = nome.trim();
+    if (!nomeNormalizado || criando) return;
+
+    setCriando(true);
+    try {
+      const criada = await apiKeysApi.criar({
+        nome: nomeNormalizado,
+        ...(expiracao ? { expiraEmUtc: `${expiracao}T00:00:00.000Z` } : {})
+      });
+      setChaveCriada(criada);
+      setCopiado(false);
+      setNome('');
+      setExpiracao('');
+      setConfirmarCriacao(false);
+      await qc.invalidateQueries({ queryKey: ['api-keys'] });
+      notify('success', 'Chave de API criada', 'Copie a chave agora: ela não será exibida novamente.');
+    } catch (err) {
+      notify('error', 'Não foi possível criar a chave', getApiErrorMessage(err));
+    } finally {
+      setCriando(false);
+    }
+  }
+
+  async function copiarChave() {
+    if (!chaveCriada) return;
+    try {
+      await navigator.clipboard.writeText(chaveCriada.key);
+      setCopiado(true);
+      notify('success', 'Chave copiada');
+    } catch {
+      notify('error', 'Não foi possível copiar a chave', 'Copie manualmente o valor exibido.');
+    }
+  }
+
+  async function confirmarRevogar(id: string) {
+    if (revogandoId) return;
+    setRevogandoId(id);
+    try {
+      await apiKeysApi.revogar(id);
+      setRevogarId(null);
+      await qc.invalidateQueries({ queryKey: ['api-keys'] });
+      notify('success', 'Chave revogada');
+    } catch (err) {
+      notify('error', 'Não foi possível revogar a chave', getApiErrorMessage(err));
+    } finally {
+      setRevogandoId(null);
+    }
+  }
+
+  if (isLoading) {
+    return <PageState state="loading" title="Carregando chaves de API..." />;
+  }
+
+  if (isError) {
+    return (
+      <PageState
+        state="error"
+        title="Falha ao carregar chaves de API"
+        subtitle={getApiErrorMessage(error)}
+        actionLabel="Tentar novamente"
+        onAction={() => void refetch()}
+      />
+    );
+  }
+
+  const lista: ApiKey[] = chaves ?? [];
+  const validadeDescricao = expiracao ? `expira em ${formatarData(expiracao)}` : 'expira em 90 dias';
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-headline text-2xl font-bold text-on-surface">Chaves de API</h1>
+        <p className="mt-1 max-w-2xl text-sm text-on-surface-variant">
+          Chaves de API permitem que agentes e automações operem o sistema em nome do seu espaço.
+          Somente administradores do espaço podem criar, listar e revogar chaves.
+        </p>
+      </div>
+
+      {chaveCriada ? (
+        <div
+          className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6"
+          role="alert"
+          data-testid="chave-criada"
+        >
+          <h2 className="font-semibold text-on-surface">Chave criada — copie agora</h2>
+          <p className="mt-1 text-sm text-on-surface-variant">
+            Essa é a única vez que a chave completa será exibida. Guarde-a em local seguro;
+            depois só o prefixo fica visível e não há como recuperá-la.
+          </p>
+          <code className="mt-4 block break-all rounded-lg bg-surface px-3 py-2 text-sm text-on-surface">
+            {chaveCriada.key}
+          </code>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button type="button" onClick={() => void copiarChave()}>
+              {copiado ? 'Copiado!' : 'Copiar chave'}
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => setChaveCriada(null)}>
+              Ocultar chave
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="rounded-2xl border border-outline/10 bg-surface-container-low p-6">
+        <h2 className="font-semibold text-on-surface">Criar chave</h2>
+        <form
+          className="mt-4 space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (nome.trim()) setConfirmarCriacao(true);
+          }}
+        >
+          <div>
+            <label htmlFor="api-key-nome" className="mb-1 block text-sm font-medium text-on-surface">
+              Nome
+            </label>
+            <input
+              id="api-key-nome"
+              type="text"
+              value={nome}
+              maxLength={100}
+              onChange={(e) => setNome(e.target.value)}
+              placeholder="Ex.: Muse"
+              className="w-full rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            />
+          </div>
+          <div>
+            <label htmlFor="api-key-expiracao" className="mb-1 block text-sm font-medium text-on-surface">
+              Expiração (opcional)
+            </label>
+            <input
+              id="api-key-expiracao"
+              type="date"
+              value={expiracao}
+              onChange={(e) => setExpiracao(e.target.value)}
+              className="rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+            />
+            <p className="mt-1 text-xs text-on-surface-variant">
+              Se não informar, a chave {validadeDescricao}.
+            </p>
+          </div>
+          <Button type="submit" disabled={!nome.trim()}>
+            Criar chave
+          </Button>
+        </form>
+
+        {confirmarCriacao ? (
+          <div className="mt-4 rounded-xl border border-outline/20 bg-surface-container p-4" data-testid="confirmar-criacao">
+            <p className="text-sm text-on-surface">
+              Criar a chave <strong>{nome.trim()}</strong>, que {validadeDescricao}? Ela terá acesso de
+              agente ao seu espaço.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button type="button" loading={criando} onClick={() => void confirmarCriarChave()}>
+                Confirmar criação
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setConfirmarCriacao(false)}>
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="rounded-2xl border border-outline/10 bg-surface-container-low p-6">
+        <h2 className="font-semibold text-on-surface">Chaves existentes</h2>
+        {lista.length === 0 ? (
+          <PageState
+            state="empty"
+            title="Nenhuma chave criada ainda"
+            subtitle="Crie a primeira chave acima para permitir acesso programático ao seu espaço."
+          />
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {lista.map((chave) => (
+              <li
+                key={chave.id}
+                className="rounded-xl border border-outline/10 bg-surface-container p-4"
+                data-testid={`api-key-${chave.id}`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-medium text-on-surface">{chave.nome}</p>
+                    <p className="text-xs text-on-surface-variant">
+                      Prefixo: <code>{chave.keyPrefix}</code> · Papel: {chave.papel} · Criada em{' '}
+                      {formatarData(chave.criadoEmUtc)}
+                    </p>
+                    <p className="text-xs text-on-surface-variant">
+                      Expira em: {chave.expiraEmUtc ? formatarData(chave.expiraEmUtc) : 'Sem expiração'} · Último
+                      uso: {formatarData(chave.ultimoUsoEmUtc)}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded px-2 py-0.5 text-xs font-medium ${
+                      chave.ativo ? 'bg-emerald-500/10 text-emerald-400' : 'bg-surface-variant text-on-surface-variant'
+                    }`}
+                  >
+                    {chave.ativo ? 'Ativa' : 'Revogada'}
+                  </span>
+                </div>
+                {chave.ativo ? (
+                  <div className="mt-3">
+                    {revogarId === chave.id ? (
+                      <div className="flex flex-wrap items-center gap-2" data-testid="confirmar-revogacao">
+                        <span className="text-sm text-on-surface">Revogar esta chave? Ela para de funcionar imediatamente.</span>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          loading={revogandoId === chave.id}
+                          onClick={() => void confirmarRevogar(chave.id)}
+                        >
+                          Confirmar revogação
+                        </Button>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setRevogarId(null)}>
+                          Cancelar
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button type="button" variant="danger" size="sm" onClick={() => setRevogarId(chave.id)}>
+                        Revogar
+                      </Button>
+                    )}
+                  </div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
