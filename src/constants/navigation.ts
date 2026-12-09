@@ -1,4 +1,4 @@
-﻿export type NavItem = {
+export type NavItem = {
   key: string;
   label: string;
   icon?: string;
@@ -69,7 +69,8 @@ export const navigationStructure: NavGroup[] = [
     label: 'Conta',
     items: [
       { key: '/familia', label: 'Espaços' },
-      { key: '/alertas', label: 'Notificações' }
+      { key: '/alertas', label: 'Notificações' },
+      { key: '/seguranca/api-keys', label: 'Chaves de API' }
     ]
   }
 ];

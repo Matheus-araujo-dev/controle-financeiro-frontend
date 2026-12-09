@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PageHeaderActionsSlotContext } from '../components/layout/PageHeaderActionsSlot';
 import { Link, Outlet, useLocation, useMatches, useNavigate } from 'react-router-dom';
@@ -40,6 +40,7 @@ const navIcons: Record<string, string> = {
   '/investimentos': 'trending_up',
   '/familia': 'diversity_3',
   '/alertas': 'notifications',
+  '/seguranca/api-keys': 'vpn_key',
   '/agente/chat': 'smart_toy',
   '/agente/whatsapp': 'phone_iphone'
 };
