@@ -42,7 +42,8 @@ const navIcons: Record<string, string> = {
   '/alertas': 'notifications',
   '/seguranca/api-keys': 'vpn_key',
   '/agente/chat': 'smart_toy',
-  '/agente/whatsapp': 'phone_iphone'
+  '/agente/whatsapp': 'phone_iphone',
+  '/seguranca/llm': 'psychology'
 };
 
 const PRIMARY = '#2bf58e';

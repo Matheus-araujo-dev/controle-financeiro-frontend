@@ -16,6 +16,7 @@ const NotFoundPage = lazy(() => import('./NotFoundPage').then(m => ({ default: m
 const AuthCallbackPage = lazy(() => import('../pages/AuthCallbackPage').then(m => ({ default: m.AuthCallbackPage })));
 const AgenteChatPage = lazy(() => import('../features/agente/AgenteChatPage').then(m => ({ default: m.AgenteChatPage })));
 const WhatsappVinculoPage = lazy(() => import('../features/agente/WhatsappVinculoPage').then(m => ({ default: m.WhatsappVinculoPage })));
+const ConfiguracaoLlmPage = lazy(() => import('../features/seguranca/ConfiguracaoLlmPage').then(m => ({ default: m.ConfiguracaoLlmPage })));
 const PlanosPage = lazy(() => import('../features/planos/PlanosPage').then(m => ({ default: m.PlanosPage })));
 const InvestimentosPage = lazy(() => import('../features/investimentos/InvestimentosPage').then(m => ({ default: m.InvestimentosPage })));
 const AlertasConfigPage = lazy(() => import('../features/alertas/AlertasConfigPage').then(m => ({ default: m.AlertasConfigPage })));
@@ -125,6 +126,11 @@ export const appRoutes: RouteObject[] = [
         path: 'agente/whatsapp',
         element: <WhatsappVinculoPage />,
         handle: { title: 'Vínculo WhatsApp' }
+      },
+      {
+        path: 'seguranca/llm',
+        element: <ConfiguracaoLlmPage />,
+        handle: { title: 'Configuração da LLM' }
       },
       ...supportRegistryRouteObjects,
       ...financialRouteObjects,
