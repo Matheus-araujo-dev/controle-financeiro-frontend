@@ -68,10 +68,10 @@ export const navigationStructure: NavGroup[] = [
     key: 'conta',
     label: 'Conta',
     items: [
+      { key: '/seguranca/llm', label: 'Configuração da LLM' },
       { key: '/familia', label: 'Espaços' },
       { key: '/alertas', label: 'Notificações' },
-      { key: '/seguranca/api-keys', label: 'Chaves de API' },
-      { key: '/seguranca/llm', label: 'Configuração da LLM' }
+      { key: '/seguranca/api-keys', label: 'Chaves de API' }
     ]
   }
 ];

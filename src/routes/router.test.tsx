@@ -10,8 +10,8 @@ import '../features/financeiro/FaturasPage';
 import '../features/importacoes-whatsapp/ImportacoesWhatsappPage';
 import '../features/cadastros/MasterDataFormPage';
 import '../features/seguranca/ApiKeysPage';
-import '../features/seguranca/ConfiguracaoLlmPage';
 import './NotFoundPage';
+import '../features/seguranca/ConfiguracaoLlmPage';
 
 function renderWithQuery(ui: React.ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -41,12 +41,6 @@ const apiKeysApiMock = vi.hoisted(() => ({
   revogar: vi.fn()
 }));
 
-const llmApiMock = vi.hoisted(() => ({
-  obterConfiguracao: vi.fn(),
-  salvarConfiguracao: vi.fn(),
-  removerConfiguracao: vi.fn()
-}));
-
 const apiClientMock = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
@@ -54,8 +48,18 @@ const apiClientMock = vi.hoisted(() => ({
   patch: vi.fn()
 }));
 
+const llmApiMock = vi.hoisted(() => ({
+  obterConfiguracao: vi.fn(),
+  salvarConfiguracao: vi.fn(),
+  removerConfiguracao: vi.fn()
+}));
+
 vi.mock('../services/http/api-client', () => ({
   apiClient: apiClientMock
+}));
+
+vi.mock('../services/http/llm-api', () => ({
+  llmApi: llmApiMock
 }));
 
 vi.mock('../services/http/dashboard-api', () => ({
@@ -68,10 +72,6 @@ vi.mock('../services/http/importacoes-whatsapp-api', () => ({
 
 vi.mock('../services/http/api-keys-api', () => ({
   apiKeysApi: apiKeysApiMock
-}));
-
-vi.mock('../services/http/llm-api', () => ({
-  llmApi: llmApiMock
 }));
 
 describe('appRoutes', () => {
@@ -139,20 +139,6 @@ describe('appRoutes', () => {
       totalPages: 0
     });
     apiKeysApiMock.listar.mockResolvedValue([]);
-    llmApiMock.obterConfiguracao.mockResolvedValue({
-      provider: 'Anthropic',
-      baseUrl: null,
-      fastModel: 'claude-haiku-4-5-20251001',
-      reasoningModel: 'claude-sonnet-4-6',
-      maxTokens: 1024,
-      enabled: false,
-      temChaveConfigurada: false,
-      ultimos4DaChave: null,
-      origemConfiguracao: 'appsettings',
-      solicitacoesMusePendentes: 0,
-      atualizadoEm: null,
-      atualizadoPor: null
-    });
     apiClientMock.get.mockResolvedValue({
       data: {
         items: [],
@@ -182,6 +168,31 @@ describe('appRoutes', () => {
     expect(await screen.findByTestId('admin-shell', undefined, { timeout: 15000 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
     expect((await screen.findAllByText('Dashboard', undefined, { timeout: 15000 })).length).toBeGreaterThan(0);
+  }, 30000);
+
+  it('renders the llm configuracao route with the seguranca page', async () => {
+    llmApiMock.obterConfiguracao.mockResolvedValue({
+      provider: 'Anthropic',
+      baseUrl: null,
+      fastModel: 'claude-haiku-4-5-20251001',
+      reasoningModel: 'claude-sonnet-4-6',
+      maxTokens: 1024,
+      enabled: false,
+      temChaveConfigurada: false,
+      ultimos4DaChave: null,
+      origemConfiguracao: 'appsettings',
+      solicitacoesMusePendentes: 0,
+      atualizadoEm: null,
+      atualizadoPor: null
+    });
+    const router = createMemoryRouter(appRoutes, {
+      initialEntries: ['/seguranca/llm']
+    });
+
+    renderWithQuery(<RouterProvider router={router} />);
+
+    expect((await screen.findAllByRole('heading', { name: 'Configuração da LLM' })).length).toBeGreaterThan(0);
+    expect(await screen.findByText(/padrão do servidor/)).toBeInTheDocument();
   }, 30000);
 
   it('renders the not found page for unknown routes', async () => {
@@ -269,16 +280,5 @@ describe('appRoutes', () => {
 
     expect((await screen.findAllByRole('heading', { name: 'Chaves de API' })).length).toBeGreaterThan(0);
     expect(await screen.findByText('Nenhuma chave criada ainda')).toBeInTheDocument();
-  }, 30000);
-
-  it('renders the llm configuracao route with the seguranca page', async () => {
-    const router = createMemoryRouter(appRoutes, {
-      initialEntries: ['/seguranca/llm']
-    });
-
-    renderWithQuery(<RouterProvider router={router} />);
-
-    expect((await screen.findAllByRole('heading', { name: 'Configuração da LLM' })).length).toBeGreaterThan(0);
-    expect(await screen.findByText(/padrão do servidor/)).toBeInTheDocument();
   }, 30000);
 });

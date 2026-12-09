@@ -16,11 +16,11 @@ const NotFoundPage = lazy(() => import('./NotFoundPage').then(m => ({ default: m
 const AuthCallbackPage = lazy(() => import('../pages/AuthCallbackPage').then(m => ({ default: m.AuthCallbackPage })));
 const AgenteChatPage = lazy(() => import('../features/agente/AgenteChatPage').then(m => ({ default: m.AgenteChatPage })));
 const WhatsappVinculoPage = lazy(() => import('../features/agente/WhatsappVinculoPage').then(m => ({ default: m.WhatsappVinculoPage })));
+const ConfiguracaoLlmPage = lazy(() => import('../features/seguranca/ConfiguracaoLlmPage').then(m => ({ default: m.ConfiguracaoLlmPage })));
 const PlanosPage = lazy(() => import('../features/planos/PlanosPage').then(m => ({ default: m.PlanosPage })));
 const InvestimentosPage = lazy(() => import('../features/investimentos/InvestimentosPage').then(m => ({ default: m.InvestimentosPage })));
 const AlertasConfigPage = lazy(() => import('../features/alertas/AlertasConfigPage').then(m => ({ default: m.AlertasConfigPage })));
 const ApiKeysPage = lazy(() => import('../features/seguranca/ApiKeysPage').then(m => ({ default: m.ApiKeysPage })));
-const ConfiguracaoLlmPage = lazy(() => import('../features/seguranca/ConfiguracaoLlmPage').then(m => ({ default: m.ConfiguracaoLlmPage })));
 const FechamentoPage = lazy(() => import('../features/fechamento/FechamentoPage').then(m => ({ default: m.FechamentoPage })));
 const SimuladorCompraPage = lazy(() => import('../features/simulador/SimuladorCompraPage').then(m => ({ default: m.SimuladorCompraPage })));
 
@@ -118,11 +118,6 @@ export const appRoutes: RouteObject[] = [
         handle: { title: 'Chaves de API' }
       },
       {
-        path: 'seguranca/llm',
-        element: <ConfiguracaoLlmPage />,
-        handle: { title: 'Configuração da LLM' }
-      },
-      {
         path: 'agente/chat',
         element: <AgenteChatPage />,
         handle: { title: 'Chat financeiro' }
@@ -131,6 +126,11 @@ export const appRoutes: RouteObject[] = [
         path: 'agente/whatsapp',
         element: <WhatsappVinculoPage />,
         handle: { title: 'Vínculo WhatsApp' }
+      },
+      {
+        path: 'seguranca/llm',
+        element: <ConfiguracaoLlmPage />,
+        handle: { title: 'Configuração da LLM' }
       },
       ...supportRegistryRouteObjects,
       ...financialRouteObjects,
