@@ -6,7 +6,7 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { agenteApi, type AgentePerguntarResponse, type AgentFileOutputDto } from '../../services/http/agente-api';
 import { apiClient } from '../../services/http/api-client';
-import { getApiErrorMessage } from '../../services/http/api-error';
+import { getApiErrorMessage, isLlmUnavailableError, LLM_INDISPONIVEL_MESSAGE } from '../../services/http/api-error';
 
 const { Text } = Typography;
 
@@ -80,7 +80,7 @@ export function AgenteChatPage() {
         { papel: 'assistant', conteudo: res.resposta, tokensUsados: res.tokensUsados, arquivos: res.arquivos },
       ]);
     } catch (err) {
-      setErro(getApiErrorMessage(err));
+      setErro(isLlmUnavailableError(err) ? LLM_INDISPONIVEL_MESSAGE : getApiErrorMessage(err));
     } finally {
       setEnviando(false);
       setTimeout(() => inputRef.current?.focus(), 50);

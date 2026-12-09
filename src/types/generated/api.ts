@@ -686,6 +686,24 @@ export interface ConfiguracaoNotificacaoResponse {
   pushLimiteCategoria?: boolean;
 }
 
+export interface ConfiguracaoLlmResponse {
+  provider?: string | null;
+  baseUrl?: string | null;
+  fastModel?: string | null;
+  reasoningModel?: string | null;
+  /** @format int32 */
+  maxTokens?: number;
+  enabled?: boolean;
+  temChaveConfigurada?: boolean;
+  ultimos4DaChave?: string | null;
+  origemConfiguracao?: string | null;
+  /** @format int32 */
+  solicitacoesMusePendentes?: number;
+  /** @format date-time */
+  atualizadoEm?: string | null;
+  atualizadoPor?: string | null;
+}
+
 export interface ConfirmarImportacaoFaturaRequest {
   /** @format uuid */
   cartaoId?: string;
@@ -2291,6 +2309,40 @@ export interface MetaOrcamentoResponse {
   valorMeta?: number;
 }
 
+export interface MuseMensagemResponse {
+  role?: string | null;
+  content?: string | null;
+}
+
+export interface MuseSolicitacaoPendenteResponse {
+  /** @format uuid */
+  id?: string;
+  /** @format uuid */
+  familiaId?: string;
+  tier?: string | null;
+  systemPrompt?: string | null;
+  messages?: MuseMensagemResponse[] | null;
+  tools?: MuseToolResponse[] | null;
+  /** @format date-time */
+  criadaEm?: string;
+  /** @format date-time */
+  expiraEm?: string;
+}
+
+export interface MuseSolicitacaoRespostaResponse {
+  /** @format uuid */
+  solicitacaoId?: string;
+  status?: string | null;
+  /** @format date-time */
+  respondidaEm?: string;
+}
+
+export interface MuseToolResponse {
+  name?: string | null;
+  description?: string | null;
+  inputSchema?: string | null;
+}
+
 export interface MovimentacaoDetalheResponse {
   /** @format uuid */
   id?: string;
@@ -2840,6 +2892,12 @@ export interface RetirarDinheiroRequest {
   valor?: number;
 }
 
+export interface ResponderMuseSolicitacaoRequest {
+  /** @format uuid */
+  solicitacaoId?: string;
+  completionJson?: string | null;
+}
+
 export interface RevisaoFaturaResumoResponse {
   /** @format uuid */
   id?: string;
@@ -2874,6 +2932,18 @@ export interface SalvarConfiguracaoNotificacaoRequest {
   /** @format int32 */
   pushDiasAntecedencia?: number;
   pushLimiteCategoria?: boolean;
+}
+
+export interface SalvarConfiguracaoLlmRequest {
+  provider?: string | null;
+  baseUrl?: string | null;
+  fastModel?: string | null;
+  reasoningModel?: string | null;
+  /** @format int32 */
+  maxTokens?: number;
+  enabled?: boolean;
+  chave?: string | null;
+  limparChave?: boolean;
 }
 
 export interface SeedPlanoInicialResponse {
