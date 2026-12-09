@@ -20,6 +20,7 @@ const PlanosPage = lazy(() => import('../features/planos/PlanosPage').then(m => 
 const InvestimentosPage = lazy(() => import('../features/investimentos/InvestimentosPage').then(m => ({ default: m.InvestimentosPage })));
 const AlertasConfigPage = lazy(() => import('../features/alertas/AlertasConfigPage').then(m => ({ default: m.AlertasConfigPage })));
 const ApiKeysPage = lazy(() => import('../features/seguranca/ApiKeysPage').then(m => ({ default: m.ApiKeysPage })));
+const ConfiguracaoLlmPage = lazy(() => import('../features/seguranca/ConfiguracaoLlmPage').then(m => ({ default: m.ConfiguracaoLlmPage })));
 const FechamentoPage = lazy(() => import('../features/fechamento/FechamentoPage').then(m => ({ default: m.FechamentoPage })));
 const SimuladorCompraPage = lazy(() => import('../features/simulador/SimuladorCompraPage').then(m => ({ default: m.SimuladorCompraPage })));
 
@@ -115,6 +116,11 @@ export const appRoutes: RouteObject[] = [
         path: 'seguranca/api-keys',
         element: <ApiKeysPage />,
         handle: { title: 'Chaves de API' }
+      },
+      {
+        path: 'seguranca/llm',
+        element: <ConfiguracaoLlmPage />,
+        handle: { title: 'Configuração da LLM' }
       },
       {
         path: 'agente/chat',

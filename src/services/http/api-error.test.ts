@@ -1,5 +1,5 @@
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { getApiErrorMessage, getApiFieldErrors, isFaturaIndisponivelError } from './api-error';
+import { getApiErrorMessage, getApiFieldErrors, isFaturaIndisponivelError, isLlmUnavailableError } from './api-error';
 
 function createAxiosError() {
   return new AxiosError(
@@ -79,5 +79,37 @@ describe('isFaturaIndisponivelError', () => {
 
   it('returns false for non-axios errors', () => {
     expect(isFaturaIndisponivelError(new Error('boom'))).toBe(false);
+  });
+});
+
+describe('isLlmUnavailableError', () => {
+  it('returns true when error code is LLM_UNAVAILABLE', () => {
+    const error = new AxiosError(
+      'Service Unavailable',
+      'ERR_BAD_RESPONSE',
+      { headers: {} } as InternalAxiosRequestConfig,
+      undefined,
+      {
+        data: {
+          code: 'LLM_UNAVAILABLE',
+          message: 'O serviço de IA está indisponível no momento. Tente novamente mais tarde.',
+          errors: {},
+          traceId: ''
+        },
+        status: 503,
+        statusText: 'Service Unavailable',
+        headers: {},
+        config: { headers: {} } as InternalAxiosRequestConfig
+      }
+    );
+    expect(isLlmUnavailableError(error)).toBe(true);
+  });
+
+  it('returns false for errors with a different code', () => {
+    expect(isLlmUnavailableError(createAxiosError())).toBe(false);
+  });
+
+  it('returns false for non-axios errors', () => {
+    expect(isLlmUnavailableError(new Error('boom'))).toBe(false);
   });
 });

@@ -23,3 +23,11 @@ export function isFaturaIndisponivelError(error: unknown): boolean {
   return axios.isAxiosError<ApiErrorResponse>(error) &&
     error.response?.data?.code === 'FATURA_INDISPONIVEL';
 }
+
+export const LLM_INDISPONIVEL_MESSAGE =
+  'O serviço de IA está indisponível no momento. Verifique a configuração da LLM ou tente novamente mais tarde.';
+
+export function isLlmUnavailableError(error: unknown): boolean {
+  return axios.isAxiosError<ApiErrorResponse>(error) &&
+    error.response?.data?.code === 'LLM_UNAVAILABLE';
+}
