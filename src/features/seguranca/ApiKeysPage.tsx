@@ -58,13 +58,34 @@ export function ApiKeysPage() {
       setNome('');
       setExpiracao('');
       setConfirmarCriacao(false);
-      await qc.invalidateQueries({ queryKey: ['api-keys'] });
+      // Não invalida a lista enquanto a chave criada está na tela: o refetch
+      // imediato pode bater no rate limit (429) e esconder a caixa com a
+      // chave completa. Em vez disso, insere só os metadados da chave nova
+      // no cache — o valor completo nunca vai para o cache.
+      const novaChave: ApiKey = {
+        id: criada.id,
+        nome: criada.nome,
+        keyPrefix: criada.keyPrefix,
+        familiaId: criada.familiaId,
+        papel: criada.papel,
+        ativo: true,
+        expiraEmUtc: criada.expiraEmUtc,
+        ultimoUsoEmUtc: null,
+        criadoEmUtc: criada.criadoEmUtc
+      };
+      qc.setQueryData<ApiKey[]>(['api-keys'], (atual) => [...(atual ?? []), novaChave]);
       notify('success', 'Chave de API criada', 'Copie a chave agora: ela não será exibida novamente.');
     } catch (err) {
       notify('error', 'Não foi possível criar a chave', getApiErrorMessage(err));
     } finally {
       setCriando(false);
     }
+  }
+
+  async function ocultarChave() {
+    setChaveCriada(null);
+    // Com a caixa fechada, a lista pode ser atualizada com segurança.
+    await qc.invalidateQueries({ queryKey: ['api-keys'] });
   }
 
   async function copiarChave() {
@@ -97,7 +118,10 @@ export function ApiKeysPage() {
     return <PageState state="loading" title="Carregando chaves de API..." />;
   }
 
-  if (isError) {
+  // Com uma chave recém-criada na tela, o erro da lista nunca substitui a
+  // página inteira: a caixa com a chave completa ficaria inacessível e a
+  // chave seria perdida. Nesse caso o erro aparece inline, na seção da lista.
+  if (isError && !chaveCriada) {
     return (
       <PageState
         state="error"
@@ -140,7 +164,7 @@ export function ApiKeysPage() {
             <Button type="button" onClick={() => void copiarChave()}>
               {copiado ? 'Copiado!' : 'Copiar chave'}
             </Button>
-            <Button type="button" variant="secondary" onClick={() => setChaveCriada(null)}>
+            <Button type="button" variant="secondary" onClick={() => void ocultarChave()}>
               Ocultar chave
             </Button>
           </div>
@@ -210,7 +234,23 @@ export function ApiKeysPage() {
 
       <div className="rounded-2xl border border-outline/10 bg-surface-container-low p-6">
         <h2 className="font-semibold text-on-surface">Chaves existentes</h2>
-        {lista.length === 0 ? (
+        {isError ? (
+          <div
+            className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-4"
+            role="alert"
+            data-testid="erro-lista-chaves"
+          >
+            <p className="text-sm font-medium text-on-surface">
+              Não foi possível carregar as chaves existentes
+            </p>
+            <p className="mt-1 text-sm text-on-surface-variant">{getApiErrorMessage(error)}</p>
+            <div className="mt-3">
+              <Button type="button" variant="secondary" size="sm" onClick={() => void refetch()}>
+                Tentar novamente
+              </Button>
+            </div>
+          </div>
+        ) : lista.length === 0 ? (
           <PageState
             state="empty"
             title="Nenhuma chave criada ainda"
