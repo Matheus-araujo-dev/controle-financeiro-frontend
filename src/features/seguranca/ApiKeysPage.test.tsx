@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiKeysPage } from './ApiKeysPage';
@@ -40,11 +40,14 @@ const chaveCriada: ApiKeyCriada = {
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={client}>
-      <ApiKeysPage />
-    </QueryClientProvider>
-  );
+  return {
+    ...render(
+      <QueryClientProvider client={client}>
+        <ApiKeysPage />
+      </QueryClientProvider>
+    ),
+    client
+  };
 }
 
 describe('ApiKeysPage', () => {
@@ -102,6 +105,43 @@ describe('ApiKeysPage', () => {
     expect(apiKeysApiMock.criar).toHaveBeenCalledWith({ nome: 'Muse' });
     expect(await screen.findByTestId('chave-criada')).toBeInTheDocument();
     expect(screen.getByText('cfk_1234567890abcdef')).toBeInTheDocument();
+  });
+
+  it('mantém a chave criada visível quando a atualização da lista falha após a criação', async () => {
+    const user = userEvent.setup();
+    // A primeira listagem funciona; qualquer atualização posterior falha
+    // (simula o 429 do rate limit logo após criar a chave).
+    apiKeysApiMock.listar
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error('Limite de requisições excedido. Tente novamente em instantes.'));
+    apiKeysApiMock.criar.mockResolvedValue(chaveCriada);
+
+    const { client } = renderPage();
+    await screen.findByText('Nenhuma chave criada ainda');
+
+    await user.type(screen.getByLabelText('Nome'), 'Muse');
+    await user.click(screen.getByRole('button', { name: 'Criar chave' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar criação' }));
+
+    expect(await screen.findByTestId('chave-criada')).toBeInTheDocument();
+    expect(screen.getByText('cfk_1234567890abcdef')).toBeInTheDocument();
+    // A criação não dispara refetch imediato da lista (evita o 429)...
+    expect(apiKeysApiMock.listar).toHaveBeenCalledTimes(1);
+    // ...mas a chave nova já aparece na lista, a partir do cache otimista.
+    expect(screen.getByTestId('api-key-k1')).toBeInTheDocument();
+
+    // Uma atualização posterior da lista falha enquanto a chave criada ainda
+    // está na tela.
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ['api-keys'] });
+    });
+
+    // A caixa com a chave completa continua visível...
+    expect(screen.getByTestId('chave-criada')).toBeInTheDocument();
+    expect(screen.getByText('cfk_1234567890abcdef')).toBeInTheDocument();
+    // ...e o erro da lista aparece inline, sem substituir a página inteira.
+    expect(await screen.findByTestId('erro-lista-chaves')).toBeInTheDocument();
+    expect(screen.queryByText('Falha ao carregar chaves de API')).not.toBeInTheDocument();
   });
 
   it('envia a expiracao informada e oculta a chave ao pedir', async () => {
