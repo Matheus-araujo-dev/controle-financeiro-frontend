@@ -23,7 +23,7 @@ function IconActionButtonComponent({
   loading = false,
   type: _type = 'default'
 }: IconActionButtonProps) {
-  const classes = `inline-flex h-7 w-7 items-center justify-center rounded-full border border-transparent bg-transparent text-[18px] leading-none transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50 hover:bg-primary/10 active:bg-transparent active:text-primary focus:bg-transparent ${
+  const classes = `inline-flex h-11 w-11 lg:h-7 lg:w-7 items-center justify-center rounded-full border border-transparent bg-transparent text-[18px] leading-none transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50 hover:bg-primary/10 active:bg-transparent active:text-primary focus:bg-transparent ${
     danger ? 'text-error hover:text-error' : 'text-primary hover:text-primary'
   }`;
 

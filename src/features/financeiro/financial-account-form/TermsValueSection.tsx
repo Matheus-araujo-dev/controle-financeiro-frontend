@@ -109,7 +109,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+      <div className="grid grid-cols-2 gap-4 md:gap-6">
         {!ehCartao ? (
           <div className="space-y-2.5">
             <label className={fieldLabelClass}>Data Emissão</label>
