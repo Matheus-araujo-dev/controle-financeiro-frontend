@@ -4,6 +4,7 @@ import { PageHeaderActionsSlotContext } from '../components/layout/PageHeaderAct
 import { Link, Outlet, useLocation, useMatches, useNavigate } from 'react-router-dom';
 import { Select } from 'antd';
 import { navigationItems, navigationStructure } from '../constants/navigation';
+import { bottomNavItems, isBottomNavItemActive } from './bottom-nav';
 import { useAppShellStore } from '../store/app-shell-store';
 import { useAuthStore, useCurrentUser } from '../store/auth-store';
 import { logoutSession } from '../services/http/auth-api';
@@ -194,7 +195,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-label="Abrir menu"
-            className="lg:hidden flex items-center justify-center w-9 h-9 rounded-xl hover:bg-white/5 transition-colors shrink-0"
+            className="lg:hidden flex items-center justify-center w-11 h-11 -ml-2 rounded-xl hover:bg-white/5 transition-colors shrink-0"
           >
             <span className="material-symbols-outlined text-on-surface-variant">menu</span>
           </button>
@@ -256,7 +257,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
               type="button"
               onClick={() => void handleLogout()}
               aria-label="Sair"
-              className="flex items-center justify-center w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-highest cursor-pointer transition-all border-0"
+              className="hidden lg:flex items-center justify-center w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-highest cursor-pointer transition-all border-0"
             >
               <span className="material-symbols-outlined" style={{ color: ERROR, fontSize: '20px', lineHeight: 1 }}>
                 logout
@@ -368,7 +369,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
 
       <main
         id="main-content"
-        className="pt-24 pb-28 lg:pb-12 px-4 md:px-8 min-h-screen transition-all duration-200 max-lg:!ml-0 safe-px"
+        className="pt-24 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-12 px-4 md:px-8 min-h-screen transition-all duration-200 max-lg:!ml-0 safe-px"
         style={{ marginLeft: `${sidebarWidth}px` }}
       >
         <header className="mb-6">
@@ -387,10 +388,6 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
           {children ?? <Outlet />}
         </PageHeaderActionsSlotContext.Provider>
       </main>
-
-      {!/\/(contas-pagar|contas-receber|faturas)\/[^/]/.test(location.pathname) && (
-        <QuickLaunchButton className="lg:hidden fixed bottom-24 right-4 z-50 w-14 h-14 rounded-full bg-primary text-on-primary border-0 shadow-[0_10px_30px_rgba(43,245,142,0.35)] flex items-center justify-center cursor-pointer active:scale-95 transition-all" />
-      )}
 
       {/* ── Drawer lateral mobile ─────────────────────────────────────────── */}
       {drawerOpen && createPortal(
@@ -509,31 +506,39 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
         document.body
       )}
 
-      <nav className="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-5 pt-2 lg:hidden bg-[#0e0e0e]/80 backdrop-blur-xl rounded-t-3xl border-t border-outline-variant/15 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] safe-pb safe-px">
-        {[
-          { to: '/dashboard', icon: 'grid_view', label: 'Home' },
-          { to: '/contas-pagar', icon: 'south_west', label: 'Pagar' },
-          { to: '/contas-receber', icon: 'north_east', label: 'Receber' },
-          { to: '/faturas', icon: 'credit_card', label: 'Cartões' },
-          { to: '/familia', icon: 'menu', label: 'Espaços' }
-        ].map((item) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            className={`flex flex-col items-center justify-center p-2 font-body text-[10px] font-bold uppercase transition-all ${
-              item.to === selectedKey ? 'rounded-xl scale-110' : 'text-on-surface-variant'
-            }`}
-            style={item.to === selectedKey ? { color: PRIMARY } : undefined}
-          >
-            <span
-              className="material-symbols-outlined"
-              style={item.to === selectedKey ? { fontVariationSettings: "'FILL' 1", color: PRIMARY } : undefined}
-            >
-              {item.icon}
-            </span>
-            {item.label}
-          </Link>
-        ))}
+      <nav
+        aria-label="Navegação principal"
+        className="fixed bottom-0 left-0 w-full z-50 grid grid-cols-5 items-center px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden bg-[#0e0e0e]/80 backdrop-blur-xl rounded-t-3xl border-t border-outline-variant/15 shadow-[0_-10px_40px_rgba(0,0,0,0.5)]"
+      >
+        {bottomNavItems.map((item, index) => {
+          const active = isBottomNavItemActive(location.pathname, item.to);
+          return (
+            <React.Fragment key={item.to}>
+              {index === 2 && (
+                <div className="flex items-center justify-center">
+                  {/* Ação de lançamento na barra (antes era um FAB flutuante que cobria conteúdo) */}
+                  <QuickLaunchButton className="!h-12 !w-12 !min-w-0 !rounded-full !p-0 shadow-[0_6px_20px_rgba(43,245,142,0.25)]" />
+                </div>
+              )}
+              <Link
+                to={item.to}
+                aria-current={active ? 'page' : undefined}
+                className={`flex min-h-11 min-w-0 flex-col items-center justify-center px-1 py-1 font-body text-[10px] font-bold uppercase transition-all ${
+                  active ? 'rounded-xl' : '!text-on-surface-variant'
+                }`}
+                style={active ? { color: PRIMARY } : undefined}
+              >
+                <span
+                  className="material-symbols-outlined"
+                  style={active ? { fontVariationSettings: "'FILL' 1", color: PRIMARY } : undefined}
+                >
+                  {item.icon}
+                </span>
+                {item.label}
+              </Link>
+            </React.Fragment>
+          );
+        })}
       </nav>
     </div>
   );

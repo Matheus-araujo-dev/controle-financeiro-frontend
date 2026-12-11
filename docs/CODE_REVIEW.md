@@ -751,7 +751,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 ### 3.7 Layout e UX — Web
 
 #### UX-W-01 — Formulário de conta no desktop: selects truncados a 4 caracteres e datas cortadas
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** telas
+**Severidade:** ALTO · **Status:** Parcialmente corrigido no PR #500 (formulário de conta: `GeneralInfoSection` e `TermsValueSection` em 2 colunas; a grade do modal de lançamento rápido continua aberta) · **Origem:** telas
 - **Onde:** `FAF/GeneralInfoSection.tsx:179` (`md:grid-cols-3` em card de ~660 px, cada select com botão "+"); `FAF/TermsValueSection.tsx` (4 colunas); `components/quick-launch/QuickLaunchButton.tsx` (mesma grade no modal).
 - **Problema:** em 1440 px sobra largura, mas Recebedor/Categoria/Membro ficam em três colunas estreitas.
 - **Impacto:** o valor já selecionado fica ilegível ("Supe" para "Supermercado Pão de Açúcar", "2.12."); não dá para conferir recebedor/categoria sem abrir o select.
@@ -759,7 +759,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-contas-pagar-novo-desktop-full.png`, `a-contas-pagar-detalhe-desktop.png`, `x-modal-quicklaunch-desktop.png`.
 
 #### UX-W-02 — Tabela de Faturas: "Fechamento dd/mm/aaaa" invade a coluna Vencimento
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** telas
+**Severidade:** ALTO · **Status:** Corrigido no PR #500 · **Origem:** telas
 - **Onde:** `fin/FaturasPage.tsx:442`; layout fixo em `components/data/AppDataTable.tsx:614`.
 - **Problema:** a primeira coluna é estreita demais; o texto vaza sobre a data de vencimento (duas datas misturadas), mesmo com a sidebar recolhida.
 - **Correção:** largura mínima ~190 px para Mês/Ano ou fechamento em coluna própria; `overflow:hidden; text-overflow:ellipsis` nas células.
@@ -993,7 +993,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 ### 3.8 Layout e UX — Mobile / PWA
 
 #### UX-M-01 — FAB de lançamento rápido cobre valores, badges e ações no mobile
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** telas
+**Severidade:** ALTO · **Status:** Corrigido no PR #500 (ação "Lançar" no centro da bottom nav; FAB removido) · **Origem:** telas
 - **Onde:** `layouts/NeonLedgerLayout.tsx:391-393` (FAB `fixed bottom-24 right-4`); `main` com `pb-28` (`:370`).
 - **Problema:** o FAB de 56 px fica fixo sobre a coluna direita, onde as listas colocam valor, status e ícones de ação; só é ocultado em `/(contas-pagar|contas-receber|faturas)/<id>`.
 - **Impacto:** usuário tenta tocar em "Inativar"/"Editar"/"Revisar" e abre o lançamento rápido; valores parcialmente ilegíveis.
@@ -1001,7 +1001,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-dashboard-mobile.png`, `a-contas-pagar-mobile.png`, `a-contas-receber-mobile.png`, `a-fechamento-mobile.png`, `b-investimentos-mobile.png`, `b-contas-bancarias-mobile.png`, `b-pessoas-mobile.png`, `b-alertas-mobile.png`, `x-visoes-aberto-mobile.png`.
 
 #### UX-M-02 — Bottom nav: "Pagar" e "Receber" nunca ficam ativos; "Espaços" usa ícone de menu
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** telas (ALTO), ui-base (MÉDIO)
+**Severidade:** ALTO · **Status:** Corrigido no PR #500 (ativo pela rota + `aria-current`; "Faturas"; item "Espaços" removido da barra — o 5º item "Mais" de PROD-08 não foi feito) · **Origem:** telas (ALTO), ui-base (MÉDIO)
 - **Onde:** `layouts/NeonLedgerLayout.tsx:93-102` (`selectedKey`), `:512-537`; `constants/navigation.ts:32` (`/contas-pagar` e `/contas-receber` são aliases de `/movimentacoes`).
 - **Problema:** `selectedKey` resolve `/contas-pagar` para `/movimentacoes` e a bottom nav compara `item.to === selectedKey` — nunca verdadeiro. O 5º item tem ícone `menu` e rótulo "Espaços" mas leva a `/familia`; "Cartões" leva a `/faturas` (no menu lateral "Cartões" é o cadastro).
 - **Impacto:** nas duas telas mais usadas nenhum item fica destacado; "≡ Espaços" parece o menu; 20+ rotas só são alcançáveis pelo botão de 36 px no canto superior esquerdo. O teste `NeonLedgerLayout.test.tsx:235` só verifica que o link Home existe.
@@ -1016,7 +1016,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-dashboard-mobile.png`, `a-dashboard-mobile-full.png`, `empty-dashboard-mobile-full.png`, `a-dashboard-desktop-full.png`.
 
 #### UX-M-04 — Alvos de toque abaixo de 44 px em ações frequentes
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** telas (ALTO), ui-base, financeiro
+**Severidade:** ALTO · **Status:** Parcialmente corrigido no PR #500 (`IconActionButton` e hambúrguer com 44 px no mobile; "Sair" só no drawer; demais alvos continuam abertos) · **Origem:** telas (ALTO), ui-base, financeiro
 - **Onde:** `components/data/IconActionButton.tsx:26` (28×28: Liquidar, Editar, Detalhar, Inativar); `layouts/NeonLedgerLayout.tsx:197` (hambúrguer 36×36), `:259` (Sair 36×36), `:274-281` (alça de recolher com 16 px); `components/layout/FilterCard.tsx:22` (36 px); toggles 44×24 e switches de 20 px (`components/quick-launch/QuickLaunchButton.tsx:1142-1153, 1212-1223`); remover chip/pagador com 14 px (`FAF/ResponsaveisChipsSection.tsx:137`, `QuickLaunchButton.tsx:995`); alternador ÷/× (`FAF/TermsValueSection.tsx:174-190`); "×" de limpar busca (`fin/MovimentacoesPage.tsx:505-510`); setas de mês da Agenda 26×36; links "Ver todas" com 16 px de altura.
 - **Problema:** "Liquidar" e "Editar" têm 28 px e ficam a ~8 px uma da outra; vários alvos abaixo de 24 px (mínimo WCAG 2.2).
 - **Impacto:** liquidar a conta errada, abrir edição por engano, logout acidental.

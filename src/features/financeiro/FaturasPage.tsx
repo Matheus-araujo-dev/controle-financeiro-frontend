@@ -434,6 +434,8 @@ export function FaturasPage() {
               title: 'Mês/Ano',
               dataIndex: 'competencia',
               key: 'competencia',
+              // "Fechamento dd/mm/aaaa" não cabe na largura padrão de coluna de data e vazava sobre Vencimento.
+              width: 196,
               sorter: true,
               mobileRole: 'title',
               render: (value, record: FaturaResumo) => (

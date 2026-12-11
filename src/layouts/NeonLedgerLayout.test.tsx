@@ -237,6 +237,26 @@ describe('NeonLedgerLayout', () => {
     expect(screen.getByText('Home')).toBeInTheDocument();
   });
 
+  it('marks the bottom nav item of the current route with aria-current', async () => {
+    const { useLocation } = await import('react-router-dom');
+    vi.mocked(useLocation).mockReturnValue({ ...mockLocation, pathname: '/contas-pagar/novo' });
+    renderLayout();
+    const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
+    const current = bottomNav.querySelectorAll('[aria-current="page"]');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent('Pagar');
+    vi.mocked(useLocation).mockReturnValue(mockLocation);
+  });
+
+  it('renders the quick launch action inside the bottom nav instead of a floating button', () => {
+    renderLayout();
+    const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
+    expect(bottomNav.querySelector('[data-testid="quick-launch"]')).not.toBeNull();
+    for (const button of screen.getAllByTestId('quick-launch')) {
+      expect(button.className).not.toMatch(/\bfixed\b/);
+    }
+  });
+
   it('renders without user (unauthenticated state)', () => {
     clearUser();
     renderLayout();
