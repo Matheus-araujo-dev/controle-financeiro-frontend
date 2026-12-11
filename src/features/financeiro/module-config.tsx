@@ -437,16 +437,7 @@ function buildContaPagarPayload(values: FinanceiroFormValues, opts?: { forcarPro
     })),
     recorrencia: buildRecorrenciaPayload(values),
     forcarProximaFatura: opts?.forcarProximaFatura,
-    ...buildResponsaveisPayload(values)
-  };
-}
-
-function buildResponsaveisPayload(values: FinanceiroFormValues) {
-  const allIds = [values.responsavelId, ...values.responsaveisAdicionaisIds].filter(Boolean);
-  if (allIds.length < 2) return {};
-  return {
-    responsaveisAdicionaisIds: allIds,
-    ...(values.responsaveisValores.length === allIds.length && { valoresPorResponsavel: values.responsaveisValores })
+    ...buildPagadoresPayload(values)
   };
 }
 
