@@ -32,7 +32,12 @@ export type NaturezaMovimentacaoResponse =
 
 export type LiquidezInvestimento = "Diaria" | "Vencimento" | "Iliquido";
 
-export type LancamentoOrigem = "Manual" | "Recorrencia" | "Importacao";
+export type LancamentoOrigem =
+  | "Manual"
+  | "Recorrencia"
+  | "Importacao"
+  | "AgenteIA"
+  | "Plano";
 
 export type FormaPagamentoTipo =
   | "Dinheiro"
