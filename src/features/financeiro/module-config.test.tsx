@@ -389,10 +389,10 @@ describe('financeiro module config', () => {
 
     await contasPagarModuleConfig.create(values);
     expect(financeiroApi.contasPagar.criar).toHaveBeenCalledWith(
-      expect.objectContaining({ responsaveisAdicionaisIds: ['resp-1', 'resp-2'] })
+      expect.objectContaining({ pagadoresAdicionaisIds: ['resp-1', 'resp-2'] })
     );
     expect(financeiroApi.contasPagar.criar).not.toHaveBeenCalledWith(
-      expect.objectContaining({ valoresPorResponsavel: expect.anything() })
+      expect.objectContaining({ valoresPorPagador: expect.anything() })
     );
 
     await contasReceberModuleConfig.create(values);
@@ -404,12 +404,12 @@ describe('financeiro module config', () => {
     );
   });
 
-  it('inclui valoresPorResponsavel e valoresPorPagador quando array de valores bate com total de ids', async () => {
+  it('inclui valoresPorPagador nas duas pontas quando array de valores bate com total de ids', async () => {
     const values = formValues({ responsaveisAdicionaisIds: ['resp-2'], responsaveisValores: [60, 40] });
 
     await contasPagarModuleConfig.create(values);
     expect(financeiroApi.contasPagar.criar).toHaveBeenCalledWith(
-      expect.objectContaining({ responsaveisAdicionaisIds: ['resp-1', 'resp-2'], valoresPorResponsavel: [60, 40] })
+      expect.objectContaining({ pagadoresAdicionaisIds: ['resp-1', 'resp-2'], valoresPorPagador: [60, 40] })
     );
 
     await contasReceberModuleConfig.create(values);
