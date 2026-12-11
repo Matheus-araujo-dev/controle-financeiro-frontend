@@ -152,7 +152,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 ### 3.2 Integração com a API (contratos)
 
 #### API-01 — Divisão entre membros em contas a pagar é ignorada pela API (nome de campo errado)
-**Severidade:** CRÍTICO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** CRÍTICO · **Status:** Corrigido no PR #497 · **Origem:** financeiro
 - **Onde:** `fin/module-config.tsx:444-451` (`buildResponsaveisPayload`), usado em `:440`; contrato em `backend:ControleFinanceiro.Contracts/Financeiro/ContasPagar/ContasPagarContracts.cs:88-89`; teste que fixa o erro: `fin/module-config.test.tsx:407-414`.
 - **Problema:** o payload de contas a pagar leva `responsaveisAdicionaisIds`/`valoresPorResponsavel`; o backend só conhece `PagadoresAdicionaisIds`/`ValoresPorPagador`. O tipo `ContaPagarPayload` não tem esses campos e o spread escapa da checagem do TypeScript. Contas a receber usam o nome certo (`:453-460`).
 - **Impacto:** conta de R$ 300 com 3 membros (100 cada) vira UMA conta de R$ 300 só para o primeiro membro, sem erro. Não confirmado em runtime; depende de o desserializador ignorar campos desconhecidos (padrão do System.Text.Json).
