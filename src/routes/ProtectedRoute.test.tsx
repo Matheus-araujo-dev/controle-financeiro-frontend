@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './ProtectedRoute';
 import { useAuthStore } from '../store/auth-store';
@@ -86,12 +86,33 @@ describe('ProtectedRoute', () => {
       currentUser: { userId: 'injetado', displayName: 'Falso' } as never,
       token: null
     });
-    mockedRefresh.mockRejectedValueOnce(new Error('401'));
+    mockedRefresh.mockRejectedValueOnce(Object.assign(new Error('Unauthorized'), { response: { status: 401 } }));
 
     renderProtected();
 
     expect(await screen.findByText('Tela de login')).toBeInTheDocument();
     expect(screen.queryByText('Conteúdo protegido')).not.toBeInTheDocument();
+  });
+
+  it('keeps the session and offers a retry when the silent refresh fails for lack of connection', async () => {
+    useAuthStore.setState({
+      mode: 'google',
+      currentUser: { userId: 'user-1', displayName: 'Usuário' } as never,
+      token: null
+    });
+    mockedRefresh.mockRejectedValueOnce(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }));
+    mockedRefresh.mockResolvedValueOnce(tokenResponse);
+
+    renderProtected();
+
+    const retry = await screen.findByRole('button', { name: 'Tentar novamente' });
+    expect(screen.queryByText('Tela de login')).not.toBeInTheDocument();
+    expect(screen.queryByText('Conteúdo protegido')).not.toBeInTheDocument();
+    expect(useAuthStore.getState().currentUser?.userId).toBe('user-1');
+
+    fireEvent.click(retry);
+
+    expect(await screen.findByText('Conteúdo protegido')).toBeInTheDocument();
   });
 
   it('renders children in google mode after a successful silent refresh', async () => {

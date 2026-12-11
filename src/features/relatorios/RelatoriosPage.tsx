@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useReportUrlState } from './use-report-url-state';
 import { useReportData } from './use-report-data';
+import { pickSingleSelection } from './report-data';
 import { useReportSearch } from './use-report-search';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '../../components/ui/Button';
@@ -457,7 +458,7 @@ export function RelatoriosPage() {
             <FilterCombo
               label="Responsável"
               value={responsavelId ? [responsavelId] : []}
-              onChange={(v) => setResponsavelId(v[0] ?? '')}
+              onChange={(v) => setResponsavelId(pickSingleSelection(responsavelId, v))}
               options={responsavelOptions}
               ariaLabel="Responsável (contas gerenciais)"
             />
@@ -587,7 +588,7 @@ export function RelatoriosPage() {
             <FilterCombo
               label="Responsável"
               value={responsavelId ? [responsavelId] : []}
-              onChange={(v) => setResponsavelId(v[0] ?? '')}
+              onChange={(v) => setResponsavelId(pickSingleSelection(responsavelId, v))}
               options={responsavelOptions}
               ariaLabel="Responsável (inadimplência)"
             />
@@ -628,7 +629,7 @@ export function RelatoriosPage() {
             <FilterCombo
               label="Cartão"
               value={faturaCartaoId ? [faturaCartaoId] : []}
-              onChange={(v) => setFaturaCartaoId(v[0] ?? '')}
+              onChange={(v) => setFaturaCartaoId(pickSingleSelection(faturaCartaoId, v))}
               options={cartaoOptions}
               ariaLabel="Cartão da fatura"
             />
@@ -759,7 +760,7 @@ export function RelatoriosPage() {
             <FilterCombo
               label="Responsável"
               value={lancamentosResponsavelId ? [lancamentosResponsavelId] : []}
-              onChange={(v) => setLancamentosResponsavelId(v[0] ?? '')}
+              onChange={(v) => setLancamentosResponsavelId(pickSingleSelection(lancamentosResponsavelId, v))}
               options={responsavelOptions}
               ariaLabel="Responsável (lançamentos)"
             />
@@ -819,7 +820,7 @@ export function RelatoriosPage() {
             <FilterCombo
               label="Responsável"
               value={responsavelId ? [responsavelId] : []}
-              onChange={(v) => setResponsavelId(v[0] ?? '')}
+              onChange={(v) => setResponsavelId(pickSingleSelection(responsavelId, v))}
               options={responsavelOptions}
               ariaLabel="Responsável (recorrências)"
             />
@@ -867,7 +868,7 @@ export function RelatoriosPage() {
             <FilterCombo
               label="Responsável"
               value={responsavelId ? [responsavelId] : []}
-              onChange={(v) => setResponsavelId(v[0] ?? '')}
+              onChange={(v) => setResponsavelId(pickSingleSelection(responsavelId, v))}
               options={responsavelOptions}
               ariaLabel="Responsável (compras planejadas)"
             />
@@ -1008,7 +1009,7 @@ export function RelatoriosPage() {
             <FilterCombo
               label="Responsável"
               value={responsavelId ? [responsavelId] : []}
-              onChange={(v) => setResponsavelId(v[0] ?? '')}
+              onChange={(v) => setResponsavelId(pickSingleSelection(responsavelId, v))}
               options={responsavelOptions}
               ariaLabel="Responsável (DRE)"
             />
@@ -1089,7 +1090,7 @@ export function RelatoriosPage() {
             <FilterCombo
               label="Responsável"
               value={responsavelId ? [responsavelId] : []}
-              onChange={(v) => setResponsavelId(v[0] ?? '')}
+              onChange={(v) => setResponsavelId(pickSingleSelection(responsavelId, v))}
               options={responsavelOptions}
               ariaLabel="Responsável (análises)"
             />

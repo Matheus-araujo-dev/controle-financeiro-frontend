@@ -1,5 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { getApiErrorMessage } from './api-error';
+import { getApiErrorMessage, isSessionRefreshRejected } from './api-error';
 import { notify } from '../../store/notification-store';
 import { getSessionRevision, useAuthStore } from '../../store/auth-store';
 import type { AuthTokenResponse } from '../../types/auth';
@@ -31,9 +31,12 @@ export function resolveApiBaseUrl(envBaseUrl?: string, browserLocation: BrowserL
 type RetriableRequestConfig = InternalAxiosRequestConfig & { _retried?: boolean; _silentError?: boolean; _sessionRevision?: number };
 
 let refreshRevision = -1;
-let refreshPromise: Promise<AuthTokenResponse | null> | null = null;
+// Renovação que não chegou a ser respondida (rede, timeout, 5xx): a sessão continua valendo.
+const REFRESH_UNAVAILABLE = 'unavailable';
+type RefreshResult = AuthTokenResponse | typeof REFRESH_UNAVAILABLE | null;
+let refreshPromise: Promise<RefreshResult> | null = null;
 
-async function tryRefreshSession(baseURL: string): Promise<AuthTokenResponse | null> {
+async function tryRefreshSession(baseURL: string): Promise<RefreshResult> {
   const revision = getSessionRevision();
   if (refreshRevision !== revision) { refreshPromise = null; refreshRevision = revision; }
   // Refresh token is sent automatically via HttpOnly cookie — no body needed.
@@ -45,7 +48,7 @@ async function tryRefreshSession(baseURL: string): Promise<AuthTokenResponse | n
       useAuthStore.getState().applyTokenResponse(response.data);
       return response.data;
     })
-    .catch(() => null)
+    .catch((error: unknown) => (isSessionRefreshRejected(error) ? null : REFRESH_UNAVAILABLE))
     .finally(() => {
       if (refreshRevision === revision) refreshPromise = null;
     });
@@ -91,6 +94,13 @@ export function registerApiClientInterceptors(client: ReturnType<typeof axios.cr
         const renewed = await tryRefreshSession(client.defaults.baseURL ?? '');
 
         if (originalRequest._sessionRevision !== getSessionRevision()) return Promise.reject(new axios.CanceledError('Session changed'));
+
+        if (renewed === REFRESH_UNAVAILABLE) {
+          if (!originalRequest._silentError) {
+            notify('error', 'Falha na comunicacao com a API', 'Não foi possível renovar a sessão. Verifique a conexão e tente novamente.');
+          }
+          return Promise.reject(error);
+        }
 
         if (renewed) {
           originalRequest.headers.Authorization = `Bearer ${renewed.accessToken}`;

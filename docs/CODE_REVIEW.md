@@ -173,7 +173,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** em receber, `pagadorId: membroId` e `recebedorId: pessoaId`; incluir `recebedorId` em `ContaReceberPayload`; ajustar rótulos e `buildOnSuccess`; teste afirmando os dois ids. Confirmar com o backend qual lado é "membro da família" antes de mexer e avaliar correção de dados já gravados. Ver também BUG-12 e a contradição C-01 (seção 6).
 
 #### API-04 — Filtros multi-seleção de relatórios enviam só o primeiro valor; filtro "Responsável" não troca de pessoa
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** ALTO · **Status:** Corrigido no PR #N (listas enviadas onde a API aceita — `statusCodigo` em lançamentos, `statusCodigos` em faturas, `statuses`/`prioridades` em compras; filtros de valor único com todas as opções marcadas deixam de filtrar; Previsões com várias origens/status filtra os itens no cliente; "Responsável"/"Cartão" trocam para a opção recém-marcada) · **Origem:** features-b
 - **Onde:** `features/relatorios/use-report-data.ts:58, 64-65, 98, 106-107, 117-118, 135, 148` (`x[0]`); `features/relatorios/relatorios-components.tsx:30-49`; `features/relatorios/RelatoriosPage.tsx:457-463, 587-593, 759-765, 819-825, 867-873, 1008-1014, 1089-1095`.
 - **Problema:** a UI permite marcar várias opções, mas a consulta usa apenas `[0]`; em "Responsável", ao marcar a segunda pessoa `v[0]` continua sendo a primeira.
 - **Impacto:** Previsões com Origem "Recorrências" + "Parcelas" mostra só recorrências, com totais parciais e chip "2 selecionados"; Lançamentos "Pendente" + "Vencida" mostra só Pendente; para trocar de responsável é preciso desmarcar antes.
@@ -269,7 +269,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** curto prazo — com 1 rateio, ajustar `rateios[0].valor` para o novo líquido e adicionar `catch` com `getApiErrorMessage`; melhor — endpoint único transacional (ARQ-02).
 
 #### BUG-03 — Título vencido (ou parcial) não pode ser cancelado pela interface
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** ALTO · **Status:** Corrigido no PR #N (`VENCIDA` incluída; `PARCIAL` segue sem "Cancelar Título" — decisão de produto pendente) · **Origem:** financeiro
 - **Onde:** `FAF/SummarySidebar.tsx:650`; `fin/FinancialAccountListPage.tsx:470-500`; domínio permite: `backend:Domain/Financeiro/ContaPagar.cs:607-615` (só bloqueia LIQUIDADA).
 - **Problema:** "Cancelar Título" só aparece para `PENDENTE | FUTURO | EM_FATURA`; o job move PENDENTE→VENCIDA e o botão some.
 - **Impacto:** boleto lançado errado que venceu ontem não pode ser cancelado; a saída é liquidar/estornar ou mexer na data.
@@ -296,7 +296,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** `onError` com `getApiErrorMessage`, `notify('success')` e confirmação inline (padrão de `ApiKeysPage`) mostrando valor e conta.
 
 #### BUG-07 — Falha de rede durante o refresh desloga o usuário
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** core
+**Severidade:** ALTO · **Status:** Corrigido no PR #N (sessão só é encerrada com 401/403 do refresh; rede/timeout/5xx mantêm a sessão — o interceptor rejeita com aviso e o `ProtectedRoute` mostra "Sem conexão com o servidor" + "Tentar novamente") · **Origem:** core
 - **Onde:** `services/http/api-client.ts:48` (`.catch(() => null)`), `:101-108`; `routes/ProtectedRoute.tsx:51-55`.
 - **Problema:** não há distinção entre refresh recusado (401) e refresh que não respondeu (timeout de 10 s, offline, 5xx, cold start).
 - **Impacto:** PWA aberto com sinal ruim → `clearSession()` e redirecionamento ao login, embora o cookie seja válido.
@@ -310,14 +310,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** `<iframe>` oculto same-origin + `contentWindow.print()` (ou `window.open('', '_blank')` sem `noopener`, `win.opener = null`, `win.print()` a partir do código da aplicação); fechar `win` no `catch`; testar em Chrome, Safari iOS e PWA instalado.
 
 #### BUG-09 — Cabeçalhos "ordenáveis" que não ordenam em 5 tabelas; `sorter` por função é ignorado
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** ALTO · **Status:** Corrigido no PR #N (sem `onTableChange` a tabela ordena as próprias linhas: `sorter` em função ou valor do `dataIndex`, números e datas pelo valor, vazios no fim; colunas sem `dataIndex` nem função deixam de ser clicáveis; `aria-sort` segue pendente) · **Origem:** ui-base
 - **Onde:** `components/data/AppDataTable.tsx:87-90, 446-465`; consumidores sem `onTableChange`: `features/cadastros/PessoaResumoFinanceiroPage.tsx`, `features/conciliacao/ConciliacaoListPage.tsx`, `features/conciliacao/ConciliacaoDetailPage.tsx`, `features/dashboard/components/DashboardTransactionList.tsx`, `features/importacoes-whatsapp/ImportacaoWhatsappDetailPage.tsx` (`sorter` por função em `:800, :814`, nunca chamado).
 - **Problema:** toda coluna é ordenável por padrão, mas não existe ordenação client-side; o clique só alterna o ícone.
 - **Impacto:** o usuário conclui que a ordenação está quebrada; diverge de `/docs/SHARED_TABLE_STANDARD_2026_10_15.md`.
 - **Correção:** ordenável só com `sorter === true` (server, exige `onTableChange`) ou função (client, ordenar cópia em `useMemo`); default não ordenável; `aria-sort` no `<th>`; revisar as 8 listas server-side, que passarão a precisar de `sorter: true`.
 
 #### BUG-10 — DRE e Análises herdam o filtro "Tipo" da aba Contas gerenciais
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** ALTO · **Status:** Corrigido no PR #N (a DRE consulta sempre sem `tipo`; Análises exibe o próprio filtro "Tipo" e continua a usá-lo) · **Origem:** features-b
 - **Onde:** `features/relatorios/use-report-data.ts:56-60`; `features/relatorios/report-data.ts:6`; `features/relatorios/RelatoriosPage.tsx:53, 456, 998-1063`.
 - **Problema:** `contaTipo` é estado único na URL; a DRE usa a mesma consulta mas não exibe nem limpa o filtro.
 - **Impacto:** com Tipo = Despesas, a DRE mostra "Nenhuma receita no período" e resultado negativo; o Excel sai igual; nada indica o filtro ativo.
@@ -1024,7 +1024,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-contas-pagar-mobile-full.png`, `sheet-m-06.png`, `sheet-m-08.png`, `_report-a-mobile.json`, `_report-b-mobile.json`.
 
 #### UX-M-05 — Modais que não rolam em telas pequenas (quick-add, plano, `ConfirmDialog`)
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** features-b (ALTO), features-c (MÉDIO), ui-base
+**Severidade:** ALTO · **Status:** Parcialmente corrigido no PR #N (`QuickAddModal` com `max-h-[calc(100dvh-2rem)]` + `overflow-y-auto`; modal de plano e `ConfirmDialog` seguem abertos) · **Origem:** features-b (ALTO), features-c (MÉDIO), ui-base
 - **Onde:** `features/cadastros/quick-add/QuickAddModal.tsx:46-47` (trava scroll do body), `:112-120` (overlay `fixed inset-0 flex items-center` sem `overflow-y-auto`, diálogo sem `max-h`); `features/cadastros/quick-add/QuickAddCartaoModal.tsx:96-155`; `features/planos/PlanosPage.tsx:142-143` (compare com `features/investimentos/InvestimentosPage.tsx:151`); `components/feedback/ConfirmDialog.tsx:95,103` (sem `max-height`/`overflow`); `components/forms/FormPrimitives.tsx:96` (`max-h-[calc(100vh-8rem)]`).
 - **Problema:** o conteúdo do modal de cartão (5 campos + seletor de ícone + seletor de cor + 2 botões) e o do plano (~8 campos + dois cards) passam da altura de um celular, sem área rolável.
 - **Impacto:** "Cancelar/Confirmar" ficam fora da tela e o topo é cortado; não dá para concluir o cadastro (vale também para Conta bancária com teclado aberto). Conclusão a partir das classes CSS; não testado em dispositivo.

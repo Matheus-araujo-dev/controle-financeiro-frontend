@@ -45,6 +45,13 @@ function createHeaderEchoClient() {
   });
 }
 
+// O servidor recusa a renovação (refresh token ausente/expirado).
+function mockRefreshRefused() {
+  return vi.spyOn(axios, 'post').mockRejectedValue(
+    new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', undefined, undefined, { status: 401, statusText: 'Unauthorized', headers: {}, config: {} as InternalAxiosRequestConfig, data: {} })
+  );
+}
+
 describe('registerApiClientInterceptors', () => {
   beforeEach(() => {
     useAuthStore.setState({
@@ -71,6 +78,7 @@ describe('registerApiClientInterceptors', () => {
   });
 
   it('clears the session on unauthorized responses', async () => {
+    const refresh = mockRefreshRefused();
     const client = createAxiosClient(401);
     registerApiClientInterceptors(client);
 
@@ -78,6 +86,7 @@ describe('registerApiClientInterceptors', () => {
 
     expect(useAuthStore.getState().currentUser).toBeNull();
     expect(useNotificationStore.getState().queue).toHaveLength(1);
+    refresh.mockRestore();
   });
 
   it('pushes an error notification for server failures', async () => {
@@ -167,6 +176,7 @@ describe('registerApiClientInterceptors — JWT token path', () => {
 
   it('does not push error notification for 401 responses', async () => {
     useAuthStore.setState({ mode: 'jwt', token: 'expired', currentUser: { userId: 'u1', displayName: 'User' } });
+    const refresh = mockRefreshRefused();
     const client = createAxiosClient(401);
     registerApiClientInterceptors(client);
 
@@ -175,6 +185,7 @@ describe('registerApiClientInterceptors — JWT token path', () => {
     const notifications = useNotificationStore.getState().queue;
     expect(notifications.every((n) => n.level !== 'error')).toBe(true);
     useAuthStore.setState({ token: null });
+    refresh.mockRestore();
   });
 });
 
@@ -247,4 +258,64 @@ it('cancels a retry if the session changes before its request interceptors execu
   } finally {
     refresh.mockRestore();
   }
+});
+
+describe('renovação de sessão que falha', () => {
+  function expiredSession() {
+    useAuthStore.setState({ mode: 'google' });
+    useAuthStore.getState().signIn({ userId: 'user', displayName: 'User' });
+    useAuthStore.getState().setToken('expired');
+    useNotificationStore.getState().clear();
+  }
+
+  afterEach(() => {
+    useAuthStore.getState().clearSession();
+    useAuthStore.setState({ mode: 'development' });
+    useNotificationStore.getState().clear();
+  });
+
+  it('mantém a sessão quando o refresh falha por erro de rede', async () => {
+    expiredSession();
+    const post = vi.spyOn(axios, 'post').mockRejectedValue(new AxiosError('Network Error', 'ERR_NETWORK'));
+    const client = createAxiosClient(401);
+    registerApiClientInterceptors(client);
+
+    await expect(client.get('/seguro')).rejects.toBeInstanceOf(AxiosError);
+
+    expect(useAuthStore.getState().currentUser?.userId).toBe('user');
+    expect(useAuthStore.getState().token).toBe('expired');
+    const queue = useNotificationStore.getState().queue;
+    expect(queue).toHaveLength(1);
+    expect(queue[0]).toMatchObject({ level: 'error', title: 'Falha na comunicacao com a API' });
+    post.mockRestore();
+  });
+
+  it('mantém a sessão quando o refresh responde 5xx', async () => {
+    expiredSession();
+    const post = vi.spyOn(axios, 'post').mockRejectedValue(
+      new AxiosError('Bad Gateway', 'ERR_BAD_RESPONSE', undefined, undefined, { status: 502, statusText: 'Bad Gateway', headers: {}, config: {} as InternalAxiosRequestConfig, data: {} })
+    );
+    const client = createAxiosClient(401);
+    registerApiClientInterceptors(client);
+
+    await expect(client.get('/seguro')).rejects.toBeInstanceOf(AxiosError);
+
+    expect(useAuthStore.getState().currentUser?.userId).toBe('user');
+    post.mockRestore();
+  });
+
+  it.each([401, 403])('encerra a sessão quando o refresh é recusado com %i', async (status) => {
+    expiredSession();
+    const post = vi.spyOn(axios, 'post').mockRejectedValue(
+      new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, { status, statusText: 'Refused', headers: {}, config: {} as InternalAxiosRequestConfig, data: {} })
+    );
+    const client = createAxiosClient(401);
+    registerApiClientInterceptors(client);
+
+    await expect(client.get('/seguro')).rejects.toBeInstanceOf(AxiosError);
+
+    expect(useAuthStore.getState().currentUser).toBeNull();
+    expect(useNotificationStore.getState().queue[0]).toMatchObject({ level: 'warning', title: 'Sessão expirada' });
+    post.mockRestore();
+  });
 });
