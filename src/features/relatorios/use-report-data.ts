@@ -19,7 +19,7 @@ import type {
 } from '../../types/financeiro';
 import { MAX_REPORT_ROWS, type ReportKey, type ReportState } from './relatorios-config';
 import { emptyPaged, getMonthRange } from './relatorios-helpers';
-import { loadAllReportPages, reportNeedsSource } from './report-data';
+import { loadAllReportPages, multiFilterValues, reportNeedsSource, singleFilterValue } from './report-data';
 
 type ReportFilters = {
   referenceMonth: string;
@@ -50,20 +50,29 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
   const user = useCurrentUser();
   const { referenceMonth, fluxoDias, contaTipo, responsavelId, previsaoOrigem, previsaoStatus, inadimplenciaTipo, deferredInadimplenciaSearch, faturaStatus, deferredFaturaSearch, recorrenciaTipo, recorrenciaAtiva, deferredRecorrenciaSearch, compraStatus, compraPrioridade, deferredCompraSearch, comparativoMeses, lancamentosTipo, lancamentosStatus, lancamentosResponsavelId, deferredLancamentosSearch } = filters;
   const range = getMonthRange(referenceMonth);
+  // O filtro "Tipo" pertence às abas que o exibem; a DRE sempre consulta receitas e despesas.
+  const contaTipoAtivo = activeReport === 'dre' ? [] : contaTipo;
   const sources = [
     { source: 'resumo' as const, filters: { referenceMonth }, queryFn: async (): Promise<ReportState> => ({ resumo: await dashboardApi.obterResumo({ mesReferencia: referenceMonth }) }) },
     { source: 'responsaveis' as const, filters: { referenceMonth }, queryFn: async (): Promise<ReportState> => ({ responsaveis: await dashboardApi.obterResumoPorResponsaveis({ mesReferencia: referenceMonth }) }) },
-    { source: 'contasGerenciais' as const, filters: { referenceMonth, contaTipo, responsavelId }, queryFn: async (): Promise<ReportState> => ({ contasGerenciais: await dashboardApi.obterResumoContasGerenciais({
+    { source: 'contasGerenciais' as const, filters: { referenceMonth, contaTipo: contaTipoAtivo, responsavelId }, queryFn: async (): Promise<ReportState> => ({ contasGerenciais: await dashboardApi.obterResumoContasGerenciais({
           mesReferencia: referenceMonth,
-          tipo: contaTipo[0] as DashboardContaGerencialTipo | undefined,
+          tipo: singleFilterValue<DashboardContaGerencialTipo>(contaTipoAtivo),
           responsavelId: responsavelId || undefined
         }) }) },
     { source: 'fluxoCaixa' as const, filters: { referenceMonth, fluxoDias }, queryFn: async (): Promise<ReportState> => ({ fluxoCaixa: await dashboardApi.obterFluxoCaixa({ mesReferencia: referenceMonth, dias: Number(fluxoDias) }) }) },
-    { source: 'previsoes' as const, filters: { referenceMonth, previsaoOrigem, previsaoStatus }, queryFn: async (): Promise<ReportState> => ({ previsoes: await dashboardApi.obterResumoCentralPrevisao({
+    { source: 'previsoes' as const, filters: { referenceMonth, previsaoOrigem, previsaoStatus }, queryFn: async (): Promise<ReportState> => {
+        // A API aceita uma origem e um status; com várias opções marcadas, filtra-se aqui.
+        const previsoes = await dashboardApi.obterResumoCentralPrevisao({
           mesReferencia: referenceMonth,
-          origem: previsaoOrigem[0] as DashboardCentralPrevisaoOrigem | undefined,
-          status: previsaoStatus[0] as DashboardCentralPrevisaoStatus | undefined
-        }) }) },
+          origem: singleFilterValue<DashboardCentralPrevisaoOrigem>(previsaoOrigem),
+          status: singleFilterValue<DashboardCentralPrevisaoStatus>(previsaoStatus)
+        });
+        if (previsaoOrigem.length <= 1 && previsaoStatus.length <= 1) return { previsoes };
+        return { previsoes: { ...previsoes, itens: previsoes.itens.filter((item) =>
+          (previsaoOrigem.length <= 1 || previsaoOrigem.includes(item.origem)) &&
+          (previsaoStatus.length <= 1 || previsaoStatus.includes(item.status))) } };
+      } },
     { source: 'contasPagarVencidas' as const, filters: { responsavelId, inadimplenciaTipo, deferredInadimplenciaSearch, referenceMonth }, queryFn: async (): Promise<ReportState> => ({ contasPagarVencidas: await ((!inadimplenciaTipo.length || inadimplenciaTipo.includes('pagar'))
           ? loadAllReportPages((page) => financeiroApi.contasPagar.listar({
               page,
@@ -95,7 +104,8 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
           pageSize: MAX_REPORT_ROWS,
           search: deferredFaturaSearch,
           competencia: referenceMonth,
-          statusCodigo: faturaStatus[0] as StatusFaturaCodigo | undefined,
+          statusCodigo: singleFilterValue<StatusFaturaCodigo>(faturaStatus),
+          statusCodigos: multiFilterValues<StatusFaturaCodigo>(faturaStatus),
           sortBy: 'dataVencimento',
           sortDirection: 'Asc'
         })) }) },
@@ -103,8 +113,8 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
           page,
           pageSize: MAX_REPORT_ROWS,
           search: deferredRecorrenciaSearch,
-          tipo: recorrenciaTipo[0] as 'Pagar' | 'Receber' | undefined,
-          ativa: recorrenciaAtiva[0] === 'true' ? true : recorrenciaAtiva[0] === 'false' ? false : undefined,
+          tipo: singleFilterValue<'Pagar' | 'Receber'>(recorrenciaTipo),
+          ativa: recorrenciaAtiva.length === 1 ? recorrenciaAtiva[0] === 'true' : undefined,
           dataReferenciaInicial: range.start,
           dataReferenciaFinal: range.end,
           sortBy: 'dataInicio',
@@ -114,8 +124,10 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
           page,
           pageSize: MAX_REPORT_ROWS,
           search: deferredCompraSearch,
-          status: compraStatus[0] as CompraPlanejadaStatus | undefined,
-          prioridade: compraPrioridade[0] as CompraPlanejadaPrioridade | undefined,
+          status: singleFilterValue<CompraPlanejadaStatus>(compraStatus),
+          statuses: multiFilterValues<CompraPlanejadaStatus>(compraStatus),
+          prioridade: singleFilterValue<CompraPlanejadaPrioridade>(compraPrioridade),
+          prioridades: multiFilterValues<CompraPlanejadaPrioridade>(compraPrioridade),
           dataDesejadaInicial: range.start,
           dataDesejadaFinal: range.end,
           pagadorId: responsavelId || undefined,
@@ -132,7 +144,7 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
               dataEmissaoInicial: range.start,
               dataEmissaoFinal: range.end,
               pagadorIds: lancamentosResponsavelId ? [lancamentosResponsavelId] : undefined,
-              statusCodigo: lancamentosStatus[0] as StatusContaCodigo | undefined,
+              statusCodigo: lancamentosStatus.length ? (lancamentosStatus as StatusContaCodigo[]) : undefined,
               sortBy: 'dataEmissao',
               sortDirection: 'Desc'
             }))
@@ -145,7 +157,7 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
               dataEmissaoInicial: range.start,
               dataEmissaoFinal: range.end,
               recebedorIds: lancamentosResponsavelId ? [lancamentosResponsavelId] : undefined,
-              statusCodigo: lancamentosStatus[0] as StatusContaCodigo | undefined,
+              statusCodigo: lancamentosStatus.length ? (lancamentosStatus as StatusContaCodigo[]) : undefined,
               sortBy: 'dataEmissao',
               sortDirection: 'Desc'
             }))

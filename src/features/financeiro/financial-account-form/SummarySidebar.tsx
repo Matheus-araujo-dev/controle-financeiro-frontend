@@ -647,7 +647,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
               </Button>
             ) : null}
 
-            {id && !faturaLocked && (detailStatus === 'PENDENTE' || detailStatus === 'FUTURO' || detailStatus === 'EM_FATURA') ? (
+            {id && !faturaLocked && (detailStatus === 'PENDENTE' || detailStatus === 'VENCIDA' || detailStatus === 'FUTURO' || detailStatus === 'EM_FATURA') ? (
               <Button
                 type="button"
                 variant="danger"

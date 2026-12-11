@@ -31,3 +31,12 @@ export function isLlmUnavailableError(error: unknown): boolean {
   return axios.isAxiosError<ApiErrorResponse>(error) &&
     error.response?.data?.code === 'LLM_UNAVAILABLE';
 }
+
+/**
+ * A renovação de sessão foi recusada pelo servidor (401/403)? Falha de rede, timeout
+ * e 5xx não contam: o refresh token pode continuar válido e a sessão não deve ser encerrada.
+ */
+export function isSessionRefreshRejected(error: unknown): boolean {
+  const status = (error as { response?: { status?: number } } | null | undefined)?.response?.status;
+  return status === 401 || status === 403;
+}

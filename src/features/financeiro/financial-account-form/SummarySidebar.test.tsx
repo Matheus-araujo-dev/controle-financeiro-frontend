@@ -160,6 +160,12 @@ describe('SummarySidebar', () => {
     expect(screen.getByRole('button', { name: /Cancelar Título/i })).toBeInTheDocument();
   });
 
+  it('shows "Cancelar Título" button for VENCIDA status', async () => {
+    renderSidebar({ id: 'c1', detailStatus: 'VENCIDA', faturaLocked: false });
+    await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
+    expect(screen.getByText('Confirmar Cancelamento')).toBeInTheDocument();
+  });
+
   it('shows "Cancelar Título" button for EM_FATURA status', () => {
     renderSidebar({ id: 'c1', detailStatus: 'EM_FATURA', faturaLocked: false });
     expect(screen.getByRole('button', { name: /Cancelar Título/i })).toBeInTheDocument();

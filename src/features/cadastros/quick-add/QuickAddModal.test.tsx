@@ -31,6 +31,13 @@ describe('QuickAddModal', () => {
     expect(screen.getByText('Cadastro de Teste')).toBeInTheDocument();
   });
 
+  it('limita a altura à viewport e rola o conteúdo que não cabe na tela', () => {
+    renderModal();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveClass('max-h-[calc(100dvh-2rem)]');
+    expect(dialog).toHaveClass('overflow-y-auto');
+  });
+
   it('renders with default eyebrow and icon', () => {
     renderModal();
     expect(screen.getByText('Cadastro rápido')).toBeInTheDocument();
