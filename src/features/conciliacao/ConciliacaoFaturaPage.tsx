@@ -18,6 +18,9 @@ import { notify } from '../../store/notification-store';
 import { QuickAddPessoaModal } from '../cadastros/quick-add/QuickAddPessoaModal';
 import { QuickAddContaGerencialModal } from '../cadastros/quick-add/QuickAddContaGerencialModal';
 
+/** Rascunhos salvos em paralelo, poucos por vez, para não enfileirar dezenas de PUTs. */
+const LOTE_SALVAR = 5;
+
 export function ConciliacaoFaturaPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -36,6 +39,8 @@ export function ConciliacaoFaturaPage() {
   const [modalContaGerencial, setModalContaGerencial] = useState(false);
   const [sugerindo, setSugerindo] = useState(false);
   const [dirty, setDirty] = useState(false);
+  // Último rascunho salvo (ou carregado) de cada item: só os que mudaram desde então vão para o PUT.
+  const salvosRef = useRef(new Map<string, string>());
   useEffect(() => {
     if (!dirty) return;
     const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); };
@@ -53,6 +58,7 @@ export function ConciliacaoFaturaPage() {
   function carregar(review: ConciliacaoFatura) {
     const forma = review.contasSistema[0]?.formaPagamentoId ?? data?.formas.find(f => f.ehCartao)?.value ?? '';
     const drafts = Object.fromEntries(review.itens.map(item => [item.id, criarRascunho(item, data!.fatura.dataVencimento, forma)]));
+    salvosRef.current = new Map(Object.entries(drafts).map(([itemId, draft]) => [itemId, JSON.stringify(draft)]));
     setSession(review); setRows(drafts); setMostrarReembolsos(Object.values(drafts).some(r => r.gerarReembolso)); setMessage('');
   }
   async function abrir(sessionId: string) {
@@ -84,16 +90,29 @@ export function ConciliacaoFaturaPage() {
     if (!session) return;
     setBusy(true); setError('');
     const failures: string[] = [];
-    const timestamps = new Map(session.itens.map(i => [i.id, i.atualizadoEmUtc ?? '']));
-    for (const item of session.itens.filter(x => x.status === 'Pendente')) {
-      try {
-        const result = await conciliacaoFaturaApi.salvarRascunho(id!, session.id, item.id, rows[item.id], timestamps.get(item.id)!);
-        timestamps.set(item.id, result.atualizadoEmUtc);
-        setSession(current => current && ({ ...current, itens: current.itens.map(x => x.id === item.id ? { ...x, atualizadoEmUtc: result.atualizadoEmUtc, rascunho: rows[item.id] } : x) }));
-      } catch (e) { failures.push(`${item.descricaoOriginal}: ${getApiErrorMessage(e)}`); }
+    const alterados = session.itens.filter(x => x.status === 'Pendente' && rows[x.id] && JSON.stringify(rows[x.id]) !== salvosRef.current.get(x.id));
+    for (let inicio = 0; inicio < alterados.length; inicio += LOTE_SALVAR) {
+      const lote = alterados.slice(inicio, inicio + LOTE_SALVAR);
+      const resultados = await Promise.allSettled(lote.map(item =>
+        conciliacaoFaturaApi.salvarRascunho(id!, session.id, item.id, rows[item.id], item.atualizadoEmUtc ?? '')));
+      const salvos = new Map<string, string>();
+      resultados.forEach((resultado, index) => {
+        const item = lote[index];
+        if (resultado.status === 'fulfilled') {
+          salvos.set(item.id, resultado.value.atualizadoEmUtc);
+          salvosRef.current.set(item.id, JSON.stringify(rows[item.id]));
+        } else {
+          failures.push(`${item.descricaoOriginal}: ${getApiErrorMessage(resultado.reason)}`);
+        }
+      });
+      if (salvos.size) {
+        setSession(current => current && ({ ...current, itens: current.itens.map(x => salvos.has(x.id) ? { ...x, atualizadoEmUtc: salvos.get(x.id)!, rascunho: rows[x.id] } : x) }));
+      }
     }
     if (!failures.length) setDirty(false);
-    setError(failures.join(' / ')); setMessage(failures.length ? 'Algumas linhas não foram salvas.' : 'Rascunho salvo. Nenhuma conta foi criada.'); setBusy(false);
+    setError(failures.join(' / '));
+    setMessage(failures.length ? 'Algumas linhas não foram salvas.' : alterados.length ? 'Rascunho salvo. Nenhuma conta foi criada.' : 'Nenhuma alteração para salvar.');
+    setBusy(false);
   }
   async function recarregarSessao() {
     const updated = await conciliacaoFaturaApi.obter(id!, session!.id);
