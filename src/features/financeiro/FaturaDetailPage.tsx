@@ -6,7 +6,8 @@ import { IconActionButton } from '../../components/data/IconActionButton';
 import { AppDataTable, type AppTableChange } from '../../components/data/AppDataTable';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
-import { NeonBadge } from '../../components/neon-ledger/NeonBadge';
+import { StatusBadge, type StatusTone } from '../../components/data/StatusBadge';
+import { pluralize } from '../../shared/format';
 import { PageState } from '../../components/states/PageState';
 import { Button } from '../../components/ui/Button';
 import { cadastrosApi } from '../../services/http/cadastros-api';
@@ -26,8 +27,8 @@ type PaymentValues = {
   observacao: string;
 };
 
-function statusBadgeVariant(statusCodigo: string) {
-  if (statusCodigo === 'PAGA') return 'primary';
+function statusBadgeTone(statusCodigo: string): StatusTone {
+  if (statusCodigo === 'PAGA') return 'success';
   if (statusCodigo === 'FECHADA') return 'neutral';
   return 'warning';
 }
@@ -61,9 +62,9 @@ function signedItemValue(item: Pick<FaturaItem, 'valorLiquido' | 'ehEstorno'>) {
   return -faturaItemAmount(item);
 }
 
-function accountStatusBadgeVariant(statusCodigo: string) {
-  if (statusCodigo === 'LIQUIDADA') return 'primary';
-  if (statusCodigo === 'VENCIDA') return 'error';
+function accountStatusBadgeTone(statusCodigo: string): StatusTone {
+  if (statusCodigo === 'LIQUIDADA') return 'success';
+  if (statusCodigo === 'VENCIDA') return 'danger';
   return 'warning';
 }
 
@@ -302,9 +303,7 @@ export function FaturaDetailPage() {
           <h1 className="font-headline text-2xl font-bold text-on-surface">{detail.cartaoNome}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <NeonBadge variant={statusBadgeVariant(detail.statusCodigo)}>
-            {detail.statusNome}
-          </NeonBadge>
+          <StatusBadge tone={statusBadgeTone(detail.statusCodigo)} label={detail.statusNome} />
           {detail.statusCodigo === 'ABERTA' && (
             <Button
               type="button"
@@ -384,9 +383,7 @@ export function FaturaDetailPage() {
                   : 'A fatura já foi liquidada. Dados do pagamento registrado abaixo.'}
             </p>
           </div>
-          <NeonBadge variant={statusBadgeVariant(detail.statusCodigo)}>
-            {detail.statusNome}
-          </NeonBadge>
+          <StatusBadge tone={statusBadgeTone(detail.statusCodigo)} label={detail.statusNome} />
         </div>
 
         {paymentPending ? (
@@ -480,7 +477,7 @@ export function FaturaDetailPage() {
             <div className="flex items-center gap-2">
               <button onClick={() => void handleXlsxExport()} className="px-3 h-8 rounded-xl bg-surface-container hover:bg-surface-container-high border border-on-surface/5 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-all uppercase tracking-wider">XLSX</button>
               <button onClick={() => void handlePdfExport()} className="px-3 h-8 rounded-xl bg-surface-container hover:bg-surface-container-high border border-on-surface/5 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-all uppercase tracking-wider">PDF</button>
-              <NeonBadge variant="neutral">{itensData?.totalItems ?? detail.itens?.length ?? 0} item(ns)</NeonBadge>
+              <StatusBadge tone="neutral" label={pluralize(itensData?.totalItems ?? detail.itens?.length ?? 0, 'item', 'itens')} />
             </div>
           </div>
           <div className="w-full max-w-xs">
@@ -556,9 +553,7 @@ export function FaturaDetailPage() {
               sorter: true,
               mobileRole: 'status',
               render: (value, record) => (
-                <NeonBadge variant={record.ehEstorno ? 'primary' : accountStatusBadgeVariant(String(value))} size="sm">
-                  {faturaItemStatusLabel(record)}
-                </NeonBadge>
+                <StatusBadge tone={record.ehEstorno ? 'success' : accountStatusBadgeTone(String(value))} label={faturaItemStatusLabel(record)} />
               )
             },
             {

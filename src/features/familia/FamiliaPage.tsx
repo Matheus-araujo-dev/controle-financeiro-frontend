@@ -38,7 +38,7 @@ const papelOptions = [
 
 const papelClass: Record<string, string> = {
   Administrador: 'text-primary border-primary/40 bg-primary/10',
-  Membro: 'text-amber-400 border-amber-400/40 bg-amber-400/10',
+  Membro: 'text-warning border-warning/40 bg-warning/10',
   Visualizador: 'text-on-surface-variant border-on-surface/10 bg-on-surface/5'
 };
 
@@ -321,10 +321,10 @@ export function FamiliaPage() {
       <MinhasParticipacoes />
 
       {error ? (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-          <span className="material-symbols-outlined text-amber-400 mt-0.5 text-base">warning</span>
+        <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3">
+          <span className="material-symbols-outlined text-warning mt-0.5 text-base">warning</span>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-amber-300">Espaço ativo indisponível</p>
+            <p className="text-sm font-semibold text-warning">Espaço ativo indisponível</p>
             <p className="text-xs text-on-surface-variant mt-0.5">{error}</p>
           </div>
           <Button size="sm" onClick={() => void invalidateFamilia()}>Tentar novamente</Button>

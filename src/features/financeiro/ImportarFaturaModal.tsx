@@ -118,7 +118,7 @@ export function ImportarFaturaModal({ open, onClose, onSuccess, initialCartaoId 
           )}
 
           {avisoFormato && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-sm text-amber-300">
+            <div className="flex items-start gap-2 rounded-xl border border-warning/20 bg-warning/5 px-4 py-3 text-sm text-warning">
               <span className="material-symbols-outlined text-base mt-0.5 shrink-0">warning</span>
               {avisoFormato}
             </div>

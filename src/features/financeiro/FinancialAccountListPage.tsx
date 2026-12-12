@@ -144,7 +144,7 @@ export function FinancialAccountListPage({
     queryKey: [config.key, 'list', queryFilters],
     queryFn: () => config.list(queryFilters),
     staleTime: 30_000,
-    placeholderData: (prev) => prev
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[0] === config.key ? prev : undefined)
   });
 
   const { data: optionsData } = useQuery({

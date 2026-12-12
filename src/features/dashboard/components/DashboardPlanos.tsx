@@ -64,7 +64,7 @@ export function DashboardPlanos() {
           <p className="text-[10px] text-on-surface-variant">Concluídos</p>
         </div>
         <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-3 text-center">
-          <p className="font-headline text-sm font-bold tabular-nums text-amber-400">{formatCurrencyBRL(compromissoMensal)}</p>
+          <p className="font-headline text-sm font-bold tabular-nums text-warning">{formatCurrencyBRL(compromissoMensal)}</p>
           <p className="text-[10px] text-on-surface-variant">/ mês</p>
         </div>
       </div>

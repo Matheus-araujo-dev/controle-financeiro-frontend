@@ -191,7 +191,7 @@ export function MovimentacoesPage() {
         <div className="flex items-center gap-4 text-xs font-bold">
           {totalEntradas > 0 && <span className="text-primary">+{formatCurrencyBRL(totalEntradas)}</span>}
           {totalSaidas > 0 && <span className="text-on-surface-variant">-{formatCurrencyBRL(totalSaidas)}</span>}
-          <span className={saldo >= 0 ? 'text-primary' : 'text-red-400'}>
+          <span className={saldo >= 0 ? 'text-primary' : 'text-error'}>
             {/* A API não totaliza por conta: com mais de uma página, o saldo é só das linhas exibidas. */}
             {paginaParcial ? 'Saldo nesta página' : 'Saldo'}: {saldo >= 0 ? '+' : ''}{formatCurrencyBRL(saldo)}
           </span>

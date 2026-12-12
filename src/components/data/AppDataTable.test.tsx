@@ -19,7 +19,7 @@ const columns: TableColumnsType<Row> = [
 ];
 
 describe('AppDataTable', () => {
-  it('renders the loading state', () => {
+  it('renders a skeleton on the first load (UX-W-11/PROD-05)', () => {
     render(
       <AppDataTable<Row>
         columns={columns}
@@ -29,7 +29,9 @@ describe('AppDataTable', () => {
       />
     );
 
-    expect(screen.getByTestId('page-state-loading')).toBeInTheDocument();
+    const skeleton = screen.getByTestId('data-table-skeleton');
+    expect(skeleton).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByText('Carregando registros…')).toBeInTheDocument();
   });
 
   it('renders the empty state', () => {
@@ -502,5 +504,119 @@ describe('AppDataTable — ordenação client-side (sem onTableChange)', () => {
     await user.click(screen.getByText('Valor'));
     expect(onTableChange).toHaveBeenCalled();
     expect(nomes()).toEqual(['Dez', 'Nove', 'Cem']);
+  });
+});
+
+describe('AppDataTable — carregamento, vazio, teclado e mobile (UX-W-11/UX-W-18/PROD-05/PROD-11)', () => {
+  function mockCompact(matches: boolean) {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockReturnValue({ matches, addEventListener: vi.fn(), removeEventListener: vi.fn() }),
+    });
+  }
+  const originalMatchMedia = window.matchMedia;
+  afterEach(() => {
+    Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: originalMatchMedia });
+  });
+
+  it('ao recarregar mantém as linhas e a paginação, com aria-busy', () => {
+    render(
+      <AppDataTable<Row>
+        columns={columns}
+        dataSource={[{ id: '1', name: 'Mantido' }]}
+        rowKey="id"
+        loading
+        pagination={{ current: 1, pageSize: 20, total: 40 }}
+      />
+    );
+    expect(screen.getByText('Mantido')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Próxima' })).toBeInTheDocument();
+    expect(screen.getByTestId('data-table')).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('estado vazio com descrição, ícone e ação', async () => {
+    const onClick = vi.fn();
+    render(
+      <AppDataTable<Row>
+        columns={columns}
+        dataSource={[]}
+        rowKey="id"
+        emptyMessage="Nenhuma pessoa cadastrada."
+        emptyDescription="Cadastre quem paga e recebe as contas."
+        emptyIcon="group"
+        emptyAction={{ label: 'Nova pessoa', onClick }}
+      />
+    );
+    const empty = screen.getByTestId('data-table-empty');
+    expect(empty).toHaveTextContent('Cadastre quem paga e recebe as contas.');
+    expect(empty).toHaveTextContent('group');
+    await userEvent.click(screen.getByRole('button', { name: 'Nova pessoa' }));
+    expect(onClick).toHaveBeenCalled();
+  });
+
+  it('coluna fixa à direita tem fundo próprio (conteúdo não passa por baixo)', () => {
+    const { container } = render(
+      <AppDataTable<Row>
+        columns={[...columns, { key: 'acoes', title: 'Ações', fixed: 'right', render: () => 'x' }]}
+        dataSource={[{ id: '1', name: 'A' }]}
+        rowKey="id"
+      />
+    );
+    const sticky = container.querySelector('td.sticky');
+    expect(sticky?.className).not.toContain('bg-transparent');
+    expect(sticky?.className).toContain('bg-surface-container-low');
+  });
+
+  it('linha clicável é focável e abre com Enter', async () => {
+    const onRowClick = vi.fn();
+    render(<AppDataTable<Row> columns={columns} dataSource={[{ id: '1', name: 'Linha' }]} rowKey="id" onRowClick={onRowClick} />);
+    const row = screen.getByText('Linha').closest('tr')!;
+    expect(row).toHaveAttribute('tabindex', '0');
+    row.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onRowClick).toHaveBeenCalledWith({ id: '1', name: 'Linha' });
+  });
+
+  it('no mobile sem mobileRole o card também abre o detalhe', async () => {
+    mockCompact(true);
+    const onRowClick = vi.fn();
+    render(<AppDataTable<Row> columns={columns} dataSource={[{ id: '1', name: 'Card' }]} rowKey="id" onRowClick={onRowClick} />);
+    await userEvent.click(screen.getByText('Card'));
+    expect(onRowClick).toHaveBeenCalled();
+  });
+
+  it('no mobile oferece "Ordenar por" e emite a ordenação', async () => {
+    mockCompact(true);
+    const onTableChange = vi.fn();
+    render(
+      <AppDataTable<Row>
+        columns={[{ key: 'name', dataIndex: 'name', title: 'Nome', mobileRole: 'title' }]}
+        dataSource={[{ id: '1', name: 'A' }]}
+        rowKey="id"
+        onTableChange={onTableChange}
+      />
+    );
+    await userEvent.selectOptions(screen.getByLabelText('Ordenar por'), 'name:descend');
+    expect(onTableChange).toHaveBeenLastCalledWith({}, {}, expect.objectContaining({ columnKey: 'name', order: 'descend' }));
+  });
+
+  it('no mobile troca a paginação por "Carregar mais" e acumula as páginas', async () => {
+    mockCompact(true);
+    const onChange = vi.fn();
+    const cols: TableColumnsType<Row> = [{ key: 'name', dataIndex: 'name', title: 'Nome', mobileRole: 'title' }];
+    const { rerender } = render(
+      <AppDataTable<Row> columns={cols} dataSource={[{ id: '1', name: 'Primeiro' }]} rowKey="id" pagination={{ current: 1, pageSize: 1, total: 2, onChange }} />
+    );
+    expect(screen.queryByRole('button', { name: 'Próxima' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Carregar mais/ }));
+    expect(onChange).toHaveBeenCalledWith(2, 1);
+    rerender(
+      <AppDataTable<Row> columns={cols} dataSource={[{ id: '2', name: 'Segundo' }]} rowKey="id" pagination={{ current: 2, pageSize: 1, total: 2, onChange }} />
+    );
+    expect(screen.getByText('Primeiro')).toBeInTheDocument();
+    expect(screen.getByText('Segundo')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Carregar mais/ })).not.toBeInTheDocument();
+    expect(screen.getByText('2 de 2')).toBeInTheDocument();
   });
 });

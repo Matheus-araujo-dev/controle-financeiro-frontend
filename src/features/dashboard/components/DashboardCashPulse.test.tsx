@@ -47,7 +47,7 @@ describe('DashboardCashPulse', () => {
   it('shows 1 dia crítico (singular text) when only one critical day', () => {
     const items = [makeItem({ riscoSaldoNegativo: true })];
     render(<DashboardCashPulse items={items} />);
-    expect(screen.getByText('1 dias críticos')).toBeInTheDocument();
+    expect(screen.getByText('1 dia crítico')).toBeInTheDocument();
   });
 
   it('displays positive saldo in primary color', () => {

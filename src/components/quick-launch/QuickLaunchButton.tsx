@@ -950,7 +950,7 @@ export function QuickLaunchModal({
                           {count > 1 && (
                             <div className="flex items-center justify-between px-1 text-[11px]">
                               <span className="text-on-surface-variant/60">Total distribuído</span>
-                              <span className={totalFecha ? 'font-medium text-primary' : 'font-medium text-red-400'}>
+                              <span className={totalFecha ? 'font-medium text-primary' : 'font-medium text-error'}>
                                 {formatCurrencyBRL(totalValores)}
                                 {totalFecha
                                   ? ' ✓'
@@ -1211,7 +1211,7 @@ export function QuickLaunchModal({
             >
               <div className="mx-6 w-full max-w-sm rounded-2xl border border-on-surface/10 bg-surface-container p-6 shadow-xl">
                 <div className="mb-4 flex items-center gap-3">
-                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-on-surface/5 bg-surface-container-high text-amber-400">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-on-surface/5 bg-surface-container-high text-warning">
                     <span className="material-symbols-outlined text-xl" aria-hidden="true">warning</span>
                   </div>
                   <div>

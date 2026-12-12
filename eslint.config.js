@@ -93,7 +93,7 @@ export default tseslint.config(
   {
     files: [
       '*.config.{js,ts}',
-      'scripts/**/*.{js,ts}',
+      'scripts/**/*.{js,mjs,ts}',
       'vite.config.ts',
       'vitest.config.ts',
       'playwright.config.ts',

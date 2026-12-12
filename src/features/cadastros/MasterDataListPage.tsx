@@ -162,7 +162,7 @@ export function MasterDataListPage({
     queryKey: [config.key, 'list', deferredFilters],
     queryFn: () => config.list(deferredFilters),
     staleTime: 30_000,
-    placeholderData: (prev) => prev
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[0] === config.key ? prev : undefined)
   });
 
   const errorMessage = error instanceof Error ? error.message : error ? 'Falha ao carregar os dados.' : undefined;

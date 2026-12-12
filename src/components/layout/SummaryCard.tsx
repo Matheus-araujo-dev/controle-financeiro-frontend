@@ -5,7 +5,7 @@ type SummaryCardAccent = 'primary' | 'error' | 'warning' | 'muted';
 const accentClasses: Record<SummaryCardAccent, string> = {
   primary: 'text-primary',
   error: 'text-error',
-  warning: 'text-amber-400',
+  warning: 'text-warning',
   muted: 'text-on-surface-variant'
 };
 

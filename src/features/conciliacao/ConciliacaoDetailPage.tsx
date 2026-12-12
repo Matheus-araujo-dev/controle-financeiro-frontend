@@ -90,7 +90,7 @@ export default function ConciliacaoDetailPage() {
       key: 'valor',
       width: 140,
       render: (_value, record) => (
-        <span className={record.tipo === 'Credito' ? 'text-green-500' : 'text-red-500'}>
+        <span className={record.tipo === 'Credito' ? 'text-primary' : 'text-error'}>
           {record.tipo === 'Debito' ? '-' : ''}
           {formatCurrencyBRL(Math.abs(record.valor))}
         </span>

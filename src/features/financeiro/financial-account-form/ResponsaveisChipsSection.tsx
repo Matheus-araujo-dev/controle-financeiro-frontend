@@ -161,7 +161,7 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
           {count > 1 && (
             <div className="flex items-center justify-between px-1 text-[11px]">
               <span className="text-on-surface-variant/60">Total distribuído</span>
-              <span className={totalFecha ? 'font-medium text-primary' : 'font-medium text-red-400'}>
+              <span className={totalFecha ? 'font-medium text-primary' : 'font-medium text-error'}>
                 {formatCurrencyBRL(totalValores)}
                 {totalFecha
                   ? ' ✓'

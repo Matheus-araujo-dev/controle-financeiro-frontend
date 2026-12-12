@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NeonBadge } from '../../../components/neon-ledger/NeonBadge';
+import { StatusBadge } from '../../../components/data/StatusBadge';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import type { DashboardFluxoCaixaDia } from '../../../types/dashboard';
 import { todayIso } from '../../../shared/date';
@@ -44,9 +44,10 @@ export const DashboardCashPulse: React.FC<DashboardCashPulseProps> = ({ items })
           <h3 className="text-lg font-headline font-bold">Cash Pulse</h3>
           <p className="text-xs text-on-surface-variant">Saldo projetado dia a dia</p>
         </div>
-        <NeonBadge variant={diasCriticos > 0 ? 'error' : 'primary'} size="sm">
-          {safeItems.length === 0 ? 'Sem dados' : diasCriticos > 0 ? `${diasCriticos} dias críticos` : 'Saudável'}
-        </NeonBadge>
+        <StatusBadge
+          tone={safeItems.length === 0 ? 'neutral' : diasCriticos > 0 ? 'danger' : 'success'}
+          label={safeItems.length === 0 ? 'Sem dados' : diasCriticos > 0 ? `${diasCriticos} ${diasCriticos === 1 ? 'dia crítico' : 'dias críticos'}` : 'Saudável'}
+        />
       </div>
 
       {/* Info panel */}

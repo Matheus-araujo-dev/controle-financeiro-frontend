@@ -6,8 +6,8 @@ import { formatDateTimeBR } from '../../../shared/date';
 
 function acaoColor(acao: string): string {
   if (acao === 'Criação') return 'bg-primary/20 text-primary border-primary/30';
-  if (acao === 'Liquidação') return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
-  if (acao === 'Estorno') return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
+  if (acao === 'Liquidação') return 'bg-primary/20 text-primary border-primary/30';
+  if (acao === 'Estorno') return 'bg-warning/20 text-warning border-warning/30';
   if (acao === 'Exclusão') return 'bg-error/20 text-error border-error/30';
   return 'bg-on-surface/8 text-on-surface-variant border-on-surface/10';
 }
