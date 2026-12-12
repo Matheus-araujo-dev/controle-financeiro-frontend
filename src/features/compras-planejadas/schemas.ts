@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { todayIso } from '../../shared/date';
+import { isSafeHttpUrl } from '../../shared/safe-url';
 
 const requiredText = (label: string) =>
   z.string().trim().min(1, `${label} é obrigatório.`);
@@ -22,8 +23,9 @@ export const buildCompraPlanejadaSchema = ({ dataDesejadaOriginal }: CompraPlane
   quantidadeParcelasDesejada: z.number().nullable(),
   contaGerencialId: requiredText('Conta gerencial'),
   pagadorId: requiredText('Pagador'),
-  link: z.string().trim().refine((value) => value === '' || z.string().url().safeParse(value).success, {
-    message: 'Link deve ser uma URL válida.'
+  // SEG-07: só http(s); `javascript:`/`data:` passariam em `z.string().url()`.
+  link: z.string().trim().refine((value) => value === '' || isSafeHttpUrl(value), {
+    message: 'Link deve ser uma URL válida começando com http:// ou https://.'
   }),
   observacao: z.string().trim()
 }).superRefine((values, context) => {

@@ -1,10 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 
+/** Busca de texto dos relatórios com 300 ms de espera (mesma regra das listas, ver `hooks/useDebouncedValue`). */
 export function useReportSearch(value: string, delay = 300) {
-  const [search, setSearch] = useState(value);
-  useEffect(() => {
-    const timeout = setTimeout(() => setSearch(value), delay);
-    return () => clearTimeout(timeout);
-  }, [value, delay]);
-  return search;
+  return useDebouncedValue(value, delay);
 }

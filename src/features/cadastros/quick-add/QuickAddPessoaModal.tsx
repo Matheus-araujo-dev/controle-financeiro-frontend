@@ -3,6 +3,7 @@ import { ComboBox } from '../../../components/forms/ComboBox';
 import { formFieldClass, formLabelClass, ToggleField } from '../../../components/forms/FormPrimitives';
 import { cadastrosApi } from '../../../services/http/cadastros-api';
 import { QuickAddModal } from './QuickAddModal';
+import { firstSchemaError, pessoaSchema } from '../schemas';
 
 type PessoaRole = 'pagador' | 'recebedor' | 'membro';
 
@@ -54,8 +55,9 @@ export function QuickAddPessoaModal({ open, onClose, onSuccess, defaultRole }: P
   }
 
   async function handleSave() {
-    if (!nome.trim()) {
-      setError('Nome é obrigatório.');
+    const invalido = firstSchemaError(pessoaSchema, { nome, tipoPessoa });
+    if (invalido) {
+      setError(invalido);
       return;
     }
     setLoading(true);

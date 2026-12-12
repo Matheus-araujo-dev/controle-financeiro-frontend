@@ -242,6 +242,21 @@ describe('NeonLedgerLayout', () => {
     expect(headings.length).toBeGreaterThan(0);
   });
 
+  it('esconde Chaves de API do menu para o Visualizador (SEG-09)', () => {
+    useAuthStore.setState({
+      currentUser: { userId: 'u-1', displayName: 'Ana', workspace: { id: 'ws-1', nome: 'Casa', papel: 'Visualizador' } } as never
+    });
+    const { unmount } = renderLayout();
+    expect(screen.queryAllByRole('link', { name: /Chaves de API/ })).toHaveLength(0);
+    unmount();
+
+    useAuthStore.setState({
+      currentUser: { userId: 'u-1', displayName: 'Ana', workspace: { id: 'ws-1', nome: 'Casa', papel: 'Membro' } } as never
+    });
+    renderLayout();
+    expect(screen.queryAllByRole('link', { name: /Chaves de API/ }).length).toBeGreaterThan(0);
+  });
+
   it('renders bottom mobile navigation bar with Home link', () => {
     renderLayout();
     expect(screen.getByText('Home')).toBeInTheDocument();

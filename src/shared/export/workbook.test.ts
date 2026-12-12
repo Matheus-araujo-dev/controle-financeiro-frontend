@@ -97,6 +97,26 @@ describe('workbook export helpers', () => {
     );
   });
 
+  it('neutraliza fórmulas em células de texto do CSV, sem mexer em números (SEG-08)', async () => {
+    const blob = createCsvBlob([
+      ['=HYPERLINK("http://x","ok")', '+1+1', '-2+3', '@SUM(A1)', '\tcmd', 'normal'],
+      [-10, 5, 'a=b']
+    ]);
+    const text = (await blobText(blob)).replace(/^\ufeff/, '');
+    const [linha1, linha2] = text.split('\r\n');
+    expect(linha1).toBe(`"'=HYPERLINK(""http://x"",""ok"")";'+1+1;'-2+3;'@SUM(A1);'\tcmd;normal`);
+    expect(linha2).toBe('-10;5;a=b');
+  });
+
+  it('remove caracteres de controle proibidos no XML do XLSX (SEG-08)', async () => {
+    const blob = createXlsxBlob({ sheets: [{ name: 'Dados', rows: [['Mercado\u0001\u0008\u000BOCR\u001F', 'linha\nnova\ttab']] }] });
+    const text = await blobText(blob);
+    expect(text).toContain('MercadoOCR');
+    expect(text).toContain('linha\nnova\ttab');
+    // eslint-disable-next-line no-control-regex
+    expect(/[\u0001\u0008\u000B\u001F]/.test(text.slice(text.indexOf('Mercado') - 5, text.indexOf('Mercado') + 20))).toBe(false);
+  });
+
   it('downloads a blob and revokes the temporary object url', () => {
     const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:export');
     const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});

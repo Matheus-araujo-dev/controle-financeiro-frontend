@@ -213,8 +213,8 @@ export function NovaCompraPlanejadaPage() {
   }, [editId]);
 
   const handleDownloadExisting = useCallback((anexo: AnexoResumo) => {
-    anexosApi.baixar(anexo.id, anexo.nomeArquivoOriginal).catch(() => {
-      setExistingPhotosError(`Não foi possível baixar ${anexo.nomeArquivoOriginal}.`);
+    anexosApi.baixar(anexo.id, anexo.nomeArquivo).catch(() => {
+      setExistingPhotosError(`Não foi possível baixar ${anexo.nomeArquivo}.`);
     });
   }, []);
 

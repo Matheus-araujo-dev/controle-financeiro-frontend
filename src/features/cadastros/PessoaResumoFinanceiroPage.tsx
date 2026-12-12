@@ -9,8 +9,8 @@ import { pessoasApi, type ContaRecenteResumo } from '../../services/http/pessoas
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 
-function tipoTag(tipo: string) {
-  if (tipo === 'Pagar') return <Tag color="red">A pagar</Tag>;
+function tipoTag(tipo: ContaRecenteResumo['tipo']) {
+  if (tipo === 'ContaPagar') return <Tag color="red">A pagar</Tag>;
   return <Tag color="green">A receber</Tag>;
 }
 
@@ -100,9 +100,13 @@ export function PessoaResumoFinanceiroPage() {
           </Button>
         </Link>
         <h1 className="font-headline text-xl font-bold text-on-surface">
-          Resumo financeiro — {data.nomePessoa}
+          {data.nome?.trim() ? `Resumo financeiro — ${data.nome}` : 'Resumo financeiro'}
         </h1>
       </div>
+      {/* API-13: a API soma contas a pagar em que a pessoa é RECEBEDORA e contas a receber em que é PAGADORA. */}
+      <p className="text-sm text-on-surface-variant">
+        A pagar: {data.quantidadeContasPagar} conta(s) em que a pessoa é recebedora · A receber: {data.quantidadeContasReceber} conta(s) em que a pessoa é pagadora.
+      </p>
 
       <div className="flex flex-wrap gap-4">
         <SummaryCard title="A pagar (pendente)" value={data.totalAPagarPendente} color="text-amber-500" />

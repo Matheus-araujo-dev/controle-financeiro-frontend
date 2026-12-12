@@ -29,10 +29,10 @@ export function PlannedPurchasePhotos({ files, onChange, disabled, existing = []
       <h4 className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">Fotos já salvas ({existing.length})</h4>
       <ul className="space-y-2">
         {existing.map(anexo => <li key={anexo.id} className="flex items-center justify-between gap-3">
-          <span className="min-w-0 break-all text-sm">{anexo.nomeArquivoOriginal}
+          <span className="min-w-0 break-all text-sm">{anexo.nomeArquivo}
             <span className="ml-2 text-xs text-on-surface-variant">{formatSize(anexo.tamanhoBytes)}</span>
           </span>
-          {onDownloadExisting && <button type="button" aria-label={`Baixar foto ${anexo.nomeArquivoOriginal}`}
+          {onDownloadExisting && <button type="button" aria-label={`Baixar foto ${anexo.nomeArquivo}`}
             className="shrink-0 text-sm text-primary underline" onClick={() => onDownloadExisting(anexo)}>Baixar</button>}
         </li>)}
       </ul>

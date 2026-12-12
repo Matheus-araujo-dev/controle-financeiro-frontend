@@ -127,7 +127,7 @@ describe('MovimentacoesPage — export column lambdas (real richExport/printRepo
     await waitFor(() => expect(printFrameHtml()).not.toBeNull());
   }, 25000);
 
-  it('PDF export with negative saldo covers saldo < 0 branch in handlePdfExport', async () => {
+  it('exporta PDF com saldo negativo marcado como despesa', async () => {
     vi.mocked(financeiroApi.movimentacoes.listar).mockResolvedValue({
       items: [makeMov({ tipo: 'Saida', valor: 1000, contaPagarId: 'cp-1', contaReceberId: null })],
       page: 1, pageSize: 20, totalItems: 1, totalPages: 1,
@@ -141,7 +141,7 @@ describe('MovimentacoesPage — export column lambdas (real richExport/printRepo
     await waitFor(() => expect(printFrameHtml()).not.toBeNull());
   }, 25000);
 
-  it('covers hasUrlParams=true, contaBancariaInicial branch and dataInicialParam/dataFinalParam', async () => {
+  it('aplica conta bancária e período vindos da URL ao exportar', async () => {
     vi.stubGlobal('location', {
       search: '?contaBancariaId=cb1&dataInicial=2026-01-01&dataFinal=2026-12-31',
     });

@@ -82,9 +82,10 @@ A lista completa está em `src/routes/router.tsx` e `src/routes/route-definition
 
 ## Qualidade
 
-- CI (`.github/workflows/ci.yml`): lint, contratos, typecheck, auditoria, build, cobertura, `pwa:check` e E2E.
-- Cobertura mínima de 80% (`vitest.config.ts`).
-- O scan do SonarQube só roda quando `SONAR_TOKEN` e `SONAR_HOST_URL` estão configurados; sem eles o passo é pulado.
+- CI (`.github/workflows/ci.yml`): lint, contratos, typecheck e auditoria; testes com cobertura; build, `pwa:check` e E2E (também contra o build de produção via `vite preview`), em jobs paralelos.
+- Cobertura mínima: 80% linhas, funções e statements; 70% branches (`vitest.config.ts`).
+- O job do SonarQube foi removido até haver `SONAR_TOKEN`/`SONAR_HOST_URL`; o lcov segue publicado como artefato.
+- `npm audit` para vulnerabilidades.
 
 ## Documentação
 

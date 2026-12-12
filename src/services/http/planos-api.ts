@@ -1,13 +1,10 @@
 import { apiClient } from './api-client';
+import type * as Api from '../../types/generated/api';
+import type { ApiContract } from '../../types/api-contract';
 import type { PlanoListQuery, PlanoPayload, PlanoResumo, PlanoUpdatePayload } from '../../types/planos';
 
-type PagedPlanos = {
-  items: PlanoResumo[];
-  page: number;
-  pageSize: number;
-  totalItems: number;
-  totalPages: number;
-};
+// API-08: envelope de paginação derivado de `PlanoListResponse`.
+type PagedPlanos = Omit<ApiContract<Api.PlanoListResponse>, 'items'> & { items: PlanoResumo[] };
 
 export const planosApi = {
   listar: async (params: PlanoListQuery): Promise<PagedPlanos> => {

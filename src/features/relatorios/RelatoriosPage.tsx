@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useReportUrlState } from './use-report-url-state';
+import { useReportUrlState, useReportUrlTextState } from './use-report-url-state';
 import { useReportData } from './use-report-data';
 import { pickSingleSelection } from './report-data';
 import { useReportSearch } from './use-report-search';
@@ -60,11 +60,11 @@ export function RelatoriosPage() {
 
   // Contas gerenciais / análises
   const [contaTipo, setContaTipo] = useReportUrlState<string[]>('contaTipo', []);
-  const [contasGerenciaisSearch, setContasGerenciaisSearch] = useReportUrlState<string>('contasGerenciaisSearch', '');
+  const [contasGerenciaisSearch, setContasGerenciaisSearch] = useReportUrlTextState('contasGerenciaisSearch');
   const deferredContasGerenciaisSearch = useReportSearch(contasGerenciaisSearch);
 
   // Responsáveis
-  const [responsaveisSearch, setResponsaveisSearch] = useReportUrlState<string>('responsaveisSearch', '');
+  const [responsaveisSearch, setResponsaveisSearch] = useReportUrlTextState('responsaveisSearch');
   const deferredResponsaveisSearch = useReportSearch(responsaveisSearch);
 
   // Previsões
@@ -73,23 +73,23 @@ export function RelatoriosPage() {
 
   // Inadimplência
   const [inadimplenciaTipo, setInadimplenciaTipo] = useReportUrlState<string[]>('inadimplenciaTipo', []);
-  const [inadimplenciaSearch, setInadimplenciaSearch] = useReportUrlState<string>('inadimplenciaSearch', '');
+  const [inadimplenciaSearch, setInadimplenciaSearch] = useReportUrlTextState('inadimplenciaSearch');
   const deferredInadimplenciaSearch = useReportSearch(inadimplenciaSearch);
 
   // Faturas
-  const [faturaSearch, setFaturaSearch] = useReportUrlState<string>('faturaSearch', '');
+  const [faturaSearch, setFaturaSearch] = useReportUrlTextState('faturaSearch');
   const [faturaStatus, setFaturaStatus] = useReportUrlState<string[]>('faturaStatus', []);
   const [faturaCartaoId, setFaturaCartaoId] = useReportUrlState<string>('faturaCartaoId', '');
   const deferredFaturaSearch = useReportSearch(faturaSearch);
 
   // Recorrências
-  const [recorrenciaSearch, setRecorrenciaSearch] = useReportUrlState<string>('recorrenciaSearch', '');
+  const [recorrenciaSearch, setRecorrenciaSearch] = useReportUrlTextState('recorrenciaSearch');
   const [recorrenciaTipo, setRecorrenciaTipo] = useReportUrlState<string[]>('recorrenciaTipo', []);
   const [recorrenciaAtiva, setRecorrenciaAtiva] = useReportUrlState<string[]>('recorrenciaAtiva', []);
   const deferredRecorrenciaSearch = useReportSearch(recorrenciaSearch);
 
   // Compras planejadas
-  const [compraSearch, setCompraSearch] = useReportUrlState<string>('compraSearch', '');
+  const [compraSearch, setCompraSearch] = useReportUrlTextState('compraSearch');
   const [compraStatus, setCompraStatus] = useReportUrlState<string[]>('compraStatus', []);
   const [compraPrioridade, setCompraPrioridade] = useReportUrlState<string[]>('compraPrioridade', []);
   const deferredCompraSearch = useReportSearch(compraSearch);
@@ -105,7 +105,7 @@ export function RelatoriosPage() {
   const [lancamentosTipo, setLancamentosTipo] = useReportUrlState<string[]>('lancamentosTipo', []);
   const [lancamentosStatus, setLancamentosStatus] = useReportUrlState<string[]>('lancamentosStatus', []);
   const [lancamentosResponsavelId, setLancamentosResponsavelId] = useReportUrlState<string>('lancamentosResponsavelId', '');
-  const [lancamentosSearch, setLancamentosSearch] = useReportUrlState<string>('lancamentosSearch', '');
+  const [lancamentosSearch, setLancamentosSearch] = useReportUrlTextState('lancamentosSearch');
   const deferredLancamentosSearch = useReportSearch(lancamentosSearch);
 
   const { data, loading, errors, ready } = useReportData(activeReport, {
@@ -138,7 +138,8 @@ export function RelatoriosPage() {
   const contasGerenciais = useMemo(() => data.contasGerenciais?.itens ?? [], [data.contasGerenciais]);
   const fluxoItens = data.fluxoCaixa?.itens ?? [];
   const previsoes = useMemo(() => data.previsoes?.itens ?? [], [data.previsoes]);
-  const inadimplenciaRows = buildInadimplenciaRows(data);
+  const inadimplenciaRows = useMemo(() => buildInadimplenciaRows(data), [data]);
+  const alertas = useMemo(() => buildAlertas(data), [data]);
   const faturas = useMemo(() => data.faturas?.items ?? [], [data.faturas]);
   const recorrencias = useMemo(() => data.recorrencias?.items ?? [], [data.recorrencias]);
   const compras = data.compras?.items ?? [];
@@ -1089,10 +1090,10 @@ export function RelatoriosPage() {
       {/* ── Alertas inteligentes ────────────────────────────────────────────── */}
       {activeReport === 'alertas' ? (
         <div className="space-y-4">
-          {buildAlertas(data).length === 0 ? (
+          {alertas.length === 0 ? (
             <PageState state="empty" title="Nenhum alerta no momento" subtitle="Todos os indicadores estão dentro dos parâmetros normais." />
           ) : (
-            buildAlertas(data).map((alerta) => <AlertCard key={alerta.id} alerta={alerta} />)
+            alertas.map((alerta) => <AlertCard key={alerta.id} alerta={alerta} />)
           )}
         </div>
       ) : null}

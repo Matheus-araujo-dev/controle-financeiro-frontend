@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-do
 import { PendingCenterRoute } from './PendingCenterRoute';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RouteErrorPage } from './RouteErrorPage';
+import { RequirePapel } from './RequirePapel';
 import { lazyWithRetry as lazy } from './lazy-with-retry';
 import { financialRouteObjects, supportRegistryRouteObjects, comprasPlanejadasRouteObjects } from './route-definitions';
 
@@ -114,7 +115,7 @@ export const appRoutes: RouteObject[] = [
       },
       {
         path: 'seguranca/api-keys',
-        element: <ApiKeysPage />,
+        element: <RequirePapel minimo="Membro"><ApiKeysPage /></RequirePapel>,
         handle: { title: 'Chaves de API' }
       },
       {

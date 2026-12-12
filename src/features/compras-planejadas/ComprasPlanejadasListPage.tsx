@@ -32,6 +32,8 @@ import type {
   CompraPlanejadaResumo,
   CompraPlanejadaStatus
 } from '../../types/compras-planejadas';
+import type { PagedResult } from '../../types/api';
+import { toSafeHttpUrl } from '../../shared/safe-url';
 
 const prioridadeOptions: Array<{ label: string; value: CompraPlanejadaPrioridade }> = [
   { label: 'Baixa', value: 'Baixa' },
@@ -132,8 +134,8 @@ export function ComprasPlanejadasListPage() {
       render: (value, record) => (
         <div className="flex flex-col gap-0.5">
           <span className="text-sm font-semibold text-white">{String(value)}</span>
-          {record.link ? (
-            <a href={record.link} target="_blank" rel="noreferrer" className="text-xs font-semibold text-primary hover:underline">
+          {toSafeHttpUrl(record.link) ? (
+            <a href={toSafeHttpUrl(record.link)!} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary hover:underline">
               Link de referência
             </a>
           ) : null}

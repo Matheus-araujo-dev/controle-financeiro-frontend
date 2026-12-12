@@ -101,6 +101,16 @@ describe('useReportData — filtros enviados à API', () => {
     vi.mocked(cadastrosApi.cartoes.listar).mockResolvedValue(emptyPage as never);
   });
 
+  it('mantém a mesma referência de data entre renders sem nova resposta (PERF-09)', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    const view = renderHook(() => useReportData('geral', baseFilters), { wrapper });
+    await waitFor(() => expect(view.result.current.ready).toBe(true));
+    const primeiro = view.result.current.data;
+    view.rerender();
+    expect(view.result.current.data).toBe(primeiro);
+  });
+
   it('DRE ignora o filtro "Tipo" da aba Contas gerenciais', async () => {
     await renderReport('dre', { contaTipo: ['Despesa'], responsavelId: 'p-1' });
 

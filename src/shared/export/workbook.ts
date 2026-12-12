@@ -43,8 +43,13 @@ export type WorkbookDefinition = {
 const encoder = new TextEncoder();
 let crcTable: Uint32Array | null = null;
 
+// Caracteres de controle proibidos em XML 1.0 (o Excel recusa o arquivo inteiro).
+// eslint-disable-next-line no-control-regex
+const XML_INVALID_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g;
+
 function xml(value: string) {
   return value
+    .replace(XML_INVALID_CHARS, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -379,12 +384,21 @@ export function createXlsxBlob(workbook: WorkbookDefinition) {
   return createZip(entries);
 }
 
+/**
+ * SEG-08: texto que começa com `= + - @`, TAB ou CR é interpretado como fórmula pelo Excel/LibreOffice
+ * (descrições vêm de digitação, OCR e WhatsApp). O apóstrofo força a célula a ser texto.
+ * Só strings: números negativos continuam números.
+ */
+export function neutralizeCsvFormula(value: string) {
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
+
 export function createCsvBlob(rows: WorkbookCell[][]) {
   const csv = rows
     .map((row) =>
       row
         .map((cell) => {
-          const value = cell == null ? '' : cell instanceof Date ? cell.toISOString() : String(cell);
+          const value = cell == null ? '' : cell instanceof Date ? cell.toISOString() : typeof cell === 'string' ? neutralizeCsvFormula(cell) : String(cell);
           return /[",\r\n;]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
         })
         .join(';')

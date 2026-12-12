@@ -58,7 +58,7 @@ describe('WhatsappVinculoPage', () => {
   });
 
   afterEach(() => {
-    useAuthStore.setState({ currentUser: null, token: null, permissions: [] });
+    useAuthStore.setState({ currentUser: null, token: null });
   });
 
   it('não emite avisos de depreciação do antd (CC-08)', async () => {

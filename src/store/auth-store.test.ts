@@ -5,8 +5,7 @@ describe('useAuthStore', () => {
   afterEach(() => {
     useAuthStore.setState({
       currentUser: null,
-      token: null,
-      permissions: []
+      token: null
     });
     window.localStorage.clear();
   });
@@ -106,14 +105,10 @@ describe('useAuthStore', () => {
     });
   });
 
-  it('updates token and permissions independently', () => {
+  it('updates the token independently', () => {
     useAuthStore.setState({ token: 'manual-token' });
-    useAuthStore.getState().setPermissions(['familia:editar', 'financeiro:ler']);
 
-    expect(useAuthStore.getState()).toMatchObject({
-      token: 'manual-token',
-      permissions: ['familia:editar', 'financeiro:ler']
-    });
+    expect(useAuthStore.getState()).toMatchObject({ token: 'manual-token' });
   });
 
   it('exposes auth selector hooks', () => {

@@ -4,6 +4,7 @@ import { cadastrosApi } from '../../../services/http/cadastros-api';
 import { BankIconPicker } from '../BankIconPicker';
 import { ColorPicker } from '../ColorPicker';
 import { QuickAddModal } from './QuickAddModal';
+import { firstSchemaError, contaBancariaSchema } from '../schemas';
 import { todayIso } from '../../../shared/date';
 
 type Props = {
@@ -21,12 +22,9 @@ export function QuickAddContaBancariaModal({ open, onClose, onSuccess }: Props) 
   const [error, setError] = useState<string>();
 
   async function handleSave() {
-    if (!nome.trim()) {
-      setError('Nome é obrigatório.');
-      return;
-    }
-    if (!banco.trim()) {
-      setError('Banco é obrigatório.');
+    const invalido = firstSchemaError(contaBancariaSchema, { nome, banco });
+    if (invalido) {
+      setError(invalido);
       return;
     }
     setLoading(true);

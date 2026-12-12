@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
@@ -30,6 +30,7 @@ import { isPwa } from '../../shared/export/isPwa';
 import { STYLE } from '../../shared/export/workbook';
 import type { CartaoResumo } from '../../types/cadastros';
 import type { FaturaFilters, FaturaResumo, StatusFaturaCodigo } from '../../types/financeiro';
+import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 
 const defaultFilters: FaturaFilters = {
   page: 1,
@@ -119,7 +120,8 @@ export function FaturasPage() {
     defaultFilters,
     urlOverrides
   );
-  const deferredFilters = useDeferredValue(filters);
+  // PERF-02: texto espera a digitação parar; página e selects aplicam na hora.
+  const deferredFilters = useDebouncedFilters(filters);
 
   // Atualiza filtros quando URL muda (deep-link vindo do dashboard)
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { useCurrentUser } from '../../store/auth-store';
+import { useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { comprasPlanejadasApi } from '../../services/http/compras-planejadas-api';
@@ -173,6 +174,22 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
     queryKey: ['relatorios', user?.userId, user?.workspace?.id ?? user?.familia?.id, source, sourceFilters], queryFn, enabled: reportNeedsSource(activeReport, source), staleTime: 30_000
   })) });
   const active = results.filter((_, index) => reportNeedsSource(activeReport, sources[index].source));
-  const data: ReportState = Object.assign({}, ...active.map(result => result.data));
+  const data = useStableReportState(active.map(result => result.data));
   return { data, loading: active.some(result => result.isFetching), errors: active.filter(result => result.error).map(result => result.error), ready: active.every(result => result.isSuccess && !result.isFetching) };
+}
+
+function sameParts(a: readonly unknown[], b: readonly unknown[]) {
+  return a.length === b.length && a.every((part, index) => part === b[index]);
+}
+
+/**
+ * Junta os resultados ativos num único `ReportState` que só muda de referência quando
+ * algum resultado muda. Assim os `useMemo(..., [data])` da página não recalculam a cada render.
+ */
+function useStableReportState(parts: Array<ReportState | undefined>): ReportState {
+  const [cache, setCache] = useState(() => ({ parts, data: Object.assign({}, ...parts) as ReportState }));
+  if (sameParts(cache.parts, parts)) return cache.data;
+  const data: ReportState = Object.assign({}, ...parts);
+  setCache({ parts, data });
+  return data;
 }

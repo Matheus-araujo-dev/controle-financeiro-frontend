@@ -25,5 +25,5 @@ export type CriarItemFatura = Omit<ApiContract<Api.CriarItemFaturaRequest, 'paga
   pagadoresAdicionaisIds?: string[]; valoresPorPagador?: number[];
 };
 export type RevisaoFaturaResumo = ApiContract<Api.RevisaoFaturaResumoResponse>;
-export type SugestaoItemConciliacao = { itemId: string; descricao: string | null; recebedorId: string | null; pagadorId: string | null; contaGerencialId: string | null; confianca: number };
+export type SugestaoItemConciliacao = ApiContract<Api.SugestaoItemConciliacaoResponse, 'descricao' | 'recebedorId' | 'pagadorId' | 'contaGerencialId'>;
 export type SugestoesConciliacao = { sugestoes: SugestaoItemConciliacao[] };
