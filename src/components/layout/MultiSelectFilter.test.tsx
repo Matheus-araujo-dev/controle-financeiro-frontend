@@ -17,7 +17,7 @@ describe('MultiSelectFilter', () => {
     expect(onChange).toHaveBeenCalledWith(['Alta']);
   });
 
-  it('covers filteredOptions filter arrow by typing in searchable mode', async () => {
+  it('filtra as opções pelo texto digitado no modo pesquisável', async () => {
     const onChange = vi.fn();
     render(<MultiSelectFilter ariaLabel="Prioridade" options={options} value={[]} onChange={onChange} searchable />);
     await userEvent.click(screen.getByRole('button', { name: 'Prioridade' }));
@@ -28,7 +28,7 @@ describe('MultiSelectFilter', () => {
     });
   });
 
-  it('covers onClick clear selection button when value is non-empty', async () => {
+  it('limpa a seleção pelo botão "Limpar seleção"', async () => {
     const onChange = vi.fn();
     render(<MultiSelectFilter ariaLabel="Prioridade" options={options} value={['Alta']} onChange={onChange} />);
     await userEvent.click(screen.getByRole('button', { name: 'Limpar seleção' }));

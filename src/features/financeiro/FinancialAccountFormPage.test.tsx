@@ -629,7 +629,7 @@ describe('FinancialAccountFormPage', () => {
     expect(navigateMock).not.toHaveBeenCalledWith('/contas-pagar');
   }, 30000);
 
-  it('clicks gerarReembolso toggle to cover onClick handler (line 140)', async () => {
+  it('alterna "gerar reembolso" pelo controle do formulário', async () => {
     const config = createConfig();
     config.defaultValues = { ...validValues, ehRecorrente: false, quantidadeParcelas: 1 };
     config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
