@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { FilterCard, FilterField, FilterInputWrapper, filterInputClass, filterSelectClass } from './FilterCard';
 
 describe('FilterCard', () => {
@@ -48,7 +48,7 @@ describe('FilterCard', () => {
     render(<FilterCard onClear={onClear}><div>Content</div></FilterCard>);
     fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    const limparBtn = screen.getByRole('button', { name: 'Limpar filtros' });
+    const limparBtn = within(screen.getByRole('dialog')).getByRole('button', { name: 'Limpar filtros' });
     fireEvent.click(limparBtn);
     expect(onClear).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

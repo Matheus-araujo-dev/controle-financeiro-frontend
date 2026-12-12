@@ -6,6 +6,14 @@ import { buildContentSecurityPolicy } from './src/security/content-security-poli
 import { assertDeployApiBaseUrl } from './src/security/build-env';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/** Chunks grandes de rotas pouco visitadas (gráficos, chat, seletor de cor, exportação). */
+export const HEAVY_ROUTE_CHUNKS = [
+  '**/assets/RelatoriosPage-*.js',
+  '**/assets/AgenteChatPage-*.js',
+  '**/assets/ColorPresets-*.js',
+  '**/assets/workbook-*.js',
+];
+
 const root = fileURLToPath(new URL('.', import.meta.url));
 const input = fileURLToPath(new URL('./index.html', import.meta.url));
 
@@ -30,15 +38,27 @@ export default defineConfig(({ command, mode }) => {
         workbox: {
           importScripts: ['/clear-api-cache.js', '/push-handler.js'],
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+          // PERF-07: chunks pesados de rotas pouco usadas ficam fora do precache (o primeiro
+          // acesso não paga por eles); entram no cache quando a rota é aberta (runtime abaixo).
+          globIgnores: HEAVY_ROUTE_CHUNKS,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
+            {
+              urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith('/assets/'),
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'route-chunks',
+                expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\//,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'google-fonts',
                 expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                cacheableResponse: { statuses: [0, 200] },
               },
             },
           ],
