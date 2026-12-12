@@ -635,6 +635,57 @@ describe('MasterDataFormPage', () => {
     expect(await screen.findByText('Nome obrigatório.')).toBeInTheDocument();
   }, 20000);
 
+  it('shows the backend message for conflicts instead of the Axios text', async () => {
+    const create = vi.fn().mockRejectedValue(
+      new AxiosError('Request failed with status code 409', 'ERR_BAD_REQUEST', undefined, undefined, {
+        data: { code: 'CONFLICT', message: 'Já existe um registro com esses dados. Recarregue e tente novamente.', errors: {}, traceId: 't' },
+        status: 409,
+        statusText: 'Conflict',
+        headers: {},
+        config: {} as never
+      })
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/pessoas/novo']}>
+        <Routes>
+          <Route
+            path="/pessoas/novo"
+            element={
+              <MasterDataFormPage
+                config={{
+                  key: 'pessoas',
+                  title: 'Pessoas',
+                  singularTitle: 'Pessoa',
+                  routeBase: '/pessoas',
+                  emptyMessage: 'Vazio',
+                  listDescription: 'Descricao',
+                  formDescription: 'Formulario',
+                  columns: [],
+                  filters: [],
+                  fields: [{ name: 'nome', label: 'Nome', kind: 'text' }],
+                  schema: z.object({ nome: z.string().min(1) }),
+                  defaultFilters: {},
+                  defaultValues: { nome: 'Pessoa Exemplo' },
+                  list: vi.fn(),
+                  detail: vi.fn(),
+                  create,
+                  update: vi.fn(),
+                  toFormValues: vi.fn()
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await submitCreate();
+
+    expect(await screen.findByText('Já existe um registro com esses dados. Recarregue e tente novamente.')).toBeInTheDocument();
+    expect(screen.queryByText(/Request failed/)).not.toBeInTheDocument();
+  }, 20000);
+
   it('loads payment method detail in edit mode and submits toggled switches', async () => {
     const detail = vi.fn().mockResolvedValue({
       nome: 'Cartao corporativo',
