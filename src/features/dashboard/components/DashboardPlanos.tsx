@@ -47,7 +47,7 @@ export function DashboardPlanos() {
             <p className="font-headline text-base font-bold text-on-surface">Planos e Metas</p>
           </div>
         </div>
-        <Link to="/planos" className="text-[10px] font-bold uppercase tracking-wider text-primary hover:underline">
+        <Link to="/planos" className="tap-44 text-[10px] font-bold uppercase tracking-wider text-primary hover:underline">
           Ver todos →
         </Link>
       </div>

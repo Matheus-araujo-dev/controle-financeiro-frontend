@@ -63,7 +63,7 @@ export function DashboardAiInsights({ mesReferencia }: Props) {
         </div>
         <Link
           to="/agente/chat"
-          className="text-[11px] font-bold transition-colors"
+          className="tap-44 text-[11px] font-bold transition-colors"
           style={{ color: 'var(--color-primary)' }}
         >
           Perguntar ao agente →

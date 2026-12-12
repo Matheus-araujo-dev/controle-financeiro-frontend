@@ -188,7 +188,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
       >
         Pular para o conteúdo principal
       </a>
-      <nav className="fixed top-0 w-full z-50 flex items-center justify-between px-4 md:px-8 py-4 bg-surface/90 backdrop-blur-md border-b border-white/5">
+      <nav className="fixed top-0 w-full z-50 flex items-center justify-between px-safe-4 md:px-safe-8 pt-safe-4 pb-4 bg-surface/90 backdrop-blur-md border-b border-white/5">
         <div className="flex items-center gap-3 min-w-0">
           {/* Hamburguer — mobile only */}
           <button
@@ -293,7 +293,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
       </Tooltip>
 
       <aside
-        className={`hidden lg:flex flex-col fixed left-0 top-[72px] bottom-0 py-5 overflow-y-auto transition-all duration-200 z-40 ${
+        className={`hidden lg:flex flex-col fixed left-0 top-(--shell-header-h) bottom-0 py-5 overflow-y-auto transition-all duration-200 z-40 ${
           sidebarCollapsed ? 'w-16' : 'w-64'
         }`}
         style={{ backgroundColor: 'var(--color-surface-container)' }}
@@ -369,7 +369,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
 
       <main
         id="main-content"
-        className="pt-24 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-12 px-4 md:px-8 min-h-screen transition-all duration-200 max-lg:!ml-0 safe-px"
+        className="pt-safe-24 pb-safe-26 lg:pb-12 px-safe-4 md:px-safe-8 min-h-screen transition-all duration-200 max-lg:!ml-0"
         style={{ marginLeft: `${sidebarWidth}px` }}
       >
         <header className="mb-6">
@@ -396,7 +396,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="absolute left-0 top-0 bottom-0 w-72 flex flex-col bg-[#0f0f0f] shadow-2xl overflow-y-auto">
+          <div className="absolute left-0 top-0 bottom-0 w-72 flex flex-col bg-[#0f0f0f] shadow-2xl overflow-y-auto pt-safe pb-safe">
             <div className="flex items-center justify-between px-4 py-4 border-b border-white/5 shrink-0">
               <Link
                 to="/dashboard"
@@ -409,7 +409,8 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-white/5 transition-colors"
+                aria-label="Fechar menu"
+                className="flex items-center justify-center w-11 h-11 -mr-2 rounded-lg hover:bg-white/5 transition-colors"
               >
                 <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: '20px' }}>close</span>
               </button>
@@ -508,7 +509,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
 
       <nav
         aria-label="Navegação principal"
-        className="fixed bottom-0 left-0 w-full z-50 grid grid-cols-5 items-center px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden bg-[#0e0e0e]/80 backdrop-blur-xl rounded-t-3xl border-t border-outline-variant/15 shadow-[0_-10px_40px_rgba(0,0,0,0.5)]"
+        className="fixed bottom-0 left-0 w-full z-50 grid grid-cols-5 items-center px-safe-2 pt-2 pb-safe-2 lg:hidden bg-[#0e0e0e]/80 backdrop-blur-xl rounded-t-3xl border-t border-outline-variant/15 shadow-[0_-10px_40px_rgba(0,0,0,0.5)]"
       >
         {bottomNavItems.map((item, index) => {
           const active = isBottomNavItemActive(location.pathname, item.to);

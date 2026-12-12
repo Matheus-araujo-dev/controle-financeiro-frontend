@@ -505,7 +505,7 @@ export function MovimentacoesPage() {
                 <button
                   aria-label="Limpar busca"
                   onClick={() => setFilters(prev => ({ ...prev, search: '', page: 1 }))}
-                  className="text-on-surface-variant hover:text-white text-xs shrink-0"
+                  className="tap-44 px-1 text-base leading-none text-on-surface-variant hover:text-white shrink-0"
                 >×</button>
               )}
             </FilterInputWrapper>

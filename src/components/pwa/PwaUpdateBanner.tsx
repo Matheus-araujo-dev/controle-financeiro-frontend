@@ -20,7 +20,7 @@ export function PwaUpdateBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-1/2 z-[2000] flex -translate-x-1/2 items-center gap-4 rounded-2xl border border-primary/30 bg-surface-container-high px-5 py-3 shadow-2xl"
+      className="fixed bottom-safe-22 lg:bottom-4 left-1/2 z-[2000] flex -translate-x-1/2 items-center gap-4 rounded-2xl border border-primary/30 bg-surface-container-high px-5 py-3 shadow-2xl"
     >
       <span className="material-symbols-outlined text-xl text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
         system_update

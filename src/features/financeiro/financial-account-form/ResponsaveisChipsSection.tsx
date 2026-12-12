@@ -134,7 +134,7 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
                   type="button"
                   aria-label={`Remover ${chip.label}`}
                   onClick={() => handleRemove(chip.id)}
-                  className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary/70 transition-colors hover:bg-primary/40 hover:text-primary leading-none"
+                  className="tap-44 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary/70 transition-colors hover:bg-primary/40 hover:text-primary leading-none"
                 >
                   <svg width="8" height="8" viewBox="0 0 8 8" fill="none" aria-hidden="true">
                     <path d="M1 1l6 6M7 1L1 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>

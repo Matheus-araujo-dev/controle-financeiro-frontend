@@ -12,7 +12,7 @@ export function FaturaIndisponivelModal({ open, loading, message, onConfirm, onC
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
       <div className="w-full max-w-md rounded-3xl border border-warning/20 bg-surface-container-low p-7 shadow-2xl">
         <div className="mb-5 flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-warning/12 text-warning">
