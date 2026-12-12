@@ -116,9 +116,7 @@ function toComboOptions(options: SelectOption[], includeEmpty = false): ComboBox
   return includeEmpty ? [{ label: 'Sem seleção', value: '' }, ...normalized] : normalized;
 }
 
-function isOptionalSelect(fieldName: string) {
-  return ['contaPaiId', 'membroPadraoId', 'contaBancariaPagamentoPadraoId', 'contaGerencialDespesaId', 'contaGerencialReceitaId'].includes(fieldName);
-}
+
 
 function sectionPlanFor(key: string) {
   const sections: Record<string, Array<{ title: string; eyebrow: string; icon: string; fields: string[] }>> = {
@@ -499,9 +497,10 @@ export function MasterDataFormPage({
                   value={controlledField.value === undefined || controlledField.value === null ? '' : String(controlledField.value)}
                   options={toComboOptions(
                     buildFieldOptions(field as FormFieldConfig<Record<string, unknown>>, loadedOptions),
-                    isOptionalSelect(field.name)
+                    // ARQ-04: o próprio campo declara se é opcional (antes uma lista fixa de nomes).
+                    !!field.nullable
                   )}
-                  placeholder="Selecione..."
+                  placeholder={field.placeholder ?? 'Selecione...'}
                   onChange={(value) => controlledField.onChange(value)}
                   onAddNew={
                     (isContaGerencial && field.name === 'membroPadraoId') ? () => setMembroModalOpen(true) :

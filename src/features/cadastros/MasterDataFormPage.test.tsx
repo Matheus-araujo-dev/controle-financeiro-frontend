@@ -469,6 +469,53 @@ describe('MasterDataFormPage', () => {
     expect(screen.getByRole('button', { name: 'MOR - Moradia' })).toBeInTheDocument();
   });
 
+  it('campo select nullable oferece "Sem seleção" e usa o placeholder declarado (ARQ-04)', async () => {
+    const update = vi.fn().mockResolvedValue({});
+    render(
+      <MemoryRouter initialEntries={['/cartoes/c1']}>
+        <Routes>
+          <Route
+            path="/cartoes/:id"
+            element={
+              <MasterDataFormPage
+                config={{
+                  key: 'cartoes',
+                  title: 'Cartões',
+                  singularTitle: 'Cartão',
+                  routeBase: '/cartoes',
+                  emptyMessage: 'Vazio',
+                  listDescription: 'Descricao',
+                  formDescription: 'Formulario',
+                  columns: [],
+                  filters: [],
+                  fields: [
+                    { name: 'recebedorPadraoFaturaId', label: 'Recebedor padrão da fatura', kind: 'select', nullable: true, placeholder: 'Opcional — instituição', options: [{ label: 'Banco X', value: 'p1' }] },
+                    { name: 'obrigatorio', label: 'Obrigatório', kind: 'select', options: [{ label: 'Um', value: '1' }] }
+                  ],
+                  schema: z.object({ recebedorPadraoFaturaId: z.string(), obrigatorio: z.string() }),
+                  defaultFilters: {},
+                  defaultValues: { recebedorPadraoFaturaId: '', obrigatorio: '' },
+                  list: vi.fn(),
+                  detail: vi.fn().mockResolvedValue({ id: 'c1' }),
+                  create: vi.fn(),
+                  update,
+                  toFormValues: vi.fn().mockReturnValue({ recebedorPadraoFaturaId: 'p1', obrigatorio: '1' })
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await selectCombo('Recebedor padrão da fatura', 'Sem seleção');
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Obrigatório' }));
+    expect(screen.queryAllByRole('button', { name: 'Sem seleção' })).toHaveLength(0);
+
+    await submitUpdate();
+    await waitFor(() => expect(update).toHaveBeenCalledWith('c1', expect.objectContaining({ recebedorPadraoFaturaId: '' })));
+  });
+
   it('inherits type from the parent account and generates the next child code', async () => {
     const create = vi.fn().mockResolvedValue({});
     const loadOptions = vi.fn().mockResolvedValue([
