@@ -1,5 +1,4 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -38,6 +37,7 @@ import { downloadRichExport, type RichColumn } from '../../shared/export/richExp
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
 import { STYLE } from '../../shared/export/workbook';
+import { isPwa } from '../../shared/export/isPwa';
 
 const tipoOptions: Array<{ label: string; value: TipoMovimentacao | '' }> = [
   { label: 'Todos os tipos', value: '' },
@@ -46,13 +46,6 @@ const tipoOptions: Array<{ label: string; value: TipoMovimentacao | '' }> = [
 ];
 
 type FilterOption = { label: string; value: string };
-
-function isPwa(): boolean {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (window.navigator as { standalone?: boolean }).standalone === true
-  );
-}
 
 function tipoTone(value: TipoMovimentacao): StatusTone {
   return value === 'Entrada' ? 'success' : 'neutral';
@@ -123,7 +116,6 @@ function getDefaultMovimentacaoFilters(): MovimentacaoFilters {
 }
 
 export function MovimentacoesPage() {
-  const navigate = useNavigate();
   const urlParams = new URLSearchParams(window.location.search);
   const contaBancariaInicial = urlParams.get('contaBancariaId');
   const dataInicialParam = urlParams.get('dataInicial') ?? undefined;
@@ -140,7 +132,7 @@ export function MovimentacoesPage() {
       }
     : undefined;
 
-  const { filters, setFilters, clearFilters, isModified } = usePersistedFilters(
+  const { filters, setFilters, clearFilters, isModified, activeCount } = usePersistedFilters(
     'filters:movimentacoes',
     defaultFilters,
     urlOverrides
@@ -366,7 +358,7 @@ export function MovimentacoesPage() {
     });
   }
 
-  // Kept for CSV fallback used by ExportButton when onExport is not active
+  // Colunas do CSV do ExportButton (o XLSX e o PDF têm exportação própria).
   const exportColumns = [
     { header: 'Data', value: (r: MovimentacaoResumo) => r.dataMovimentacao },
     { header: 'Descrição', value: (r: MovimentacaoResumo) => r.observacao ?? '' },
@@ -417,7 +409,7 @@ export function MovimentacoesPage() {
         </>
       }
       filters={
-      <FilterCard className="space-y-4" onClear={isModified ? clearFilters : undefined}>
+      <FilterCard className="space-y-4" onClear={isModified ? clearFilters : undefined} activeCount={activeCount}>
         {/* Linha 1: Período + Tipo */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <FilterField label="De">

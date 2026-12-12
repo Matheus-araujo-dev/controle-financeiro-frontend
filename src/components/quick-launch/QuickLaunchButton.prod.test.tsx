@@ -3,7 +3,7 @@
  * PROD-05: "Salvar e lançar outro" button — saves and resets transient fields.
  */
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { QuickLaunchButton, QuickLaunchModal } from './QuickLaunchButton';

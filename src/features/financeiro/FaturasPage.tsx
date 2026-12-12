@@ -64,15 +64,6 @@ function generateCompetenciaOptions() {
 
 const competenciaOptions = generateCompetenciaOptions();
 
-function buildInitialFilters(searchParams: URLSearchParams): FaturaFilters {
-  const competencia = searchParams.get('competencia');
-  return {
-    ...defaultFilters,
-    cartaoId: searchParams.get('cartaoId') || undefined,
-    competencias: competencia ? [competencia] : undefined
-  };
-}
-
 function toArrayFilter<T>(value?: T | T[]) {
   if (!value) {
     return [];
@@ -131,7 +122,7 @@ export function FaturasPage() {
       : undefined;
   }, [searchParams]);
 
-  const { filters, setFilters, clearFilters, isModified } = usePersistedFilters(
+  const { filters, setFilters, clearFilters, isModified, activeCount } = usePersistedFilters(
     'filters:faturas',
     defaultFilters,
     urlOverrides
@@ -320,7 +311,7 @@ export function FaturasPage() {
         </>
       }
       filters={
-        <FilterCard onClear={isModified ? clearFilters : undefined}>
+        <FilterCard onClear={isModified ? clearFilters : undefined} activeCount={activeCount}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <FilterField label="Busca">
               <FilterInputWrapper icon={<SearchOutlined />}>

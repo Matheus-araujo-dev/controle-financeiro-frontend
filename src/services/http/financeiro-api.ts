@@ -28,7 +28,6 @@ import type {
   PagarFaturaPayload,
   RecorrenciaFilters,
   RecorrenciaListItem,
-  RecorrenciaListResponse,
   FaturaItem,
   PagedFinanceiro,
   TransferenciaResumo,

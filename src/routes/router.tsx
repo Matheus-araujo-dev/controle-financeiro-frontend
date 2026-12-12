@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
+import { PendingCenterRoute } from './PendingCenterRoute';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RouteErrorPage } from './RouteErrorPage';
 import { lazyWithRetry as lazy } from './lazy-with-retry';
@@ -24,7 +25,6 @@ const ApiKeysPage = lazy(() => import('../features/seguranca/ApiKeysPage').then(
 const FechamentoPage = lazy(() => import('../features/fechamento/FechamentoPage').then(m => ({ default: m.FechamentoPage })));
 const SimuladorCompraPage = lazy(() => import('../features/simulador/SimuladorCompraPage').then(m => ({ default: m.SimuladorCompraPage })));
 
-const PendingCenterPage = lazy(() => import('../features/pendencias/PendingCenterPage').then(m => ({ default: m.PendingCenterPage })));
 
 export const appRoutes: RouteObject[] = [
   {
@@ -59,7 +59,7 @@ export const appRoutes: RouteObject[] = [
       },
       {
         path: 'pendencias',
-        element: <PendingCenterPage />,
+        element: <PendingCenterRoute />,
         handle: { title: 'Pendências financeiras' }
       },
       {

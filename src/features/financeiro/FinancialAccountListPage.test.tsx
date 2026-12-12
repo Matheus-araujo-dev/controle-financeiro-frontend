@@ -75,9 +75,6 @@ function createConfig() {
       routeBase: '/contas-pagar',
       personLabel: 'Recebedor',
       personRole: 'recebedor' as const,
-      listDescription: 'Descricao da listagem.',
-      formDescription: 'Descricao do formulario.',
-      columns: [{ title: 'Descricao', dataIndex: 'descricao', key: 'descricao' }],
       defaultFilters: {
         page: 1,
         pageSize: 10,
@@ -92,9 +89,6 @@ function createConfig() {
       liquidar: vi.fn().mockResolvedValue({ id: '1' }),
       estornar: vi.fn().mockResolvedValue({ id: '1' }),
       cancelar: vi.fn(),
-      gerarOcorrencias: vi.fn().mockResolvedValue({ id: '1' }),
-      pausarRecorrencia: vi.fn().mockResolvedValue({ id: '1' }),
-      encerrarRecorrencia: vi.fn().mockResolvedValue({ id: '1' }),
       toFormValues: vi.fn(),
       loadPessoaOptions: vi.fn().mockResolvedValue([{ label: 'Aninha', value: 'p1' }]),
       loadResponsavelOptions: vi.fn().mockResolvedValue([{ label: 'Aninha', value: 'p1' }]),
@@ -203,9 +197,6 @@ describe('FinancialAccountListPage', () => {
             routeBase: '/contas-pagar',
             personLabel: 'Recebedor',
       personRole: 'recebedor' as const,
-            listDescription: 'Descricao da listagem.',
-            formDescription: 'Descricao do formulario.',
-            columns: [{ title: 'Descricao', dataIndex: 'descricao', key: 'descricao' }],
             defaultFilters: {
               page: 1,
               pageSize: 10,
@@ -220,9 +211,6 @@ describe('FinancialAccountListPage', () => {
             liquidar: vi.fn(),
             estornar: vi.fn(),
             cancelar: vi.fn(),
-            gerarOcorrencias: vi.fn(),
-            pausarRecorrencia: vi.fn(),
-            encerrarRecorrencia: vi.fn(),
             toFormValues: vi.fn(),
             loadPessoaOptions: vi.fn(),
             loadResponsavelOptions: vi.fn(),
@@ -443,7 +431,6 @@ describe('FinancialAccountListPage', () => {
     expect((await screen.findAllByText('Aluguel')).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Recorrência' })).not.toBeInTheDocument();
     expect(screen.queryByText('Ações de recorrência')).not.toBeInTheDocument();
-    expect(config.gerarOcorrencias).not.toHaveBeenCalled();
   });
 
   it('renders PARCIAL status with valorPago sub-line and multiple parcelas', async () => {

@@ -26,8 +26,6 @@ type ReportFilters = {
   fluxoDias: string;
   contaTipo: string[];
   responsavelId: string;
-  deferredContasGerenciaisSearch: string;
-  deferredResponsaveisSearch: string;
   previsaoOrigem: string[];
   previsaoStatus: string[];
   inadimplenciaTipo: string[];

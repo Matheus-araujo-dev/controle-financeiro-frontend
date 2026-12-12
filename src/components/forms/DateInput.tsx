@@ -138,7 +138,6 @@ export function DateInput({
 
   const selectedDate = useMemo(() => parseIsoDate(value), [value]);
   const selectedMonth = useMemo(() => parseIsoMonth(value), [value]);
-  const displayValue = formatDisplayValue(mode, value) || placeholder;
   const monthCells = useMemo(() => (mode === 'date' ? monthDays(viewYear, viewMonth) : []), [mode, viewMonth, viewYear]);
 
   useEffect(() => {

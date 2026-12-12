@@ -472,8 +472,6 @@ export function InvestimentosPage() {
   }
 
   function handleXlsxExport(rows: InvestimentoResumo[]) {
-    const totalAplicado = rows.filter((r) => !r.encerrado).reduce((s, r) => s + r.valorInvestido, 0);
-    const totalAtual = rows.filter((r) => !r.encerrado).reduce((s, r) => s + r.valorAtual, 0);
     downloadRichExport({
       title: 'Investimentos',
       filename: 'investimentos',
@@ -483,7 +481,6 @@ export function InvestimentosPage() {
       rows,
       showTotals: true,
     });
-    void totalAplicado; void totalAtual;
   }
 
   function handlePdfExport(rows: InvestimentoResumo[]) {

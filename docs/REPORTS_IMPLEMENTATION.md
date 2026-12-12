@@ -25,4 +25,3 @@ Testes novos de paginação e URL foram executados em vermelho antes dos respect
 - 79 testes de relatórios aprovados (6 arquivos).
 - Cobertura do módulo: linhas 95,08%; statements 95,22%; funções 93,26%; branches 87,95% (todos acima de 80%).
 - TypeScript sem erros; ESLint do módulo sem erros/avisos.
-- Gate global e pipelines DEVELOP/main serão executados pelo coordenador. Esta atividade não é considerada concluída antes de main verde.

@@ -67,10 +67,6 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
   const valorOriginal = watchedValues.valorOriginal ?? 0;
   const valorParcela = qtdParcelas > 0 ? valorOriginal / qtdParcelas : 0;
 
-  function handleParcelaModeToggle(mode: ParcelamentoMode) {
-    setParcelamentoMode(mode);
-  }
-
   function handleValorOriginalChange(val: number | null) {
     setValue('valorOriginal', val ?? 0);
   }
@@ -175,7 +171,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
               <div className="ml-auto flex rounded-lg border border-white/10 bg-surface-container p-0.5 text-xs font-medium">
                 <button
                   type="button"
-                  onClick={() => handleParcelaModeToggle('total')}
+                  onClick={() => setParcelamentoMode('total')}
                   className={['tap-44 rounded-md px-2.5 py-1 transition-colors', parcelamentoMode === 'total' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:text-on-surface'].join(' ')}
                   title={`Total ÷ ${qtdParcelas}x`}
                 >
@@ -183,7 +179,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleParcelaModeToggle('parcela')}
+                  onClick={() => setParcelamentoMode('parcela')}
                   className={['tap-44 rounded-md px-2.5 py-1 transition-colors', parcelamentoMode === 'parcela' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:text-on-surface'].join(' ')}
                   title={`Parcela × ${qtdParcelas}x`}
                 >

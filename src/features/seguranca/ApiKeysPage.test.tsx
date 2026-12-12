@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiKeysPage } from './ApiKeysPage';
-import { apiKeysApi } from '../../services/http/api-keys-api';
 import type { ApiKey, ApiKeyCriada } from '../../types/api-keys';
 
 const apiKeysApiMock = vi.hoisted(() => ({

@@ -336,7 +336,6 @@ export function MasterDataFormPage({
     }
     void loadDynamicOptions();
   // dynamicOptionsDepsJson is a stable serialized snapshot of the form values
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dynamicOptionFields, dynamicOptionsDepsJson]);
 
   useEffect(() => {
@@ -509,9 +508,9 @@ export function MasterDataFormPage({
                     undefined
                   }
                   addNewLabel={
-                    config.key === 'cartoes' && field.name === 'contaBancariaPagamentoPadraoId'
-                      ? 'Nova conta bancária'
-                      : 'Criar membro'
+                    (isContaGerencial && field.name === 'membroPadraoId') ? 'Criar membro' :
+                    (config.key === 'cartoes' && field.name === 'contaBancariaPagamentoPadraoId') ? 'Nova conta bancária' :
+                    undefined
                   }
                 />
               );
@@ -546,9 +545,7 @@ export function MasterDataFormPage({
                   onPaste={handleIntegerPaste}
                   onChange={(event) => controlledField.onChange(parseIntegerInput(event.target.value, field.nullable))}
                   className={formFieldClass}
-                  min={field.min}
-                  max={field.max}
-                  step={field.step}
+                  aria-label={field.label}
                 />
               );
             }

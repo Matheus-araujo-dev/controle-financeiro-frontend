@@ -786,7 +786,6 @@ export function QuickLaunchModal({
   }
 
   const toggleLabel = tipo === 'receber' ? 'Já recebida?' : 'Já liquidada?';
-  const toggleBadgeLabel = tipo === 'receber' ? 'Recebida' : 'Liquidada';
   const dataLiquidacaoLabel = tipo === 'receber' ? 'Data de Recebimento' : 'Data de Liquidação';
   const vencimentoLabel = exigeCartao ? 'Data da compra' : 'Vencimento';
 

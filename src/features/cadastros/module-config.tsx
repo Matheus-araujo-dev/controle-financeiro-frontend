@@ -113,8 +113,6 @@ export type MasterDataModuleConfig<
   createLabel?: string;
   routeBase: string;
   emptyMessage: string;
-  listDescription: string;
-  formDescription: string;
   columns: TableColumnsType<TSummary>;
   filters: FilterFieldConfig<TFilters>[];
   fields: FormFieldConfig<TPayload>[];
@@ -264,8 +262,6 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
   createLabel: 'Nova pessoa',
   routeBase: '/pessoas',
   emptyMessage: 'Nenhuma pessoa cadastrada.',
-  listDescription: 'Cadastros de pagadores, recebedores e contrapartes.',
-  formDescription: 'Use o cadastro para manter a base de pessoas consistente com o backend, incluindo uma ou mais chaves Pix.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Tipo', dataIndex: 'tipoPessoa', key: 'tipoPessoa', mobileRole: 'subtitle' },
@@ -403,8 +399,6 @@ export const formasPagamentoModuleConfig: MasterDataModuleConfig<
   createLabel: 'Nova forma de pagamento',
   routeBase: '/formas-pagamento',
   emptyMessage: 'Nenhuma forma de pagamento cadastrada.',
-  listDescription: 'Cadastros de meios de pagamento para uso operacional.',
-  formDescription: 'Configure cartão, baixa automática e disponibilidade da forma de pagamento.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Tipo', dataIndex: 'tipo', key: 'tipo', mobileRole: 'subtitle' },
@@ -499,8 +493,6 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
   createLabel: 'Nova conta bancária',
   routeBase: '/contas-bancarias',
   emptyMessage: 'Nenhuma conta bancária cadastrada.',
-  listDescription: 'Base de contas para saldo inicial, baixa automática e pagamentos.',
-  formDescription: 'Cadastre dados bancários e saldo inicial para preparar o fluxo de caixa.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Banco', dataIndex: 'banco', key: 'banco', mobileRole: 'subtitle' },
@@ -622,8 +614,6 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
   createLabel: 'Novo cartão',
   routeBase: '/cartoes',
   emptyMessage: 'Nenhum cartão cadastrado.',
-  listDescription: 'Cadastre cartões com fechamento, vencimento e conta padrão de pagamento.',
-  formDescription: 'Use os dados do cartão para preparar a fase de compras e faturas.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Bandeira', dataIndex: 'bandeira', key: 'bandeira', mobileRole: 'subtitle' },
@@ -787,8 +777,6 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
   createLabel: 'Nova conta gerencial',
   routeBase: '/contas-gerenciais',
   emptyMessage: 'Nenhuma conta gerencial cadastrada.',
-  listDescription: 'Cadastre a estrutura de receita e despesa para rateio e visão gerencial.',
-  formDescription: 'Contas pai são estruturais; somente contas sem filhos podem receber lançamentos e planejamentos.',
   columns: [
     { title: 'Código', dataIndex: 'codigo', key: 'codigo', mobileRole: 'subtitle', render: (value) => value ?? '-' },
     { title: 'Descrição', dataIndex: 'descricao', key: 'descricao', mobileRole: 'title' },
@@ -900,66 +888,3 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
     }
   ]
 };
-
-contasGerenciaisModuleConfig.listDescription = 'Cadastre a estrutura de receita e despesa para rateio e visão gerencial.';
-contasGerenciaisModuleConfig.formDescription =
-  'Contas pai são estruturais; somente contas sem filhos podem receber lançamentos e planejamentos.';
-
-const contaGerencialCodigoColumn = contasGerenciaisModuleConfig.columns.find((column) => column.key === 'codigo');
-if (contaGerencialCodigoColumn) {
-  contaGerencialCodigoColumn.title = 'Código';
-}
-
-const contaGerencialDescricaoColumn = contasGerenciaisModuleConfig.columns.find((column) => column.key === 'descricao');
-if (contaGerencialDescricaoColumn) {
-  contaGerencialDescricaoColumn.title = 'Descrição';
-}
-
-const contaGerencialMembroColumn = contasGerenciaisModuleConfig.columns.find(
-  (column) => column.key === 'membroPadraoNome'
-);
-if (contaGerencialMembroColumn) {
-  contaGerencialMembroColumn.title = 'Membro padrão';
-}
-
-const contaGerencialUsoColumn = contasGerenciaisModuleConfig.columns.find((column) => column.key === 'aceitaLancamentos');
-if (contaGerencialUsoColumn) {
-  contaGerencialUsoColumn.render = (_, record) => renderBooleanTag(record.aceitaLancamentos, 'Lançável', 'Estrutural');
-}
-
-const contaGerencialRecebimentoFaturaColumn = contasGerenciaisModuleConfig.columns.find(
-  (column) => column.key === 'ehPadraoRecebimentoFaturaCartao'
-);
-if (contaGerencialRecebimentoFaturaColumn) {
-  contaGerencialRecebimentoFaturaColumn.render = (_, record) =>
-    renderBooleanTag(record.ehPadraoRecebimentoFaturaCartao, 'Padrão', 'Não');
-}
-
-const contaGerencialSearchFilter = contasGerenciaisModuleConfig.filters.find((filter) => filter.name === 'search');
-if (contaGerencialSearchFilter) {
-  contaGerencialSearchFilter.placeholder = 'Código ou descrição';
-}
-
-const contaGerencialCodigoField = contasGerenciaisModuleConfig.fields.find((field) => field.name === 'codigo');
-if (contaGerencialCodigoField) {
-  contaGerencialCodigoField.label = 'Código';
-}
-
-const contaGerencialDescricaoField = contasGerenciaisModuleConfig.fields.find((field) => field.name === 'descricao');
-if (contaGerencialDescricaoField) {
-  contaGerencialDescricaoField.label = 'Descrição';
-}
-
-const contaGerencialMembroField = contasGerenciaisModuleConfig.fields.find(
-  (field) => field.name === 'membroPadraoId'
-);
-if (contaGerencialMembroField) {
-  contaGerencialMembroField.label = 'Membro padrão';
-}
-
-const contaGerencialPadraoFaturaField = contasGerenciaisModuleConfig.fields.find(
-  (field) => field.name === 'ehPadraoRecebimentoFaturaCartao'
-);
-if (contaGerencialPadraoFaturaField) {
-  contaGerencialPadraoFaturaField.label = 'Padrão para recebimento de fatura';
-}

@@ -122,6 +122,9 @@ export function FinancialAccountFormPage({
               </div>
             </FormSection>
 
+            {/* Reembolso por aqui só na criação (abre o lançamento rápido invertido, conta vinculada 1:1).
+                Na edição o reembolso sai pelo ReembolsoModal (`reembolsos.criar`, em grupo) — são dois caminhos
+                com regras diferentes; unificar depende de ARQ-02 (regra no backend). */}
             {!id ? (
               <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/8 bg-surface-container px-5 py-4">
                 <div>

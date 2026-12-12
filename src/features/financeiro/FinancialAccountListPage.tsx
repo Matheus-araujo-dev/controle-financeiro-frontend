@@ -100,12 +100,10 @@ function readStatusLabel(status: StatusContaCodigo) {
 }
 
 export function FinancialAccountListPage({
-  config,
-  embedded = false
+  config
 }: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   config: FinanceiroModuleConfig<any, any, any>;
-  embedded?: boolean;
 }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -130,7 +128,7 @@ export function FinancialAccountListPage({
     sortDirection: undefined
   };
 
-  const { filters, setFilters, clearFilters, isModified } = usePersistedFilters(
+  const { filters, setFilters, clearFilters, isModified, activeCount } = usePersistedFilters(
     `filters:${config.key}`,
     defaultListFilters,
     statusInicial ? { statusCodigo: [statusInicial] } : undefined
@@ -620,10 +618,7 @@ export function FinancialAccountListPage({
       {isInWorkspace
         ? actionsSlot ? createPortal(actionButtons, actionsSlot) : null
         : (
-          <div className={`flex flex-col gap-4 md:flex-row md:items-end ${embedded ? 'md:justify-end' : 'md:justify-between'}`}>
-            {!embedded && config.listDescription ? (
-              <p className="text-sm text-on-surface-variant">{config.listDescription}</p>
-            ) : null}
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-end">
             {actionButtons}
           </div>
         )
@@ -631,8 +626,7 @@ export function FinancialAccountListPage({
 
       <ListSummaryCards items={summaryItems} columns={5} />
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 flex-wrap" />
+      <div className="flex items-center justify-end">
         <SavedViewsDropdown
           moduleKey={config.key}
           currentFilters={filters as unknown as Record<string, unknown>}
@@ -640,7 +634,7 @@ export function FinancialAccountListPage({
         />
       </div>
 
-      <FilterCard onClear={isModified ? clearFilters : undefined}>
+      <FilterCard onClear={isModified ? clearFilters : undefined} activeCount={activeCount}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
           <FilterField label="Status">
             <MultiSelectFilter

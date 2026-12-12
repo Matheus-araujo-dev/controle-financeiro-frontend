@@ -1,7 +1,8 @@
 # Frontend - Controle Financeiro
 
-[![CI](https://github.com/anomalyco/controle-financeiro/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/anomalyco/controle-financeiro/actions/workflows/frontend-ci.yml)
-[![Coverage](https://codecov.io/gh/anomalyco/controle-financeiro/branch/main/graph/badge.svg?flag=frontend)](https://codecov.io/gh/anomalyco/controle-financeiro)
+[![CI](https://github.com/Matheus-araujo-dev/controle-financeiro-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/Matheus-araujo-dev/controle-financeiro-frontend/actions/workflows/ci.yml)
+
+SPA/PWA do controle financeiro familiar. Consome a API REST do backend (`/api/v1`).
 
 ## Stack
 
@@ -9,71 +10,84 @@
 |-----------|------------|
 | Framework | React 19 + Vite |
 | Linguagem | TypeScript |
-| UI | Ant Design |
-| Formulário | React Hook Form + Zod |
-| Estado | Zustand |
-| Rotas | React Router DOM |
-| HTTP | Axios |
-| Testes | Vitest + Testing Library |
+| UI | Componentes próprios com Tailwind CSS v4 (design system em `src/styles` e `src/components`); Ant Design em telas pontuais |
+| Dados remotos | TanStack Query + Axios |
+| Formulários | React Hook Form + Zod |
+| Estado global | Zustand |
+| Rotas | React Router |
+| Gráficos | Recharts |
+| PWA | vite-plugin-pwa (Workbox) |
+| Testes | Vitest + Testing Library (unitários) e Playwright (E2E) |
 
 ## Scripts
 
 ```bash
-npm install          # Instalar dependencias
-npm run dev         # Servidor de desenvolvimento
-npm run build       # Build de produção
-npm run lint        # Análise estática
-npm run test        # Testes unitários
-npm run coverage    # Cobertura de testes
-npm run quality:check  # Lint + Build + Coverage
-npm run quality:gate   # Quality gate completo
-npm run security:audit # Scanner de vulnerabilidades
-npm run generate:types # Gera tipos do Swagger
+npm install             # Instalar dependências
+npm run dev             # Servidor de desenvolvimento
+npm run build           # Typecheck + build de produção
+npm run typecheck       # Só o typecheck
+npm run lint            # ESLint
+npm run test            # Testes unitários (Vitest)
+npm run coverage        # Testes com cobertura (mínimo 80% em linhas, funções, statements e branches)
+npm run test:e2e        # Testes E2E (Playwright)
+npm run pwa:check       # Confere ícones/manifesto/handler de push do PWA
+npm run contracts:check # Confere se os tipos gerados batem com contracts/openapi.json
+npm run generate:types  # Regera src/types/generated a partir de contracts/openapi.json
+npm run security:audit  # audit-ci com a política de .audit-ci.json
+npm run quality:check   # Lint + pwa:check + build + cobertura
 ```
 
 ## Estrutura
 
 ```
 src/
-├── components/      # Componentes reutilizáveis
-├── constants/      # Constantes da aplicação
+├── app/            # Providers da aplicação
+├── components/     # Componentes compartilhados (dados, formulários, layout, feedback)
+├── constants/      # Navegação e constantes
 ├── features/       # Funcionalidades por módulo
-├── layouts/        # Layouts de página
+├── hooks/          # Hooks compartilhados
+├── layouts/        # Shell da aplicação
+├── pages/          # Páginas fora de features
 ├── routes/         # Definição de rotas
-├── services/       # Serviços HTTP
+├── security/       # CSP e configuração de headers
+├── services/http/  # Clientes HTTP por recurso
+├── shared/         # Utilitários (datas, moeda, exportação)
 ├── store/          # Estado global (Zustand)
+├── styles/         # Tema e tokens
 ├── test/           # Utilitários de teste
-└── types/         # Tipos TypeScript
-    └── generated/ # Tipos gerados do Swagger
+└── types/          # Tipos; `generated/` vem de contracts/openapi.json
 ```
 
-## Execucao Local
+## Execução local
 
 ```bash
 npm install
+cp .env.example .env.local   # ajuste as variáveis
 npm run dev
 ```
 
-Configuracao:
-- `.env.local` - Variáveis de ambiente (copiar de `.env.example`)
-- API: `http://localhost:5000/api/v1`
+Variáveis principais (veja `.env.example`): `VITE_API_BASE_URL` (termina em `/api/v1`), `VITE_AUTH_MODE`, `VITE_GOOGLE_CLIENT_ID`, `VITE_PRODUCT_PENDING_ENABLED`.
 
-## Rotas
+## Rotas principais
 
-- `/dashboard` - Dashboard executivo
-- `/pessoas` - Cadastro de pessoas
-- `/cartoes` - Cartões de crédito
-- `/contas-bancarias` - Contas bancárias
-- `/contas-gerenciais` - Contas gerenciais
-- `/contas-pagar` - Contas a pagar
-- `/contas-receber` - Contas a receber
-- `/movimentacoes` - Movimentações
-- `/faturas` - Faturas de cartão
-- `/importacoes-whatsapp` - Importações WhatsApp
+- `/dashboard`, `/agenda`, `/pendencias`, `/fechamento`, `/relatorios`, `/orcamento`, `/simulador-compra`
+- Financeiro: `/contas-pagar`, `/contas-receber`, `/movimentacoes`, `/faturas` (detalhe, conciliação e importação), `/recorrencias`, `/conciliacoes`
+- Planejamento: `/compras-planejadas`, `/planos`, `/investimentos`, `/alertas`
+- Cadastros: `/pessoas`, `/formas-pagamento`, `/contas-bancarias`, `/cartoes`, `/contas-gerenciais`
+- Importações e agente: `/importacoes-whatsapp`, `/agente/chat`, `/agente/whatsapp`
+- Conta: `/familia`, `/seguranca/api-keys`, `/seguranca/llm`
+- Públicas: `/login`, `/auth/callback`, `/convite/:token`
 
-## Quality Gate
+A lista completa está em `src/routes/router.tsx` e `src/routes/route-definitions.tsx`.
 
-- Coverage mínimo: 80% linhas, 80% funções, 80% statements, 70% branches
-- SonarQube integrado via GitHub Actions
-- npm audit para vulnerabilidades
+## Qualidade
 
+- CI (`.github/workflows/ci.yml`): lint, contratos, typecheck, auditoria, build, cobertura, `pwa:check` e E2E.
+- Cobertura mínima de 80% (`vitest.config.ts`).
+- O scan do SonarQube só roda quando `SONAR_TOKEN` e `SONAR_HOST_URL` estão configurados; sem eles o passo é pulado.
+
+## Documentação
+
+- `docs/CODE_REVIEW.md` — achados do code review e status de cada item.
+- `docs/API_CONTRACT_IMPLEMENTATION.md`, `docs/SECURITY_IMPLEMENTATION.md`, `docs/REPORTS_IMPLEMENTATION.md`, `docs/SHARED_TABLE_STANDARD_2026_10_15.md`, `docs/01_ESTRATEGIA_DE_TESTES_FRONTEND.md` — referência viva.
+- `docs/historico/` — diários, planos e notas de entregas antigas (não refletem necessariamente o código atual).

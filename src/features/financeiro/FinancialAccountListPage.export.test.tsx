@@ -81,9 +81,6 @@ function buildConfig(listFn: ReturnType<typeof vi.fn>) {
     routeBase: '/contas-pagar',
     personLabel: 'Recebedor',
     personRole: 'recebedor' as const,
-    listDescription: 'Desc',
-    formDescription: 'Desc form',
-    columns: [{ title: 'Descricao', dataIndex: 'descricao', key: 'descricao' }],
     defaultFilters: {
       page: 1, pageSize: 10, search: '', statusCodigo: ['PENDENTE', 'VENCIDA']
     },
@@ -95,9 +92,6 @@ function buildConfig(listFn: ReturnType<typeof vi.fn>) {
     liquidar: vi.fn().mockResolvedValue({ id: '1' }),
     estornar: vi.fn().mockResolvedValue({ id: '1' }),
     cancelar: vi.fn(),
-    gerarOcorrencias: vi.fn().mockResolvedValue({ id: '1' }),
-    pausarRecorrencia: vi.fn().mockResolvedValue({ id: '1' }),
-    encerrarRecorrencia: vi.fn().mockResolvedValue({ id: '1' }),
     toFormValues: vi.fn(),
     loadPessoaOptions: vi.fn().mockResolvedValue([]),
     loadResponsavelOptions: vi.fn().mockResolvedValue([]),

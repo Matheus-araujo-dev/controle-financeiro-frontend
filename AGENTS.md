@@ -21,4 +21,4 @@ Construir um frontend administrativo consistente com os contratos da API, com fo
 
 ## Workflow de tipos
 
-Execute `npm run generate:types` após modificar DTOs no backend. Tipos gerados ficam em `src/types/generated/`. Mantenha em `src/types/` apenas tipos não-gerados (utils, hooks, constantes).
+A fonte dos contratos é `contracts/openapi.json` (cópia versionada do contrato do backend, não o Swagger vivo). Depois de atualizá-lo, execute `npm run generate:types`; os tipos gerados ficam em `src/types/generated/` e `npm run contracts:check` garante que estão em dia. Em `src/types/` os tipos de domínio derivam dos gerados via `ApiContract<Api.X, ...>` (ajustando opcionalidade/nulidade) e ficam lado a lado com tipos só do cliente (filtros, opções, utilitários).

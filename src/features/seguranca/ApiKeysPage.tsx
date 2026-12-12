@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
 import { PageState } from '../../components/states/PageState';
@@ -18,8 +18,8 @@ export function ApiKeysPage() {
   const [expiracao, setExpiracao] = useState('');
   const [confirmarCriacao, setConfirmarCriacao] = useState(false);
   const [criando, setCriando] = useState(false);
-  // A chave completa vive apenas neste estado local: nunca vai para
-  // localStorage, store persistida, cache de query, URL ou console.
+  // A chave completa vive apenas neste estado local (descartado quando a página desmonta):
+  // nunca vai para localStorage, store persistida, cache de query, URL ou console.
   const [chaveCriada, setChaveCriada] = useState<ApiKeyCriada | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [revogarId, setRevogarId] = useState<string | null>(null);
@@ -35,13 +35,6 @@ export function ApiKeysPage() {
     queryKey: ['api-keys'],
     queryFn: apiKeysApi.listar
   });
-
-  // Ao sair da página a chave some da memória junto com o componente.
-  useEffect(() => {
-    return () => {
-      setChaveCriada(null);
-    };
-  }, []);
 
   async function confirmarCriarChave() {
     const nomeNormalizado = nome.trim();

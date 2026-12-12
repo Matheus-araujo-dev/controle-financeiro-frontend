@@ -29,7 +29,6 @@ function makeValues(overrides: Partial<FinanceiroFormValues> = {}): FinanceiroFo
     recorrenciaDiaOrdemMensal: 1,
     recorrenciaPermiteEdicaoOcorrenciaIndividual: false,
     recorrenciaObservacao: '',
-    recorrenciaGerarAteData: '',
     origemCompraPlanejadaId: '',
     responsaveisAdicionaisIds: [],
     responsaveisValores: [],

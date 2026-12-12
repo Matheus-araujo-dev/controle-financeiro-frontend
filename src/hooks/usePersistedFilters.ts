@@ -42,6 +42,7 @@ export function usePersistedFilters<T extends object>(
   setFilters: (update: T | ((prev: T) => T)) => void;
   clearFilters: () => void;
   isModified: boolean;
+  activeCount: number;
 } {
   const storageKey = useAuthStore((s) =>
     userScopedStorageKey(PERSISTED_FILTERS_PREFIX, s.currentUser, filterName(baseStorageKey))
@@ -82,14 +83,17 @@ export function usePersistedFilters<T extends object>(
     writeStorage(storageKey, defaultFilters);
   }, [defaultFilters, storageKey]);
 
-  const isModified = useMemo(() => {
+  // Filtros que diferem do padrão (sem paginação/ordenação): alimenta "Limpar" e o contador do mobile.
+  const activeCount = useMemo(() => {
+    let count = 0;
     for (const [k, v] of Object.entries(filters)) {
       if (PAGING_KEYS.has(k)) continue;
       const def = (defaultFilters as Record<string, unknown>)[k];
-      if (JSON.stringify(v) !== JSON.stringify(def)) return true;
+      if (JSON.stringify(v) !== JSON.stringify(def)) count += 1;
     }
-    return false;
+    return count;
   }, [filters, defaultFilters]);
+  const isModified = activeCount > 0;
 
-  return { filters, setFilters, clearFilters, isModified };
+  return { filters, setFilters, clearFilters, isModified, activeCount };
 }

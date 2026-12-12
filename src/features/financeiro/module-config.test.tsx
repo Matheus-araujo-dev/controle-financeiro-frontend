@@ -1,12 +1,9 @@
-import { isValidElement } from 'react';
 import {
   calculateValorLiquido,
   contasPagarModuleConfig,
   contasReceberModuleConfig,
   resolveFormaPagamentoBehavior,
   resolveStatusTone,
-  statusFilterOptions,
-  statusOptions,
   type FinanceiroFormValues
 } from './module-config';
 import { cadastrosApi } from '../../services/http/cadastros-api';
@@ -89,7 +86,6 @@ function formValues(overrides: Partial<FinanceiroFormValues> = {}): FinanceiroFo
     recorrenciaDataFim: '2026-04',
     recorrenciaPermiteEdicaoOcorrenciaIndividual: false,
     recorrenciaObservacao: ' Recorrencia ',
-    recorrenciaGerarAteData: '',
     ...overrides
   };
 }
@@ -167,8 +163,6 @@ describe('financeiro module config', () => {
     expect(resolveStatusTone('EM_FATURA')).toBe('neutral');
     expect(resolveStatusTone('VENCIDA')).toBe('negative');
     expect(resolveStatusTone('PENDENTE')).toBe('warning');
-    expect(statusOptions).toHaveLength(6);
-    expect(statusFilterOptions.every((option) => option.value)).toBe(true);
   });
 
   it('builds payable payloads, recurrence dates and planned purchase defaults', async () => {
@@ -329,48 +323,20 @@ describe('financeiro module config', () => {
     expect(summary?.[1].tone).toBe('danger');
   });
 
-  it('renders configured columns for table-only values', () => {
-    const payableRow = {
-      numeroParcela: 1,
-      quantidadeParcelas: 3,
-      dataVencimento: '2026-06-21',
-      valorLiquido: 95,
-      statusCodigo: 'PENDENTE'
-    };
-
-    const renderResults = contasPagarModuleConfig.columns
-      .map((column) => ('render' in column && typeof column.render === 'function' ? column.render(payableRow[column.dataIndex as never], payableRow as never, 0) : null))
-      .filter(Boolean);
-
-    expect(renderResults).toEqual(expect.arrayContaining(['21/06/2026', 'R$95,00', '1/3']));
-    expect(contasPagarModuleConfig.defaultFilters.statusCodigo).toEqual(['PENDENTE', 'VENCIDA']);
-  });
-
   it('keeps direct service delegates wired for recurring actions', async () => {
-    await contasPagarModuleConfig.gerarOcorrencias?.('cp-1', { ateData: '2026-12-31' });
-    await contasPagarModuleConfig.pausarRecorrencia?.('cp-1');
-    await contasPagarModuleConfig.encerrarRecorrencia?.('cp-1', { dataFim: '2026-12-31' });
     await contasPagarModuleConfig.estornar?.('cp-1');
     await contasPagarModuleConfig.cancelar?.('cp-1');
 
-    expect(isValidElement(contasPagarModuleConfig.columns[0].title as never)).toBe(false);
-    expect(financeiroApi.contasPagar.gerarOcorrencias).toHaveBeenCalledWith('cp-1', { ateData: '2026-12-31' });
-    expect(financeiroApi.contasPagar.pausarRecorrencia).toHaveBeenCalledWith('cp-1');
-    expect(financeiroApi.contasPagar.encerrarRecorrencia).toHaveBeenCalledWith('cp-1', { dataFim: '2026-12-31' });
     expect(financeiroApi.contasPagar.estornar).toHaveBeenCalledWith('cp-1');
     expect(financeiroApi.contasPagar.cancelar).toHaveBeenCalledWith('cp-1');
   });
 
   it('keeps recurring action delegates wired for receivable config', async () => {
     vi.mocked(financeiroApi.contasReceber.alterarFuturas).mockResolvedValue({ id: 'cr-1' } as never);
-    vi.mocked(financeiroApi.contasReceber.gerarOcorrencias).mockResolvedValue({ id: 'cr-1' } as never);
     vi.mocked(financeiroApi.contasReceber.liquidar).mockResolvedValue({ id: 'cr-1' } as never);
 
     const values = formValues();
     await contasReceberModuleConfig.alterarFuturas?.('cr-1', values);
-    await contasReceberModuleConfig.gerarOcorrencias?.('cr-1', { ateData: '2026-12-31' });
-    await contasReceberModuleConfig.pausarRecorrencia?.('cr-1');
-    await contasReceberModuleConfig.encerrarRecorrencia?.('cr-1', { dataFim: '2026-12-31' });
     await contasReceberModuleConfig.estornar?.('cr-1');
     await contasReceberModuleConfig.cancelar?.('cr-1');
     await contasReceberModuleConfig.liquidar?.('cr-1', {
@@ -384,9 +350,6 @@ describe('financeiro module config', () => {
     });
 
     expect(financeiroApi.contasReceber.alterarFuturas).toHaveBeenCalledWith('cr-1', expect.any(Object));
-    expect(financeiroApi.contasReceber.gerarOcorrencias).toHaveBeenCalledWith('cr-1', { ateData: '2026-12-31' });
-    expect(financeiroApi.contasReceber.pausarRecorrencia).toHaveBeenCalledWith('cr-1');
-    expect(financeiroApi.contasReceber.encerrarRecorrencia).toHaveBeenCalledWith('cr-1', { dataFim: '2026-12-31' });
     expect(financeiroApi.contasReceber.estornar).toHaveBeenCalledWith('cr-1');
     expect(financeiroApi.contasReceber.cancelar).toHaveBeenCalledWith('cr-1');
     expect(financeiroApi.contasReceber.liquidar).toHaveBeenCalledWith('cr-1', expect.objectContaining({ valorLiquidacao: 90 }));

@@ -112,15 +112,30 @@ describe('RecurrenceListPage', () => {
     expect(screen.getAllByText('R$450,00').length).toBeGreaterThan(0);
   });
 
-  it('valor mensal ignora pausadas e avisa quando os cards valem só para a página (BUG-20)', async () => {
-    vi.mocked(financeiroApi.recorrencias.listar).mockResolvedValue({
-      items: [recorrenciaPagar, { ...recorrenciaReceber, ativa: false, valorLiquido: 999 }],
-      page: 1,
-      pageSize: 2,
-      totalItems: 30,
-      totalPages: 15,
-      summary: { totalRegistros: 30, valorTotal: 5000 }
-    } as never);
+  it('valor mensal ignora pausadas e soma todas as páginas do filtro (BUG-20)', async () => {
+    const pausada = { ...recorrenciaReceber, id: 'rec-3', ativa: false, valorLiquido: 999 };
+    const outraReceita = { ...recorrenciaReceber, id: 'rec-4', valorLiquido: 300 };
+    vi.mocked(financeiroApi.recorrencias.listar).mockImplementation(async (filters) => {
+      if (filters.pageSize === 200) {
+        return { items: [recorrenciaPagar, pausada, outraReceita], page: 1, pageSize: 200, totalItems: 3, totalPages: 1 } as never;
+      }
+      return { items: [recorrenciaPagar, pausada], page: 1, pageSize: 2, totalItems: 3, totalPages: 2, summary: { totalRegistros: 3, valorTotal: 1749 } } as never;
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Aluguel da sede')).toBeInTheDocument();
+    const receitas = screen.getByText('Receitas mensais').closest('article')!;
+    await waitFor(() => expect(receitas).toHaveTextContent('R$300,00'));
+    expect(receitas).not.toHaveTextContent('Nesta página');
+    expect(screen.getByText('Pausadas').closest('article')).toHaveTextContent('1');
+  });
+
+  it('avisa que os cards valem só para a página quando não consegue buscar as demais (BUG-20)', async () => {
+    vi.mocked(financeiroApi.recorrencias.listar).mockImplementation(async (filters) => {
+      if (filters.pageSize === 200) throw new Error('falhou');
+      return { items: [recorrenciaPagar, { ...recorrenciaReceber, ativa: false, valorLiquido: 999 }], page: 1, pageSize: 2, totalItems: 30, totalPages: 15, summary: { totalRegistros: 30, valorTotal: 5000 } } as never;
+    });
 
     renderPage();
 

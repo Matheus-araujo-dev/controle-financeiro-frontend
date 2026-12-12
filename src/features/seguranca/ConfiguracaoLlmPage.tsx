@@ -70,13 +70,6 @@ export function ConfiguracaoLlmPage() {
     }
   }, [configuracao, inicializado, aplicarConfiguracao]);
 
-  // Ao sair da página a chave digitada some da memória junto com o componente.
-  useEffect(() => {
-    return () => {
-      setChave('');
-    };
-  }, []);
-
   function validar(): boolean {
     const novosErros: Record<string, string> = {};
     if (!fastModel.trim()) novosErros.fastModel = 'Modelo rápido é obrigatório.';

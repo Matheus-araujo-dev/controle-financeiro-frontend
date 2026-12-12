@@ -22,9 +22,7 @@ import {
   removerMembro,
   renomearFamilia,
   revogarConvite,
-  selecionarWorkspace,
-  type FamiliaDetalheResponse,
-  type ParticipacaoWorkspaceResponse
+  selecionarWorkspace
 } from './familia-api';
 import { notify } from '../../store/notification-store';
 import { useAuthStore, useCurrentUser, useWorkspaceAtual } from '../../store/auth-store';

@@ -92,7 +92,8 @@ export function RelatoriosPage() {
   // Comparativo
   const [comparativoMeses, setComparativoMeses] = useReportUrlState<string>('comparativoMeses', '6', value => comparativoMesesOptions.some(option => option.value === value));
 
-  // Responsável (filtro compartilhado: DRE, Contas Gerenciais, Análises, Inadimplência, Compras, Recorrências)
+  // Responsável (filtro compartilhado): o seletor aparece em Contas gerenciais, Inadimplência, Recorrências
+  // e Compras; DRE e Análises usam os mesmos dados de Contas gerenciais, então herdam a pessoa escolhida lá.
   const [responsavelId, setResponsavelId] = useReportUrlState<string>('responsavelId', '');
 
   // Lançamentos (a pagar/receber)
@@ -107,8 +108,6 @@ export function RelatoriosPage() {
     fluxoDias,
     contaTipo,
     responsavelId,
-    deferredContasGerenciaisSearch,
-    deferredResponsaveisSearch,
     previsaoOrigem,
     previsaoStatus,
     inadimplenciaTipo,

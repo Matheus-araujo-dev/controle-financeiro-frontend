@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { PageState } from '../states/PageState';
 import { ChevronIcon } from '../layout/filter-icons';
+import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
 type DataIndexKey = string | number;
 type DataIndexPath = readonly DataIndexKey[];
@@ -147,28 +148,9 @@ function getFlatColumns<T extends object>(columns: TableColumnsType<T>): TableCo
   return columns.flatMap((column) => (column.children?.length ? getFlatColumns(column.children) : [column]));
 }
 
-function isCompactViewport() {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(max-width: 1023px)').matches
-    : false;
-}
-
 function useCompactTableLayout(element: HTMLDivElement | null) {
-  const [compact, setCompact] = useState(isCompactViewport);
+  const compact = useMediaQuery(COMPACT_VIEWPORT_QUERY);
   const [narrowContainer, setNarrowContainer] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return undefined;
-    }
-
-    const mediaQuery = window.matchMedia('(max-width: 1023px)');
-    const handleChange = () => setCompact(mediaQuery.matches);
-
-    handleChange();
-    mediaQuery.addEventListener?.('change', handleChange);
-    return () => mediaQuery.removeEventListener?.('change', handleChange);
-  }, []);
 
   useEffect(() => {
     if (!element || typeof ResizeObserver === 'undefined') return undefined;

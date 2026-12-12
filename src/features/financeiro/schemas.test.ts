@@ -28,7 +28,6 @@ const validValues = {
   recorrenciaDataFim: '',
   recorrenciaPermiteEdicaoOcorrenciaIndividual: true,
   recorrenciaObservacao: '',
-  recorrenciaGerarAteData: '',
   responsaveisAdicionaisIds: [],
   responsaveisValores: []
 };

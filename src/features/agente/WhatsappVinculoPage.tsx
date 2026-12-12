@@ -450,7 +450,7 @@ export function WhatsappVinculoPage() {
         message="Como funciona"
         description={
           <ul className="list-disc list-inside text-sm space-y-1 mt-1">
-            <li>Envie uma mensagem para o número da família no WhatsApp.</li>
+            <li>Envie uma mensagem para o número do assistente no WhatsApp.</li>
             <li>O agente responde perguntas financeiras e registra lançamentos.</li>
             <li>Envie foto de comprovante ou áudio — o agente extrai os dados.</li>
             <li>Somente números cadastrados e confirmados aqui receberão respostas.</li>

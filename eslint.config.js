@@ -81,7 +81,7 @@ export default tseslint.config(
 
   // Service Worker — usa globals do contexto serviceworker (self, clients, etc.)
   {
-    files: ['public/sw.js', 'public/push-handler.js'],
+    files: ['public/sw.js'],
     languageOptions: {
       globals: {
         ...globals.serviceworker,
