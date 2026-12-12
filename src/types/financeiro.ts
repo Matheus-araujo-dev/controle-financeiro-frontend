@@ -1,7 +1,7 @@
 import type * as Api from './generated/api';
 import type { ApiContract } from './api-contract';
 
-import type { PagedResult } from './api';
+import type { ListQueryBase, PagedResult } from './api';
 
 export type LancamentoOrigem = Api.LancamentoOrigem;
 export type TipoContaVinculada = Api.TipoContaVinculada;
@@ -39,13 +39,7 @@ export type NaturezaMovimentacao = Api.NaturezaMovimentacaoResponse;
 export type TipoPeriodicidadeRecorrencia = Api.TipoPeriodicidadeRecorrencia;
 export type TipoDiaRecorrencia = Api.TipoDiaRecorrencia;
 
-export type ListQueryBase = {
-  page: number;
-  pageSize: number;
-  search?: string;
-  sortBy?: string;
-  sortDirection?: 'Asc' | 'Desc';
-};
+export type { ListQueryBase };
 
 export type RateioPayload = ApiContract<Api.RateioRequest>;
 

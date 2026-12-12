@@ -61,16 +61,24 @@ export function filterContaGerencialLancavel<T extends ContaGerencialLike>(items
   return items.filter((item) => item.aceitaLancamentos !== false);
 }
 
+/** Ancestrais do mais próximo ao mais distante; para em ciclo de `contaPaiId` (CC-04). */
+export function collectContaGerencialAncestors<T extends ContaGerencialWithParent>(item: T, allById: Map<string, T>): T[] {
+  const ancestors: T[] = [];
+  const visited = new Set<string>([item.id]);
+  let current = item.contaPaiId ? allById.get(item.contaPaiId) : undefined;
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id);
+    ancestors.push(current);
+    current = current.contaPaiId ? allById.get(current.contaPaiId) : undefined;
+  }
+  return ancestors;
+}
+
 function buildContaGerencialParentChain<T extends ContaGerencialWithParent>(
   item: T,
   allById: Map<string, T>
 ): string | null {
-  const ancestors: string[] = [];
-  let current = item.contaPaiId ? allById.get(item.contaPaiId) : undefined;
-  while (current) {
-    ancestors.push(buildContaGerencialOptionLabel(current));
-    current = current.contaPaiId ? allById.get(current.contaPaiId) : undefined;
-  }
+  const ancestors = collectContaGerencialAncestors(item, allById).map((ancestor) => buildContaGerencialOptionLabel(ancestor));
   return ancestors.length > 0 ? `(${ancestors.join(', ')})` : null;
 }
 

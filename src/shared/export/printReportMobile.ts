@@ -119,7 +119,7 @@ ${SHARED_CSS}
 .doc-footer{padding:8px 16px}
 @media print{
   .doc-header,.sum-card{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  @page{margin:0;size:A4 portrait}
+  @page{margin:8mm;size:A4 portrait}
 }
 </style>
 </head>

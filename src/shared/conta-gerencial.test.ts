@@ -1,5 +1,6 @@
 import {
   buildContaGerencialOptionLabel,
+  collectContaGerencialAncestors,
   compareContaGerencialByCodigo,
   filterContaGerencialLancavel,
   mapContaGerencialHierarchyData,
@@ -145,5 +146,14 @@ describe('mapContaGerencialSelectOptionsWithData', () => {
     expect(result[0].data.contaPaiId).toBeNull();
     expect(result[0].data.membroPadraoId).toBeNull();
     expect(result[0].data.membroPadraoNome).toBeNull();
+  });
+});
+
+describe('collectContaGerencialAncestors (CC-04)', () => {
+  it('para em ciclo de contaPaiId', () => {
+    const a = { id: 'a', codigo: '1', descricao: 'A', contaPaiId: 'b' };
+    const b = { id: 'b', codigo: '2', descricao: 'B', contaPaiId: 'a' };
+    const byId = new Map([[a.id, a], [b.id, b]]);
+    expect(collectContaGerencialAncestors(a, byId).map((item) => item.id)).toEqual(['b']);
   });
 });

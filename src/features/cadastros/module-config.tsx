@@ -43,7 +43,7 @@ import {
 } from './schemas';
 import { applyCpfCnpjMask, type InputMaskKind } from './input-masks';
 import { formatCurrencyBRL } from '../../shared/currency';
-import { filterContaGerencialLancavel, mapContaGerencialSelectOptionsWithData, buildContaGerencialOptionLabel, sortContasGerenciaisByCodigo } from '../../shared/conta-gerencial';
+import { filterContaGerencialLancavel, mapContaGerencialSelectOptionsWithData, buildContaGerencialOptionLabel, collectContaGerencialAncestors, sortContasGerenciaisByCodigo } from '../../shared/conta-gerencial';
 import { isCartaoTipo } from './forma-pagamento';
 import { loadAllItems } from '../../shared/load-all-pages';
 
@@ -211,12 +211,7 @@ async function loadContaGerencialLancavelOptions(tipo: 'Despesa' | 'Receita') {
   const allById = new Map(items.map((item) => [item.id, item]));
 
   return sortContasGerenciaisByCodigo(filterContaGerencialLancavel(items)).map((item) => {
-    const ancestors: string[] = [];
-    let current = item.contaPaiId ? allById.get(item.contaPaiId) : undefined;
-    while (current) {
-      ancestors.push(buildContaGerencialOptionLabel(current));
-      current = current.contaPaiId ? allById.get(current.contaPaiId) : undefined;
-    }
+    const ancestors = collectContaGerencialAncestors(item, allById).map((ancestor) => buildContaGerencialOptionLabel(ancestor));
     return {
       label: buildContaGerencialOptionLabel(item),
       value: item.id,

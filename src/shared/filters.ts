@@ -44,8 +44,8 @@ export function normalizeContaFilters<
     recebedorIds: nextRecebedorIds,
     pagadorIds: nextPagadorIds,
     formaPagamentoIds: nextFormaPagamentoIds,
-    dataVencimentoInicial: dataInicial,
-    dataVencimentoFinal: dataFinal,
+    dataVencimentoInicial: dataInicial || undefined,
+    dataVencimentoFinal: dataFinal || undefined,
     dataEmissaoInicial: dataEmissaoInicial || undefined,
     dataEmissaoFinal: dataEmissaoFinal || undefined
   };
