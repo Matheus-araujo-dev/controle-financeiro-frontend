@@ -9,6 +9,7 @@ import { financeiroApi } from '../../services/http/financeiro-api';
 import { notify } from '../../store/notification-store';
 import { getApiErrorMessage, isFaturaIndisponivelError } from '../../services/http/api-error';
 import { CurrencyInput } from '../../shared/CurrencyInput';
+import { formatCurrencyBRL, parseEditableCurrencyInput, redistributeCurrency, roundCurrency, splitCurrencyEvenly, sumCurrency, toCentavos } from '../../shared/currency';
 import { formFieldClass, formLabelClass } from '../forms/FormPrimitives';
 import { QuickAddPessoaModal } from '../../features/cadastros/quick-add/QuickAddPessoaModal';
 import { QuickAddFormaPagamentoModal } from '../../features/cadastros/quick-add/QuickAddFormaPagamentoModal';
@@ -36,8 +37,8 @@ function QLValorInput({ value, onChange }: { value: number; onChange: (v: number
       onChange={(e) => setRaw(e.target.value)}
       onBlur={() => {
         setFocused(false);
-        const parsed = parseFloat(raw.replace(/\./g, '').replace(',', '.'));
-        if (!isNaN(parsed) && parsed >= 0) onChange(parsed);
+        const parsed = parseEditableCurrencyInput(raw);
+        if (parsed !== null && parsed >= 0) onChange(parsed);
       }}
       className="w-28 rounded-xl bg-surface-container ring-1 ring-white/5 px-2 py-1 text-right text-xs font-medium text-on-surface outline-none transition-all focus:ring-2 focus:ring-primary/40"
     />
@@ -443,10 +444,26 @@ export function QuickLaunchModal({
     }
   }, [formaPagamentoId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Divisão entre pagadores: valores manuais só valem enquanto cobrem todos os pagadores
+  // selecionados; sem isso, divisão igual em centavos (resto no último).
+  const pagadoresSelecionadosIds = [membroId, ...pagadoresAdicionaisIds].filter(Boolean);
+  const divisaoValores = membrosValores.length === pagadoresSelecionadosIds.length
+    ? membrosValores
+    : splitCurrencyEvenly(valor, pagadoresSelecionadosIds.length);
+  const divisaoDiferencaCentavos = toCentavos(valor) - toCentavos(sumCurrency(divisaoValores));
+  const divisaoFecha = pagadoresSelecionadosIds.length < 2 || divisaoDiferencaCentavos === 0;
+
+  function changeValor(nextValor: number) {
+    setValor(nextValor);
+    // A divisão manual foi feita para o valor anterior; mantê-la deixaria a soma errada.
+    setMembrosValores([]);
+  }
+
   const podeSalvar = tipo === 'transferencia'
     ? valor > 0 && Boolean(contaOrigemId) && Boolean(contaDestinoId) && contaOrigemId !== contaDestinoId
     : descricao.trim().length > 0 &&
       valor > 0 &&
+      divisaoFecha &&
       Boolean(pessoaId) &&
       Boolean(membroId) &&
       Boolean(formaPagamentoId) &&
@@ -844,7 +861,7 @@ export function QuickLaunchModal({
 
                 <div className="space-y-2">
                   <label className={formLabelClass}>Valor</label>
-                  <CurrencyInput value={valor} onChange={(nextValue) => setValor(nextValue ?? 0)} className={formFieldClass} />
+                  <CurrencyInput value={valor} onChange={(nextValue) => changeValor(nextValue ?? 0)} className={formFieldClass} />
                 </div>
 
                 <div className="space-y-2">
@@ -879,22 +896,17 @@ export function QuickLaunchModal({
 
                 {/* Row 2: Recebedor | Conta gerencial | Pagador (só o combobox de adicionar) */}
                 {(() => {
-                  const allRespIds = [membroId, ...pagadoresAdicionaisIds].filter(Boolean);
+                  const allRespIds = pagadoresSelecionadosIds;
                   const count = allRespIds.length;
-                  const totalValores = allRespIds.reduce((acc, _, i) => {
-                    return acc + (membrosValores.length === count ? membrosValores[i] : Math.round((valor / count) * 100) / 100);
-                  }, 0);
-                  const totalFecha = count > 1 && Math.abs(totalValores - valor) < 0.02;
+                  const totalValores = sumCurrency(divisaoValores);
+                  const totalFecha = count > 1 && divisaoFecha;
 
                   function getValorForIndex(i: number) {
-                    return membrosValores.length === count ? membrosValores[i] : count > 0 ? Math.round((valor / count) * 100) / 100 : 0;
+                    return divisaoValores[i] ?? 0;
                   }
 
                   function handleValorChange(changedIdx: number, newValor: number) {
-                    const remainder = Math.max(0, valor - newValor);
-                    const others = allRespIds.map((_, i) => i).filter((i) => i !== changedIdx);
-                    const perOther = others.length > 0 ? Math.round((remainder / others.length) * 100) / 100 : 0;
-                    setMembrosValores(allRespIds.map((_, i) => (i === changedIdx ? newValor : perOther)));
+                    setMembrosValores(redistributeCurrency(valor, count, changedIdx, newValor));
                   }
 
                   function removeResp(rid: string) {
@@ -996,8 +1008,12 @@ export function QuickLaunchModal({
                             <div className="flex items-center justify-between px-1 text-[11px]">
                               <span className="text-on-surface-variant/60">Total distribuído</span>
                               <span className={totalFecha ? 'font-medium text-primary' : 'font-medium text-red-400'}>
-                                {totalValores.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-                                {totalFecha ? ' ✓' : ` (faltam ${(valor - totalValores).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })})`}
+                                {formatCurrencyBRL(totalValores)}
+                                {totalFecha
+                                  ? ' ✓'
+                                  : divisaoDiferencaCentavos > 0
+                                    ? ` (faltam ${formatCurrencyBRL(divisaoDiferencaCentavos / 100)})`
+                                    : ` (excede ${formatCurrencyBRL(-divisaoDiferencaCentavos / 100)})`}
                               </span>
                             </div>
                           )}
@@ -1072,11 +1088,11 @@ export function QuickLaunchModal({
                     ) : null}
                   </div>
                   {parcelamentoMode === 'total' || quantidadeParcelas <= 1 ? (
-                    <CurrencyInput value={valor} onChange={(v) => setValor(v ?? 0)} className={formFieldClass} />
+                    <CurrencyInput value={valor} onChange={(v) => changeValor(v ?? 0)} className={formFieldClass} />
                   ) : (
                     <CurrencyInput
                       value={quantidadeParcelas > 0 ? valor / quantidadeParcelas : 0}
-                      onChange={(v) => setValor((v ?? 0) * quantidadeParcelas)}
+                      onChange={(v) => changeValor(roundCurrency((v ?? 0) * quantidadeParcelas))}
                       className={formFieldClass}
                     />
                   )}

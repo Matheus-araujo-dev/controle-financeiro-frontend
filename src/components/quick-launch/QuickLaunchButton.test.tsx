@@ -594,6 +594,68 @@ describe('QuickLaunchButton', () => {
     );
   });
 
+  it('divisão entre pagadores que não fecha o valor bloqueia o lançamento (BUG-40)', async () => {
+    const { user, dialog } = await openQuickLaunch();
+
+    await user.type(within(dialog).getByPlaceholderText(/mercado/i), 'Divisão errada');
+    await user.type(within(dialog).getByLabelText('Valor'), '200');
+    await user.selectOptions(await within(dialog).findByLabelText('Recebedor'), 'p1');
+    await user.selectOptions(within(dialog).getByLabelText(/adicionar pagador/i), 'r1');
+    await user.selectOptions(within(dialog).getByLabelText(/adicionar pagador/i), 'r2');
+    await user.selectOptions(within(dialog).getByLabelText('Forma de pagamento'), 'f-pix');
+    await user.selectOptions(within(dialog).getByLabelText('Categoria'), 'cd1');
+
+    const [primeiro] = within(dialog).getAllByDisplayValue(/R\$/);
+    fireEvent.focus(primeiro);
+    const raw = within(dialog).getAllByDisplayValue(/100[,.]00/)[0];
+    fireEvent.change(raw, { target: { value: '250,00' } });
+    fireEvent.blur(raw);
+
+    await waitFor(() => expect(within(dialog).getByText(/excede/)).toBeInTheDocument());
+    expect(within(dialog).getByRole('button', { name: /^Lan./i })).toBeDisabled();
+    await user.click(within(dialog).getByRole('button', { name: /^Lan./i }));
+    expect(financeiroApi.contasPagar.criar).not.toHaveBeenCalled();
+  });
+
+  it('mudar o valor descarta a divisão manual e volta à divisão igual (BUG-40)', async () => {
+    const { user, dialog } = await openQuickLaunch();
+
+    await user.type(within(dialog).getByPlaceholderText(/mercado/i), 'Divisão nova');
+    await user.type(within(dialog).getByLabelText('Valor'), '100');
+    await user.selectOptions(await within(dialog).findByLabelText('Recebedor'), 'p1');
+    await user.selectOptions(within(dialog).getByLabelText(/adicionar pagador/i), 'r1');
+    await user.selectOptions(within(dialog).getByLabelText(/adicionar pagador/i), 'r2');
+    await user.selectOptions(within(dialog).getByLabelText('Forma de pagamento'), 'f-pix');
+    await user.selectOptions(within(dialog).getByLabelText('Categoria'), 'cd1');
+
+    const [primeiro] = within(dialog).getAllByDisplayValue(/R\$/);
+    fireEvent.focus(primeiro);
+    const raw = within(dialog).getAllByDisplayValue(/50[,.]00/)[0];
+    fireEvent.change(raw, { target: { value: '70,00' } });
+    fireEvent.blur(raw);
+    await waitFor(() => expect(within(dialog).getByDisplayValue(/R\$\s?30,00/)).toBeInTheDocument());
+
+    const valor = within(dialog).getByLabelText('Valor');
+    await user.clear(valor);
+    await user.type(valor, '200');
+
+    await waitFor(() => expect(within(dialog).getAllByDisplayValue(/R\$\s?100,00/)).toHaveLength(2));
+    await user.click(within(dialog).getByRole('button', { name: /^Lan./i }));
+    await waitFor(() => expect(financeiroApi.contasPagar.criar).toHaveBeenCalledTimes(1));
+    const payload = vi.mocked(financeiroApi.contasPagar.criar).mock.calls[0][0] as { valorOriginal: number; valoresPorPagador?: number[] };
+    expect(payload.valorOriginal).toBe(200);
+    expect(payload.valoresPorPagador ?? [100, 100]).toEqual([100, 100]);
+  });
+
+  it('divisão igual entre pagadores mostra ✓ quando fecha o valor (BUG-40)', async () => {
+    const { user, dialog } = await openQuickLaunch();
+    await user.type(within(dialog).getByLabelText('Valor'), '100');
+    await user.selectOptions(await within(dialog).findByLabelText(/adicionar pagador/i), 'r1');
+    await user.selectOptions(within(dialog).getByLabelText(/adicionar pagador/i), 'r2');
+    expect(within(dialog).getAllByDisplayValue(/R\$\s?50,00/)).toHaveLength(2);
+    expect(within(dialog).getByText(/R\$\s?100,00 ✓/)).toBeInTheDocument();
+  });
+
   it('shows confirm-close dialog when dirty form receives close request', async () => {
     const { user, dialog } = await openQuickLaunch();
 
