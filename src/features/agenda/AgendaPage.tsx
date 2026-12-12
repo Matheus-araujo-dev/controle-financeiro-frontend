@@ -10,7 +10,7 @@ import { formatDateBR, todayIso } from '../../shared/date';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
-import { isPwa } from '../../shared/export/isPwa';
+import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { STYLE } from '../../shared/export/workbook';
 import { fetchAllRows } from '../../shared/export/exportListing';
 import type { ContaPagarResumo, ContaReceberResumo } from '../../types/financeiro';
@@ -225,7 +225,7 @@ export function AgendaPage() {
   }
 
   function handlePdfExport() {
-    if (isPwa()) {
+    if (prefersCompactReport()) {
       openMobilePrintReport({
         title: `Agenda — ${formatMonthLabel(mes)}`,
         rows: items,

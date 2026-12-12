@@ -5,7 +5,7 @@ import { ExportButton } from '../../components/data/ExportButton';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
-import { isPwa } from '../../shared/export/isPwa';
+import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { STYLE } from '../../shared/export/workbook';
 import { IconActionButton } from '../../components/data/IconActionButton';
 import { StatusBadge } from '../../components/data/StatusBadge';
@@ -321,7 +321,7 @@ export function ComprasPlanejadasListPage() {
             columns={[]}
             filename="compras-planejadas"
             label="PDF"
-            onExport={(rows) => isPwa() ? handleMobileExport(rows) : handlePdfExport(rows)}
+            onExport={(rows) => prefersCompactReport() ? handleMobileExport(rows) : handlePdfExport(rows)}
           />
           <Button to="/compras-planejadas/novo" icon={<span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>add_circle</span>}>
             Nova compra planejada

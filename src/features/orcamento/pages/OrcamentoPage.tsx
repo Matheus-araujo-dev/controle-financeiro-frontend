@@ -10,7 +10,7 @@ import { formatCurrencyBRL } from '../../../shared/currency';
 import { downloadRichExport, type RichColumn } from '../../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../../shared/export/printReport';
 import { openMobilePrintReport } from '../../../shared/export/printReportMobile';
-import { isPwa } from '../../../shared/export/isPwa';
+import { prefersCompactReport } from '../../../shared/export/prefersCompactReport';
 import { STYLE } from '../../../shared/export/workbook';
 import type { OrcamentoCompetencia, OrcamentoItem } from '../../../types/orcamento';
 
@@ -352,7 +352,7 @@ export function OrcamentoPage() {
               </button>
               <button
                 type="button"
-                onClick={() => isPwa() ? handleMobileExport() : handlePdfExport()}
+                onClick={() => prefersCompactReport() ? handleMobileExport() : handlePdfExport()}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-on-surface/10 bg-surface-container px-3 py-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant hover:border-primary/20 hover:text-primary transition-colors"
                 aria-label="Exportar PDF"
               >

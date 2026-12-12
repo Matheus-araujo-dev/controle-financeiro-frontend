@@ -38,7 +38,7 @@ import { downloadRichExport, type RichColumn } from '../../shared/export/richExp
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
 import { STYLE } from '../../shared/export/workbook';
-import { isPwa } from '../../shared/export/isPwa';
+import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 
 const tipoOptions: Array<{ label: string; value: TipoMovimentacao | '' }> = [
@@ -400,7 +400,7 @@ export function MovimentacoesPage() {
             columns={exportColumns}
             filename="extrato"
             label="PDF"
-            onExport={(rows) => (isPwa() ? handleMobileExport(rows) : handlePdfExport(rows))}
+            onExport={(rows) => (prefersCompactReport() ? handleMobileExport(rows) : handlePdfExport(rows))}
           />
         </div>
       }

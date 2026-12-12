@@ -32,7 +32,7 @@ import { notify } from '../../store/notification-store';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
-import { isPwa } from '../../shared/export/isPwa';
+import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { STYLE } from '../../shared/export/workbook';
 import type { ContaFinanceiraListSummary, StatusContaCodigo } from '../../types/financeiro';
 import type { AnyFinanceiroModuleConfig, FinanceiroLiquidacaoFormValues, FinanceiroResumo } from './module-config';
@@ -675,7 +675,7 @@ export function FinancialAccountListPage({
           columns={exportColumns}
           filename={config.routeBase.replace('/', '')}
           label="PDF"
-          onExport={(rows) => isPwa() ? handleMobileExport(rows) : handlePdfExport(rows)}
+          onExport={(rows) => prefersCompactReport() ? handleMobileExport(rows) : handlePdfExport(rows)}
         />
       </div>
       <Button onClick={onCreate} icon={<PlusOutlined aria-hidden />}>
