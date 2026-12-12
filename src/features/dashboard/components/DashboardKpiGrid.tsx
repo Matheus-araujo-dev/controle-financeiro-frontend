@@ -31,9 +31,9 @@ const KpiCard: React.FC<KpiCardProps> = ({
   };
 
   return (
-    <div className="totalizador-card p-4 sm:p-6 min-h-[110px] sm:min-h-[148px] flex flex-col group">
-      <div className="flex justify-between items-start">
-        <span className="text-xs uppercase tracking-wide text-on-surface-variant font-bold">
+    <div className="totalizador-card p-3 sm:p-6 sm:min-h-[148px] flex flex-col group">
+      <div className="flex justify-between items-start gap-2">
+        <span className="text-[11px] sm:text-xs uppercase tracking-wide text-on-surface-variant font-bold">
           {label}
         </span>
         <span
@@ -43,8 +43,8 @@ const KpiCard: React.FC<KpiCardProps> = ({
           {icon}
         </span>
       </div>
-      <div className="mt-2 sm:mt-4">
-        <p className={`text-xl sm:text-2xl lg:text-3xl font-headline font-bold leading-tight ${color === 'primary' ? 'text-primary neon-glow' : 'text-on-surface'}`}>
+      <div className="mt-1.5 sm:mt-4">
+        <p className={`text-lg sm:text-2xl lg:text-3xl font-headline font-bold leading-tight break-words ${color === 'primary' ? 'text-primary neon-glow' : 'text-on-surface'}`}>
           {formatCurrencyBRL(value)}
         </p>
 
@@ -58,7 +58,7 @@ const KpiCard: React.FC<KpiCardProps> = ({
         )}
 
         {supportText && !trend && (
-          <p className="text-[13px] text-on-surface-variant mt-1 font-medium">
+          <p className="text-xs sm:text-[13px] text-on-surface-variant mt-1 font-medium">
             {supportText}
           </p>
         )}
@@ -92,7 +92,7 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
   numContasPendentes
 }) => {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-6">
       <KpiCard
         label="Saldo Atual"
         value={saldoAtual}

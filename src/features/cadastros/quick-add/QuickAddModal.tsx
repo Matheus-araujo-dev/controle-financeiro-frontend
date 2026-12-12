@@ -110,7 +110,7 @@ export function QuickAddModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 p-safe-4 backdrop-blur-sm"
       onMouseDown={(event) => {
         if (!loading && event.target === event.currentTarget) {
           handleClose();

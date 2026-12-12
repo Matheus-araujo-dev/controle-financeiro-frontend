@@ -24,7 +24,7 @@ function ConfirmDialog({ state, onClose }: { state: ConfirmState; onClose: () =>
   if (!state) return null;
 
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
       <div className="w-full max-w-md rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
         <div className="mb-6 flex items-start gap-3">
           <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${state.tone === 'danger' ? 'bg-error/12 text-error' : 'bg-warning/12 text-warning'}`}>
@@ -69,7 +69,7 @@ function RecorrenciaCancelDialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
       <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
         <div className="mb-6 flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-error/12 text-error">
@@ -116,7 +116,7 @@ function ParcelasCancelDialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
       <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
         <div className="mb-6 flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-error/12 text-error">
@@ -160,7 +160,7 @@ function RecorrenciaEscopoDialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
       <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
         <div className="mb-6 flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
@@ -203,7 +203,7 @@ function PlannedPurchaseCancelDialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
       <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
         <div className="mb-6 flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-warning/12 text-warning">
@@ -245,7 +245,7 @@ function ContaVinculadaCancelDialog({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
       <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
         <div className="mb-6 flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-error/12 text-error">
@@ -285,7 +285,7 @@ function ContaVinculadaPropagateDialog({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
       <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
         <div className="mb-6 flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
@@ -332,7 +332,7 @@ function FaturaItemCancelDialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
       <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
         <div className="mb-6 flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-error/12 text-error">
@@ -470,7 +470,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
 
   return (
     <div className="space-y-8 lg:col-span-5">
-      <div className="fixed left-4 right-4 z-40 lg:hidden" style={{ bottom: '72px' }}>
+      <div className="fixed left-4 right-4 bottom-safe-18 z-40 lg:hidden">
         {showSubmitError ? (
           <div className="mb-2 flex items-center gap-2 rounded-xl border border-error/20 bg-error/10 px-3 py-2.5 text-error backdrop-blur-xl">
             <span className="material-symbols-outlined text-sm shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>warning</span>

@@ -119,7 +119,7 @@ export function MultiSelectFilter({
       </button>
 
       {open && (
-        <div className="absolute z-20 mt-1 w-full rounded-2xl border border-white/10 bg-surface-container-high shadow-xl">
+        <div className="absolute z-20 mt-1 w-full min-w-56 rounded-2xl border border-white/10 bg-surface-container-high shadow-xl">
           {searchable && (
             <div className="border-b border-white/10 px-2 py-2">
               <input

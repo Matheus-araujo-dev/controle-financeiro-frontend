@@ -51,7 +51,7 @@ export function DashboardInvestimentos() {
             <p className="font-headline text-base font-bold text-on-surface">Investimentos</p>
           </div>
         </div>
-        <Link to="/investimentos" className="text-[10px] font-bold uppercase tracking-wider text-primary hover:underline">
+        <Link to="/investimentos" className="tap-44 text-[10px] font-bold uppercase tracking-wider text-primary hover:underline">
           Ver todos →
         </Link>
       </div>

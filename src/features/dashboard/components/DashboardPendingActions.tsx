@@ -77,7 +77,7 @@ export const DashboardPendingActions: React.FC<DashboardPendingActionsProps> = (
         </div>
       </div>
 
-      <div className="max-h-[420px] overflow-y-auto">
+      <div className="max-h-80 md:max-h-[420px] overflow-y-auto">
         {(Object.keys(groupConfig) as PendingGroup[]).map((key) => {
           const items = groups[key];
           if (!items.length) return null;

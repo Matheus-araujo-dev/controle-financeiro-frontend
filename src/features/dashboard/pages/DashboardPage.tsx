@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../../components/ui/Button';
 import { MultiSelectFilter } from '../../../components/layout';
+import { DashboardCollapsibleSection } from '../components/DashboardCollapsibleSection';
 import { DashboardKpiGrid } from '../components/DashboardKpiGrid';
 import { DashboardFaturasCartao } from '../components/DashboardFaturasCartao';
 import { DashboardCashHealth } from '../components/DashboardCashHealth';
@@ -124,12 +125,20 @@ export function DashboardPage() {
   const totalContasVencidias = summary?.contasVencidas.length ?? 0;
   const totalContasAPagarAVencer = summary?.contasAVencer.filter((item) => item.tipoLancamento === 'ContaPagar').length ?? 0;
 
+  const resultadoMes = contasGerenciaisData?.saldo;
+  const diasCriticos = (cashFlow?.itens ?? []).filter((item) => item.riscoSaldoNegativo).length;
+  const totalSinaisCobranca = anomalies.data?.completo && anomalies.data.mesReferencia === referenceMonth ? anomalies.data.itens.length : undefined;
+
+  // No celular (< md) as grades viram `display: contents` e a ordem é definida por `max-md:order-*`:
+  // resumo e pendências primeiro, seções secundárias recolhidas no fim. A partir de `md` vale a ordem do DOM.
+  const mobileGridClass = 'max-md:contents md:grid md:gap-6';
+
   return (
     <>
-      <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <div className="flex flex-wrap items-center justify-end gap-3">
+      <div className="flex flex-col gap-3 md:gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="flex items-center gap-2 max-md:order-1 md:flex-wrap md:justify-end md:gap-3">
           {contaBancariaOptions.length > 0 && (
-            <div className="w-[220px] shrink-0">
+            <div className="min-w-0 flex-1 md:w-[220px] md:flex-none md:shrink-0">
               <MultiSelectFilter
                 ariaLabel="Filtrar por conta bancária"
                 placeholder="Todas as contas"
@@ -142,7 +151,7 @@ export function DashboardPage() {
             </div>
           )}
 
-          <div className="w-[200px] shrink-0">
+          <div className="w-36 shrink-0 md:w-[200px]">
             <DateInput
               compact
               mode="month"
@@ -156,14 +165,16 @@ export function DashboardPage() {
             type="button"
             variant="primary"
             onClick={handleExportPdf}
+            aria-label="Exportar PDF"
+            className="shrink-0 max-md:w-11 max-md:gap-0 max-md:!px-0"
             icon={<span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>download</span>}
           >
-            Exportar PDF
+            <span className="max-md:sr-only">Exportar PDF</span>
           </Button>
         </div>
 
         {errorMessage && (
-          <div className="bg-error-container/20 border border-error/20 p-4 rounded-2xl flex items-center gap-3 text-error animate-in fade-in slide-in-from-top-2">
+          <div className="max-md:order-3 bg-error-container/20 border border-error/20 p-3 md:p-4 rounded-2xl flex items-center gap-3 text-error animate-in fade-in slide-in-from-top-2">
             <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>warning</span>
             <span className="text-sm font-medium">{errorMessage}</span>
           </div>
@@ -172,85 +183,147 @@ export function DashboardPage() {
         {categoriasEstouradas.length > 0 && (
           <Link
             to="/orcamento"
-            className="bg-error/10 border border-error/30 p-4 rounded-2xl flex items-center justify-between gap-3 !text-error hover:bg-error/15 hover:!text-error transition-all animate-in fade-in slide-in-from-top-2"
+            className="max-md:order-3 bg-error/10 border border-error/30 px-3 py-2.5 md:p-4 rounded-2xl flex items-center justify-between gap-3 !text-error hover:bg-error/15 hover:!text-error transition-all animate-in fade-in slide-in-from-top-2"
           >
-            <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>savings</span>
-              <span className="text-sm font-bold">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="material-symbols-outlined shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>savings</span>
+              <span className="text-xs md:text-sm font-bold max-md:line-clamp-2">
                 {categoriasEstouradas.length} categoria(s) estourou(aram) a meta de orçamento deste mês:{' '}
                 {categoriasEstouradas.map((item) => item.contaGerencialDescricao).join(', ')}
               </span>
             </div>
-            <span className="text-xs font-bold uppercase tracking-wider">Ver orçamento →</span>
+            <span className="max-md:hidden text-xs font-bold uppercase tracking-wider">Ver orçamento →</span>
+            <span className="material-symbols-outlined shrink-0 text-xl md:!hidden" aria-hidden="true">chevron_right</span>
           </Link>
         )}
 
         {totalContasVencidias > 0 && (
           <Link
             to="/contas-pagar?status=VENCIDA"
-            className="bg-error/10 border border-error/30 p-4 rounded-2xl flex items-center justify-between gap-3 !text-error hover:bg-error/15 hover:!text-error transition-all animate-in fade-in slide-in-from-top-2"
+            className="max-md:order-3 bg-error/10 border border-error/30 px-3 py-2.5 md:p-4 rounded-2xl flex items-center justify-between gap-3 !text-error hover:bg-error/15 hover:!text-error transition-all animate-in fade-in slide-in-from-top-2"
           >
-            <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>notification_important</span>
-              <span className="text-sm font-bold">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="material-symbols-outlined shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>notification_important</span>
+              <span className="text-xs md:text-sm font-bold">
                 {totalContasVencidias} conta(s) vencida(s) somando{' '}
                 {formatCurrencyBRL(summary?.contasVencidas.reduce((total, item) => total + item.valor, 0) ?? 0)}
               </span>
             </div>
-            <span className="text-xs font-bold uppercase tracking-wider">Resolver agora →</span>
+            <span className="max-md:hidden text-xs font-bold uppercase tracking-wider">Resolver agora →</span>
+            <span className="material-symbols-outlined shrink-0 text-xl md:!hidden" aria-hidden="true">chevron_right</span>
           </Link>
         )}
 
-        <DashboardKpiGrid
-          saldoAtual={summary?.saldoAtual ?? 0}
-          totalAPagar={summary?.totalAPagar ?? 0}
-          totalAReceber={summary?.totalAReceber ?? 0}
-          saldoProjetado={summary?.saldoProjetado ?? 0}
-          numContasPendentes={totalContasVencidias + totalContasAPagarAVencer}
-        />
+        <div className="max-md:order-2">
+          <DashboardKpiGrid
+            saldoAtual={summary?.saldoAtual ?? 0}
+            totalAPagar={summary?.totalAPagar ?? 0}
+            totalAReceber={summary?.totalAReceber ?? 0}
+            saldoProjetado={summary?.saldoProjetado ?? 0}
+            numContasPendentes={totalContasVencidias + totalContasAPagarAVencer}
+          />
+        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <DashboardFaturasCartao competencia={referenceMonth} />
-          <DashboardSaldoPorConta contas={contasBancariasData?.items ?? []} />
-          <div className="lg:col-span-1">
-            <DashboardTransactionList
-              movimentacoes={summary?.movimentacoesRecentes ?? []}
-              onViewAll={() => {
-                const [year, month] = referenceMonth.split('-');
-                const lastDay = new Date(Number(year), Number(month), 0).getDate();
-                navigate(`/movimentacoes?dataInicial=${referenceMonth}-01&dataFinal=${referenceMonth}-${lastDay}`);
-              }}
+        <div className={`${mobileGridClass} md:grid-cols-2 lg:grid-cols-3`}>
+          <div className="max-md:order-5 md:contents">
+            <DashboardFaturasCartao competencia={referenceMonth} />
+          </div>
+          <div className="max-md:order-6 md:contents">
+            <DashboardSaldoPorConta contas={contasBancariasData?.items ?? []} />
+          </div>
+          <DashboardCollapsibleSection
+            title="Lançamentos recentes"
+            icon="receipt_long"
+            summary={summary?.movimentacoesRecentes.length ? `${summary.movimentacoesRecentes.length}` : undefined}
+            className="max-md:order-9"
+          >
+            <div className="lg:col-span-1">
+              <DashboardTransactionList
+                movimentacoes={summary?.movimentacoesRecentes ?? []}
+                onViewAll={() => {
+                  const [year, month] = referenceMonth.split('-');
+                  const lastDay = new Date(Number(year), Number(month), 0).getDate();
+                  navigate(`/movimentacoes?dataInicial=${referenceMonth}-01&dataFinal=${referenceMonth}-${lastDay}`);
+                }}
+              />
+            </div>
+          </DashboardCollapsibleSection>
+        </div>
+
+        <div className="max-md:order-7">
+          <DashboardCashHealth data={cashHealth.data} referenceMonth={referenceMonth} loading={cashHealth.isFetching} error={cashHealth.isError} onRetry={() => void cashHealth.refetch()} />
+        </div>
+
+        <p className="order-8 mt-2 px-1 text-[11px] font-bold uppercase tracking-widest text-on-surface-variant md:hidden">
+          Mais detalhes
+        </p>
+
+        <DashboardCollapsibleSection
+          title="Alertas de cobranças"
+          icon="policy"
+          summary={totalSinaisCobranca === undefined ? undefined : totalSinaisCobranca === 0 ? 'Nenhum sinal' : `${totalSinaisCobranca} sinal(is)`}
+          className="max-md:order-9"
+        >
+          <DashboardAnomalies data={anomalies.data} referenceMonth={referenceMonth} loading={anomalies.isFetching} error={anomalies.isError} onRetry={() => void anomalies.refetch()} />
+        </DashboardCollapsibleSection>
+
+        <div className={`${mobileGridClass} md:grid-cols-2 lg:grid-cols-3`}>
+          <DashboardCollapsibleSection
+            title="Cash Pulse"
+            icon="bar_chart"
+            summary={(cashFlow?.itens ?? []).length === 0 ? undefined : diasCriticos > 0 ? `${diasCriticos} dias críticos` : 'Saudável'}
+            className="max-md:order-9"
+          >
+            <DashboardCashPulse items={cashFlow?.itens ?? []} />
+          </DashboardCollapsibleSection>
+          <DashboardCollapsibleSection
+            title="Agenda"
+            icon="calendar_month"
+            summary={summary?.contasAVencer.length ? `${summary.contasAVencer.length} a vencer` : undefined}
+            className="max-md:order-9"
+          >
+            <DashboardOperationalAgenda items={summary?.contasAVencer ?? []} referenceMonth={referenceMonth} />
+          </DashboardCollapsibleSection>
+          <div className="max-md:order-4 md:contents">
+            <DashboardPendingActions
+              vencidas={summary?.contasVencidas ?? []}
+              aVencer={summary?.contasAVencer ?? []}
             />
           </div>
         </div>
 
-        <DashboardCashHealth data={cashHealth.data} referenceMonth={referenceMonth} loading={cashHealth.isFetching} error={cashHealth.isError} onRetry={() => void cashHealth.refetch()} />
-        <DashboardAnomalies data={anomalies.data} referenceMonth={referenceMonth} loading={anomalies.isFetching} error={anomalies.isError} onRetry={() => void anomalies.refetch()} />
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <DashboardCashPulse items={cashFlow?.itens ?? []} />
-          <DashboardOperationalAgenda items={summary?.contasAVencer ?? []} referenceMonth={referenceMonth} />
-          <DashboardPendingActions
-            vencidas={summary?.contasVencidas ?? []}
-            aVencer={summary?.contasAVencer ?? []}
-          />
+        <div className={`${mobileGridClass} md:grid-cols-2 lg:grid-cols-3`}>
+          <DashboardCollapsibleSection
+            title="Receitas vs Despesas"
+            icon="monitoring"
+            summary={resultadoMes === undefined ? undefined : formatCurrencyBRL(resultadoMes)}
+            className="max-md:order-9"
+          >
+            <DashboardResumoFinanceiro data={contasGerenciaisData} referenceMonth={referenceMonth} />
+          </DashboardCollapsibleSection>
+          <DashboardCollapsibleSection title="Despesas por categoria" icon="savings" className="max-md:order-9">
+            <DashboardRealizadoVsPlanejado
+              contasGerenciais={contasGerenciaisData?.itens ?? []}
+              orcamento={orcamentoData}
+            />
+          </DashboardCollapsibleSection>
+          <DashboardCollapsibleSection title="Faturas do mês por cartão" icon="credit_card" className="max-md:order-9">
+            <DashboardCartoesBreakdown competencia={referenceMonth} />
+          </DashboardCollapsibleSection>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <DashboardResumoFinanceiro data={contasGerenciaisData} referenceMonth={referenceMonth} />
-          <DashboardRealizadoVsPlanejado
-            contasGerenciais={contasGerenciaisData?.itens ?? []}
-            orcamento={orcamentoData}
-          />
-          <DashboardCartoesBreakdown competencia={referenceMonth} />
+        <div className={`${mobileGridClass} md:grid-cols-2`}>
+          <DashboardCollapsibleSection title="Planos e Metas" icon="flag" className="max-md:order-9">
+            <DashboardPlanos />
+          </DashboardCollapsibleSection>
+          <DashboardCollapsibleSection title="Investimentos" icon="trending_up" className="max-md:order-9">
+            <DashboardInvestimentos />
+          </DashboardCollapsibleSection>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <DashboardPlanos />
-          <DashboardInvestimentos />
-        </div>
-
-        <DashboardAiInsights mesReferencia={referenceMonth} />
+        <DashboardCollapsibleSection title="Análise do mês (IA)" icon="psychology" className="max-md:order-9">
+          <DashboardAiInsights mesReferencia={referenceMonth} />
+        </DashboardCollapsibleSection>
       </div>
     </>
   );

@@ -174,7 +174,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
                 <button
                   type="button"
                   onClick={() => handleParcelaModeToggle('total')}
-                  className={['rounded-md px-1.5 py-0.5 transition-colors', parcelamentoMode === 'total' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:text-on-surface'].join(' ')}
+                  className={['tap-44 rounded-md px-2.5 py-1 transition-colors', parcelamentoMode === 'total' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:text-on-surface'].join(' ')}
                   title={`Total ÷ ${qtdParcelas}x`}
                 >
                   ÷{qtdParcelas}
@@ -182,7 +182,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
                 <button
                   type="button"
                   onClick={() => handleParcelaModeToggle('parcela')}
-                  className={['rounded-md px-1.5 py-0.5 transition-colors', parcelamentoMode === 'parcela' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:text-on-surface'].join(' ')}
+                  className={['tap-44 rounded-md px-2.5 py-1 transition-colors', parcelamentoMode === 'parcela' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:text-on-surface'].join(' ')}
                   title={`Parcela × ${qtdParcelas}x`}
                 >
                   ×{qtdParcelas}

@@ -59,7 +59,7 @@ export function DashboardCartoesBreakdown({ competencia }: DashboardCartoesBreak
             <p className="font-headline text-base font-bold text-on-surface">Faturas do mês</p>
           </div>
         </div>
-        <Link to="/faturas" className="text-xs font-bold uppercase tracking-wider text-primary hover:underline">
+        <Link to="/faturas" className="tap-44 text-xs font-bold uppercase tracking-wider text-primary hover:underline">
           Ver todas
         </Link>
       </div>

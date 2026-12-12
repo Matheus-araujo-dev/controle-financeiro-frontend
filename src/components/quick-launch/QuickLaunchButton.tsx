@@ -785,18 +785,18 @@ export function QuickLaunchModal({
   const vencimentoLabel = exigeCartao ? 'Data da compra' : 'Vencimento';
 
   const modal = (
-    <div className="fixed inset-0 z-[1000] bg-black/80 px-4 py-6">
+    <div className="fixed inset-0 z-[1000] bg-black/80 sm:px-4 sm:py-6">
       <div className="flex h-full items-center justify-center">
         <div
           ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="relative flex max-h-[calc(100vh-3rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/10 bg-surface-container-low shadow-2xl"
+          className="relative flex h-dvh max-h-dvh w-full max-w-3xl flex-col overflow-hidden bg-surface-container-low pt-safe shadow-2xl sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:rounded-3xl sm:border sm:border-white/10 sm:pt-0"
         >
-          <div className="overflow-y-auto overflow-x-hidden p-5 sm:p-7">
-            <div className="mb-6 flex items-center gap-3">
-              <div className="grid h-12 w-12 place-items-center rounded-xl border border-white/5 bg-surface-container text-primary shadow">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-4 sm:p-7 sm:pb-0">
+            <div className="mb-4 flex items-center gap-3 sm:mb-6">
+              <div className="grid h-10 w-10 place-items-center rounded-xl border border-white/5 bg-surface-container text-primary shadow sm:h-12 sm:w-12">
                 <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>bolt</span>
               </div>
               <div>
@@ -805,7 +805,7 @@ export function QuickLaunchModal({
               </div>
             </div>
 
-            <div className="mb-6 grid grid-cols-3 gap-2 rounded-xl bg-surface-container p-1">
+            <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl bg-surface-container p-1 sm:mb-6">
               {[
                 { label: 'Vou pagar', sublabel: 'Despesa', value: 'pagar' as const, icon: 'payments' },
                 { label: 'Vou receber', sublabel: 'Receita', value: 'receber' as const, icon: 'account_balance_wallet' },
@@ -815,7 +815,7 @@ export function QuickLaunchModal({
                   key={option.value}
                   type="button"
                   onClick={() => handleTipoChange(option.value)}
-                  className={`flex flex-col items-center justify-center gap-0.5 h-14 rounded-lg text-sm font-bold transition-colors ${
+                  className={`flex flex-col items-center justify-center gap-0.5 h-12 sm:h-14 rounded-lg text-sm font-bold transition-colors ${
                     tipo === option.value ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:bg-primary/10 hover:text-primary'
                   }`}
                 >
@@ -826,8 +826,8 @@ export function QuickLaunchModal({
             </div>
 
             {tipo === 'transferencia' ? (
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-6">
+                <div className="col-span-2 space-y-2 md:col-span-1">
                   <label className={formLabelClass}>Conta origem</label>
                   <ComboBox
                     aria-label="Conta origem"
@@ -840,7 +840,7 @@ export function QuickLaunchModal({
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="col-span-2 space-y-2 md:col-span-1">
                   <label className={formLabelClass}>Conta destino</label>
                   <ComboBox
                     aria-label="Conta destino"
@@ -863,7 +863,7 @@ export function QuickLaunchModal({
                   <DateInput ariaLabel="Data da transferência" value={dataVencimento} onChange={setDataVencimento} />
                 </div>
 
-                <div className="space-y-2 md:col-span-2">
+                <div className="col-span-2 space-y-2">
                   <label className={formLabelClass}>Descrição (opcional)</label>
                   <input
                     className={formFieldClass}
@@ -875,9 +875,9 @@ export function QuickLaunchModal({
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-6">
                 {/* Row 1: Descrição */}
-                <div className="space-y-2 md:col-span-2">
+                <div className="col-span-2 space-y-2">
                   <label className={formLabelClass}>Descrição</label>
                   <input
                     className={formFieldClass}
@@ -921,7 +921,7 @@ export function QuickLaunchModal({
 
                   return (
                     <>
-                      <div className="md:col-span-2 grid grid-cols-1 gap-4 md:grid-cols-3">
+                      <div className="col-span-2 grid grid-cols-1 gap-4 md:grid-cols-3">
                         <div className="space-y-2">
                           <label className={formLabelClass}>Recebedor</label>
                           <ComboBox
@@ -976,7 +976,7 @@ export function QuickLaunchModal({
 
                       {/* Chips em linha própria full-width para não expandir a grid de 3 colunas */}
                       {count > 0 && (
-                        <div className="md:col-span-2 space-y-1.5">
+                        <div className="col-span-2 space-y-1.5">
                           <span className={formLabelClass}>
                             {`Pagador${count > 1 ? 'es' : ''} selecionado${count > 1 ? 's' : ''}`}
                           </span>
@@ -993,7 +993,7 @@ export function QuickLaunchModal({
                                     type="button"
                                     aria-label={`Remover ${label}`}
                                     onClick={() => removeResp(rid)}
-                                    className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary/70 transition-colors hover:bg-primary/40 hover:text-primary leading-none"
+                                    className="tap-44 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary/70 transition-colors hover:bg-primary/40 hover:text-primary leading-none"
                                   >
                                     <svg width="8" height="8" viewBox="0 0 8 8" fill="none" aria-hidden="true">
                                       <path d="M1 1l6 6M7 1L1 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
@@ -1019,7 +1019,7 @@ export function QuickLaunchModal({
                 })()}
 
                 {/* Row 3: Forma de pagamento | Cartão (se cartão) */}
-                <div className="space-y-2">
+                <div className="col-span-2 space-y-2 md:col-span-1">
                   <label className={formLabelClass}>Forma de pagamento</label>
                   <ComboBox
                     aria-label="Forma de pagamento"
@@ -1038,7 +1038,7 @@ export function QuickLaunchModal({
                 </div>
 
                 {exigeCartao ? (
-                  <div className="space-y-2">
+                  <div className="col-span-2 space-y-2 md:col-span-1">
                     <label className={formLabelClass}>Cartão de crédito</label>
                     <ComboBox
                       aria-label="Cartão de crédito"
@@ -1050,11 +1050,11 @@ export function QuickLaunchModal({
                       addNewLabel="Novo cartão"
                     />
                   </div>
-                ) : <div />}
+                ) : <div className="hidden md:block" />}
 
                 {/* Row 4: Valor | Parcelas */}
                 <div className="space-y-2">
-                  <div className="flex min-h-5 items-center gap-2">
+                  <div className="flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1">
                     <label className={formLabelClass}>
                       {parcelamentoMode === 'parcela' && quantidadeParcelas > 1 ? 'Valor Parcela' : quantidadeParcelas > 1 ? 'Valor Total' : 'Valor'}
                     </label>
@@ -1070,13 +1070,13 @@ export function QuickLaunchModal({
                         <button
                           type="button"
                           onClick={() => setParcelamentoMode('total')}
-                          className={['rounded-md px-1.5 py-0.5 transition-colors', parcelamentoMode === 'total' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:text-on-surface'].join(' ')}
+                          className={['tap-44 rounded-md px-2.5 py-1 transition-colors', parcelamentoMode === 'total' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:text-on-surface'].join(' ')}
                           title={`Total ÷ ${quantidadeParcelas}x`}
                         >÷{quantidadeParcelas}</button>
                         <button
                           type="button"
                           onClick={() => setParcelamentoMode('parcela')}
-                          className={['rounded-md px-1.5 py-0.5 transition-colors', parcelamentoMode === 'parcela' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:text-on-surface'].join(' ')}
+                          className={['tap-44 rounded-md px-2.5 py-1 transition-colors', parcelamentoMode === 'parcela' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:text-on-surface'].join(' ')}
                           title={`Parcela × ${quantidadeParcelas}x`}
                         >×{quantidadeParcelas}</button>
                       </div>
@@ -1123,7 +1123,7 @@ export function QuickLaunchModal({
                 </div>
 
                 {/* Row 5: Vencimento (com toggle já liquidada inline no label) | Data liquidação */}
-                <div className="space-y-2">
+                <div className="space-y-2 max-md:col-span-full">
                   <div className="flex items-center gap-2">
                     <label className={[formLabelClass, jaLiquidada ? 'text-primary' : ''].join(' ')}>{vencimentoLabel}</label>
                     {!exigeCartao ? (
@@ -1141,7 +1141,7 @@ export function QuickLaunchModal({
                             else setContaBancariaLiquidacaoId('');
                           }}
                           className={[
-                            'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 transition-colors',
+                            'tap-44 inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 transition-colors',
                             jaLiquidada ? 'bg-primary border-transparent' : 'bg-white/10 border-white/25',
                           ].join(' ')}
                         >
@@ -1166,7 +1166,7 @@ export function QuickLaunchModal({
                 </div>
 
                 {jaLiquidada && !exigeCartao ? (
-                  <div className="space-y-2">
+                  <div className="col-span-2 space-y-2 md:col-span-1">
                     <label className={formLabelClass}>{dataLiquidacaoLabel}</label>
                     <DateInput
                       ariaLabel={dataLiquidacaoLabel}
@@ -1174,10 +1174,10 @@ export function QuickLaunchModal({
                       onChange={setDataLiquidacao}
                     />
                   </div>
-                ) : <div />}
+                ) : <div className="hidden md:block" />}
 
                 {jaLiquidada && !exigeCartao ? (
-                  <div className="md:col-span-2 space-y-2">
+                  <div className="col-span-2 space-y-2">
                     <label className={formLabelClass}>Conta para liquidação</label>
                     <ComboBox
                       aria-label="Conta para liquidação"
@@ -1191,7 +1191,7 @@ export function QuickLaunchModal({
               </div>
             )}
 
-            <div className="mt-8 border-t border-white/5 pt-5">
+            <div className="mt-5 border-t border-white/5 pt-4 sm:mt-8 sm:pt-5">
               <p className="text-xs text-on-surface-variant">
                 {tipo === 'transferencia'
                   ? 'A transferência cria automaticamente as movimentações de saída e entrada nas contas.'
@@ -1211,7 +1211,7 @@ export function QuickLaunchModal({
                   aria-label="Gerar reembolso"
                   onClick={() => setGerarReembolso((prev) => !prev)}
                   className={[
-                    'relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 transition-colors',
+                    'tap-44 inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 transition-colors',
                     gerarReembolso ? 'bg-primary border-transparent' : 'bg-white/10 border-white/25'
                   ].join(' ')}
                 >
@@ -1232,7 +1232,7 @@ export function QuickLaunchModal({
               </div>
             ) : null}
 
-            <div className="mt-7 flex flex-wrap justify-end gap-3">
+            <div className="sticky bottom-0 z-[1] -mx-4 mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t border-white/5 bg-surface-container-low px-4 pt-3 pb-safe-3 sm:-mx-7 sm:mt-7 sm:flex sm:flex-wrap sm:justify-end sm:gap-3 sm:px-7 sm:pb-5 [&>button]:max-sm:h-12 [&>:last-child]:max-sm:order-first [&>:last-child]:max-sm:col-span-2 [&>:first-child:nth-last-child(2)]:max-sm:col-span-2">
               <Button type="button" variant="secondary" size="lg" onClick={requestClose}>
                 Cancelar
               </Button>
