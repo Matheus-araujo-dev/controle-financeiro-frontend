@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Input, Spin, Typography } from 'antd';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
 import { SendOutlined, RobotOutlined, UserOutlined, ClearOutlined, FileOutlined, DownloadOutlined, PaperClipOutlined, CloseCircleOutlined } from '@ant-design/icons';
@@ -6,16 +6,16 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { agenteApi, type AgentePerguntarResponse, type AgentFileOutputDto } from '../../services/http/agente-api';
 import { apiClient } from '../../services/http/api-client';
-import { getApiErrorMessage, isLlmUnavailableError, LLM_INDISPONIVEL_MESSAGE } from '../../services/http/api-error';
+import { API_ERROR_FALLBACK_MESSAGE, getApiErrorMessage, isLlmUnavailableError, LLM_INDISPONIVEL_MESSAGE } from '../../services/http/api-error';
+import { resolveApiUrl, resolveSafeImageSrc } from './markdown-safety';
+import { pedeConfirmacao } from './agente-confirmacao';
 import { useCurrentUser } from '../../store/auth-store';
 import { agenteChatStorageKeys, clearLegacyAgenteChatStorage, type AgenteChatStorageKeys } from '../../shared/agente-chat-storage';
 
 const { Text } = Typography;
 
-function resolveFileUrl(url: string): string {
-  if (!url || url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
-  const base = (apiClient.defaults.baseURL ?? '').replace(/\/api\/v1\/?$/, '');
-  return base ? `${base}${url.startsWith('/') ? '' : '/'}${url}` : url;
+function textoDoLink(children: ReactNode): string {
+  return typeof children === 'string' ? children : Array.isArray(children) ? children.map(textoDoLink).join('') : '';
 }
 
 function loadFromStorage<T>(key: string | undefined, fallback: T): T {
@@ -77,12 +77,12 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
   }, [mensagens, enviando]);
 
-  const enviar = useCallback(async () => {
-    const texto = entrada.trim();
+  const enviar = useCallback(async (textoRapido?: string) => {
+    const texto = (textoRapido ?? entrada).trim();
     if (!texto || enviando) return;
 
-    const arquivoAtual = arquivo;
-    setEntrada('');
+    const arquivoAtual = textoRapido ? null : arquivo;
+    if (!textoRapido) setEntrada('');
     setArquivo(null);
     setErro(null);
     setMensagens((prev) => [...prev, { papel: 'user', conteudo: texto, nomeArquivoEnviado: arquivoAtual?.name }]);
@@ -98,12 +98,18 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
         { papel: 'assistant', conteudo: res.resposta, tokensUsados: res.tokensUsados, arquivos: res.arquivos },
       ]);
     } catch (err) {
-      setErro(isLlmUnavailableError(err) ? LLM_INDISPONIVEL_MESSAGE : getApiErrorMessage(err));
+      // 503 LLM_UNAVAILABLE traz a orientação do backend (ex.: trocar a chave); o texto fixo é só reserva.
+      const mensagem = getApiErrorMessage(err);
+      setErro(isLlmUnavailableError(err) && mensagem === API_ERROR_FALLBACK_MESSAGE ? LLM_INDISPONIVEL_MESSAGE : mensagem);
     } finally {
       setEnviando(false);
       setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [entrada, enviando, conversaId, arquivo]);
+
+  const apiBaseUrl = apiClient.defaults.baseURL;
+  const ultima = mensagens[mensagens.length - 1];
+  const aguardandoConfirmacao = !enviando && ultima?.papel === 'assistant' && pedeConfirmacao(ultima.conteudo);
 
   const limpar = () => {
     setMensagens([]);
@@ -217,14 +223,35 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
                 <Markdown
                   remarkPlugins={[remarkGfm]}
                   components={{
-                    img: ({ src, alt, ...rest }) => (
-                      <img {...rest} src={resolveFileUrl(src ?? '')} alt={alt ?? ''} className="max-w-full rounded-lg" />
-                    ),
-                    a: ({ href, children, ...rest }) => (
-                      <a {...rest} href={resolveFileUrl(href ?? '')} target="_blank" rel="noopener noreferrer">
-                        {children}
-                      </a>
-                    ),
+                    // SEG-04: imagens só da própria API ou data:; o resto vira texto (sem GET automático).
+                    img: ({ src, alt }) => {
+                      const seguro = resolveSafeImageSrc(typeof src === 'string' ? src : '', apiBaseUrl);
+                      return seguro ? (
+                        <img src={seguro} alt={alt ?? ''} className="max-w-full rounded-lg" />
+                      ) : (
+                        <span className="text-xs opacity-70" title="Imagem externa não carregada por segurança">
+                          [imagem externa bloqueada{alt ? `: ${alt}` : ''}]
+                        </span>
+                      );
+                    },
+                    // Links para fora da API ficam como texto: o endereço pode carregar dados no query string.
+                    a: ({ href, children }) => {
+                      const seguro = resolveApiUrl(href, apiBaseUrl);
+                      if (seguro) {
+                        return (
+                          <a href={seguro} target="_blank" rel="noopener noreferrer">
+                            {children}
+                          </a>
+                        );
+                      }
+                      const endereco = /^https?:\/\//i.test(href ?? '') ? href : undefined;
+                      return (
+                        <span title="Link externo desativado por segurança">
+                          {children}
+                          {endereco && textoDoLink(children) !== endereco ? <span className="break-all opacity-70"> ({endereco})</span> : null}
+                        </span>
+                      );
+                    },
                   }}
                 >{msg.conteudo}</Markdown>
               ) : (
@@ -232,12 +259,20 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
               )}
               {msg.arquivos && msg.arquivos.length > 0 && (
                 <div className="mt-2 flex flex-col gap-1.5">
-                  {msg.arquivos.map((arq, i) =>
-                    arq.mimeType.startsWith('image/') ? (
+                  {msg.arquivos.map((arq, i) => {
+                    const url = resolveApiUrl(arq.url, apiBaseUrl);
+                    if (!url) {
+                      return (
+                        <span key={i} className="text-xs opacity-70">
+                          <FileOutlined /> {arq.nome} (endereço fora da API, não carregado)
+                        </span>
+                      );
+                    }
+                    return arq.mimeType.startsWith('image/') ? (
                       <div key={i} className="relative group">
-                        <img src={resolveFileUrl(arq.url)} alt={arq.nome} className="max-w-full rounded-lg" />
+                        <img src={url} alt={arq.nome} className="max-w-full rounded-lg" />
                         <a
-                          href={resolveFileUrl(arq.url)}
+                          href={url}
                           download={arq.nome}
                           className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-full bg-surface/80 text-on-surface hover:bg-surface no-underline"
                           title="Baixar imagem"
@@ -248,7 +283,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
                     ) : (
                       <a
                         key={i}
-                        href={resolveFileUrl(arq.url)}
+                        href={url}
                         target="_blank"
                         rel="noopener noreferrer"
                         download={arq.nome}
@@ -258,8 +293,8 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
                         <span className="truncate flex-1">{arq.nome}</span>
                         <DownloadOutlined className="text-on-surface-variant shrink-0" />
                       </a>
-                    )
-                  )}
+                    );
+                  })}
                 </div>
               )}
               {msg.tokensUsados !== undefined && (
@@ -280,8 +315,19 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
           </div>
         )}
 
+        {aguardandoConfirmacao && (
+          <div className="flex flex-wrap gap-2 pl-11" role="group" aria-label="Responder ao pedido de confirmação">
+            <Button size="small" type="primary" onClick={() => enviar('Sim, pode confirmar.')}>
+              Confirmar
+            </Button>
+            <Button size="small" onClick={() => enviar('Não, cancele essa operação.')}>
+              Cancelar
+            </Button>
+          </div>
+        )}
+
         {erro && (
-          <div className="px-4 py-2.5 bg-error-container text-on-error-container rounded-xl text-sm">
+          <div role="alert" className="px-4 py-2.5 bg-error-container text-on-error-container rounded-xl text-sm">
             {erro}
           </div>
         )}
@@ -335,7 +381,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
           <Button
             type="primary"
             icon={<SendOutlined />}
-            onClick={enviar}
+            onClick={() => enviar()}
             loading={enviando}
             disabled={!entrada.trim()}
           >

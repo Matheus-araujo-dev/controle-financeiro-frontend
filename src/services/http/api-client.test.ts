@@ -1,5 +1,6 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { registerApiClientInterceptors, resolveApiBaseUrl } from './api-client';
+import { registerApiClientInterceptors, REQUEST_TIMEOUTS, resolveApiBaseUrl, resolveRequestTimeout } from './api-client';
+import { HTML_RESPONSE_MESSAGE } from './api-error';
 import { useAuthStore } from '../../store/auth-store';
 import { useNotificationStore } from '../../store/notification-store';
 
@@ -97,7 +98,7 @@ describe('registerApiClientInterceptors', () => {
 
     expect(useNotificationStore.getState().queue[0]).toMatchObject({
       level: 'error',
-      title: 'Falha na comunicacao com a API'
+      title: 'Falha na comunicação com a API'
     });
   });
 });
@@ -286,7 +287,7 @@ describe('renovação de sessão que falha', () => {
     expect(useAuthStore.getState().token).toBe('expired');
     const queue = useNotificationStore.getState().queue;
     expect(queue).toHaveLength(1);
-    expect(queue[0]).toMatchObject({ level: 'error', title: 'Falha na comunicacao com a API' });
+    expect(queue[0]).toMatchObject({ level: 'error', title: 'Falha na comunicação com a API' });
     post.mockRestore();
   });
 
@@ -317,5 +318,102 @@ describe('renovação de sessão que falha', () => {
     expect(useAuthStore.getState().currentUser).toBeNull();
     expect(useNotificationStore.getState().queue[0]).toMatchObject({ level: 'warning', title: 'Sessão expirada' });
     post.mockRestore();
+  });
+});
+
+describe('tempo limite por tipo de requisição (API-07)', () => {
+  it('usa 10 s em consultas, 30 s em mutações e 120 s em envio de arquivo', () => {
+    expect(resolveRequestTimeout({ method: 'get' })).toBe(REQUEST_TIMEOUTS.query);
+    expect(resolveRequestTimeout({ method: 'post', data: { valor: 1 } })).toBe(REQUEST_TIMEOUTS.mutation);
+    expect(resolveRequestTimeout({ method: 'delete' })).toBe(REQUEST_TIMEOUTS.mutation);
+    expect(resolveRequestTimeout({ method: 'post', data: new FormData() })).toBe(REQUEST_TIMEOUTS.upload);
+    expect(REQUEST_TIMEOUTS.mutation).toBeGreaterThanOrEqual(30_000);
+    expect(REQUEST_TIMEOUTS.upload).toBeGreaterThanOrEqual(60_000);
+  });
+
+  it('respeita o timeout explícito da chamada', () => {
+    expect(resolveRequestTimeout({ method: 'post', timeout: 240_000 })).toBe(240_000);
+  });
+
+  it('aplica o timeout no interceptor de requisição', async () => {
+    let timeout: number | undefined;
+    const client = axios.create({
+      adapter: async (config) => {
+        timeout = config.timeout;
+        return { data: {}, status: 200, statusText: 'OK', headers: {}, config: config as InternalAxiosRequestConfig };
+      }
+    });
+    registerApiClientInterceptors(client);
+    await client.post('/contas-pagar', { valor: 10 });
+    expect(timeout).toBe(REQUEST_TIMEOUTS.mutation);
+  });
+});
+
+describe('mensagens de erro da API (API-06)', () => {
+  function clientRejecting(status: number, data: unknown) {
+    return axios.create({
+      adapter: async (config) => {
+        throw new AxiosError(`Request failed with status code ${status}`, 'ERR_BAD_REQUEST', config as InternalAxiosRequestConfig, undefined, {
+          data, status, statusText: '', headers: {}, config: config as InternalAxiosRequestConfig
+        });
+      }
+    });
+  }
+
+  beforeEach(() => useNotificationStore.getState().clear());
+
+  it('troca a mensagem técnica do Axios pela mensagem do backend', async () => {
+    const client = clientRejecting(422, { code: 'BUSINESS_RULE', message: 'Saldo insuficiente no plano.', errors: {}, traceId: 't' });
+    registerApiClientInterceptors(client);
+    const error = (await client.post('/planos/1/retiradas', {}).catch((e: unknown) => e)) as AxiosError;
+    expect(error).toBeInstanceOf(AxiosError);
+    expect(error.message).toBe('Saldo insuficiente no plano.');
+  });
+
+  it('inclui as mensagens por campo de VALIDATION_ERROR', async () => {
+    const client = clientRejecting(400, {
+      code: 'VALIDATION_ERROR',
+      message: 'Um ou mais campos são inválidos.',
+      errors: { Valor: ['Valor deve ser maior que zero.'] },
+      traceId: 't'
+    });
+    registerApiClientInterceptors(client);
+    const error = (await client.post('/x', {}).catch((e: unknown) => e)) as AxiosError;
+    expect(error.message).toBe('Um ou mais campos são inválidos. Valor deve ser maior que zero.');
+  });
+
+  it('lê o corpo JSON de erros de download (responseType blob)', async () => {
+    const body = new Blob([JSON.stringify({ code: 'NOT_FOUND', message: 'Arquivo não encontrado.', errors: {} })], { type: 'application/json' });
+    const client = clientRejecting(404, body);
+    registerApiClientInterceptors(client);
+    const error = (await client.get('/arquivo', { responseType: 'blob' }).catch((e: unknown) => e)) as AxiosError;
+    expect(error.message).toBe('Arquivo não encontrado.');
+  });
+
+  it('avisa que o serviço de IA está indisponível com a orientação do backend (503)', async () => {
+    const client = clientRejecting(503, { code: 'LLM_UNAVAILABLE', message: 'Provedor sem saldo: configure outra chave.', errors: {} });
+    registerApiClientInterceptors(client);
+    await client.post('/agente/perguntar', {}).catch(() => undefined);
+    expect(useNotificationStore.getState().queue[0]).toMatchObject({
+      level: 'error',
+      title: 'Serviço de IA indisponível',
+      description: 'Provedor sem saldo: configure outra chave.'
+    });
+  });
+
+  it('recusa resposta HTML (rewrite do host estático) em vez de tratá-la como dados', async () => {
+    const client = axios.create({
+      adapter: async (config) => ({
+        data: '<!doctype html><html></html>',
+        status: 200,
+        statusText: 'OK',
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+        config: config as InternalAxiosRequestConfig
+      })
+    });
+    registerApiClientInterceptors(client);
+    const error = (await client.get('/contas-pagar').catch((e: unknown) => e)) as AxiosError;
+    expect(error).toBeInstanceOf(AxiosError);
+    expect(error.message).toBe(HTML_RESPONSE_MESSAGE);
   });
 });

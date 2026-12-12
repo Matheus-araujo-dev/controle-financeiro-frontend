@@ -18,15 +18,18 @@ async function getById<T>(url: string) {
   return response.data;
 }
 
-async function post<T>(url: string, payload?: unknown) {
-  const response = await apiClient.post<T>(url, payload);
+async function post<T>(url: string, payload?: unknown, timeout?: number) {
+  const response = timeout ? await apiClient.post<T>(url, payload, { timeout }) : await apiClient.post<T>(url, payload);
   return response.data;
 }
+
+/** Reprocessar chama a IA de novo: o mesmo limite das outras chamadas ao agente (API-07). */
+const AI_TIMEOUT_MS = 120_000;
 
 export const importacoesWhatsappApi = {
   listar: (params: ImportacoesWhatsappFilters) => getPaged<ImportacaoWhatsappResumo>('/importacoes-whatsapp', params),
   obterPorId: (id: string) => getById<ImportacaoWhatsappDetalhe>(`/importacoes-whatsapp/${id}`),
-  reprocessar: (id: string) => post<ImportacaoWhatsappDetalhe>(`/importacoes-whatsapp/${id}/reprocessar`),
+  reprocessar: (id: string) => post<ImportacaoWhatsappDetalhe>(`/importacoes-whatsapp/${id}/reprocessar`, undefined, AI_TIMEOUT_MS),
   aprovarImportacao: (id: string, payload?: AprovarImportacaoWhatsappPayload) =>
     post<ImportacaoWhatsappDetalhe>(`/importacoes-whatsapp/${id}/confirmar`, payload),
   completarFechamentoFatura: (id: string, payload: AprovarImportacaoWhatsappPayload) =>
