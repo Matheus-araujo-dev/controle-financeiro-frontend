@@ -27,7 +27,7 @@ export function AuthCallbackPage() {
       return;
     }
 
-    loginWithGoogle(result.idToken)
+    loginWithGoogle(result.idToken, result.nonce)
       .then(tokens => {
         applyTokenResponse(tokens);
         navigate(result.from, { replace: true });

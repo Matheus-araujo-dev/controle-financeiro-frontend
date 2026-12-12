@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { useAuthMode, useAuthStore, useCurrentUser, useIsAuthenticated, useWorkspaceAtual } from './auth-store';
+import { isLogoutPendente, markLogoutPendente, useAuthMode, useAuthStore, useCurrentUser, useIsAuthenticated, useWorkspaceAtual } from './auth-store';
 
 describe('useAuthStore', () => {
   afterEach(() => {
@@ -158,4 +158,14 @@ it('supports workspace-only and legacy family-only token responses', () => {
   useAuthStore.getState().applyTokenResponse({ accessToken: 'three', expiresAtUtc: '', usuario });
   expect(useAuthStore.getState().currentUser?.workspace).toBeNull();
   useAuthStore.getState().clearSession();
+});
+
+it('um novo login apaga a marca de logout não confirmado', () => {
+  markLogoutPendente();
+  expect(isLogoutPendente()).toBe(true);
+  useAuthStore.getState().applyTokenResponse({
+    accessToken: 't',
+    usuario: { id: 'u', nome: 'U', email: 'u@x', avatarUrl: null, workspace: null, familia: null }
+  } as never);
+  expect(isLogoutPendente()).toBe(false);
 });

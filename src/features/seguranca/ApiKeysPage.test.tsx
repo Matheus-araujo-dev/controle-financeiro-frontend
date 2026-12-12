@@ -50,7 +50,13 @@ function renderPage() {
 }
 
 describe('ApiKeysPage', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    // Só o relógio: a validade da chave é conferida contra "hoje" (máx. 1 ano, SEG-24 do backend).
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-12T12:00:00Z') });
     vi.clearAllMocks();
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: vi.fn().mockResolvedValue(undefined) },
@@ -177,6 +183,26 @@ describe('ApiKeysPage', () => {
     await user.click(screen.getByRole('button', { name: 'Ocultar chave' }));
     expect(screen.queryByTestId('chave-criada')).not.toBeInTheDocument();
     expect(screen.queryByText('cfk_1234567890abcdef')).not.toBeInTheDocument();
+  });
+
+  it('limita a expiração a uma data futura de até 1 ano e explica o limite', async () => {
+    const user = userEvent.setup();
+    apiKeysApiMock.listar.mockResolvedValue([]);
+    renderPage();
+    await screen.findByText('Nenhuma chave criada ainda');
+
+    const campo = screen.getByLabelText(/Expiração/);
+    expect(campo).toHaveAttribute('min', '2026-12-13');
+    expect(campo).toHaveAttribute('max', '2027-12-12');
+    expect(screen.getByText(/no máximo 1 ano/)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Nome'), 'Longa');
+    fireEvent.change(campo, { target: { value: '2028-01-10' } });
+    await user.click(screen.getByRole('button', { name: 'Criar chave' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha uma data entre 13/12/2026 e 12/12/2027.');
+    expect(screen.queryByRole('button', { name: 'Confirmar criação' })).not.toBeInTheDocument();
+    expect(apiKeysApiMock.criar).not.toHaveBeenCalled();
   });
 
   it('revoga a chave apos confirmacao', async () => {

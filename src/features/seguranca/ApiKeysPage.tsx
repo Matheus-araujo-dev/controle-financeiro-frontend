@@ -6,10 +6,23 @@ import { apiKeysApi } from '../../services/http/api-keys-api';
 import { notify } from '../../store/notification-store';
 import { getApiErrorMessage } from '../../services/http/api-error';
 import type { ApiKey, ApiKeyCriada } from '../../types/api-keys';
+import { addDaysIso, formatDateBR } from '../../shared/date';
 
 function formatarData(iso: string | null): string {
   if (!iso) return '—';
   return new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+}
+
+/** Validade máxima aceita pelo backend: 1 ano (o servidor tolera 366 dias). */
+const VALIDADE_MAXIMA_DIAS = 365;
+
+/**
+ * Datas aceitas para a expiração (yyyy-mm-dd). A data vai ao backend como meia-noite UTC, então o
+ * intervalo é calculado em UTC: de amanhã até daqui a 1 ano.
+ */
+function limitesExpiracao(agora: Date = new Date()) {
+  const hojeUtc = agora.toISOString().slice(0, 10);
+  return { min: addDaysIso(hojeUtc, 1), max: addDaysIso(hojeUtc, VALIDADE_MAXIMA_DIAS) };
 }
 
 export function ApiKeysPage() {
@@ -17,6 +30,7 @@ export function ApiKeysPage() {
   const [nome, setNome] = useState('');
   const [expiracao, setExpiracao] = useState('');
   const [confirmarCriacao, setConfirmarCriacao] = useState(false);
+  const [erroExpiracao, setErroExpiracao] = useState<string | null>(null);
   const [criando, setCriando] = useState(false);
   // A chave completa vive apenas neste estado local (descartado quando a página desmonta):
   // nunca vai para localStorage, store persistida, cache de query, URL ou console.
@@ -128,6 +142,7 @@ export function ApiKeysPage() {
 
   const lista: ApiKey[] = chaves ?? [];
   const validadeDescricao = expiracao ? `expira em ${formatarData(expiracao)}` : 'expira em 90 dias';
+  const limites = limitesExpiracao();
 
   return (
     <div className="space-y-6">
@@ -167,10 +182,18 @@ export function ApiKeysPage() {
       <div className="rounded-2xl border border-outline/10 bg-surface-container-low p-6">
         <h2 className="font-semibold text-on-surface">Criar chave</h2>
         <form
+          noValidate
           className="mt-4 space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (nome.trim()) setConfirmarCriacao(true);
+            if (!nome.trim()) return;
+            if (expiracao && (expiracao < limites.min || expiracao > limites.max)) {
+              setErroExpiracao(`Escolha uma data entre ${formatDateBR(limites.min)} e ${formatDateBR(limites.max)}.`);
+              setConfirmarCriacao(false);
+              return;
+            }
+            setErroExpiracao(null);
+            setConfirmarCriacao(true);
           }}
         >
           <div>
@@ -195,12 +218,19 @@ export function ApiKeysPage() {
               id="api-key-expiracao"
               type="date"
               value={expiracao}
-              onChange={(e) => setExpiracao(e.target.value)}
+              min={limites.min}
+              max={limites.max}
+              aria-invalid={erroExpiracao ? true : undefined}
+              aria-describedby="api-key-expiracao-ajuda"
+              onChange={(e) => { setExpiracao(e.target.value); setErroExpiracao(null); }}
               className="rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
             />
-            <p className="mt-1 text-xs text-on-surface-variant">
-              Se não informar, a chave {validadeDescricao}.
+            <p id="api-key-expiracao-ajuda" className="mt-1 text-xs text-on-surface-variant">
+              Se não informar, a chave {validadeDescricao}. A validade é de no máximo 1 ano.
             </p>
+            {erroExpiracao ? (
+              <p role="alert" className="mt-1 text-xs text-error">{erroExpiracao}</p>
+            ) : null}
           </div>
           <Button type="submit" disabled={!nome.trim()}>
             Criar chave

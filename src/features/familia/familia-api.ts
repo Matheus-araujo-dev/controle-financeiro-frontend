@@ -25,6 +25,23 @@ export type ConviteCriadoResponse = ApiContract<Api.ConviteCriadoResponse>;
 
 export type ConviteDetalhePublicoResponse = ApiContract<Api.ConviteDetalhePublicoResponse>;
 
+export type ConviteRecebidoResponse = ApiContract<Api.ConviteRecebidoResponse>;
+
+/**
+ * Convites pendentes para o e-mail do usuário logado (SEG-22): o login não os aceita mais
+ * sozinho; a pessoa vê de qual espaço é cada convite e aceita explicitamente.
+ */
+export async function listarConvitesRecebidos(): Promise<ConviteRecebidoResponse[]> {
+  const { data } = await apiClient.get<ConviteRecebidoResponse[]>('/familias/convites-recebidos');
+  return Array.isArray(data) ? data : [];
+}
+
+/** 404 quando o convite expirou, foi revogado ou é de outro e-mail. */
+export async function aceitarConviteRecebido(id: string): Promise<FamiliaDetalheResponse> {
+  const { data } = await apiClient.post<FamiliaDetalheResponse>(`/familias/convites-recebidos/${encodeURIComponent(id)}/aceitar`);
+  return data;
+}
+
 export async function listarMinhasParticipacoes(): Promise<ParticipacaoWorkspaceResponse[]> {
   const { data } = await apiClient.get<ParticipacaoWorkspaceResponse[]>('/familias');
   return data;

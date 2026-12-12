@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NeonLedgerLayout } from './NeonLedgerLayout';
-import { useAuthStore } from '../store/auth-store';
+import { isLogoutPendente, useAuthStore } from '../store/auth-store';
 
 // ── Mock react-router-dom ───────────────────────────────────────────────────
 const mockNavigate = vi.fn();
@@ -28,7 +28,7 @@ vi.mock('../store/app-shell-store', () => ({
 }));
 
 // ── Mock auth API ───────────────────────────────────────────────────────────
-const mockLogoutSession = vi.fn().mockResolvedValue(undefined);
+const mockLogoutSession = vi.fn().mockResolvedValue(true);
 vi.mock('../services/http/auth-api', () => ({
   logoutSession: (...args: unknown[]) => mockLogoutSession(...args)
 }));
@@ -51,9 +51,14 @@ const mockSelecionarWorkspace = vi.fn().mockResolvedValue({
   }
 });
 
+const mockListarConvitesRecebidos = vi.fn().mockResolvedValue([]);
+const mockAceitarConviteRecebido = vi.fn();
+
 vi.mock('../features/familia/familia-api', () => ({
   listarMinhasParticipacoes: (...args: unknown[]) => mockListarParticipacoes(...args),
-  selecionarWorkspace: (...args: unknown[]) => mockSelecionarWorkspace(...args)
+  selecionarWorkspace: (...args: unknown[]) => mockSelecionarWorkspace(...args),
+  listarConvitesRecebidos: (...args: unknown[]) => mockListarConvitesRecebidos(...args),
+  aceitarConviteRecebido: (...args: unknown[]) => mockAceitarConviteRecebido(...args)
 }));
 
 // ── Stub other dependencies ─────────────────────────────────────────────────
@@ -111,6 +116,7 @@ describe('NeonLedgerLayout', () => {
     localStorage.clear();
     clearUser();
     mockListarParticipacoes.mockResolvedValue([]);
+    mockListarConvitesRecebidos.mockResolvedValue([]);
   });
 
   it('renders the main shell container', () => {
@@ -311,6 +317,47 @@ describe('NeonLedgerLayout', () => {
     await waitFor(() => {
       expect(useAuthStore.getState().currentUser).toBeNull();
     });
+  });
+
+  it('logout recusado pelo servidor (403) ainda tira o usuário e bloqueia a renovação silenciosa', async () => {
+    setUser();
+    mockLogoutSession.mockResolvedValueOnce(false);
+    renderLayout();
+    await userEvent.click(screen.getByLabelText('Sair'));
+    await waitFor(() => expect(useAuthStore.getState().currentUser).toBeNull());
+    expect(mockNavigate).toHaveBeenCalledWith('/login', { replace: true });
+    expect(isLogoutPendente()).toBe(true);
+  });
+
+  it('logout confirmado não deixa bloqueio de renovação', async () => {
+    setUser();
+    renderLayout();
+    await userEvent.click(screen.getByLabelText('Sair'));
+    await waitFor(() => expect(useAuthStore.getState().currentUser).toBeNull());
+    expect(isLogoutPendente()).toBe(false);
+  });
+
+  it('sem convites recebidos, o shell não mostra o aviso (SEG-22)', async () => {
+    setUser();
+    renderLayout();
+    await waitFor(() => expect(mockListarConvitesRecebidos).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: /Convites recebidos/ })).not.toBeInTheDocument();
+  });
+
+  it('mostra o aviso de convites recebidos e recarrega os espaços depois do aceite (SEG-22)', async () => {
+    setUser();
+    mockListarConvitesRecebidos.mockResolvedValue([
+      { id: 'c1', familiaId: 'ws-9', nomeFamilia: 'Casa', papel: 'Membro', expiraEmUtc: '2026-12-20T00:00:00Z' }
+    ]);
+    mockAceitarConviteRecebido.mockResolvedValue({ id: 'ws-9', nome: 'Casa', meuPapel: 'Membro', membros: [], convitesPendentes: [] });
+    renderLayout();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Convites recebidos (1)' }));
+    await waitFor(() => expect(mockListarParticipacoes).toHaveBeenCalledTimes(1));
+    await userEvent.click(await screen.findByRole('button', { name: 'Aceitar convite para Casa' }));
+
+    await waitFor(() => expect(mockAceitarConviteRecebido).toHaveBeenCalledWith('c1'));
+    await waitFor(() => expect(mockListarParticipacoes).toHaveBeenCalledTimes(2));
   });
 
   it('loads workspace participacoes when user and workspace are set', async () => {

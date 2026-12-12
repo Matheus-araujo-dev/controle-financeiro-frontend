@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Checkbox, Input } from 'antd';
 import { Button } from '../../components/ui/Button';
 import { PageState } from '../../components/states/PageState';
-import { conciliacaoFaturaApi } from '../../services/http/conciliacao-fatura-api';
+import { conciliacaoFaturaApi, MAX_PDF_FATURA_BYTES, MAX_PDF_FATURA_MB } from '../../services/http/conciliacao-fatura-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { getApiErrorMessage } from '../../services/http/api-error';
 import { contasPagarModuleConfig, contasReceberModuleConfig } from '../financeiro/module-config';
@@ -18,7 +18,6 @@ import { notify } from '../../store/notification-store';
 import { QuickAddPessoaModal } from '../cadastros/quick-add/QuickAddPessoaModal';
 import { QuickAddContaGerencialModal } from '../cadastros/quick-add/QuickAddContaGerencialModal';
 
-const MAX_PDF_BYTES = 128 * 1024 * 1024;
 /** Rascunhos salvos em paralelo, poucos por vez, para não enfileirar dezenas de PUTs. */
 const LOTE_SALVAR = 5;
 
@@ -70,7 +69,7 @@ export function ConciliacaoFaturaPage() {
   }
   async function importar(file: File) {
     // O limite de tamanho é conferido aqui; o de páginas só o servidor consegue verificar.
-    if (file.size > MAX_PDF_BYTES) { setError('O PDF passa de 128 MB. Envie um arquivo menor.'); return; }
+    if (file.size > MAX_PDF_FATURA_BYTES) { setError(`O PDF passa de ${MAX_PDF_FATURA_MB} MB. Envie um arquivo menor.`); return; }
     setBusy(true); setUploading(true); setError('');
     try {
       carregar(await (senha ? conciliacaoFaturaApi.iniciar(id!, file, senha) : conciliacaoFaturaApi.iniciar(id!, file)));
@@ -187,7 +186,7 @@ export function ConciliacaoFaturaPage() {
         <div className="min-w-0 space-y-2">
           <h2 className="text-lg font-semibold">Compare o PDF com os lançamentos da fatura</h2>
           <p className="text-sm text-on-surface-variant">Anexe o PDF baixado do banco para revisar os vínculos antes de confirmar os lançamentos.</p>
-          <p className="text-xs text-on-surface-variant">PDF de até 128 MB e 20 páginas (o número de páginas é conferido no envio). Imagens são lidas por OCR.</p>
+          <p className="text-xs text-on-surface-variant">PDF de até {MAX_PDF_FATURA_MB} MB e 20 páginas (o número de páginas é conferido no envio). Imagens são lidas por OCR.</p>
           <p className="text-xs text-on-surface-variant">Extratos abertos usam o vencimento desta fatura ({data.fatura.dataVencimento.split('-').reverse().join('/')}). Confira datas, valores e descrições antes de confirmar.</p>
           <div className="max-w-xs space-y-1">
             <label htmlFor="senha-pdf" className="text-sm">Senha do PDF (se houver)</label>
