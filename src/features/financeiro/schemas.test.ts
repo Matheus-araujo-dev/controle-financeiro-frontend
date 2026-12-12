@@ -47,6 +47,36 @@ describe('financialAccountFormSchema', () => {
     ).toThrow(/A soma dos rateios deve fechar exatamente o valor líquido/i);
   });
 
+  it('rejeita divisão entre membros que não fecha o valor líquido (BUG-13)', () => {
+    expect(() =>
+      financialAccountFormSchema.parse({
+        ...validValues,
+        responsaveisAdicionaisIds: ['p3'],
+        responsaveisValores: [47.5, 47.51]
+      })
+    ).toThrow(/divisão entre os membros deve somar exatamente o valor líquido/i);
+  });
+
+  it('aceita divisão entre membros que fecha em centavos (BUG-13)', () => {
+    expect(() =>
+      financialAccountFormSchema.parse({
+        ...validValues,
+        responsaveisAdicionaisIds: ['p3', 'p4'],
+        responsaveisValores: [31.66, 31.67, 31.67]
+      })
+    ).not.toThrow();
+  });
+
+  it('ignora valores por membro de uma seleção antiga (backend divide igualmente)', () => {
+    expect(() =>
+      financialAccountFormSchema.parse({
+        ...validValues,
+        responsaveisAdicionaisIds: ['p3'],
+        responsaveisValores: [10, 20, 30]
+      })
+    ).not.toThrow();
+  });
+
   it('rejects payloads without rateio entries', () => {
     expect(() =>
       financialAccountFormSchema.parse({

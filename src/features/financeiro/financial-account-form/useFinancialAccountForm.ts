@@ -16,8 +16,9 @@ import type {
 } from '../module-config';
 import { calculateValorLiquido, resolveFormaPagamentoBehavior } from '../module-config';
 import { financialAccountFormSchema } from '../schemas';
-import { formatMonthYearBR } from '../../../shared/date';
+import { formatMonthYearBR, todayIso } from '../../../shared/date';
 import { extractCardInvoicePreview, type CardInvoicePreview } from './card-invoice';
+import { buildPropagatedValues } from './propagation';
 import type { CancelarContaPagarPayload, ContaVinculadaResumo, GrupoReembolsoInfo, GrupoPagadoresInfo } from '../../../types/financeiro';
 import type { DuplicateItemSummary } from '../financial-rules';
 import { financeiroApi } from '../../../services/http/financeiro-api';
@@ -98,7 +99,25 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
   const [grupoResponsaveisId, setGrupoResponsaveisId] = useState<string | null>(null);
   const [grupoResponsaveis, setGrupoResponsaveis] = useState<GrupoPagadoresInfo | null>(null);
   const [pendingPropagation, setPendingPropagation] = useState<PendingPropagation | null>(null);
+  const [propagationError, setPropagationError] = useState<string>();
+  /** Recorrência/compra planejada como estão salvas (não o toggle do formulário). */
+  const [savedOrigins, setSavedOrigins] = useState<{ ehRecorrente: boolean }>({ ehRecorrente: false });
   const originalValuesRef = useRef<FinanceiroFormValues | null>(null);
+  // Guarda de escrita para todos os caminhos (submit, "Criar mesmo assim", "Incluir na próxima fatura",
+  // "Apenas esta", "Esta e as futuras", propagar): o isSubmitting do RHF só cobre o handleSubmit.
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const runSaving = useCallback(async (action: () => Promise<void>) => {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await action();
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  }, []);
 
   const {
     control,
@@ -178,7 +197,7 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
 
   useEffect(() => {
     if (!formaPagamentoBehavior.ehCartao) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayIso();
     if (!watchedValues.dataCompra) {
       setValue('dataCompra', today, { shouldValidate: false, shouldDirty: false });
     }
@@ -228,6 +247,7 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
         const formValues = normalizeRecurringFormValues(config.toFormValues(detail));
         reset(formValues);
         originalValuesRef.current = formValues;
+        setSavedOrigins({ ehRecorrente: Boolean(formValues.ehRecorrente) });
         setDetailStatus(detail.statusCodigo);
         setDetailFaturaStatus('statusFaturaCartao' in detail ? (detail as Record<string, unknown>).statusFaturaCartao as string | null : null);
         setCardInvoicePreview(extractCardInvoicePreview(detail));
@@ -328,7 +348,7 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
   }, [navigate, config.routeBase]);
 
   const onSubmit = useCallback(
-    async (values: FinanceiroFormValues) => {
+    (values: FinanceiroFormValues) => runSaving(async () => {
       if (id && canAlterarFuturas) {
         setPendingValues(values);
         return;
@@ -385,17 +405,23 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
         }
         setErrorMessage(error instanceof Error ? error.message : 'Falha ao salvar o lançamento.');
       }
-    },
-    [id, canAlterarFuturas, config, navigate, setError, doCreate]
+    }),
+    [id, canAlterarFuturas, config, navigate, setError, doCreate, runSaving, contaVinculada]
   );
 
   const createDespiteDuplicate = useCallback(async () => {
     if (!pendingDuplicateValues) return;
     const values = pendingDuplicateValues;
-    setPendingDuplicateValues(null);
-    setDuplicateItems(null);
-    await doCreate(values);
-  }, [pendingDuplicateValues, doCreate]);
+    // O aviso fica aberto (com loading) até a criação terminar: um segundo toque não cria outra conta.
+    await runSaving(async () => {
+      try {
+        await doCreate(values);
+      } finally {
+        setPendingDuplicateValues(null);
+        setDuplicateItems(null);
+      }
+    });
+  }, [pendingDuplicateValues, doCreate, runSaving]);
 
   const cancelDuplicateCheck = useCallback(() => {
     setPendingDuplicateValues(null);
@@ -421,19 +447,21 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
   const confirmarProximaFatura = useCallback(async () => {
     if (!pendingFaturaIndisponivelValues) return;
     const values = pendingFaturaIndisponivelValues;
-    setPendingFaturaIndisponivelValues(null);
-    setFaturaIndisponivelMessage(null);
-    if (id) {
-      try {
-        await config.update(id, values, { forcarProximaFatura: true });
-        navigate(config.routeBase);
-      } catch (error) {
-        handleSaveError(error);
+    await runSaving(async () => {
+      setPendingFaturaIndisponivelValues(null);
+      setFaturaIndisponivelMessage(null);
+      if (id) {
+        try {
+          await config.update(id, values, { forcarProximaFatura: true });
+          navigate(config.routeBase);
+        } catch (error) {
+          handleSaveError(error);
+        }
+      } else {
+        await doCreate(values, { forcarProximaFatura: true });
       }
-    } else {
-      await doCreate(values, { forcarProximaFatura: true });
-    }
-  }, [pendingFaturaIndisponivelValues, id, config, navigate, doCreate, handleSaveError]);
+    });
+  }, [pendingFaturaIndisponivelValues, id, config, navigate, doCreate, handleSaveError, runSaving]);
 
   const cancelarFaturaIndisponivel = useCallback(() => {
     setPendingFaturaIndisponivelValues(null);
@@ -442,23 +470,28 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
 
   const onConfirmApenas = useCallback(async () => {
     if (!id || !pendingValues) return;
-    try {
-      await config.update(id, pendingValues);
-      navigate(config.routeBase);
-    } catch (error) {
-      handleSaveError(error);
-    }
-  }, [id, pendingValues, config, navigate, handleSaveError]);
+    await runSaving(async () => {
+      try {
+        await config.update(id, pendingValues);
+        navigate(config.routeBase);
+      } catch (error) {
+        handleSaveError(error);
+      }
+    });
+  }, [id, pendingValues, config, navigate, handleSaveError, runSaving]);
 
   const onConfirmAlterarFuturas = useCallback(async () => {
     if (!id || !pendingValues || !config.alterarFuturas) return;
-    try {
-      await config.alterarFuturas(id, pendingValues);
-      navigate(config.routeBase);
-    } catch (error) {
-      handleSaveError(error);
-    }
-  }, [id, pendingValues, config, navigate, handleSaveError]);
+    const alterarFuturas = config.alterarFuturas;
+    await runSaving(async () => {
+      try {
+        await alterarFuturas(id, pendingValues);
+        navigate(config.routeBase);
+      } catch (error) {
+        handleSaveError(error);
+      }
+    });
+  }, [id, pendingValues, config, navigate, handleSaveError, runSaving]);
 
   const clearPendingScope = useCallback(() => setPendingValues(null), []);
 
@@ -550,25 +583,31 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
 
   const propagarParaVinculada = useCallback(async () => {
     if (!contaVinculada || !pendingPropagation) return;
-    setActionLoading(true);
-    try {
-      const isPagarVinculada = contaVinculada.tipo === 'Pagar';
-      const vinculadaConfig = isPagarVinculada ? contasPagarModuleConfig : contasReceberModuleConfig;
-      const vinculadaDet = await (isPagarVinculada
-        ? financeiroApi.contasPagar.obterPorId(contaVinculada.id)
-        : financeiroApi.contasReceber.obterPorId(contaVinculada.id));
-      const vinculadaValues = vinculadaConfig.toFormValues(vinculadaDet as never);
-      const mergedValues: FinanceiroFormValues = { ...vinculadaValues, ...pendingPropagation.applyValues };
-      await vinculadaConfig.update(contaVinculada.id, mergedValues);
-    } finally {
-      setActionLoading(false);
-    }
-    setPendingPropagation(null);
-    navigate(config.routeBase);
-  }, [contaVinculada, pendingPropagation, navigate, config.routeBase]);
+    await runSaving(async () => {
+      setActionLoading(true);
+      setPropagationError(undefined);
+      try {
+        const isPagarVinculada = contaVinculada.tipo === 'Pagar';
+        const vinculadaConfig = isPagarVinculada ? contasPagarModuleConfig : contasReceberModuleConfig;
+        const vinculadaDet = await (isPagarVinculada
+          ? financeiroApi.contasPagar.obterPorId(contaVinculada.id)
+          : financeiroApi.contasReceber.obterPorId(contaVinculada.id));
+        const vinculadaValues = vinculadaConfig.toFormValues(vinculadaDet as never);
+        await vinculadaConfig.update(contaVinculada.id, buildPropagatedValues(vinculadaValues, pendingPropagation.applyValues));
+        setPendingPropagation(null);
+        navigate(config.routeBase);
+      } catch (error) {
+        // A origem já foi salva: o diálogo continua aberto com o motivo, para tentar de novo ou não propagar.
+        setPropagationError(getApiErrorMessage(error));
+      } finally {
+        setActionLoading(false);
+      }
+    });
+  }, [contaVinculada, pendingPropagation, navigate, config.routeBase, runSaving]);
 
   const dismissPropagation = useCallback(() => {
     setPendingPropagation(null);
+    setPropagationError(undefined);
     navigate(config.routeBase);
   }, [navigate, config.routeBase]);
 
@@ -578,6 +617,7 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
     handleSubmit,
     errors,
     isSubmitting,
+    saving,
     isValid,
     fields,
     append,
@@ -643,8 +683,10 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
     grupoResponsaveis,
     isPagar: config.key === 'contas-pagar',
     pendingPropagation,
+    propagationError,
     propagarParaVinculada,
-    dismissPropagation
+    dismissPropagation,
+    savedOrigins
   };
 }
 

@@ -58,6 +58,11 @@ const fieldClassName =
   'cf-form-control w-full bg-surface-container border-none rounded-xl px-4 py-3 text-on-surface focus:ring-2 focus:ring-primary/40 transition-all font-medium placeholder:text-outline/40 outline-none';
 const textAreaClassName = `${fieldClassName} resize-none`;
 
+/** Carga única das opções de pagador (inicial e após cadastro rápido). */
+function listarPagadores() {
+  return cadastrosApi.pessoas.listar({ page: 1, pageSize: 500, search: '', ativo: true, ehPagador: true });
+}
+
 export function NovaCompraPlanejadaPage() {
   const navigate = useNavigate();
   const { id: editId } = useParams<{ id: string }>();
@@ -87,6 +92,7 @@ export function NovaCompraPlanejadaPage() {
     reset,
     setError,
     setValue,
+    getValues,
     formState: { errors, isSubmitting }
   } = useForm<CompraPlanejadaPayload>({
     resolver,
@@ -118,9 +124,16 @@ export function NovaCompraPlanejadaPage() {
   }, []);
 
   const reloadPagadorOptions = useCallback(async () => {
-    const response = await cadastrosApi.pessoas.listar({ page: 1, pageSize: 500, search: '', ativo: true, ehPagador: true });
-    setPagadorOptions(response.items.map((item) => ({ label: item.nome, value: item.id })));
-  }, []);
+    const response = await listarPagadores();
+    const atual = getValues('pagadorId');
+    setPagadorOptions((previous) => {
+      const options: SelectOption[] = response.items.map((item) => ({ label: item.nome, value: item.id }));
+      // Mantém o pagador já vinculado (inativo ou fora da lista) para não perder a seleção.
+      const selecionado = previous.find((option) => option.value === atual);
+      if (selecionado && !options.some((option) => option.value === atual)) options.unshift(selecionado);
+      return options;
+    });
+  }, [getValues]);
 
   useEffect(() => {
     async function loadOptions() {
@@ -135,12 +148,7 @@ export function NovaCompraPlanejadaPage() {
             tipo: 'Despesa',
             ativo: true
           }),
-          cadastrosApi.pessoas.listar({
-            page: 1,
-            pageSize: 100,
-            search: '',
-            ativo: true
-          }),
+          listarPagadores(),
           editId ? comprasPlanejadasApi.obterPorId(editId) : Promise.resolve(null)
         ]);
 
@@ -475,7 +483,11 @@ export function NovaCompraPlanejadaPage() {
                           aria-label="Parcelável"
                           className="sr-only peer"
                           checked={Boolean(field.value)}
-                          onChange={(event) => field.onChange(event.target.checked)}
+                          onChange={(event) => {
+                            field.onChange(event.target.checked);
+                            // Campo some ao desmarcar: não deixa valor oculto (nem erro sem lugar para aparecer).
+                            if (!event.target.checked) setValue('quantidadeParcelasDesejada', null, { shouldValidate: true, shouldDirty: true });
+                          }}
                         />
                         <div className="w-11 h-6 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary" />
                       </label>

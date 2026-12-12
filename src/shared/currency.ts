@@ -55,6 +55,8 @@ export function parseCurrencyInput(value: string | number | null | undefined) {
   return Number.isNaN(parsedValue) ? null : parsedValue;
 }
 
+const THOUSANDS_ONLY_PATTERN = /^-?\d{1,3}(\.\d{3})+$/;
+
 export function parseEditableCurrencyInput(value: string | number | null | undefined) {
   if (value === null || value === undefined || value === '') {
     return null;
@@ -70,9 +72,15 @@ export function parseEditableCurrencyInput(value: string | number | null | undef
     return null;
   }
 
-  const normalizedValue = sanitizedValue.includes(',')
-    ? sanitizedValue.replace(/\./g, '').replace(',', '.')
-    : sanitizedValue;
+  // Com vírgula, ela é o separador decimal e pontos são milhar ("1.500,00").
+  // Sem vírgula, pontos em grupos exatos de 3 dígitos também são milhar
+  // ("1.500", "1.234.567"); caso contrário o ponto é decimal ("12.5", "1234.56").
+  let normalizedValue = sanitizedValue;
+  if (sanitizedValue.includes(',')) {
+    normalizedValue = sanitizedValue.replace(/\./g, '').replace(',', '.');
+  } else if (THOUSANDS_ONLY_PATTERN.test(sanitizedValue)) {
+    normalizedValue = sanitizedValue.replace(/\./g, '');
+  }
 
   const parsedValue = Number(normalizedValue);
   return Number.isNaN(parsedValue) ? null : parsedValue;
@@ -80,4 +88,39 @@ export function parseEditableCurrencyInput(value: string | number | null | undef
 
 export function parseCurrencyInputNumber(value: string | number | null | undefined) {
   return parseCurrencyInput(value) ?? Number.NaN;
+}
+
+/** Arredonda para 2 casas (centavos), corrigindo erros de ponto flutuante como 100.02000000000001. */
+export function roundCurrency(value: number) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+/** Converte reais em centavos inteiros — compare valores monetários sempre em centavos. */
+export function toCentavos(value: number) {
+  return Math.round(roundCurrency(value) * 100);
+}
+
+/** Divide `total` em `count` partes em centavos inteiros; o resto fica na última parte. */
+export function splitCurrencyEvenly(total: number, count: number): number[] {
+  if (count <= 0) return [];
+  const totalCentavos = toCentavos(total);
+  const base = Math.trunc(totalCentavos / count);
+  const parts = Array.from({ length: count }, () => base);
+  parts[count - 1] = totalCentavos - base * (count - 1);
+  return parts.map((centavos) => centavos / 100);
+}
+
+/**
+ * Fixa a parte `changedIndex` em `newValue` e distribui o que sobra de `total` entre as demais
+ * (em centavos, resto na última). Nunca distribui valor negativo.
+ */
+export function redistributeCurrency(total: number, count: number, changedIndex: number, newValue: number): number[] {
+  const fixed = roundCurrency(Math.max(0, newValue));
+  const others = splitCurrencyEvenly(Math.max(0, roundCurrency(total - fixed)), count - 1);
+  return Array.from({ length: count }, (_, i) => (i === changedIndex ? fixed : others.shift() ?? 0));
+}
+
+/** Soma valores monetários em centavos (sem acumular erro de float). */
+export function sumCurrency(values: number[]) {
+  return values.reduce((sum, value) => sum + toCentavos(value), 0) / 100;
 }

@@ -1,4 +1,4 @@
-import { useDeferredValue } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -27,6 +27,9 @@ import {
   MultiSelectFilter
 } from '../../components/layout';
 import type { MasterDataModuleConfig, RowAction, SelectOption } from './module-config';
+import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
+import { getApiErrorMessage } from '../../services/http/api-error';
+import { notify } from '../../store/notification-store';
 
 function asMultiValue(value: unknown) {
   if (Array.isArray(value)) {
@@ -96,7 +99,7 @@ function resolveActionIcon<TSummary>(action: RowAction<TSummary>, record: TSumma
 function buildColumns<TSummary extends { id: string }>(
   baseColumns: TableColumnsType<TSummary>,
   rowActions: RowAction<TSummary>[] | undefined,
-  reload: () => Promise<void>,
+  onAction: (action: RowAction<TSummary>, record: TSummary) => void,
   actionsColumnWidth?: number
 ) {
   if (!rowActions?.length) {
@@ -130,10 +133,7 @@ function buildColumns<TSummary extends { id: string }>(
                   icon={icon}
                   danger={action.danger}
                   disabled={disabled}
-                  onClick={async () => {
-                    await action.onClick?.(record);
-                    await reload();
-                  }}
+                  onClick={() => onAction(action, record)}
                 />
               );
             })}
@@ -171,10 +171,41 @@ export function MasterDataListPage({
 
   const reload = async () => { await refetch(); };
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  type AnyRowAction = RowAction<any>;
+  const [pendingAction, setPendingAction] = useState<{ action: AnyRowAction; record: { id: string } } | null>(null);
+  const [runningAction, setRunningAction] = useState(false);
+
+  async function runAction(action: AnyRowAction, record: { id: string }) {
+    const label = typeof action.label === 'function' ? action.label(record) : action.label;
+    setRunningAction(true);
+    try {
+      await action.onClick?.(record);
+      await reload();
+    } catch (err) {
+      // Ex.: inativar conta bancária em uso → 4xx com o motivo; antes virava rejeição não tratada.
+      notify('error', `Não foi possível concluir "${label}"`, getApiErrorMessage(err));
+    } finally {
+      setRunningAction(false);
+      setPendingAction(null);
+    }
+  }
+
+  function handleAction(action: AnyRowAction, record: { id: string }) {
+    if (runningAction) return;
+    if (action.confirm?.(record)) {
+      setPendingAction({ action, record });
+      return;
+    }
+    void runAction(action, record);
+  }
+
+  const pendingConfirm = pendingAction ? pendingAction.action.confirm?.(pendingAction.record) ?? null : null;
+
   const columns = buildColumns(
     config.columns,
     config.rowActions,
-    reload,
+    handleAction,
     config.actionsColumnWidth
   );
 
@@ -262,6 +293,17 @@ export function MasterDataListPage({
           }}
         />
       </div>
+      <ConfirmDialog
+        open={pendingConfirm !== null}
+        title={pendingConfirm?.title ?? ''}
+        body={pendingConfirm?.body ?? ''}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        confirmVariant="danger"
+        icon="warning"
+        loading={runningAction}
+        onClose={() => { if (!runningAction) setPendingAction(null); }}
+        onConfirm={() => { if (pendingAction) void runAction(pendingAction.action, pendingAction.record); }}
+      />
     </ListPageShell>
   );
 }

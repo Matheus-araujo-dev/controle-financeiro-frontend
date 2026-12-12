@@ -3,13 +3,12 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { PageState } from '../../components/states/PageState';
 import { formatCurrencyBRL } from '../../shared/currency';
-import { formatDateBR } from '../../shared/date';
+import { formatDateBR, todayIso } from '../../shared/date';
 import { getSessionRevision } from '../../store/auth-store';
 import { loadPendingItems } from './pending-data';
 
 function localToday() {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return todayIso();
 }
 
 export function PendingCenterPage() {

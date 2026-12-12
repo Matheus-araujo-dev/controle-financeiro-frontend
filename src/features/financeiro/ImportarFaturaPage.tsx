@@ -8,6 +8,7 @@ import { formatCurrencyBRL } from '../../shared/currency';
 import { QuickAddCartaoModal } from '../cadastros/quick-add/QuickAddCartaoModal';
 import { QuickAddPessoaModal } from '../cadastros/quick-add/QuickAddPessoaModal';
 import { useImportarFatura } from './useImportarFatura';
+import { ImportacaoAvisosPrevia, ImportacaoResultado } from './ImportarFaturaResumo';
 
 const { Dragger } = Upload;
 
@@ -16,7 +17,7 @@ export function ImportarFaturaPage() {
     cartaoId, cartaoOptions, handleCartaoChange, handleCartaoSuccess,
     recebedorPadraoId, setRecebedorPadraoId, pessoaOptions, handlePessoaSuccess,
     quickAddCartaoOpen, setQuickAddCartaoOpen, quickAddPessoaOpen, setQuickAddPessoaOpen,
-    arquivo, preview, avisoFormato, errorMsg, resultado,
+    arquivo, preview, avisoFormato, avisosPreview, errorMsg, resultado,
     loadingPreview, loadingCategorizacao, loadingConfirmar,
     itensSelecionadosCount, totalSelecionado, configCompleta,
     columns, tableRef,
@@ -155,6 +156,10 @@ export function ImportarFaturaPage() {
             </div>
           </div>
 
+          <div className="mb-3">
+            <ImportacaoAvisosPrevia avisos={avisosPreview} />
+          </div>
+
           <AppDataTable
             dataSource={preview}
             columns={columns}
@@ -183,18 +188,7 @@ export function ImportarFaturaPage() {
       )}
 
       {/* Resultado */}
-      {resultado && (
-        <div className="flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-5 py-4 text-sm text-on-surface">
-          <span className="material-symbols-outlined text-xl text-primary shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-          <div>
-            <p className="font-bold text-primary">Importação concluída</p>
-            <p className="text-on-surface-variant mt-0.5">
-              {resultado.criadas} lançamento(s) criado(s){resultado.duplicadas > 0 ? `, ${resultado.duplicadas} ignorado(s) por duplicidade` : ''}.
-              Os lançamentos foram adicionados como contas a pagar.
-            </p>
-          </div>
-        </div>
-      )}
+      {resultado && <ImportacaoResultado resultado={resultado} />}
 
       <QuickAddCartaoModal
         open={quickAddCartaoOpen}

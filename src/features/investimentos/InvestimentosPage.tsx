@@ -11,13 +11,14 @@ import { cadastrosApi } from '../../services/http/cadastros-api';
 import { investimentosApi } from '../../services/http/investimentos-api';
 import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL } from '../../shared/currency';
-import { formatDateBR } from '../../shared/date';
+import { formatDateBR, todayIso } from '../../shared/date';
 import { ExportButton } from '../../components/data/ExportButton';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
 import { isPwa } from '../../shared/export/isPwa';
 import { STYLE } from '../../shared/export/workbook';
+import { fetchAllRows } from '../../shared/export/exportListing';
 import {
   TipoInvestimentoLabels,
   LiquidezInvestimentoLabels,
@@ -27,10 +28,6 @@ import {
 } from '../../types/investimentos';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('pt-BR');
-}
 
 function formatPercent(v: number) {
   return `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
@@ -67,7 +64,7 @@ const emptyForm = (): FormData => ({
   tipo: '1',
   liquidez: '1',
   valorInvestido: null,
-  dataAplicacao: new Date().toISOString().slice(0, 10),
+  dataAplicacao: todayIso(),
   dataVencimento: '',
   taxaAnual: null,
   contaBancariaVinculadaId: ''
@@ -428,9 +425,11 @@ export function InvestimentosPage() {
     encerrado: showEncerrados ? undefined : false
   };
 
+  // A carteira é exibida inteira (sem paginação na tela): busca todas as páginas para que
+  // a tabela e os totais incluam todos os investimentos, não só os primeiros 50.
   const { data, isLoading, error } = useQuery({
     queryKey: ['investimentos', listQuery],
-    queryFn: () => investimentosApi.listar(listQuery),
+    queryFn: async () => ({ items: await fetchAllRows(investimentosApi.listar, listQuery, { pageSize: 200 }) }),
     staleTime: 30_000
   });
 
@@ -656,12 +655,12 @@ export function InvestimentosPage() {
                 <p className="text-xs text-on-surface-variant">{inv.contaBancariaNome}</p>
               </div> },
               { key: 'tipo', dataIndex: 'tipoLabel', title: 'Tipo', mobileRole: 'subtitle', sorter: false },
-              { key: 'dataAplicacao', title: 'Aplicação', dataIndex: 'dataAplicacao', mobileRole: 'date', sorter: false, render: value => formatDate(String(value)) },
+              { key: 'dataAplicacao', title: 'Aplicação', dataIndex: 'dataAplicacao', mobileRole: 'date', sorter: false, render: value => formatDateBR(String(value)) },
               { key: 'valorInvestido', title: 'Aplicado', align: 'right', sorter: false, render: (_value, inv) => formatCurrencyBRL(inv.valorInvestido) },
               { key: 'valorAtual', title: 'Atual', align: 'right', mobileRole: 'value', sorter: false, render: (_value, inv) => <span className="font-bold text-primary">{formatCurrencyBRL(inv.valorAtual)}</span> },
               { key: 'rendimento', title: 'Rendimento', layout: 'number', width: 144, align: 'right', sorter: false, render: (_value, inv) => <span className={inv.rendimento >= 0 ? 'text-primary font-bold' : 'text-error font-bold'}>{formatPercent(inv.rendimentoPercent)}</span> },
               { key: 'detalhes', title: 'Condições', sorter: false, render: (_value, inv) => <div>
-                {inv.dataVencimento && <p>{formatDate(inv.dataVencimento)}</p>}
+                {inv.dataVencimento && <p>{formatDateBR(inv.dataVencimento)}</p>}
                 {inv.taxaAnual ? <p>{inv.taxaAnual.toFixed(2)}% a.a.</p> : null}
                 <span>{inv.liquidezLabel}</span>
               </div> },

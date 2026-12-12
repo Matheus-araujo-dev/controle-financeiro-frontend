@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { DashboardOperationalAgenda } from './DashboardOperationalAgenda';
 import type { DashboardContaResumo } from '../../../types/dashboard';
+import { todayIso } from '../../../shared/date';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
@@ -72,7 +73,7 @@ describe('DashboardOperationalAgenda', () => {
   });
 
   it('shows "Hoje" label for today items', () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayIso();
     renderComponent({ items: [makeItem({ dataVencimento: today })] });
     expect(screen.getByText('Hoje')).toBeInTheDocument();
   });

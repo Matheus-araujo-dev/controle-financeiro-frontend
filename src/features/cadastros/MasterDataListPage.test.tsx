@@ -5,6 +5,12 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { MasterDataListPage } from './MasterDataListPage';
 import { estimateActionsColumnWidth } from './master-data-list-helpers';
+import { notify } from '../../store/notification-store';
+
+vi.mock('../../store/notification-store', async () => {
+  const actual = await vi.importActual<typeof import('../../store/notification-store')>('../../store/notification-store');
+  return { ...actual, notify: vi.fn() };
+});
 
 function createTestQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
@@ -19,6 +25,69 @@ function renderWithProviders(ui: Parameters<typeof render>[0], qc?: QueryClient)
 }
 
 describe('MasterDataListPage', () => {
+  function renderComAcao(rowAction: Record<string, unknown>) {
+    const list = vi.fn().mockResolvedValue({
+      items: [{ id: '1', nome: 'Conta Nubank', ativo: true }],
+      page: 1, pageSize: 10, totalItems: 1, totalPages: 1
+    });
+    renderWithProviders(
+      <MemoryRouter>
+        <MasterDataListPage config={{
+          key: 'test-acoes',
+          title: 'Contas',
+          singularTitle: 'Conta',
+          routeBase: '/contas',
+          emptyMessage: 'Vazio',
+          listDescription: 'Desc',
+          formDescription: 'Form',
+          columns: [{ title: 'Nome', dataIndex: 'nome', key: 'nome' }],
+          filters: [],
+          fields: [],
+          schema: {} as never,
+          defaultFilters: { page: 1, pageSize: 10 },
+          defaultValues: {},
+          list,
+          detail: vi.fn(),
+          create: vi.fn(),
+          update: vi.fn(),
+          toFormValues: vi.fn(),
+          rowActions: [rowAction as never]
+        }} />
+      </MemoryRouter>
+    );
+    return { list };
+  }
+
+  it('ação de linha recusada pela API mostra a mensagem em vez de rejeição silenciosa (BUG-27)', async () => {
+    const onClick = vi.fn().mockRejectedValue(new Error('Conta bancária em uso por lançamentos.'));
+    renderComAcao({ key: 'toggle-status', label: 'Ativar', onClick });
+    await userEvent.click(await screen.findByRole('button', { name: 'Ativar' }));
+    await waitFor(() =>
+      expect(notify).toHaveBeenCalledWith('error', 'Não foi possível concluir "Ativar"', 'Conta bancária em uso por lançamentos.')
+    );
+  }, 20000);
+
+  it('inativar pede confirmação antes de chamar a API (BUG-27)', async () => {
+    const onClick = vi.fn().mockResolvedValue(undefined);
+    const { list } = renderComAcao({
+      key: 'toggle-status',
+      label: 'Inativar',
+      onClick,
+      confirm: (r: { nome: string }) => ({ title: 'Inativar registro', body: `Inativar ${r.nome}?`, confirmLabel: 'Sim, inativar' })
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Inativar' }));
+    expect(onClick).not.toHaveBeenCalled();
+    expect(screen.getByText('Inativar Conta Nubank?')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onClick).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Inativar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, inativar' }));
+    await waitFor(() => expect(onClick).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+  }, 20000);
+
   it('estimates a wider actions column for long labels', () => {
     expect(
       estimateActionsColumnWidth([

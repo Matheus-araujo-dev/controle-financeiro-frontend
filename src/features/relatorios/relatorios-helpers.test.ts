@@ -3,6 +3,7 @@ import {
   buildAlertas,
   buildExportDefinition,
   buildInadimplenciaRows,
+  buildLancamentosRows,
   daysOverdue,
   emptyPaged,
   exportarPdf,
@@ -250,6 +251,13 @@ describe('relatorios helpers', () => {
     vi.restoreAllMocks();
   });
 
+  it('usa o mês de Brasília como referência na virada do mês (BUG-01)', () => {
+    // 31/12 às 23h30 em Brasília já é 01/01 em UTC.
+    vi.setSystemTime(new Date('2027-01-01T02:30:00Z'));
+    expect(getCurrentReferenceMonth()).toBe('2026-12');
+    expect(getMonthRange('2026-12')).toEqual({ start: '2026-12-01', end: '2026-12-31' });
+  });
+
   it('builds date helpers, empty pages and overdue buckets', () => {
     expect(getCurrentReferenceMonth()).toBe('2026-06');
     expect(getMonthRange('2026-02')).toEqual({ start: '2026-02-01', end: '2026-02-28' });
@@ -314,6 +322,60 @@ describe('relatorios helpers', () => {
     expect(buildExportDefinition('geral', referenceMonth, {}).sheets.flatMap((sheet) => sheet.rows)).toEqual([]);
   });
 
+  it('registra na planilha os filtros ativos além do mês (BUG-23)', () => {
+    const definition = buildExportDefinition('faturas', referenceMonth, reportData(), [['Cartão', 'Nubank (1234)'], ['Status', 'Pagas']]);
+    expect(definition.sheets[0].filters).toEqual([['Mês de referência', referenceMonth], ['Cartão', 'Nubank (1234)'], ['Status', 'Pagas']]);
+  });
+
+  it('comparativo registra o período consultado, não o mês de referência (BUG-23)', () => {
+    const definition = buildExportDefinition('comparativo', referenceMonth, { comparativo: { itens: [] } as never }, [['Período', 'Últimos 6 meses']]);
+    expect(definition.sheets[0].filters).toEqual([['Período', 'Últimos 6 meses']]);
+  });
+
+  it('Análises tem planilha própria com as despesas por categoria (BUG-23)', () => {
+    const definition = buildExportDefinition('analises', referenceMonth, {
+      contasGerenciais: {
+        totalReceitas: 3000,
+        totalDespesas: 400,
+        saldo: 2600,
+        itens: [
+          { contaGerencialId: 'a', descricao: 'Mercado', tipo: 'Despesa', valorTotal: 100 },
+          { contaGerencialId: 'b', descricao: 'Aluguel', tipo: 'Despesa', valorTotal: 300 },
+          { contaGerencialId: 'c', descricao: 'Salário', tipo: 'Receita', valorTotal: 3000 }
+        ]
+      } as never
+    });
+    expect(definition.filename).toBe(`relatorio-analises-${referenceMonth}`);
+    expect(definition.sheets[0].rows.slice(0, 2)).toEqual([
+      { Categoria: 'Aluguel', Valor: 300, 'Participação (%)': 75 },
+      { Categoria: 'Mercado', Valor: 100, 'Participação (%)': 25 }
+    ]);
+    expect(definition.sheets[0].rows.at(-1)).toEqual({ Categoria: 'Resultado', Valor: 2600, 'Participação (%)': '' });
+  });
+
+  it('Lançamentos: uma linha por parcela e responsável da conta a receber é o recebedor (BUG-22/24)', () => {
+    const parcela = (numeroParcela: number) => ({
+      id: `p${numeroParcela}`, descricao: 'TV', recebedorNome: 'Loja', pagadorNome: 'Ana', dataEmissao: '2026-06-01',
+      dataVencimento: `2026-0${6 + numeroParcela}-10`, dataLiquidacao: null, formaPagamentoNome: 'Cartão', valorLiquido: 100,
+      statusNome: 'Pendente', statusCodigo: 'PENDENTE', quantidadeParcelas: 3, numeroParcela, grupoParcelamentoId: 'g1'
+    });
+    const rows = buildLancamentosRows({
+      contasPagarLancamentos: { items: [parcela(1), parcela(2), parcela(3)] } as never,
+      contasReceberLancamentos: { items: [{
+        id: 'r1', descricao: 'Consultoria', pagadorNome: 'Cliente A', recebedorNome: 'Maria', dataEmissao: '2026-06-02',
+        dataVencimento: '2026-06-20', dataLiquidacao: null, formaPagamentoNome: 'Pix', valorLiquido: 500,
+        statusNome: 'Pendente', statusCodigo: 'PENDENTE', quantidadeParcelas: 1, numeroParcela: 1, grupoParcelamentoId: null
+      }] } as never
+    });
+    expect(rows.filter((row) => row.descricao === 'TV').map((row) => row.parcela)).toEqual(['1/3', '2/3', '3/3']);
+    expect(rows.find((row) => row.id === 'r1')).toEqual(expect.objectContaining({ pessoa: 'Cliente A', responsavelNome: 'Maria', parcela: '-' }));
+    const excel = buildExportDefinition('lancamentos', referenceMonth, {
+      contasPagarLancamentos: { items: [parcela(1), parcela(2), parcela(3)] } as never
+    }).sheets[0].rows;
+    expect(excel).toHaveLength(3);
+    expect(excel.reduce((sum, row) => sum + Number(row.Valor), 0)).toBe(300);
+  });
+
   it('delegates pdf export to browser print', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => {});
 
@@ -374,6 +436,16 @@ describe('buildAlertas', () => {
       } as never
     });
     expect(alertas.some((a) => a.id === 'fluxo-risco')).toBe(true);
+  });
+
+  it('alerta de fluxo cita o horizonte consultado', () => {
+    const alertas = buildAlertas({
+      fluxoCaixa: {
+        dias: 30,
+        itens: [{ data: '2026-07-01', saldoInicial: 0, entradasPrevistas: 0, saidasPrevistas: 100, saldoFinalPrevisto: -100, riscoSaldoNegativo: true }]
+      } as never
+    });
+    expect(alertas.find((a) => a.id === 'fluxo-risco')?.description).toContain('próximos 30 dias');
   });
 
   it('pushes warning when despesas rise more than 20%', () => {

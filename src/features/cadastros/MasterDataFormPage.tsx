@@ -3,7 +3,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useFieldArray, useForm, useWatch, type Control, type FieldErrors } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { AxiosError } from 'axios';
 import { DateInput } from '../../components/forms/DateInput';
 import { ComboBox, type ComboBoxOption } from '../../components/forms/ComboBox';
 import {
@@ -18,8 +17,7 @@ import {
 import { Button } from '../../components/ui/Button';
 import { PageState } from '../../components/states/PageState';
 import { FormSection } from '../../components/layout';
-import { applyServerValidationErrors } from '../../services/forms/applyServerValidationErrors';
-import type { ApiErrorResponse } from '../../types/api';
+import { applyApiErrorToForm } from '../../services/forms/applyServerValidationErrors';
 import type { FormFieldConfig, MasterDataModuleConfig, SelectOption } from './module-config';
 import { applyInputMask, extractDigits } from './input-masks';
 import { CurrencyInput } from '../../shared/CurrencyInput';
@@ -411,15 +409,9 @@ export function MasterDataFormPage({
       await queryClient.invalidateQueries({ queryKey: [config.key] });
       navigate(config.routeBase);
     } catch (error) {
-      const apiError = error as AxiosError<ApiErrorResponse>;
-      const validationErrors = apiError.response?.data?.errors;
-      if (validationErrors) {
-        applyServerValidationErrors(validationErrors, (field, message) =>
-          setError(field as never, { type: 'server', message })
-        );
-        return;
-      }
-      setSubmitError(error instanceof Error ? error.message : 'Falha ao salvar o cadastro.');
+      // VALIDATION_ERROR vai para os campos; 409/422/503 e erros sem campo, para o resumo (API-06).
+      const result = applyApiErrorToForm(error, setError as never, { fields: config.fields.map((field) => field.name) });
+      setSubmitError(result.message);
     }
   }
 

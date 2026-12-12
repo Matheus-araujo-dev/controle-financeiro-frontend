@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 import { ComboBox } from '../../../components/forms/ComboBox';
 import { QuickAddPessoaModal } from '../../cadastros/quick-add/QuickAddPessoaModal';
+import { CurrencyInput } from '../../../shared/CurrencyInput';
+import { formatCurrencyBRL, redistributeCurrency, splitCurrencyEvenly, sumCurrency, toCentavos } from '../../../shared/currency';
 import { fieldLabelClass, errorTextClass } from './field-classes';
 import type { FinancialAccountFormApi } from './useFinancialAccountForm';
 import type { SelectOption } from '../module-config';
@@ -37,16 +39,23 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
     (o) => o.value !== membroId && !pagadoresAdicionaisIds.includes(o.value)
   );
 
+  // Valores digitados valem para o líquido em que foram distribuídos; se o líquido muda,
+  // volta-se à divisão igual (senão a soma deixa de fechar e o envio fica errado).
+  const liquidoAnterior = useRef(valorLiquido);
+  useEffect(() => {
+    if (toCentavos(liquidoAnterior.current) === toCentavos(valorLiquido)) return;
+    liquidoAnterior.current = valorLiquido;
+    if (pagadoresValores.length > 0) setValue('responsaveisValores', [], { shouldValidate: false });
+  }, [valorLiquido, pagadoresValores.length, setValue]);
+
+  const valoresExibidos = pagadoresValores.length === count ? pagadoresValores : splitCurrencyEvenly(valorLiquido, count);
+
   function getValorForIndex(i: number): number {
-    if (pagadoresValores.length === count) return pagadoresValores[i];
-    return count > 0 ? Math.round((valorLiquido / count) * 100) / 100 : 0;
+    return valoresExibidos[i] ?? 0;
   }
 
   function handleValorChange(changedIndex: number, newValor: number) {
-    const others = allSelected.map((_, i) => i).filter((i) => i !== changedIndex);
-    const remainder = Math.max(0, valorLiquido - newValor);
-    const perOther = others.length > 0 ? Math.round((remainder / others.length) * 100) / 100 : 0;
-    const novosValores = allSelected.map((_, i) => (i === changedIndex ? newValor : perOther));
+    const novosValores = redistributeCurrency(valorLiquido, count, changedIndex, newValor);
     setValue('responsaveisValores', novosValores, { shouldValidate: false });
   }
 
@@ -72,8 +81,9 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
     });
   }
 
-  const totalValores = count > 0 ? allSelected.reduce((acc, _, i) => acc + getValorForIndex(i), 0) : 0;
-  const totalFecha = count > 1 && Math.abs(totalValores - valorLiquido) < 0.02;
+  const totalValores = count > 0 ? sumCurrency(valoresExibidos) : 0;
+  const diferencaCentavos = toCentavos(valorLiquido) - toCentavos(totalValores);
+  const totalFecha = count > 1 && diferencaCentavos === 0;
 
   return (
     <div className="space-y-2">
@@ -124,10 +134,12 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
               <span className="flex-1 truncate text-xs font-medium text-on-surface">{chip.label}</span>
 
               {count > 1 && (
-                <ValorInput
+                <CurrencyInput
+                  aria-label={`Valor de ${chip.label}`}
                   value={getValorForIndex(i)}
-                  onChange={(v) => handleValorChange(i, v)}
+                  onChange={(v) => handleValorChange(i, v ?? 0)}
                   disabled={!canEdit}
+                  className="w-24 min-w-0 shrink rounded-xl bg-surface-container ring-1 ring-white/5 px-2 py-1 text-right text-xs font-medium text-on-surface outline-none transition-all focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60"
                 />
               )}
 
@@ -150,13 +162,18 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
             <div className="flex items-center justify-between px-1 text-[11px]">
               <span className="text-on-surface-variant/60">Total distribuído</span>
               <span className={totalFecha ? 'font-medium text-primary' : 'font-medium text-red-400'}>
-                {totalValores.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                {formatCurrencyBRL(totalValores)}
                 {totalFecha
                   ? ' ✓'
-                  : ` (faltam ${(valorLiquido - totalValores).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })})`}
+                  : diferencaCentavos > 0
+                    ? ` (faltam ${formatCurrencyBRL(diferencaCentavos / 100)})`
+                    : ` (excede ${formatCurrencyBRL(-diferencaCentavos / 100)})`}
               </span>
             </div>
           )}
+          {errors.responsaveisValores ? (
+            <span className={errorTextClass}>{errors.responsaveisValores.message}</span>
+          ) : null}
         </div>
       )}
 
@@ -168,43 +185,6 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
         defaultRole={isPagador ? 'pagador' : 'membro'}
       />
     </div>
-  );
-}
-
-function ValorInput({
-  value,
-  onChange,
-  disabled
-}: {
-  value: number;
-  onChange: (v: number) => void;
-  disabled: boolean;
-}) {
-  const [raw, setRaw] = useState('');
-  const [focused, setFocused] = useState(false);
-
-  const display = focused
-    ? raw
-    : value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-
-  return (
-    <input
-      type="text"
-      inputMode="decimal"
-      value={display}
-      disabled={disabled}
-      onFocus={() => {
-        setRaw(value.toFixed(2).replace('.', ','));
-        setFocused(true);
-      }}
-      onChange={(e) => setRaw(e.target.value)}
-      onBlur={() => {
-        setFocused(false);
-        const parsed = parseFloat(raw.replace(/\./g, '').replace(',', '.'));
-        if (!isNaN(parsed) && parsed >= 0) onChange(parsed);
-      }}
-      className="w-20 min-w-0 shrink rounded-xl bg-surface-container ring-1 ring-white/5 px-2 py-1 text-right text-xs font-medium text-on-surface outline-none transition-all focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60"
-    />
   );
 }
 

@@ -726,6 +726,10 @@ export interface ConfirmarImportacaoFaturaResponse {
   contasCriadas?: number;
   /** @format int32 */
   contasDuplicadas?: number;
+  /** @format int32 */
+  contasPossivelmenteDuplicadas?: number;
+  /** @format int32 */
+  itensEmFaturaFechada?: number;
 }
 
 export interface ContaBancariaDetalheResponse {
@@ -2050,6 +2054,7 @@ export interface ImportacaoFaturaItemConfirmar {
   numeroParcela?: number;
   /** @format int32 */
   quantidadeParcelas?: number;
+  importarMesmoSeDuplicata?: boolean;
 }
 
 export interface ImportacaoFaturaItemPreview {
@@ -2066,6 +2071,8 @@ export interface ImportacaoFaturaItemPreview {
   numeroParcela?: number;
   /** @format int32 */
   quantidadeParcelas?: number;
+  possivelDuplicata?: boolean;
+  faturaFechada?: boolean;
 }
 
 export interface ImportacaoFaturaPreviewResponse {

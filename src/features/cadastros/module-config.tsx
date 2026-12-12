@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { TableColumnsType } from '../../components/data/AppDataTable';
 import type { ZodType } from 'zod';
 import {
+  BarChartOutlined,
   EditOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined
@@ -43,6 +44,7 @@ import {
 import { applyCpfCnpjMask, type InputMaskKind } from './input-masks';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { filterContaGerencialLancavel, mapContaGerencialSelectOptionsWithData, buildContaGerencialOptionLabel, sortContasGerenciaisByCodigo } from '../../shared/conta-gerencial';
+import { isCartaoTipo } from './forma-pagamento';
 
 export type SelectOption = {
   label: string;
@@ -86,7 +88,18 @@ export type RowAction<TSummary> = {
   danger?: boolean;
   isVisible?: (record: TSummary) => boolean;
   disabled?: (record: TSummary) => boolean;
+  /** Quando devolve um texto, a ação só roda depois de confirmada pelo usuário. */
+  confirm?: (record: TSummary) => { title: string; body: string; confirmLabel?: string } | null;
 };
+
+function confirmarInativacao(record: { nome?: string | null; descricao?: string | null }) {
+  const nome = record.nome ?? record.descricao ?? 'este registro';
+  return {
+    title: 'Inativar cadastro',
+    body: `Inativar "${nome}"? Ele deixa de aparecer nas opções de novos lançamentos.`,
+    confirmLabel: 'Sim, inativar'
+  };
+}
 
 export type MasterDataModuleConfig<
   TSummary extends { id: string } = { id: string },
@@ -356,8 +369,15 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
       href: (record) => `/pessoas/${record.id}`
     },
     {
+      key: 'resumo-financeiro',
+      label: 'Resumo financeiro',
+      icon: <BarChartOutlined />,
+      href: (record) => `/pessoas/${record.id}/resumo-financeiro`
+    },
+    {
       key: 'toggle-status',
       label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
+      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
       icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
       onClick: async (record) => {
         if (record.ativo) {
@@ -423,11 +443,11 @@ export const formasPagamentoModuleConfig: MasterDataModuleConfig<
   detail: cadastrosApi.formasPagamento.obterPorId,
   create: (payload) => cadastrosApi.formasPagamento.criar({
     ...payload,
-    ehCartao: payload.tipo === 'Credito' || payload.tipo === 'Debito'
+    ehCartao: isCartaoTipo(payload.tipo)
   }),
   update: (id, payload) => cadastrosApi.formasPagamento.atualizar(id, {
     ...payload,
-    ehCartao: payload.tipo === 'Credito' || payload.tipo === 'Debito'
+    ehCartao: isCartaoTipo(payload.tipo)
   }),
   toFormValues: (detail) => ({
     nome: detail.nome,
@@ -453,6 +473,7 @@ export const formasPagamentoModuleConfig: MasterDataModuleConfig<
     {
       key: 'toggle-status',
       label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
+      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
       icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
       onClick: async (record) => {
         if (record.ativo) {
@@ -580,6 +601,7 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
     {
       key: 'toggle-status',
       label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
+      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
       icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
       onClick: async (record) => {
         if (record.ativo) {
@@ -739,6 +761,7 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
     {
       key: 'toggle-status',
       label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
+      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
       icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
       onClick: async (record) => {
         if (record.ativo) {
@@ -864,6 +887,7 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
     {
       key: 'toggle-status',
       label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
+      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
       icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
       onClick: async (record) => {
         if (record.ativo) {

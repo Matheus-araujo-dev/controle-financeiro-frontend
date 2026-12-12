@@ -84,7 +84,7 @@ export function DashboardAiInsights({ mesReferencia }: Props) {
         <div className="text-center py-6 text-on-surface-variant text-sm">
           <span className="material-symbols-outlined block text-2xl mb-2 opacity-40" style={{ fontVariationSettings: "'FILL' 1" }}>psychology_alt</span>
           Análise indisponível no momento.{' '}
-          <Link to="/agente" className="text-primary underline">
+          <Link to="/agente/chat" className="text-primary underline">
             Use o chat do agente
           </Link>
         </div>

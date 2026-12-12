@@ -18,6 +18,7 @@ import {
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
+import { pageScopeNote } from '../../shared/page-scope';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { STYLE } from '../../shared/export/workbook';
@@ -82,10 +83,12 @@ export function RecurrenceListPage() {
 
   const resumo = useMemo(() => {
     const summary = data?.summary as RecorrenciaListSummary | undefined;
-    const valorReceitas = recorrencias
+    // Só recorrências ativas compõem o valor mensal: pausadas e encerradas não geram contas.
+    const vigentes = recorrencias.filter((item) => item.ativa && !item.encerrada);
+    const valorReceitas = vigentes
       .filter((item) => item.contaOrigemTipo === 'ContaReceber')
       .reduce((sum, item) => sum + item.valorLiquido, 0);
-    const valorDespesas = recorrencias
+    const valorDespesas = vigentes
       .filter((item) => item.contaOrigemTipo === 'ContaPagar')
       .reduce((sum, item) => sum + item.valorLiquido, 0);
     return {
@@ -93,8 +96,10 @@ export function RecurrenceListPage() {
       valorTotal: summary?.valorTotal ?? 0,
       valorReceitas,
       valorDespesas,
-      countAtivas: recorrencias.filter((item) => item.ativa).length,
-      countPausadas: recorrencias.filter((item) => !item.ativa && !item.encerrada).length
+      countAtivas: vigentes.length,
+      countPausadas: recorrencias.filter((item) => !item.ativa && !item.encerrada).length,
+      // A API não devolve esses totais por tipo/situação: os cards valem para a página exibida.
+      escopo: pageScopeNote(recorrencias.length, summary?.totalRegistros ?? data?.totalItems)
     };
   }, [data, recorrencias]);
 
@@ -150,10 +155,10 @@ export function RecurrenceListPage() {
       }
       summary={
         <>
-          <SummaryCard label="Receitas mensais" value={formatCurrencyBRL(resumo.valorReceitas)} accent="primary" />
-          <SummaryCard label="Despesas mensais" value={formatCurrencyBRL(resumo.valorDespesas)} accent="error" />
-          <SummaryCard label="Ativas" value={resumo.countAtivas} accent="primary" />
-          <SummaryCard label="Pausadas" value={resumo.countPausadas} accent="muted" />
+          <SummaryCard label="Receitas mensais" value={formatCurrencyBRL(resumo.valorReceitas)} accent="primary" footer={resumo.escopo} />
+          <SummaryCard label="Despesas mensais" value={formatCurrencyBRL(resumo.valorDespesas)} accent="error" footer={resumo.escopo} />
+          <SummaryCard label="Ativas" value={resumo.countAtivas} accent="primary" footer={resumo.escopo} />
+          <SummaryCard label="Pausadas" value={resumo.countPausadas} accent="muted" footer={resumo.escopo} />
         </>
       }
       summaryColumns={4}

@@ -8,6 +8,7 @@ import {
   type ReportState
 } from './relatorios-config';
 import type { ReportWorkbookDefinition } from './report-export';
+import { monthRangeIso, todayIso } from '../../shared/date';
 
 export type AlertSeverity = 'danger' | 'warning' | 'info';
 
@@ -58,7 +59,7 @@ export function buildAlertas(data: ReportState): AlertItem[] {
       id: 'fluxo-risco',
       severity: 'warning',
       title: `Risco de saldo negativo em ${fluxoDias.length} dia(s)`,
-      description: 'A projeção de fluxo de caixa indica dias com saldo negativo nos próximos 30 dias. Antecipe receitas ou adie despesas.',
+      description: `A projeção de fluxo de caixa indica dias com saldo negativo nos próximos ${data.fluxoCaixa?.dias ?? 30} dias. Antecipe receitas ou adie despesas.`,
       icon: 'trending_down'
     });
   }
@@ -107,19 +108,11 @@ export function buildAlertas(data: ReportState): AlertItem[] {
 }
 
 export function getCurrentReferenceMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return todayIso().slice(0, 7);
 }
 
 export function getMonthRange(referenceMonth: string) {
-  const [year, month] = referenceMonth.split('-').map(Number);
-  const start = new Date(year, month - 1, 1);
-  const end = new Date(year, month, 0);
-
-  return {
-    start: start.toISOString().split('T')[0],
-    end: end.toISOString().split('T')[0]
-  };
+  return monthRangeIso(`${referenceMonth}-01`);
 }
 
 export function emptyPaged<T, TSummary = unknown>(summary?: TSummary): PagedFinanceiro<T, TSummary> {
@@ -183,12 +176,91 @@ export function buildInadimplenciaRows(data: ReportState) {
   return [...pagar, ...receber].sort((a, b) => b.dias - a.dias || a.vencimento.localeCompare(b.vencimento));
 }
 
+/**
+ * Monta a planilha do relatório ativo. `data` deve trazer as listas já filtradas como na tela
+ * e `activeFilters` os filtros aplicados, para a planilha corresponder ao que o usuário vê.
+ */
+export function formatParcela(numeroParcela: number | undefined, quantidadeParcelas: number) {
+  return quantidadeParcelas > 1 ? `${numeroParcela ?? '?'}/${quantidadeParcelas}` : '-';
+}
+
+export type LancamentoRow = {
+  tipo: 'Pagar' | 'Receber';
+  id: string;
+  descricao: string;
+  parcela: string;
+  /** Contraparte: recebedor da conta a pagar, pagador da conta a receber. */
+  pessoa: string | null;
+  /** Pessoa da casa: pagador da conta a pagar, recebedor da conta a receber. */
+  responsavelNome: string | null;
+  dataEmissao: string;
+  dataVencimento: string;
+  dataLiquidacao: string | null;
+  formaPagamentoNome: string;
+  valorLiquido: number;
+  statusNome: string;
+  statusCodigo: string;
+};
+
+/**
+ * Uma linha por conta (cada parcela é uma conta, exibida como "3/10"), para que a soma das
+ * linhas e a contagem batam com os totais do servidor; tela e Excel usam a mesma lista.
+ */
+export function buildLancamentosRows(data: ReportState): LancamentoRow[] {
+  const pagar: LancamentoRow[] = (data.contasPagarLancamentos?.items ?? []).map((p) => ({
+    tipo: 'Pagar',
+    id: p.id,
+    descricao: p.descricao,
+    parcela: formatParcela(p.numeroParcela, p.quantidadeParcelas),
+    pessoa: p.recebedorNome ?? null,
+    responsavelNome: p.pagadorNome ?? null,
+    dataEmissao: p.dataEmissao,
+    dataVencimento: p.dataVencimento,
+    dataLiquidacao: p.dataLiquidacao ?? null,
+    formaPagamentoNome: p.formaPagamentoNome,
+    valorLiquido: p.valorLiquido,
+    statusNome: p.statusNome,
+    statusCodigo: p.statusCodigo
+  }));
+  const receber: LancamentoRow[] = (data.contasReceberLancamentos?.items ?? []).map((r) => ({
+    tipo: 'Receber',
+    id: r.id,
+    descricao: r.descricao,
+    parcela: formatParcela(r.numeroParcela, r.quantidadeParcelas),
+    pessoa: r.pagadorNome ?? null,
+    responsavelNome: r.recebedorNome ?? null,
+    dataEmissao: r.dataEmissao,
+    dataVencimento: r.dataVencimento,
+    dataLiquidacao: r.dataLiquidacao ?? null,
+    formaPagamentoNome: r.formaPagamentoNome,
+    valorLiquido: r.valorLiquido,
+    statusNome: r.statusNome,
+    statusCodigo: r.statusCodigo
+  }));
+  return [...pagar, ...receber].sort((a, b) => {
+    const resp = (a.responsavelNome ?? '').localeCompare(b.responsavelNome ?? '');
+    if (resp !== 0) return resp;
+    const emissao = b.dataEmissao.localeCompare(a.dataEmissao);
+    if (emissao !== 0) return emissao;
+    return a.dataVencimento.localeCompare(b.dataVencimento);
+  });
+}
+
+/** Rótulos das opções marcadas em um filtro, para registrar na planilha. */
+export function selectedLabels(values: string[], options: Array<{ value: string; label: string }>) {
+  return values.map((value) => options.find((option) => option.value === value)?.label ?? value).join(', ');
+}
+
 export function buildExportDefinition(
   activeReport: ReportKey,
   referenceMonth: string,
-  data: ReportState
+  data: ReportState,
+  activeFilters: Array<[string, string]> = []
 ): ReportWorkbookDefinition {
-  const filters: Array<[string, string]> = [['Mês de referência', referenceMonth]];
+  // O comparativo consulta os últimos N meses a partir de hoje: o mês de referência não se aplica.
+  const filters: Array<[string, string]> = activeReport === 'comparativo'
+    ? activeFilters
+    : [['Mês de referência', referenceMonth], ...activeFilters];
 
   if (activeReport === 'responsaveis') {
     return {
@@ -344,7 +416,7 @@ export function buildExportDefinition(
               Tipo: getRecorrenciaTipoLabel(item.contaOrigemTipo),
               Descrição: item.descricao,
               Pessoa: item.pessoaNome,
-              Responsável: item.pessoaSecundariaNome ?? '',
+              Responsável: item.pessoaSecundariaNome ?? '-',
               Valor: item.valorLiquido,
               Início: item.dataInicio,
               Fim: item.dataFim ?? '',
@@ -458,53 +530,56 @@ export function buildExportDefinition(
   }
 
   if (activeReport === 'lancamentos') {
-    const seenGroupsPagar = new Set<string>();
-    const pagarRows = (data.contasPagarLancamentos?.items ?? [])
-      .filter((p) => {
-        if (!p.grupoParcelamentoId) return true;
-        if (seenGroupsPagar.has(p.grupoParcelamentoId)) return false;
-        seenGroupsPagar.add(p.grupoParcelamentoId);
-        return true;
-      })
-      .map((p) => ({
-        Tipo: 'Pagar',
-        Descrição: p.descricao,
-        Parcela: p.grupoParcelamentoId && p.quantidadeParcelas > 1 ? `${p.quantidadeParcelas}x` : '-',
-        Recebedor: p.recebedorNome,
-        Responsável: p.pagadorNome ?? '-',
-        Emissão: p.dataEmissao,
-        Vencimento: p.dataVencimento,
-        Liquidação: p.dataLiquidacao ?? '-',
-        Forma: p.formaPagamentoNome,
-        Valor: p.valorLiquido,
-        Status: p.statusNome
-      }));
-    const seenGroupsReceber = new Set<string>();
-    const receberRows = (data.contasReceberLancamentos?.items ?? [])
-      .filter((r) => {
-        if (!r.grupoParcelamentoId) return true;
-        if (seenGroupsReceber.has(r.grupoParcelamentoId)) return false;
-        seenGroupsReceber.add(r.grupoParcelamentoId);
-        return true;
-      })
-      .map((r) => ({
-        Tipo: 'Receber',
-        Descrição: r.descricao,
-        Parcela: r.grupoParcelamentoId && r.quantidadeParcelas > 1 ? `${r.quantidadeParcelas}x` : '-',
-        Recebedor: r.pagadorNome,
-        Responsável: r.pagadorNome ?? '-',
-        Emissão: r.dataEmissao,
-        Vencimento: r.dataVencimento,
-        Liquidação: r.dataLiquidacao ?? '-',
-        Forma: r.formaPagamentoNome,
-        Valor: r.valorLiquido,
-        Status: r.statusNome
-      }));
     return {
       title: 'Relatório de lançamentos',
       filename: `relatorio-lancamentos-${referenceMonth}`,
       sheets: [
-        { name: 'Lançamentos', title: 'Relatório de lançamentos', filters, rows: [...pagarRows, ...receberRows] }
+        {
+          name: 'Lançamentos',
+          title: 'Relatório de lançamentos',
+          filters,
+          rows: buildLancamentosRows(data).map((item) => ({
+            Tipo: item.tipo,
+            Descrição: item.descricao,
+            Parcela: item.parcela,
+            Pessoa: item.pessoa ?? '-',
+            Responsável: item.responsavelNome ?? '-',
+            Emissão: item.dataEmissao,
+            Vencimento: item.dataVencimento,
+            Liquidação: item.dataLiquidacao ?? '-',
+            Forma: item.formaPagamentoNome,
+            Valor: item.valorLiquido,
+            Status: item.statusNome
+          }))
+        }
+      ]
+    };
+  }
+
+  if (activeReport === 'analises') {
+    const despesas = (data.contasGerenciais?.itens ?? [])
+      .filter((i) => i.tipo === 'Despesa')
+      .sort((a, b) => b.valorTotal - a.valorTotal);
+    const totalDespesas = data.contasGerenciais?.totalDespesas ?? 0;
+    return {
+      title: 'Análise de gastos',
+      filename: `relatorio-analises-${referenceMonth}`,
+      sheets: [
+        {
+          name: 'Análises',
+          title: 'Despesas por categoria',
+          filters,
+          rows: [
+            ...despesas.map((item) => ({
+              Categoria: item.descricao,
+              Valor: item.valorTotal,
+              'Participação (%)': totalDespesas ? Number(((item.valorTotal / totalDespesas) * 100).toFixed(1)) : 0
+            })),
+            { Categoria: 'Total receitas', Valor: data.contasGerenciais?.totalReceitas ?? 0, 'Participação (%)': '' },
+            { Categoria: 'Total despesas', Valor: totalDespesas, 'Participação (%)': '' },
+            { Categoria: 'Resultado', Valor: data.contasGerenciais?.saldo ?? 0, 'Participação (%)': '' }
+          ]
+        }
       ]
     };
   }

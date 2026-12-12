@@ -1,8 +1,9 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { DashboardCashPulse } from './DashboardCashPulse';
 import type { DashboardFluxoCaixaDia } from '../../../types/dashboard';
+import { addDaysIso, todayIso } from '../../../shared/date';
 
-const TODAY = new Date().toISOString().split('T')[0];
+const TODAY = todayIso();
 
 function makeItem(overrides: Partial<DashboardFluxoCaixaDia> = {}): DashboardFluxoCaixaDia {
   return {
@@ -18,9 +19,7 @@ function makeItem(overrides: Partial<DashboardFluxoCaixaDia> = {}): DashboardFlu
 
 function makeItems(count: number, base: Partial<DashboardFluxoCaixaDia> = {}): DashboardFluxoCaixaDia[] {
   return Array.from({ length: count }, (_, i) => {
-    const date = new Date('2026-07-01');
-    date.setDate(date.getDate() + i);
-    return makeItem({ data: date.toISOString().split('T')[0], ...base });
+    return makeItem({ data: addDaysIso('2026-07-01', i), ...base });
   });
 }
 

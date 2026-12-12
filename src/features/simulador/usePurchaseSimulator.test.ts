@@ -35,8 +35,8 @@ describe('simular', () => {
     expect(result.parcelado.valorTotal).toBeGreaterThan(baseInput.valor);
   });
 
-  it('recommends a_vista when saldo covers the purchase', () => {
-    const result = simular({ ...baseInput, valor: 500 });
+  it('recommends a_vista when saldo covers the purchase and keeps the reserve', () => {
+    const result = simular({ ...baseInput, valor: 500, saldoAtual: 20000 });
     expect(result.recomendacao).toBe('a_vista');
   });
 
@@ -79,7 +79,8 @@ describe('simular', () => {
 
   it('calculates comprometimento correctly', () => {
     const result = simular(baseInput);
-    expect(result.aVista.comprometimentoAposCompra).toBe(((5000 + 1200) / 8000) * 100);
+    // À vista sai do saldo: não vira despesa mensal (BUG-34).
+    expect(result.aVista.comprometimentoAposCompra).toBe((5000 / 8000) * 100);
     expect(result.parcelado.comprometimentoAposCompra).toBe(((5000 + 100) / 8000) * 100);
   });
 
@@ -89,6 +90,38 @@ describe('simular', () => {
     expect(result.parcelado.comprometimentoAposCompra).toBe(0);
     expect(result.recomendacao).toBe('nenhuma');
     expect(result.alertas).toContain('Dados de receita insuficientes para recomendar a compra.');
+  });
+
+  it('compra à vista com saldo folgado não recomenda parcelar com juros (BUG-34)', () => {
+    const result = simular({
+      valor: 5000,
+      parcelas: 12,
+      taxaJuros: 1.99,
+      saldoAtual: 50000,
+      receitaMensal: 8000,
+      despesaMensal: 5000,
+    });
+    expect(result.recomendacao).toBe('a_vista');
+    expect(result.aVista.comprometimentoAposCompra).toBe((5000 / 8000) * 100);
+    expect(result.saldoAposCompraAVista).toBe(45000);
+  });
+
+  it('recomenda parcelar quando pagar à vista compromete a reserva', () => {
+    // Sobram 500 após a compra, menos de um mês de despesas (5000).
+    const result = simular({ ...baseInput, valor: 4500, taxaJuros: 1 });
+    expect(result.recomendacao).toBe('parcelado');
+    expect(result.alertas).toContain('Pagar à vista deixa no saldo menos que um mês de despesas.');
+  });
+
+  it('com reserva comprometida e parcela pesada demais, recomenda à vista se o saldo cobre', () => {
+    const result = simular({ ...baseInput, valor: 4500, parcelas: 2, taxaJuros: 0, receitaMensal: 6000 });
+    expect(result.recomendacao).toBe('a_vista');
+  });
+
+  it('meses para recuperar não se aplica ao parcelado', () => {
+    const result = simular(baseInput);
+    expect(result.aVista.mesesParaRecuperar).toBe(1);
+    expect(result.parcelado.mesesParaRecuperar).toBeNull();
   });
 
   it('handles zero disponivel for mesesParaRecuperar', () => {

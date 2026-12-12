@@ -37,9 +37,12 @@ import {
   buildExportDefinition,
   buildInadimplenciaRows,
   exportarPdf,
+  buildLancamentosRows,
   getCurrentReferenceMonth,
-  getRecorrenciaTipoLabel
+  getRecorrenciaTipoLabel,
+  selectedLabels
 } from './relatorios-helpers';
+import type { ReportState } from './relatorios-config';
 import { AlertCard, FilterCombo, FilterInput, MetricCard, ReportTable } from './relatorios-components';
 
 
@@ -166,56 +169,15 @@ export function RelatoriosPage() {
     if (!responsavelId) return recorrencias;
     const option = responsavelOptions.find((o) => o.value === responsavelId);
     if (!option) return recorrencias;
+    // O responsável da recorrência é a pessoa secundária (pagador da conta a pagar, recebedor da a receber).
     const name = option.label.toLowerCase();
-    return recorrencias.filter((r) => r.pessoaNome?.toLowerCase() === name);
+    return recorrencias.filter((r) => r.pessoaSecundariaNome?.toLowerCase() === name);
   }, [recorrencias, responsavelId, responsavelOptions]);
 
-  const lancamentosRows = useMemo(() => {
-    const pagar = (data.contasPagarLancamentos?.items ?? []).map((p) => ({
-      tipo: 'Pagar' as const,
-      id: p.id,
-      grupoParcelamentoId: p.grupoParcelamentoId,
-      descricao: p.descricao,
-      quantidadeParcelas: p.quantidadeParcelas,
-      pessoa: p.recebedorNome,
-      responsavelNome: p.pagadorNome,
-      dataEmissao: p.dataEmissao,
-      dataVencimento: p.dataVencimento,
-      dataLiquidacao: p.dataLiquidacao,
-      formaPagamentoNome: p.formaPagamentoNome,
-      valorLiquido: p.valorLiquido,
-      statusNome: p.statusNome,
-      statusCodigo: p.statusCodigo
-    }));
-    const receber = (data.contasReceberLancamentos?.items ?? []).map((r) => ({
-      tipo: 'Receber' as const,
-      id: r.id,
-      grupoParcelamentoId: r.grupoParcelamentoId,
-      descricao: r.descricao,
-      quantidadeParcelas: r.quantidadeParcelas,
-      pessoa: r.pagadorNome,
-      responsavelNome: r.pagadorNome,
-      dataEmissao: r.dataEmissao,
-      dataVencimento: r.dataVencimento,
-      dataLiquidacao: r.dataLiquidacao,
-      formaPagamentoNome: r.formaPagamentoNome,
-      valorLiquido: r.valorLiquido,
-      statusNome: r.statusNome,
-      statusCodigo: r.statusCodigo
-    }));
-    const seenGroups = new Set<string>();
-    const grouped = [...pagar, ...receber].filter((item) => {
-      if (!item.grupoParcelamentoId) return true;
-      if (seenGroups.has(item.grupoParcelamentoId)) return false;
-      seenGroups.add(item.grupoParcelamentoId);
-      return true;
-    });
-    return grouped.sort((a, b) => {
-      const resp = (a.responsavelNome ?? '').localeCompare(b.responsavelNome ?? '');
-      if (resp !== 0) return resp;
-      return b.dataEmissao.localeCompare(a.dataEmissao);
-    });
-  }, [data.contasPagarLancamentos, data.contasReceberLancamentos]);
+  const lancamentosRows = useMemo(
+    () => buildLancamentosRows({ contasPagarLancamentos: data.contasPagarLancamentos, contasReceberLancamentos: data.contasReceberLancamentos }),
+    [data.contasPagarLancamentos, data.contasReceberLancamentos]
+  );
 
   const maiorDespesaResponsavel = Math.max(1, ...responsaveisFiltrados.map((item) => item.totalDespesas));
   const maiorContaGerencial = Math.max(1, ...contasGerenciaisFiltradas.map((item) => item.valorTotal));
@@ -272,8 +234,62 @@ export function RelatoriosPage() {
     [faturas]
   );
 
+  const responsavelLabel = (id: string) => responsavelOptions.find((option) => option.value === id)?.label ?? id;
+
+  /** Filtros aplicados na aba ativa, registrados na planilha exportada. */
+  function activeExportFilters(): Array<[string, string]> {
+    const pairs: Array<[string, string | undefined]> = [];
+    switch (activeReport) {
+      case 'responsaveis':
+        pairs.push(['Busca', responsaveisSearch]);
+        break;
+      case 'contas-gerenciais':
+        pairs.push(['Tipo', selectedLabels(contaTipo, contaTipoOptions)], ['Responsável', responsavelId && responsavelLabel(responsavelId)], ['Busca', contasGerenciaisSearch]);
+        break;
+      case 'analises':
+        pairs.push(['Tipo', selectedLabels(contaTipo, contaTipoOptions)], ['Responsável', responsavelId && responsavelLabel(responsavelId)]);
+        break;
+      case 'dre':
+        pairs.push(['Responsável', responsavelId && responsavelLabel(responsavelId)]);
+        break;
+      case 'fluxo-caixa':
+        pairs.push(['Horizonte', `${fluxoDias} dias`]);
+        break;
+      case 'previsoes':
+        pairs.push(['Origem', selectedLabels(previsaoOrigem, origemOptions)], ['Status', selectedLabels(previsaoStatus, statusPrevisaoOptions)]);
+        break;
+      case 'inadimplencia':
+        pairs.push(['Tipo', selectedLabels(inadimplenciaTipo, inadimplenciaTipoOptions)], ['Responsável', responsavelId && responsavelLabel(responsavelId)], ['Busca', inadimplenciaSearch]);
+        break;
+      case 'faturas':
+        pairs.push(['Status', selectedLabels(faturaStatus, faturaStatusOptions)], ['Cartão', faturaCartaoId && (cartaoOptions.find((option) => option.value === faturaCartaoId)?.label ?? faturaCartaoId)], ['Busca', faturaSearch]);
+        break;
+      case 'recorrencias':
+        pairs.push(['Tipo', selectedLabels(recorrenciaTipo, recorrenciaTipoOptions)], ['Situação', selectedLabels(recorrenciaAtiva, ativoOptions)], ['Responsável', responsavelId && responsavelLabel(responsavelId)], ['Busca', recorrenciaSearch]);
+        break;
+      case 'compras':
+        pairs.push(['Status', selectedLabels(compraStatus, compraStatusOptions)], ['Prioridade', selectedLabels(compraPrioridade, compraPrioridadeOptions)], ['Responsável', responsavelId && responsavelLabel(responsavelId)], ['Busca', compraSearch]);
+        break;
+      case 'lancamentos':
+        pairs.push(['Tipo', selectedLabels(lancamentosTipo, lancamentosTipoOptions)], ['Status', selectedLabels(lancamentosStatus, lancamentosStatusOptions)], ['Responsável', lancamentosResponsavelId && responsavelLabel(lancamentosResponsavelId)], ['Busca', lancamentosSearch]);
+        break;
+      case 'comparativo':
+        pairs.push(['Período', `Últimos ${comparativoMeses} meses`]);
+        break;
+      default:
+        break;
+    }
+    return pairs.filter((pair): pair is [string, string] => Boolean(pair[1]));
+  }
+
   function handleExportExcel() {
-    downloadReportWorkbook(buildExportDefinition(activeReport, referenceMonth, data));
+    // A planilha leva as mesmas listas filtradas no cliente que a tela exibe.
+    const exportData: ReportState = { ...data };
+    if (activeReport === 'responsaveis' && data.responsaveis) exportData.responsaveis = { ...data.responsaveis, itens: responsaveisFiltrados };
+    if (activeReport === 'contas-gerenciais' && data.contasGerenciais) exportData.contasGerenciais = { ...data.contasGerenciais, itens: contasGerenciaisFiltradas };
+    if (activeReport === 'faturas' && data.faturas) exportData.faturas = { ...data.faturas, items: faturasFiltradas };
+    if (activeReport === 'recorrencias' && data.recorrencias) exportData.recorrencias = { ...data.recorrencias, items: recorrenciasFiltradas };
+    downloadReportWorkbook(buildExportDefinition(activeReport, referenceMonth, exportData, activeExportFilters()));
   }
 
   if (loading && !data.resumo) {
@@ -789,10 +805,8 @@ export function RelatoriosPage() {
                           id: String(rowIndex), className: "hover:bg-primary/5", cells: [
                               <span key="cell0" className={`font-bold text-xs ${item.tipo === 'Pagar' ? 'text-error' : 'text-primary'}`}>{item.tipo}</span>,
                               <span key="cell1" className="font-bold">{item.descricao}</span>,
-                              <span key="cell2" className="text-on-surface-variant text-sm">
-                                            {item.grupoParcelamentoId && item.quantidadeParcelas > 1 ? `${item.quantidadeParcelas}x` : '-'}
-                                          </span>,
-                              <span key="cell3" className="text-on-surface-variant">{item.pessoa}</span>,
+                              <span key="cell2" className="text-on-surface-variant text-sm">{item.parcela}</span>,
+                              <span key="cell3" className="text-on-surface-variant">{item.pessoa ?? '-'}</span>,
                               <span key="cell4" className="text-on-surface-variant">{item.responsavelNome ?? '-'}</span>,
                               <span key="cell5">{formatDateBR(item.dataEmissao)}</span>,
                               <span key="cell6">{formatDateBR(item.dataVencimento)}</span>,
@@ -835,7 +849,7 @@ export function RelatoriosPage() {
                           <span key="cell0" className="font-bold">{getRecorrenciaTipoLabel(item.contaOrigemTipo)}</span>,
                           <span key="cell1" className="font-bold">{item.descricao}</span>,
                           <span key="cell2" className="text-on-surface-variant">{item.pessoaNome}</span>,
-                          <span key="cell3" className="text-on-surface-variant">{item.pessoaNome ?? '-'}</span>,
+                          <span key="cell3" className="text-on-surface-variant">{item.pessoaSecundariaNome ?? '-'}</span>,
                           <span key="cell4" className="font-bold">{formatCurrencyBRL(item.valorLiquido)}</span>,
                           <span key="cell5">{formatDateBR(item.dataInicio)}</span>,
                           <span key="cell6">{item.dataFim ? formatDateBR(item.dataFim) : '-'}</span>,

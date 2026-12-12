@@ -1,4 +1,5 @@
 import { createCsvBlob, createXlsxBlob, downloadBlob, type WorkbookCell } from './workbook';
+import { todayIso } from '../date';
 
 /**
  * Página de resultados paginados — estrutural para servir tanto PagedResult quanto PagedCadastro.
@@ -67,7 +68,7 @@ export function downloadRows<T>(
     columns.map((column) => column.header),
     ...rows.map((row) => columns.map((column) => column.value(row) ?? ''))
   ];
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = todayIso();
 
   if (format === 'csv') {
     downloadBlob(createCsvBlob(table), `${filename}-${stamp}.csv`);

@@ -1,5 +1,6 @@
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { getApiErrorMessage, isSessionRefreshRejected } from './api-error';
+import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import { getApiErrorCode, getApiErrorMessage, HTML_RESPONSE_MESSAGE, isSessionRefreshRejected } from './api-error';
+import { refreshSessionOnce } from './session-refresh';
 import { notify } from '../../store/notification-store';
 import { getSessionRevision, useAuthStore } from '../../store/auth-store';
 import type { AuthTokenResponse } from '../../types/auth';
@@ -30,30 +31,62 @@ export function resolveApiBaseUrl(envBaseUrl?: string, browserLocation: BrowserL
 
 type RetriableRequestConfig = InternalAxiosRequestConfig & { _retried?: boolean; _silentError?: boolean; _sessionRevision?: number };
 
-let refreshRevision = -1;
+/** Tempo limite padrão por tipo de requisição (API-07); um `timeout` explícito na chamada prevalece. */
+export const REQUEST_TIMEOUTS = {
+  /** Consultas idempotentes. */
+  query: 10_000,
+  /** Mutações (POST/PUT/PATCH/DELETE): cold start do servidor não pode virar "falha" com a operação concluída. */
+  mutation: 30_000,
+  /** Envio de arquivo (multipart/form-data): fotos de até 10 MB em rede móvel. */
+  upload: 120_000
+} as const;
+
+const SAFE_METHODS = new Set(['get', 'head', 'options']);
+
+export function resolveRequestTimeout(config: Pick<InternalAxiosRequestConfig, 'method' | 'data' | 'timeout'>): number {
+  if (config.timeout && config.timeout > 0) return config.timeout;
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) return REQUEST_TIMEOUTS.upload;
+  return SAFE_METHODS.has((config.method ?? 'get').toLowerCase()) ? REQUEST_TIMEOUTS.query : REQUEST_TIMEOUTS.mutation;
+}
+
 // Renovação que não chegou a ser respondida (rede, timeout, 5xx): a sessão continua valendo.
 const REFRESH_UNAVAILABLE = 'unavailable';
 type RefreshResult = AuthTokenResponse | typeof REFRESH_UNAVAILABLE | null;
-let refreshPromise: Promise<RefreshResult> | null = null;
 
 async function tryRefreshSession(baseURL: string): Promise<RefreshResult> {
   const revision = getSessionRevision();
-  if (refreshRevision !== revision) { refreshPromise = null; refreshRevision = revision; }
   // Refresh token is sent automatically via HttpOnly cookie — no body needed.
-  // Compartilha uma única renovação entre requisições concorrentes que tomaram 401.
-  refreshPromise ??= axios
-    .post<AuthTokenResponse>(`${baseURL}/auth/refresh`, {}, { timeout: 10000, withCredentials: true })
-    .then((response) => {
-      if (revision !== getSessionRevision()) return null;
-      useAuthStore.getState().applyTokenResponse(response.data);
-      return response.data;
-    })
-    .catch((error: unknown) => (isSessionRefreshRejected(error) ? null : REFRESH_UNAVAILABLE))
-    .finally(() => {
-      if (refreshRevision === revision) refreshPromise = null;
-    });
+  // Ponto único de renovação (mesma aba e entre abas): ver session-refresh.ts.
+  try {
+    const tokens = await refreshSessionOnce(() =>
+      axios
+        .post<AuthTokenResponse>(`${baseURL}/auth/refresh`, {}, { timeout: REQUEST_TIMEOUTS.query, withCredentials: true })
+        .then((response) => response.data)
+    );
+    if (revision !== getSessionRevision()) return null;
+    useAuthStore.getState().applyTokenResponse(tokens);
+    return tokens;
+  } catch (error) {
+    return isSessionRefreshRejected(error) ? null : REFRESH_UNAVAILABLE;
+  }
+}
 
-  return refreshPromise;
+function isHtmlResponse(response: AxiosResponse) {
+  const responseType = response.config?.responseType;
+  if (responseType === 'blob' || responseType === 'arraybuffer' || responseType === 'text') return false;
+  const contentType = String(response.headers?.['content-type'] ?? '');
+  return contentType.includes('text/html') || (typeof response.data === 'string' && /^\s*<!doctype html/i.test(response.data));
+}
+
+/** Corpo de erro em Blob (downloads com `responseType: 'blob'`) volta a ser o JSON do backend. */
+async function readBlobErrorBody(error: AxiosError) {
+  const data = error.response?.data;
+  if (typeof Blob === 'undefined' || !(data instanceof Blob) || !data.type.includes('json')) return;
+  try {
+    error.response!.data = JSON.parse(await data.text());
+  } catch {
+    /* corpo ilegível: segue com a mensagem genérica */
+  }
 }
 
 export function registerApiClientInterceptors(client: ReturnType<typeof axios.create>) {
@@ -67,6 +100,7 @@ export function registerApiClientInterceptors(client: ReturnType<typeof axios.cr
       throw new axios.CanceledError('Session changed');
     }
     request._sessionRevision ??= revision;
+    config.timeout = resolveRequestTimeout(config);
     config.headers = config.headers ?? {};
 
     if (token) {
@@ -81,9 +115,18 @@ export function registerApiClientInterceptors(client: ReturnType<typeof axios.cr
   return client.interceptors.response.use(
     (response) => {
       if ((response.config as RetriableRequestConfig)._sessionRevision !== getSessionRevision()) throw new axios.CanceledError('Session changed');
+      if (isHtmlResponse(response)) {
+        // Rewrite catch-all do host estático devolvendo index.html: não tratar HTML como JSON.
+        throw new AxiosError(HTML_RESPONSE_MESSAGE, 'ERR_HTML_RESPONSE', response.config, response.request, response);
+      }
       return response;
     },
     async (error: AxiosError) => {
+      await readBlobErrorBody(error);
+      if (!axios.isCancel(error)) {
+        // API-06: quem exibe `error.message` passa a mostrar o motivo devolvido pelo backend.
+        error.message = getApiErrorMessage(error);
+      }
       const status = error.response?.status;
       const originalRequest = error.config as RetriableRequestConfig | undefined;
 
@@ -97,7 +140,7 @@ export function registerApiClientInterceptors(client: ReturnType<typeof axios.cr
 
         if (renewed === REFRESH_UNAVAILABLE) {
           if (!originalRequest._silentError) {
-            notify('error', 'Falha na comunicacao com a API', 'Não foi possível renovar a sessão. Verifique a conexão e tente novamente.');
+            notify('error', 'Falha na comunicação com a API', 'Não foi possível renovar a sessão. Verifique a conexão e tente novamente.');
           }
           return Promise.reject(error);
         }
@@ -118,7 +161,8 @@ export function registerApiClientInterceptors(client: ReturnType<typeof axios.cr
       }
 
       if ((!status || status >= 500) && !originalRequest?._silentError) {
-        notify('error', 'Falha na comunicacao com a API', getApiErrorMessage(error));
+        const title = getApiErrorCode(error) === 'LLM_UNAVAILABLE' ? 'Serviço de IA indisponível' : 'Falha na comunicação com a API';
+        notify('error', title, error.message);
       }
 
       return Promise.reject(error);
@@ -128,7 +172,7 @@ export function registerApiClientInterceptors(client: ReturnType<typeof axios.cr
 
 export const apiClient = axios.create({
   baseURL: resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL),
-  timeout: 10000,
+  // Sem timeout fixo: o interceptor escolhe por tipo de requisição (REQUEST_TIMEOUTS).
   // Serializa arrays como chaves repetidas (`tiposPessoa=1&tiposPessoa=2`),
   // formato que o model binding do ASP.NET Core entende para filtros multi-select.
   paramsSerializer: { indexes: null }

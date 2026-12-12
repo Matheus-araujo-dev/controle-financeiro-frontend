@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { FinancialAccountListPage } from './FinancialAccountListPage';
 import { downloadRichExport } from '../../shared/export/richExport';
 import { openPrintReport } from '../../shared/export/printReport';
+import { todayIso } from '../../shared/date';
 
 vi.mock('../../shared/export/richExport', async () => {
   const actual = await vi.importActual<typeof import('../../shared/export/richExport')>('../../shared/export/richExport');
@@ -264,7 +265,7 @@ describe('FinancialAccountListPage', () => {
     // The valor == original so button label is "Confirmar"
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
 
-    const hoje = new Date().toISOString().split('T')[0];
+    const hoje = todayIso();
 
     await waitFor(() =>
       expect(config.liquidar).toHaveBeenCalledWith('1', {
@@ -486,7 +487,7 @@ describe('FinancialAccountListPage', () => {
     await userEvent.click(screen.getByRole('combobox', { name: /Per.odo de vencimento/i }));
     await userEvent.click(screen.getByRole('button', { name: 'Próximos 7 dias' }));
 
-    const hoje = new Date().toISOString().split('T')[0];
+    const hoje = todayIso();
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
         expect.objectContaining({ dataInicial: hoje })
@@ -635,7 +636,7 @@ describe('FinancialAccountListPage', () => {
     await userEvent.click(screen.getByRole('combobox', { name: /Per.odo de vencimento/i }));
     await userEvent.click(screen.getByRole('button', { name: 'Próximos 30 dias' }));
 
-    const hoje = new Date().toISOString().split('T')[0];
+    const hoje = todayIso();
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ dataInicial: hoje }))
     );
@@ -650,7 +651,7 @@ describe('FinancialAccountListPage', () => {
     await userEvent.click(screen.getByRole('combobox', { name: /Per.odo de vencimento/i }));
     await userEvent.click(screen.getByRole('button', { name: 'Hoje' }));
 
-    const hoje = new Date().toISOString().split('T')[0];
+    const hoje = todayIso();
     // wait for the filter state to propagate before triggering export
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ dataInicial: hoje }))
@@ -724,7 +725,7 @@ describe('FinancialAccountListPage', () => {
     await userEvent.click(screen.getByRole('combobox', { name: /Per.odo de vencimento/i }));
     await userEvent.click(screen.getByRole('button', { name: 'Hoje' }));
 
-    const hoje = new Date().toISOString().split('T')[0];
+    const hoje = todayIso();
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
         expect.objectContaining({

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ComboBox } from '../../../components/forms/ComboBox';
 import { formFieldClass, formLabelClass } from '../../../components/forms/FormPrimitives';
 import { cadastrosApi } from '../../../services/http/cadastros-api';
+import { getApiErrorMessage } from '../../../services/http/api-error';
 import { mapContaGerencialSelectOptions } from '../../../shared/conta-gerencial';
 import type { ContaGerencialTipo } from '../../../types/cadastros';
 import { QuickAddModal } from './QuickAddModal';
@@ -55,8 +56,8 @@ export function QuickAddContaGerencialModal({ open, onClose, onSuccess, defaultT
       const label = result.codigo ? `${result.codigo} - ${result.descricao}` : result.descricao;
       onSuccess(result.id, label);
       handleClose();
-    } catch {
-      setError('Falha ao salvar. Tente novamente.');
+    } catch (err) {
+      setError(getApiErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -94,7 +95,20 @@ export function QuickAddContaGerencialModal({ open, onClose, onSuccess, defaultT
 
       <div className="space-y-2">
         <label className={formLabelClass}>Natureza</label>
-        <ComboBox aria-label="Natureza" value={tipo} onChange={(value) => setTipo(value as ContaGerencialTipo)} options={tipoOptions} />
+        <ComboBox
+          aria-label="Natureza"
+          value={tipo}
+          onChange={(value) => {
+            const nextTipo = value as ContaGerencialTipo;
+            if (nextTipo !== tipo) {
+              // A conta pai precisa ter a mesma natureza: a escolhida deixa de valer.
+              setContaPaiId('');
+              setContaPaiOptions([]);
+            }
+            setTipo(nextTipo);
+          }}
+          options={tipoOptions}
+        />
       </div>
 
       <div className="space-y-2">
