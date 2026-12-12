@@ -410,7 +410,7 @@ export function FaturasPage() {
         </div>
       ) : null}
 
-      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-white/5">
+      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-on-surface/5">
         <AppDataTable
           rowKey="id"
           loading={isFetching}
@@ -429,7 +429,7 @@ export function FaturasPage() {
               mobileRole: 'title',
               render: (value, record: FaturaResumo) => (
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-sm font-semibold text-white">{formatMonthYearBR(String(value))}</span>
+                  <span className="text-sm font-semibold text-on-surface">{formatMonthYearBR(String(value))}</span>
                   <span className="text-xs text-on-surface-variant">Fechamento {formatDateBR(record.dataFechamento)}</span>
                 </div>
               )
@@ -453,7 +453,7 @@ export function FaturasPage() {
 
                 return (
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-sm font-semibold text-white">
+                    <span className="text-sm font-semibold text-on-surface">
                       {String(value)}
                       {cartao?.numeroFinal ? ` •••• ${cartao.numeroFinal}` : ''}
                     </span>
@@ -472,7 +472,7 @@ export function FaturasPage() {
               render: (value, record: FaturaResumo) => (
                 <span
                   className={`text-sm font-headline font-bold ${
-                    record.statusCodigo === 'ABERTA' ? 'text-primary' : 'text-white'
+                    record.statusCodigo === 'ABERTA' ? 'text-primary' : 'text-on-surface'
                   }`}
                 >
                   {formatCurrencyBRL(Number(value))}

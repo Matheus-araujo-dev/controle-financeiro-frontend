@@ -24,7 +24,7 @@ const KpiCard: React.FC<KpiCardProps> = ({
   };
 
   return (
-    <div className="totalizador-card p-3 sm:p-6 sm:min-h-[148px] flex flex-col group">
+    <div className="rounded-card border border-on-surface/5 bg-surface-container-low transition-colors hover:border-on-surface/10 p-3 sm:p-6 sm:min-h-[148px] flex flex-col group">
       <div className="flex justify-between items-start gap-2">
         <span className="text-[11px] sm:text-xs uppercase tracking-wide text-on-surface-variant font-bold">
           {label}

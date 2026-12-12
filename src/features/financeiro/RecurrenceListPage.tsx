@@ -305,7 +305,7 @@ export function RecurrenceListPage() {
                   <CheckCircleFilled className="text-[10px]" /> Ativa
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] border border-white/8 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-on-surface/[0.04] border border-on-surface/8 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
                   <PauseCircleOutlined className="text-[10px]" /> {record.encerrada ? 'Encerrada' : 'Pausada'}
                 </span>
               )

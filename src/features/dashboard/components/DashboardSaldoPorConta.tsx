@@ -11,10 +11,10 @@ export function DashboardSaldoPorConta({ contas }: Props) {
   const sorted = [...ativas].sort((a, b) => b.saldoAtual - a.saldoAtual);
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-white/5 bg-surface-container-low p-4 sm:p-6">
+    <div className="flex flex-col gap-4 rounded-3xl border border-on-surface/5 bg-surface-container-low p-4 sm:p-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl border border-white/5 bg-surface-container text-primary">
+          <div className="grid h-10 w-10 place-items-center rounded-xl border border-on-surface/5 bg-surface-container text-primary">
             <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>account_balance</span>
           </div>
           <div>
@@ -39,7 +39,7 @@ export function DashboardSaldoPorConta({ contas }: Props) {
             return (
               <li
                 key={conta.id}
-                className="flex items-center gap-3 rounded-2xl border border-white/5 bg-surface-container px-4 py-3 transition-colors hover:bg-surface-container-high"
+                className="flex items-center gap-3 rounded-2xl border border-on-surface/5 bg-surface-container px-4 py-3 transition-colors hover:bg-surface-container-high"
               >
                 <div
                   className="grid h-9 w-9 shrink-0 place-items-center rounded-xl"

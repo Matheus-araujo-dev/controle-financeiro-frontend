@@ -37,7 +37,7 @@ export const DashboardCashPulse: React.FC<DashboardCashPulseProps> = ({ items })
   }
 
   return (
-    <div className="lg:col-span-2 p-6 flex flex-col gap-4 bg-surface-container-low rounded-2xl border border-white/6">
+    <div className="lg:col-span-2 p-6 flex flex-col gap-4 bg-surface-container-low rounded-2xl border border-on-surface/6">
       {/* Header */}
       <div className="flex justify-between items-start">
         <div>
@@ -50,7 +50,7 @@ export const DashboardCashPulse: React.FC<DashboardCashPulseProps> = ({ items })
       </div>
 
       {/* Info panel */}
-      <div className="flex items-center justify-between rounded-xl bg-surface-container px-3 py-2 border border-white/5 min-h-[38px]">
+      <div className="flex items-center justify-between rounded-xl bg-surface-container px-3 py-2 border border-on-surface/5 min-h-[38px]">
         {displayItem ? (
           <>
             <span className="text-xs text-on-surface-variant font-medium">
@@ -77,7 +77,7 @@ export const DashboardCashPulse: React.FC<DashboardCashPulseProps> = ({ items })
         {/* Bars */}
         <div className="relative h-40 flex items-end gap-px sm:gap-[1.5px]">
           {/* Baseline */}
-          <div className="absolute bottom-0 left-0 right-0 h-px bg-white/10 pointer-events-none" />
+          <div className="absolute bottom-0 left-0 right-0 h-px bg-on-surface/10 pointer-events-none" />
 
           {safeItems.map((item, index) => {
             const h = (Math.abs(item.saldoFinalPrevisto) / maxSaldo) * 100;

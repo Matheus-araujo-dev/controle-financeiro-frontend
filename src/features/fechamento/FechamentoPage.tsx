@@ -18,7 +18,7 @@ const money = formatCurrencyBRL;
 function ChecklistRow({ item }: { item: FechamentoMensalItem }) {
   const ok = item.quantidade === 0;
   return (
-    <div className="flex items-start gap-4 p-4 rounded-xl border border-white/5 hover:border-white/10 transition-colors">
+    <div className="flex items-start gap-4 p-4 rounded-xl border border-on-surface/5 hover:border-on-surface/10 transition-colors">
       <div className={`flex items-center justify-center w-10 h-10 rounded-xl ${ok ? 'bg-primary/10' : 'bg-error/10'} shrink-0`}>
         <span className={`material-symbols-outlined ${ok ? 'text-primary' : 'text-error'}`}>{ok ? 'check_circle' : 'error'}</span>
       </div>
@@ -127,7 +127,7 @@ export function FechamentoPage() {
                 <ChecklistRow key={item.id} item={item} />
               ))}
             </div>
-            <aside className="p-6 rounded-2xl bg-surface-container-low border border-white/6 self-start space-y-4">
+            <aside className="p-6 rounded-2xl bg-surface-container-low border border-on-surface/6 self-start space-y-4">
               <div>
                 <p className="text-sm font-bold">{data.prontoParaFechar ? 'Sem bloqueios' : `${data.quantidadeBloqueios} bloqueio(s)`}</p>
                 <p className="text-xs text-on-surface-variant mt-1">{data.quantidadeLancamentos} lançamento(s) avaliados pelo servidor.</p>
@@ -140,7 +140,7 @@ export function FechamentoPage() {
                   <button
                     type="button"
                     onClick={() => setReabrindo(true)}
-                    className="w-full rounded-lg border border-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/5"
+                    className="w-full rounded-lg border border-on-surface/10 px-4 py-2 text-sm font-semibold hover:bg-on-surface/5"
                   >
                     Reabrir mês
                   </button>
@@ -159,7 +159,7 @@ export function FechamentoPage() {
                       type="button"
                       onClick={() => setConfirmandoFechar(false)}
                       disabled={fechar.isPending}
-                      className="flex-1 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/5"
+                      className="flex-1 rounded-lg border border-on-surface/10 px-3 py-2 text-xs font-semibold hover:bg-on-surface/5"
                     >
                       Cancelar
                     </button>

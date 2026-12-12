@@ -41,10 +41,10 @@ export function DashboardInvestimentos() {
   const top5 = useMemo(() => [...ativos].sort((a, b) => b.valorAtual - a.valorAtual).slice(0, 5), [ativos]);
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-white/5 bg-surface-container-low p-6">
+    <div className="flex flex-col gap-4 rounded-3xl border border-on-surface/5 bg-surface-container-low p-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl border border-white/5 bg-surface-container text-primary">
+          <div className="grid h-10 w-10 place-items-center rounded-xl border border-on-surface/5 bg-surface-container text-primary">
             <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>trending_up</span>
           </div>
           <div>
@@ -59,15 +59,15 @@ export function DashboardInvestimentos() {
 
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl border border-white/5 bg-surface-container p-3">
+        <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-3">
           <p className="text-[10px] text-on-surface-variant">Investido</p>
           <p className="mt-0.5 text-sm font-bold tabular-nums text-on-surface">{formatCurrencyBRL(totalInvestido)}</p>
         </div>
-        <div className="rounded-2xl border border-white/5 bg-surface-container p-3">
+        <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-3">
           <p className="text-[10px] text-on-surface-variant">Atual</p>
           <p className="mt-0.5 text-sm font-bold tabular-nums text-primary">{formatCurrencyBRL(totalAtual)}</p>
         </div>
-        <div className="rounded-2xl border border-white/5 bg-surface-container p-3">
+        <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-3">
           <p className="text-[10px] text-on-surface-variant">Rendimento</p>
           <p className={`mt-0.5 text-sm font-bold tabular-nums ${totalReturn >= 0 ? 'text-primary' : 'text-error'}`}>
             {returnPct >= 0 ? '+' : ''}{returnPct.toFixed(1)}%
@@ -102,7 +102,7 @@ export function DashboardInvestimentos() {
                   <span className="font-medium text-on-surface">{label}</span>
                   <span className="tabular-nums text-on-surface-variant">{pct.toFixed(0)}% · {formatCurrencyBRL(valor)}</span>
                 </div>
-                <div className="h-1 w-full rounded-full bg-white/5">
+                <div className="h-1 w-full rounded-full bg-on-surface/5">
                   <div className="h-1 rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: cor }} />
                 </div>
               </div>

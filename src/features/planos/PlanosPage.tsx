@@ -148,13 +148,13 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-6 shadow-2xl">
+      <div className="mx-4 w-full max-w-lg rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl">
         <div className="mb-6 flex items-center justify-between">
           <h2 className="font-headline text-xl font-extrabold text-on-surface">{isEditing ? 'Editar plano' : 'Novo plano de poupança'}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-9 w-9 place-items-center rounded-xl text-on-surface-variant hover:bg-white/10"
+            className="grid h-9 w-9 place-items-center rounded-xl text-on-surface-variant hover:bg-on-surface/10"
           >
             <span className="material-symbols-outlined text-lg">close</span>
           </button>
@@ -170,7 +170,7 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
               value={form.nome}
               onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))}
               placeholder="Ex: Reserva de emergência"
-              className="w-full rounded-xl border border-white/10 bg-surface-container px-4 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
+              className="w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
             />
           </div>
 
@@ -181,7 +181,7 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
               value={form.descricao}
               onChange={(e) => setForm((f) => ({ ...f, descricao: e.target.value }))}
               placeholder="Opcional"
-              className="w-full rounded-xl border border-white/10 bg-surface-container px-4 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
+              className="w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
             />
           </div>
 
@@ -192,7 +192,7 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
                 value={form.valorMensal}
                 onChange={(v) => setForm((f) => ({ ...f, valorMensal: v }))}
                 placeholder="R$ 0,00"
-                className="h-10 w-full rounded-xl border border-white/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+                className="h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
               />
             </div>
             <div>
@@ -204,7 +204,7 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
                 value={form.numParcelas}
                 onChange={(e) => setForm((f) => ({ ...f, numParcelas: e.target.value }))}
                 placeholder="12"
-                className="h-10 w-full rounded-xl border border-white/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+                className="h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
               />
             </div>
           </div>
@@ -221,7 +221,7 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
             </div>
           )}
 
-          <div className="rounded-2xl border border-white/5 bg-surface-container p-4 space-y-3">
+          <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-4 space-y-3">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-sm text-on-surface-variant">receipt_long</span>
               <p className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">Gerar conta a pagar ao adiantar</p>
@@ -305,7 +305,7 @@ function RetiradaModal({ plano, onClose, onSaved }: RetiradaModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-sm rounded-3xl border border-white/10 bg-surface-container-low p-6 shadow-2xl">
+      <div className="mx-4 w-full max-w-sm rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl">
         <h2 className="mb-4 font-headline text-lg font-extrabold text-on-surface">Retirar do plano</h2>
         <p className="mb-4 text-sm text-on-surface-variant">
           Disponível: <span className="font-bold text-primary">{formatCurrencyBRL(plano.totalAcumulado)}</span>
@@ -315,7 +315,7 @@ function RetiradaModal({ plano, onClose, onSaved }: RetiradaModalProps) {
           value={valor}
           onChange={setValor}
           placeholder="Valor a retirar"
-          className="mb-4 h-10 w-full rounded-xl border border-white/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+          className="mb-4 h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
         />
         <div className="flex gap-3">
           <Button type="button" variant="ghost" onClick={onClose} className="flex-1">
@@ -386,7 +386,7 @@ function PlanoActions({ plano, onEditar, onAdiantar, onRetirar, onCancelar, load
         <button
           type="button"
           onClick={onEditar}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-container px-3 py-1.5 text-xs font-bold text-on-surface-variant transition-colors hover:border-primary/20 hover:text-primary"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-on-surface/10 bg-surface-container px-3 py-1.5 text-xs font-bold text-on-surface-variant transition-colors hover:border-primary/20 hover:text-primary"
         >
           <span className="material-symbols-outlined text-sm">edit</span>
           Editar
@@ -559,12 +559,12 @@ export function PlanosPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar plano..."
-              className="h-10 min-w-[200px] flex-1 rounded-xl border border-white/10 bg-surface-container px-4 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
+              className="h-10 min-w-[200px] flex-1 rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
             />
             <button
               type="button"
               onClick={() => setShowCancelados((v) => !v)}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${showCancelados ? 'border-primary/30 bg-primary/15 text-primary' : 'border-white/10 bg-surface-container text-on-surface-variant hover:border-primary/20 hover:text-primary'}`}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${showCancelados ? 'border-primary/30 bg-primary/15 text-primary' : 'border-on-surface/10 bg-surface-container text-on-surface-variant hover:border-primary/20 hover:text-primary'}`}
             >
               <span className="material-symbols-outlined text-sm">visibility</span>
               {showCancelados ? 'Ocultando cancelados' : 'Ver cancelados'}
@@ -633,7 +633,7 @@ export function PlanosPage() {
                         {plano.parcelasPagas}/{plano.numParcelas}
                       </span>{' '}
                       · <span>{pct.toFixed(0)}%</span>
-                      <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/5">
+                      <div className="mt-1 h-2 overflow-hidden rounded-full bg-on-surface/5">
                         <div
                           className={plano.concluido ? 'h-full bg-primary' : pct >= 80 ? 'h-full bg-warning' : 'h-full bg-primary/60'}
                           style={{ width: `${Math.min(pct, 100)}%` }}

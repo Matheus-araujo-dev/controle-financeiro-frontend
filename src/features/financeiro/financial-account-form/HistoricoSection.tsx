@@ -9,7 +9,7 @@ function acaoColor(acao: string): string {
   if (acao === 'Liquidação') return 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
   if (acao === 'Estorno') return 'bg-amber-500/20 text-amber-400 border-amber-500/30';
   if (acao === 'Exclusão') return 'bg-error/20 text-error border-error/30';
-  return 'bg-white/8 text-on-surface-variant border-white/10';
+  return 'bg-on-surface/8 text-on-surface-variant border-on-surface/10';
 }
 
 function acaoIcon(acao: string): string {
@@ -22,7 +22,7 @@ function acaoIcon(acao: string): string {
 
 function AlteracaoRow({ campo, antes, depois, mostrarAntes }: AlteracaoCampo & { mostrarAntes: boolean }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-1.5 border-b border-white/5 last:border-0 text-xs">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-1.5 border-b border-on-surface/5 last:border-0 text-xs">
       <div className="min-w-0">
         <div className="text-on-surface-variant truncate">{campo}</div>
         {mostrarAntes ? (
@@ -54,7 +54,7 @@ function HistoricoCard({ entrada }: { entrada: HistoricoEntrada }) {
             {icon}
           </span>
         </div>
-        <div className="w-px flex-1 bg-white/8 mt-1" />
+        <div className="w-px flex-1 bg-on-surface/8 mt-1" />
       </div>
       <div className="pb-6 flex-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2 mb-1">

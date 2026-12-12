@@ -18,7 +18,7 @@ export function FormSection({ title, eyebrow, icon, children, className = '', st
       {(title || eyebrow || icon) && (
         <div className={`mb-6 flex items-center gap-3 ${compact ? 'mb-5' : ''}`}>
           {icon && (
-            <div className="w-12 h-12 bg-surface-container rounded-xl flex items-center justify-center shadow border border-white/5 shrink-0 text-primary">
+            <div className="w-12 h-12 bg-surface-container rounded-xl flex items-center justify-center shadow border border-on-surface/5 shrink-0 text-primary">
               {icon}
             </div>
           )}

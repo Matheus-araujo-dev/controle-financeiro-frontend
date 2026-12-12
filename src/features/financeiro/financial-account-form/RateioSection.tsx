@@ -93,7 +93,7 @@ export function RateioSection({ form }: RateioSectionProps) {
         ))}
       </div>
 
-      <div className="flex items-center justify-between border-t border-white/5 pt-4">
+      <div className="flex items-center justify-between border-t border-on-surface/5 pt-4">
         <span className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">Total Rateado</span>
         <span className={`font-headline text-lg font-extrabold ${Math.abs(totalRateios - valorLiquido) < 0.01 ? 'text-primary' : 'text-warning'}`}>
           {formatCurrencyBRL(totalRateios)}

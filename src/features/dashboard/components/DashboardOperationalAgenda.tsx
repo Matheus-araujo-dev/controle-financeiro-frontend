@@ -19,7 +19,7 @@ export const DashboardOperationalAgenda: React.FC<DashboardOperationalAgendaProp
   }
 
   return (
-    <div className="p-6 flex flex-col gap-6 bg-surface-container-low rounded-2xl border border-white/6">
+    <div className="p-6 flex flex-col gap-6 bg-surface-container-low rounded-2xl border border-on-surface/6">
       <div className="flex justify-between items-center">
         <h3 className="text-lg font-headline font-bold">Agenda</h3>
       </div>
@@ -41,7 +41,7 @@ export const DashboardOperationalAgenda: React.FC<DashboardOperationalAgendaProp
                   bg-surface-container-low p-3 rounded-xl border-l-4 transition-all duration-300 group-hover:bg-surface-container
                   ${item.tipoLancamento === 'ContaPagar' ? 'border-error' : 'border-primary'}
                 `}>
-                  <p className="text-xs font-bold text-on-surface group-hover:text-white transition-colors">
+                  <p className="text-xs font-bold text-on-surface group-hover:text-on-surface transition-colors">
                     {item.descricao}
                   </p>
                   <div className="flex justify-between items-center mt-2">

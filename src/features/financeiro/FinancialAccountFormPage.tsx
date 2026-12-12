@@ -131,7 +131,7 @@ export function FinancialAccountFormPage({
                 Na edição o reembolso sai pelo ReembolsoModal (`reembolsos.criar`, em grupo) — são dois caminhos
                 com regras diferentes; unificar depende de ARQ-02 (regra no backend). */}
             {!id ? (
-              <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/8 bg-surface-container px-5 py-4">
+              <div className="flex items-center justify-between gap-4 rounded-2xl border border-on-surface/8 bg-surface-container px-5 py-4">
                 <div>
                   <p className="text-sm font-bold text-on-surface">
                     {isReceita ? 'Gerar conta a pagar (reembolso)' : 'Gerar conta a receber (reembolso)'}
@@ -148,7 +148,7 @@ export function FinancialAccountFormPage({
                   onClick={() => setGerarReembolso((prev) => !prev)}
                   className={[
                     'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors',
-                    gerarReembolso ? 'bg-primary border-transparent' : 'bg-white/10 border-white/25'
+                    gerarReembolso ? 'bg-primary border-transparent' : 'bg-on-surface/10 border-on-surface/25'
                   ].join(' ')}
                 >
                   <span

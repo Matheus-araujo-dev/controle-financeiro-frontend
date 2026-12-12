@@ -358,7 +358,7 @@ export function RelatoriosPage() {
         />
       </div>
 
-      <div className="report-tabs rounded-2xl border border-white/5 bg-surface-container-low p-4 space-y-4">
+      <div className="report-tabs rounded-2xl border border-on-surface/5 bg-surface-container-low p-4 space-y-4">
         {reportGroups.map((group) => (
           <div key={group.group}>
             <div className="flex items-center gap-2 mb-2 px-1">
@@ -437,7 +437,7 @@ export function RelatoriosPage() {
             <PageState state="empty" title="Nenhum lançamento no período" subtitle="Ajuste o mês de referência ou registre lançamentos com responsável." />
           ) : (
             responsaveisFiltrados.map((item) => (
-              <div key={item.responsavelId ?? 'sem-responsavel'} className="space-y-3 rounded-2xl border border-white/5 bg-surface-container px-5 py-4">
+              <div key={item.responsavelId ?? 'sem-responsavel'} className="space-y-3 rounded-2xl border border-on-surface/5 bg-surface-container px-5 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 font-black text-primary">
@@ -455,7 +455,7 @@ export function RelatoriosPage() {
                     <MetricInline label="Saldo" value={formatCurrencyBRL(item.saldoLiquido)} />
                   </div>
                 </div>
-                <div className="flex h-2 overflow-hidden rounded-full bg-white/5">
+                <div className="flex h-2 overflow-hidden rounded-full bg-on-surface/5">
                   <div className="h-full bg-tertiary" style={{ width: `${(item.totalDespesasCartao / maiorDespesaResponsavel) * 100}%` }} />
                   <div
                     className="h-full bg-primary/70"
@@ -502,7 +502,7 @@ export function RelatoriosPage() {
               />
             ) : (
               contasGerenciaisFiltradas.map((item) => (
-                <div key={item.contaGerencialId} className="rounded-2xl border border-white/5 bg-surface-container p-5">
+                <div key={item.contaGerencialId} className="rounded-2xl border border-on-surface/5 bg-surface-container p-5">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <div className="font-bold text-on-surface">
@@ -517,7 +517,7 @@ export function RelatoriosPage() {
                       {formatCurrencyBRL(item.valorTotal)}
                     </div>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-white/5">
+                  <div className="h-2 overflow-hidden rounded-full bg-on-surface/5">
                     <div
                       className={item.tipo === 'Receita' ? 'h-full bg-primary' : 'h-full bg-error'}
                       style={{ width: `${(item.valorTotal / maiorContaGerencial) * 100}%` }}
@@ -699,7 +699,7 @@ export function RelatoriosPage() {
                     ? 'text-error'
                     : 'text-tertiary';
                 return (
-                  <div key={cartao.id} className="rounded-2xl border border-white/5 bg-surface-container p-5 space-y-4">
+                  <div key={cartao.id} className="rounded-2xl border border-on-surface/5 bg-surface-container p-5 space-y-4">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <div className="font-bold text-on-surface">{cartao.nome}</div>
@@ -717,7 +717,7 @@ export function RelatoriosPage() {
 
                     {limite > 0 ? (
                       <>
-                        <div className="flex h-2 overflow-hidden rounded-full bg-white/5">
+                        <div className="flex h-2 overflow-hidden rounded-full bg-on-surface/5">
                           <div
                             className={`h-full rounded-full transition-all ${pct > 85 ? 'bg-error' : pct > 60 ? 'bg-tertiary' : 'bg-primary'}`}
                             style={{ width: `${pct}%` }}
@@ -948,7 +948,7 @@ export function RelatoriosPage() {
           ) : (
             <>
               {/* Gráfico: Receitas vs Despesas */}
-              <div className="rounded-2xl border border-white/5 bg-surface-container-low p-5 space-y-3">
+              <div className="rounded-2xl border border-on-surface/5 bg-surface-container-low p-5 space-y-3">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Receitas vs Despesas</p>
                 <ResponsiveContainer width="100%" height={260}>
                   <BarChart data={data.comparativo?.itens} margin={{ top: 4, right: 8, left: 8, bottom: 4 }} barGap={4}>
@@ -990,7 +990,7 @@ export function RelatoriosPage() {
                   })))}/>
 
               {/* Gráfico: Receitas / Despesas / Saldo */}
-              <div className="rounded-2xl border border-white/5 bg-surface-container-low p-5 space-y-3">
+              <div className="rounded-2xl border border-on-surface/5 bg-surface-container-low p-5 space-y-3">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Balanço mensal — Receitas, Despesas e Saldo</p>
                 <ResponsiveContainer width="100%" height={280}>
                   <BarChart
@@ -1038,7 +1038,7 @@ export function RelatoriosPage() {
             />
           </div>
 
-          <div className="space-y-1 rounded-2xl border border-white/5 bg-surface-container-low overflow-hidden">
+          <div className="space-y-1 rounded-2xl border border-on-surface/5 bg-surface-container-low overflow-hidden">
             <div className="bg-surface-container px-6 py-3">
               <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: '#2bf58e' }}>Receitas</span>
             </div>
@@ -1053,7 +1053,7 @@ export function RelatoriosPage() {
             {(data.contasGerenciais?.itens.filter((i) => i.tipo === 'Receita') ?? []).length === 0 && (
               <p className="px-6 py-3 text-sm text-on-surface-variant italic">Nenhuma receita no período.</p>
             )}
-            <div className="flex items-center justify-between border-t border-white/10 bg-surface-container px-6 py-3">
+            <div className="flex items-center justify-between border-t border-on-surface/10 bg-surface-container px-6 py-3">
               <span className="text-sm font-bold text-on-surface">Total Receitas</span>
               <span className="font-headline text-lg font-extrabold text-primary">{formatCurrencyBRL(data.contasGerenciais?.totalReceitas ?? 0)}</span>
             </div>
@@ -1072,7 +1072,7 @@ export function RelatoriosPage() {
             {(data.contasGerenciais?.itens.filter((i) => i.tipo === 'Despesa') ?? []).length === 0 && (
               <p className="px-6 py-3 text-sm text-on-surface-variant italic">Nenhuma despesa no período.</p>
             )}
-            <div className="flex items-center justify-between border-t border-white/10 bg-surface-container px-6 py-3">
+            <div className="flex items-center justify-between border-t border-on-surface/10 bg-surface-container px-6 py-3">
               <span className="text-sm font-bold text-on-surface">Total Despesas</span>
               <span className="font-headline text-lg font-extrabold text-error">{formatCurrencyBRL(data.contasGerenciais?.totalDespesas ?? 0)}</span>
             </div>
@@ -1119,7 +1119,7 @@ export function RelatoriosPage() {
             />
           </div>
 
-          <div className="rounded-3xl border border-white/5 bg-surface-container-low p-6 space-y-4">
+          <div className="rounded-3xl border border-on-surface/5 bg-surface-container-low p-6 space-y-4">
             <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Despesas por categoria</p>
             {contasGerenciais.filter((c) => c.tipo === 'Despesa').length === 0 ? (
               <PageState state="empty" title="Sem despesas no período" subtitle="Nenhuma despesa foi lançada neste mês." />
@@ -1141,7 +1141,7 @@ export function RelatoriosPage() {
                             <span className="ml-2 text-xs text-on-surface-variant">{pct.toFixed(1)}%</span>
                           </div>
                         </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-white/5">
+                        <div className="h-2 overflow-hidden rounded-full bg-on-surface/5">
                           <div className="h-full bg-error/70" style={{ width: `${pct}%` }} />
                         </div>
                       </div>
@@ -1151,7 +1151,7 @@ export function RelatoriosPage() {
             )}
           </div>
 
-          <div className="rounded-3xl border border-white/5 bg-surface-container-low p-6 space-y-4">
+          <div className="rounded-3xl border border-on-surface/5 bg-surface-container-low p-6 space-y-4">
             <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Receitas vs Despesas — gráfico</p>
             <ResponsiveContainer width="100%" height={260}>
               <BarChart

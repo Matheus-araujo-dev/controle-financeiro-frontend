@@ -6,7 +6,7 @@ import { useAuthStore } from '../store/auth-store';
 import { appRoutes } from './router';
 import '../features/cadastros/MasterDataListPage';
 import '../features/cadastros/MasterDataFormPage';
-import '../layouts/NeonLedgerLayout';
+import '../layouts/AppLayout';
 
 const apiClientMock = vi.hoisted(() => ({
   get: vi.fn(),

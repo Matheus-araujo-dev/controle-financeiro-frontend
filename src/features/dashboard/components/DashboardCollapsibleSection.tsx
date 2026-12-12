@@ -31,7 +31,7 @@ export function DashboardCollapsibleSection({ title, icon, summary, className = 
         aria-expanded={open}
         aria-controls={regionId}
         onClick={() => setOpen((current) => !current)}
-        className="flex min-h-12 w-full items-center gap-3 rounded-2xl border border-white/6 bg-surface-container-low px-4 py-2 text-left transition-colors hover:bg-surface-container md:hidden"
+        className="flex min-h-12 w-full items-center gap-3 rounded-2xl border border-on-surface/6 bg-surface-container-low px-4 py-2 text-left transition-colors hover:bg-surface-container md:hidden"
       >
         <span className="material-symbols-outlined shrink-0 text-xl text-primary" aria-hidden="true">{icon}</span>
         <span className="min-w-0 flex-1 truncate text-sm font-bold text-on-surface">{title}</span>

@@ -38,14 +38,14 @@ export function FilterCard({ children, className = '', onClear, activeCount = 0 
 
   if (!compact) {
     return (
-      <div className={`bg-surface-container-low rounded-3xl border border-white/5 p-5 ${className}`}>
+      <div className={`bg-surface-container-low rounded-3xl border border-on-surface/5 p-5 ${className}`}>
         {children}
         {onClear && (
-          <div className="flex justify-end mt-3 pt-3 border-t border-white/5">
+          <div className="flex justify-end mt-3 pt-3 border-t border-on-surface/5">
             <button
               type="button"
               onClick={onClear}
-              className="flex min-h-11 items-center gap-1.5 text-xs font-semibold text-on-surface-variant hover:text-white transition-colors"
+              className="flex min-h-11 items-center gap-1.5 text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors"
             >
               <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: '15px', lineHeight: 1 }}>filter_list_off</span>
               Limpar filtros
@@ -64,7 +64,7 @@ export function FilterCard({ children, className = '', onClear, activeCount = 0 
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={activeCount > 0 ? `Filtros (${activeCount} ativo${activeCount > 1 ? 's' : ''})` : 'Filtros'}
-        className="flex items-center gap-2 h-11 px-4 rounded-xl bg-surface-container-low border border-white/8 text-sm font-semibold text-on-surface-variant hover:text-white transition-colors"
+        className="flex items-center gap-2 h-11 px-4 rounded-xl bg-surface-container-low border border-on-surface/8 text-sm font-semibold text-on-surface-variant hover:text-on-surface transition-colors"
       >
         <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: '18px', lineHeight: 1 }}>tune</span>
         Filtros
@@ -78,7 +78,7 @@ export function FilterCard({ children, className = '', onClear, activeCount = 0 
         <button
           type="button"
           onClick={onClear}
-          className="flex items-center gap-1 h-11 px-3 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-white transition-colors"
+          className="flex items-center gap-1 h-11 px-3 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors"
         >
           <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: '16px', lineHeight: 1 }}>filter_list_off</span>
           Limpar
@@ -91,9 +91,9 @@ export function FilterCard({ children, className = '', onClear, activeCount = 0 
             className="absolute inset-0 bg-black/60 backdrop-blur-sm motion-reduce:backdrop-blur-none"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute bottom-0 left-0 right-0 bg-surface rounded-t-3xl border-t border-white/10 shadow-2xl max-h-[85dvh] flex flex-col">
+          <div className="absolute bottom-0 left-0 right-0 bg-surface rounded-t-3xl border-t border-on-surface/10 shadow-2xl max-h-[85dvh] flex flex-col">
             {/* Header fixo */}
-            <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-white/5 shrink-0">
+            <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-on-surface/5 shrink-0">
               <h3 className="font-headline font-bold text-base m-0 flex items-center gap-2">
                 <span
                   aria-hidden="true"
@@ -106,7 +106,7 @@ export function FilterCard({ children, className = '', onClear, activeCount = 0 
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Fechar filtros"
-                className="flex items-center justify-center w-11 h-11 -mr-2 rounded-lg hover:bg-white/5 transition-colors"
+                className="flex items-center justify-center w-11 h-11 -mr-2 rounded-lg hover:bg-on-surface/5 transition-colors"
               >
                 <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: '20px' }}>close</span>
               </button>
@@ -116,7 +116,7 @@ export function FilterCard({ children, className = '', onClear, activeCount = 0 
               {children}
             </div>
             {/* Rodapé fixo */}
-            <div className="px-5 pb-safe-6 pt-3 border-t border-white/5 shrink-0 bg-surface flex gap-3">
+            <div className="px-5 pb-safe-6 pt-3 border-t border-on-surface/5 shrink-0 bg-surface flex gap-3">
               {onClear && (
                 <Button
                   type="button"
@@ -181,7 +181,7 @@ export function FilterInputWrapper({ icon, children }: FilterInputWrapperProps) 
 }
 
 export const filterInputClass =
-  'bg-transparent border-none text-sm text-white w-full focus:outline-none placeholder:text-on-surface-variant/50';
+  'bg-transparent border-none text-sm text-on-surface w-full focus:outline-none placeholder:text-on-surface-variant/50';
 
 export const filterSelectClass =
-  'appearance-none bg-transparent border-none text-sm text-white w-full focus:outline-none cursor-pointer';
+  'appearance-none bg-transparent border-none text-sm text-on-surface w-full focus:outline-none cursor-pointer';

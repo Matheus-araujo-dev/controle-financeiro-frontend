@@ -139,11 +139,11 @@ export function LiquidarModal({
 
   const fieldLabel = 'text-[11px] font-bold uppercase tracking-widest text-on-surface-variant mb-1 block';
   const fieldClass =
-    'w-full rounded-xl border border-white/10 bg-surface-container px-4 py-3 text-sm text-on-surface placeholder-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/60';
+    'w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 py-3 text-sm text-on-surface placeholder-on-surface-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/60';
 
   return (
     <div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-sm">
-      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-white/10 bg-surface-container-low p-5 sm:p-7 shadow-2xl max-h-[92dvh] overflow-y-auto">
+      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-on-surface/10 bg-surface-container-low p-5 sm:p-7 shadow-2xl max-h-[92dvh] overflow-y-auto">
         {/* Header */}
         <div className="mb-5 flex items-start gap-3">
           <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
@@ -177,7 +177,7 @@ export function LiquidarModal({
 
             {/* Payment rows */}
             {paymentRows.map((row, idx) => (
-              <div key={idx} className={multiRow ? 'rounded-2xl border border-white/8 bg-surface-container p-4 space-y-3' : 'space-y-4'}>
+              <div key={idx} className={multiRow ? 'rounded-2xl border border-on-surface/8 bg-surface-container p-4 space-y-3' : 'space-y-4'}>
                 {multiRow && (
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold uppercase tracking-widest text-on-surface-variant">
@@ -452,7 +452,7 @@ function ToggleOption({
       className={`w-full flex items-start gap-3 rounded-xl border p-3 text-left transition-colors ${
         checked
           ? 'border-primary/40 bg-primary/8'
-          : 'border-white/10 bg-surface-container hover:border-white/20'
+          : 'border-on-surface/10 bg-surface-container hover:border-on-surface/20'
       }`}
     >
       <span
@@ -487,7 +487,7 @@ function RadioOption({
       className={`w-full flex items-start gap-3 rounded-xl border p-3 text-left transition-colors ${
         checked
           ? 'border-primary/40 bg-primary/8'
-          : 'border-white/10 bg-surface-container hover:border-white/20'
+          : 'border-on-surface/10 bg-surface-container hover:border-on-surface/20'
       }`}
     >
       <span

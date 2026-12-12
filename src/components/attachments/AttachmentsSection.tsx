@@ -110,7 +110,7 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
 
   if (!entidadeId) {
     return (
-      <div className="rounded-xl border border-white/10 bg-surface-container p-6 text-center">
+      <div className="rounded-xl border border-on-surface/10 bg-surface-container p-6 text-center">
         <PaperClipOutlined className="mb-2 text-2xl text-on-surface-variant" />
         <p className="text-sm text-on-surface-variant">
           Salve o registro antes de anexar arquivos
@@ -120,7 +120,7 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
   }
 
   return (
-    <div className="rounded-xl border border-white/10 bg-surface-container p-4">
+    <div className="rounded-xl border border-on-surface/10 bg-surface-container p-4">
       <h3 className="mb-4 flex items-center gap-2 text-base font-semibold text-on-surface">
         <PaperClipOutlined />
         Anexos
@@ -187,7 +187,7 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
           {anexos.map((anexo) => (
             <li
               key={anexo.id}
-              className="flex items-center gap-3 rounded-lg border border-white/5 bg-surface-container-high px-3 py-2"
+              className="flex items-center gap-3 rounded-lg border border-on-surface/5 bg-surface-container-high px-3 py-2"
             >
               <span className="text-lg">{getFileIcon(anexo.mimeType)}</span>
 

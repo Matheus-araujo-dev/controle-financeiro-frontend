@@ -501,7 +501,7 @@ export function MovimentacoesPage() {
                 <button
                   aria-label="Limpar busca"
                   onClick={() => setFilters(prev => ({ ...prev, search: '', page: 1 }))}
-                  className="tap-44 px-1 text-base leading-none text-on-surface-variant hover:text-white shrink-0"
+                  className="tap-44 px-1 text-base leading-none text-on-surface-variant hover:text-on-surface shrink-0"
                 >×</button>
               )}
             </FilterInputWrapper>
@@ -511,7 +511,7 @@ export function MovimentacoesPage() {
       }
     >
       {/* Main Ledger Section */}
-      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-white/5">
+      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-on-surface/5">
         <AppDataTable
           rowKey="id"
           loading={isFetching}
@@ -540,11 +540,11 @@ export function MovimentacoesPage() {
 
                 return (
                   <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center border ${isPositive ? 'bg-primary/10 border-primary/20 text-primary' : 'bg-surface-container border-white/5 text-on-surface-variant'}`}>
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center border ${isPositive ? 'bg-primary/10 border-primary/20 text-primary' : 'bg-surface-container border-on-surface/5 text-on-surface-variant'}`}>
                       {descriptor.icon}
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-sm font-semibold text-white">{value ?? descriptor.label}</span>
+                      <span className="text-sm font-semibold text-on-surface">{value ?? descriptor.label}</span>
                       <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-tighter">{descriptor.label}</span>
                     </div>
                   </div>
@@ -592,7 +592,7 @@ export function MovimentacoesPage() {
 
                 return (
                   <div className="flex flex-col items-end">
-                      <span className={`text-sm font-headline font-extrabold ${isPositive ? 'text-primary' : 'text-white'}`}>
+                      <span className={`text-sm font-headline font-extrabold ${isPositive ? 'text-primary' : 'text-on-surface'}`}>
                         {`${prefix} ${formatCurrencyBRL(Math.abs(Number(value)))}`}
                       </span>
                       {record.statusNome && (

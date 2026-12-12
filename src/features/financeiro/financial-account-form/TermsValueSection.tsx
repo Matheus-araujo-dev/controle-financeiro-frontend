@@ -88,7 +88,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
             onClick={() => handleToggleLiquidada(!jaLiquidada)}
             className={[
               'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors',
-              jaLiquidada ? 'bg-primary border-transparent' : 'bg-white/10 border-white/25',
+              jaLiquidada ? 'bg-primary border-transparent' : 'bg-on-surface/10 border-on-surface/25',
             ].join(' ')}
           >
             <span
@@ -168,7 +168,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
           <div className="flex items-center gap-2">
             <label className={fieldLabelClass}>{parcelamentoMode === 'parcela' && qtdParcelas > 1 ? 'Valor Parcela' : qtdParcelas > 1 ? 'Valor Total' : 'Valor'}</label>
             {qtdParcelas > 1 ? (
-              <div className="ml-auto flex rounded-lg border border-white/10 bg-surface-container p-0.5 text-xs font-medium">
+              <div className="ml-auto flex rounded-lg border border-on-surface/10 bg-surface-container p-0.5 text-xs font-medium">
                 <button
                   type="button"
                   onClick={() => setParcelamentoMode('total')}

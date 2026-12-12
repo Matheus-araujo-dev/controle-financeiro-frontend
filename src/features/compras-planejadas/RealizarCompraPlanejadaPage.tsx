@@ -566,7 +566,7 @@ export function RealizarCompraPlanejadaPage() {
                 </div>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {previsaoParcelasCartao.map((item, index) => (
-                    <div key={index} className="rounded-2xl border border-white/5 bg-surface-container p-4 shadow-sm transition-all hover:border-primary/30">
+                    <div key={index} className="rounded-2xl border border-on-surface/5 bg-surface-container p-4 shadow-sm transition-all hover:border-primary/30">
                       <div className="mb-2 flex items-start justify-between">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">{index + 1}ª Parcela</span>
                         <span className="font-black text-primary">{formatCurrencyBRL(item.valorParcela)}</span>

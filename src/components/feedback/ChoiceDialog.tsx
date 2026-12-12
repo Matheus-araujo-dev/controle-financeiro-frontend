@@ -58,7 +58,7 @@ export function ChoiceDialog({
   closeLabel = 'Voltar',
   busy = false,
   size = 'lg',
-  panelBorderClassName = 'border-white/10',
+  panelBorderClassName = 'border-on-surface/10',
 }: ChoiceDialogProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);

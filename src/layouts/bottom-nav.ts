@@ -2,25 +2,31 @@ export type BottomNavItem = {
   to: string;
   icon: string;
   label: string;
+  /** Rotas (e sub-rotas) em que o item fica ativo; o padrão é só `to`. */
+  match?: string[];
 };
 
 /**
- * Atalhos da barra inferior (mobile). A ação "Lançar" é renderizada no centro
- * da barra pelo layout, entre a 2ª e a 3ª posição.
+ * Barra inferior de 5 posições (PROD-08): Início · Lançamentos · [Lançar] · Faturas · Mais.
+ * A ação "Lançar" fica no centro (entre a 2ª e a 3ª posição) e "Mais" abre o menu
+ * completo — ambos renderizados pelo layout. Lançamentos cobre Pagar/Receber/Extrato,
+ * que já são abas da mesma tela.
  */
 export const bottomNavItems: BottomNavItem[] = [
-  { to: '/dashboard', icon: 'grid_view', label: 'Home' },
-  { to: '/contas-pagar', icon: 'south_west', label: 'Pagar' },
-  { to: '/contas-receber', icon: 'north_east', label: 'Receber' },
-  { to: '/faturas', icon: 'credit_card', label: 'Faturas' }
+  { to: '/dashboard', icon: 'grid_view', label: 'Início' },
+  { to: '/contas-pagar', icon: 'swap_vert', label: 'Lançamentos', match: ['/contas-pagar', '/contas-receber', '/movimentacoes'] },
+  { to: '/faturas', icon: 'credit_card', label: 'Faturas' },
 ];
 
-/**
- * O item fica ativo pela rota atual (igual ou sub-rota), e não pela chave do
- * menu lateral: lá `/contas-pagar` e `/contas-receber` são aliases de
- * `/movimentacoes`, o que deixava esses dois itens sem estado ativo.
- */
-export function isBottomNavItemActive(pathname: string, to: string): boolean {
+function matchesRoute(pathname: string, route: string) {
   const current = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  return current === to || current.startsWith(`${to}/`);
+  return current === route || current.startsWith(`${route}/`);
+}
+
+/**
+ * O item fica ativo pela rota atual (igual ou sub-rota), e não pela chave do menu
+ * lateral, em que `/contas-pagar` e `/contas-receber` são aliases de `/movimentacoes`.
+ */
+export function isBottomNavItemActive(pathname: string, item: BottomNavItem): boolean {
+  return (item.match ?? [item.to]).some((route) => matchesRoute(pathname, route));
 }

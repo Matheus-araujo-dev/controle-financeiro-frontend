@@ -72,10 +72,10 @@ export function MultiSelectFilter({
         aria-label={ariaLabel}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex h-11 w-full items-center gap-2 rounded-2xl border border-white/5 bg-surface-container px-3 text-left transition-colors hover:border-primary/30 hover:bg-surface-container-high focus:outline-none focus-visible:border-primary/60"
+        className="flex h-11 w-full items-center gap-2 rounded-2xl border border-on-surface/5 bg-surface-container px-3 text-left transition-colors hover:border-primary/30 hover:bg-surface-container-high focus:outline-none focus-visible:border-primary/60"
       >
         {icon && <span className="shrink-0 text-sm text-on-surface-variant">{icon}</span>}
-        <span className={`flex-1 truncate text-sm ${selected.length ? 'text-white' : 'text-on-surface-variant/60'}`}>
+        <span className={`flex-1 truncate text-sm ${selected.length ? 'text-on-surface' : 'text-on-surface-variant/60'}`}>
           {label}
         </span>
         {value.length > 0 && (
@@ -92,7 +92,7 @@ export function MultiSelectFilter({
                 onChange([]);
               }
             }}
-            className="shrink-0 cursor-pointer text-xs text-on-surface-variant hover:text-white"
+            className="shrink-0 cursor-pointer text-xs text-on-surface-variant hover:text-on-surface"
             aria-label="Limpar seleção"
           >
             ×
@@ -104,9 +104,9 @@ export function MultiSelectFilter({
       </button>
 
       {open && (
-        <div className="absolute z-20 mt-1 w-full min-w-56 rounded-2xl border border-white/10 bg-surface-container-high shadow-xl">
+        <div className="absolute z-20 mt-1 w-full min-w-56 rounded-2xl border border-on-surface/10 bg-surface-container-high shadow-xl">
           {searchable && (
-            <div className="border-b border-white/10 px-2 py-2">
+            <div className="border-b border-on-surface/10 px-2 py-2">
               <input
                 ref={searchRef}
                 type="text"
@@ -136,7 +136,7 @@ export function MultiSelectFilter({
                   >
                     <span
                       className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
-                        checked ? 'border-primary/70 bg-primary/20 text-primary' : 'border-white/20 text-transparent'
+                        checked ? 'border-primary/70 bg-primary/20 text-primary' : 'border-on-surface/20 text-transparent'
                       }`}
                     >
                       {checked && <CheckIcon />}

@@ -174,7 +174,7 @@ export function ImportarFaturaModal({ open, onClose, onSuccess, initialCartaoId 
                 pagination={false}
               />
 
-              <div className="flex items-center justify-between rounded-xl border border-white/5 bg-surface-container px-4 py-2 text-sm font-bold text-on-surface">
+              <div className="flex items-center justify-between rounded-xl border border-on-surface/5 bg-surface-container px-4 py-2 text-sm font-bold text-on-surface">
                 <span>{itensSelecionadosCount} item(ns) selecionado(s)</span>
                 <span>{formatCurrencyBRL(totalSelecionado)}</span>
               </div>
@@ -185,7 +185,7 @@ export function ImportarFaturaModal({ open, onClose, onSuccess, initialCartaoId 
           {resultado && <ImportacaoResultado resultado={resultado} compacto />}
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-3 border-t border-white/5 pt-4">
+          <div className="flex items-center justify-end gap-3 border-t border-on-surface/5 pt-4">
             <Button type="button" variant="secondary" size="md" onClick={handleClose}>
               Fechar
             </Button>

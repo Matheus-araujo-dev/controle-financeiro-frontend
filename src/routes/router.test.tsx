@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthStore } from '../store/auth-store';
 import { appRoutes } from './router';
 // Pre-load lazy components to avoid timing failures in tests
-import '../layouts/NeonLedgerLayout';
+import '../layouts/AppLayout';
 import '../features/dashboard/pages/DashboardPage';
 import '../features/financeiro/FaturasPage';
 import '../features/importacoes-whatsapp/ImportacoesWhatsappPage';

@@ -133,7 +133,7 @@ export function ComprasPlanejadasListPage() {
       mobileRole: 'title',
       render: (value, record) => (
         <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-semibold text-white">{String(value)}</span>
+          <span className="text-sm font-semibold text-on-surface">{String(value)}</span>
           {toSafeHttpUrl(record.link) ? (
             <a href={toSafeHttpUrl(record.link)!} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary hover:underline">
               Link de referência
@@ -148,7 +148,7 @@ export function ComprasPlanejadasListPage() {
       key: 'valorEstimado',
       align: 'right',
       mobileRole: 'value',
-      render: (value) => <span className="font-headline text-sm font-bold text-white">{formatCurrencyBRL(Number(value))}</span>
+      render: (value) => <span className="font-headline text-sm font-bold text-on-surface">{formatCurrencyBRL(Number(value))}</span>
     },
     {
       title: 'Data desejada',

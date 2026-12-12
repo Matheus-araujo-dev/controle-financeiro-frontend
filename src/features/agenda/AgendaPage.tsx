@@ -71,7 +71,7 @@ function statusTone(status: string): { bg: string; text: string; border: string 
     case 'LIQUIDADA': return { bg: 'bg-primary/10', text: 'text-primary', border: 'border-primary/20' };
     case 'VENCIDA': return { bg: 'bg-error/10', text: 'text-error', border: 'border-error/20' };
     case 'PARCIAL': return { bg: 'bg-warning/10', text: 'text-warning', border: 'border-warning/20' };
-    default: return { bg: 'bg-white/5', text: 'text-on-surface-variant', border: 'border-white/10' };
+    default: return { bg: 'bg-on-surface/5', text: 'text-on-surface-variant', border: 'border-on-surface/10' };
   }
 }
 
@@ -82,7 +82,7 @@ function AgendaItemCard({ item, onClick }: { item: AgendaItem; onClick: () => vo
   return (
     <button
       onClick={onClick}
-      className="w-full text-left group flex items-center gap-4 p-4 bg-surface-container-low hover:bg-surface-container rounded-2xl border border-white/5 hover:border-primary/20 transition-all duration-200"
+      className="w-full text-left group flex items-center gap-4 p-4 bg-surface-container-low hover:bg-surface-container rounded-2xl border border-on-surface/5 hover:border-primary/20 transition-all duration-200"
     >
       <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border ${
         isDespesa ? 'bg-error/10 border-error/20' : 'bg-primary/10 border-primary/20'
@@ -261,7 +261,7 @@ export function AgendaPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => handleMonthChange(addMonths(mes, -1))}
-            className="w-11 h-11 lg:w-9 lg:h-9 shrink-0 flex items-center justify-center rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-on-surface-variant hover:text-white transition-all"
+            className="w-11 h-11 lg:w-9 lg:h-9 shrink-0 flex items-center justify-center rounded-xl bg-surface-container hover:bg-surface-container-high border border-on-surface/5 text-on-surface-variant hover:text-on-surface transition-all"
             aria-label="Mês anterior"
           >
             <span className="material-symbols-outlined text-lg">chevron_left</span>
@@ -279,7 +279,7 @@ export function AgendaPage() {
 
           <button
             onClick={() => handleMonthChange(addMonths(mes, 1))}
-            className="w-11 h-11 lg:w-9 lg:h-9 shrink-0 flex items-center justify-center rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-on-surface-variant hover:text-white transition-all"
+            className="w-11 h-11 lg:w-9 lg:h-9 shrink-0 flex items-center justify-center rounded-xl bg-surface-container hover:bg-surface-container-high border border-on-surface/5 text-on-surface-variant hover:text-on-surface transition-all"
             aria-label="Próximo mês"
           >
             <span className="material-symbols-outlined text-lg">chevron_right</span>
@@ -287,7 +287,7 @@ export function AgendaPage() {
 
           <button
             onClick={() => handleMonthChange(getCurrentMonth())}
-            className="px-3 h-11 lg:h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-bold text-on-surface-variant hover:text-white transition-all uppercase tracking-wider"
+            className="px-3 h-11 lg:h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-on-surface/5 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-all uppercase tracking-wider"
           >
             Hoje
           </button>
@@ -296,13 +296,13 @@ export function AgendaPage() {
             <>
               <button
                 onClick={handleXlsxExport}
-                className="px-3 h-11 lg:h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-bold text-on-surface-variant hover:text-white transition-all uppercase tracking-wider"
+                className="px-3 h-11 lg:h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-on-surface/5 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-all uppercase tracking-wider"
               >
                 XLSX
               </button>
               <button
                 onClick={handlePdfExport}
-                className="px-3 h-11 lg:h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-bold text-on-surface-variant hover:text-white transition-all uppercase tracking-wider"
+                className="px-3 h-11 lg:h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-on-surface/5 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-all uppercase tracking-wider"
               >
                 PDF
               </button>

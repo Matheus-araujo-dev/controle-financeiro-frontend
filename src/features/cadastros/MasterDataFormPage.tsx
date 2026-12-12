@@ -681,7 +681,7 @@ export function MasterDataFormPage({
           aria-modal="true"
           aria-labelledby="dup-dialog-title"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-surface-container p-6 shadow-2xl">
+          <div className="w-full max-w-sm rounded-2xl border border-on-surface/10 bg-surface-container p-6 shadow-2xl">
             <div className="mb-4 flex items-start gap-3">
               <span className="material-symbols-outlined text-2xl text-amber-400" aria-hidden="true">warning</span>
               <div>
@@ -695,7 +695,7 @@ export function MasterDataFormPage({
             </div>
             <ul className="mb-5 space-y-1">
               {duplicateItems.map((item) => (
-                <li key={item.id} className="truncate rounded-lg bg-white/5 px-3 py-1.5 text-xs font-medium text-on-surface">
+                <li key={item.id} className="truncate rounded-lg bg-on-surface/5 px-3 py-1.5 text-xs font-medium text-on-surface">
                   {item.nome}
                 </li>
               ))}
@@ -704,7 +704,7 @@ export function MasterDataFormPage({
               <button
                 type="button"
                 onClick={() => { setDuplicateItems([]); setPendingDuplicatePayload(null); }}
-                className="rounded-xl px-4 py-2 text-xs font-medium text-on-surface-variant ring-1 ring-white/10 transition-colors hover:bg-white/5"
+                className="rounded-xl px-4 py-2 text-xs font-medium text-on-surface-variant ring-1 ring-on-surface/10 transition-colors hover:bg-on-surface/5"
               >
                 Cancelar
               </button>

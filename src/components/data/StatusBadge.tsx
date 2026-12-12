@@ -2,7 +2,7 @@ export type StatusTone = 'success' | 'neutral' | 'danger' | 'warning' | 'info';
 
 const toneStyles: Record<StatusTone, { dot: string; text: string; bg: string }> = {
   success: { dot: 'bg-primary', text: 'text-primary', bg: 'bg-primary/10' },
-  neutral: { dot: 'bg-on-surface-variant', text: 'text-on-surface-variant', bg: 'bg-white/5' },
+  neutral: { dot: 'bg-on-surface-variant', text: 'text-on-surface-variant', bg: 'bg-on-surface/5' },
   danger: { dot: 'bg-error', text: 'text-error', bg: 'bg-error/10' },
   warning: { dot: 'bg-amber-400', text: 'text-amber-400', bg: 'bg-amber-400/10' },
   // `info` precisa ser distinto de `success` (CC-03). O token --color-info hoje é igual ao primary,

@@ -37,10 +37,10 @@ export function DashboardPlanos() {
   const totalAcumulado = useMemo(() => ativos.reduce((acc, p) => acc + p.totalAcumulado, 0), [ativos]);
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-white/5 bg-surface-container-low p-6">
+    <div className="flex flex-col gap-4 rounded-3xl border border-on-surface/5 bg-surface-container-low p-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl border border-white/5 bg-surface-container text-primary">
+          <div className="grid h-10 w-10 place-items-center rounded-xl border border-on-surface/5 bg-surface-container text-primary">
             <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>savings</span>
           </div>
           <div>
@@ -55,15 +55,15 @@ export function DashboardPlanos() {
 
       {/* Summary row */}
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl border border-white/5 bg-surface-container p-3 text-center">
+        <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-3 text-center">
           <p className="font-headline text-lg font-bold tabular-nums text-primary">{ativos.length}</p>
           <p className="text-[10px] text-on-surface-variant">Ativos</p>
         </div>
-        <div className="rounded-2xl border border-white/5 bg-surface-container p-3 text-center">
+        <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-3 text-center">
           <p className="font-headline text-lg font-bold tabular-nums text-on-surface">{concluidos.length}</p>
           <p className="text-[10px] text-on-surface-variant">Concluídos</p>
         </div>
-        <div className="rounded-2xl border border-white/5 bg-surface-container p-3 text-center">
+        <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-3 text-center">
           <p className="font-headline text-sm font-bold tabular-nums text-amber-400">{formatCurrencyBRL(compromissoMensal)}</p>
           <p className="text-[10px] text-on-surface-variant">/ mês</p>
         </div>
@@ -113,7 +113,7 @@ export function DashboardPlanos() {
       )}
 
       {!isLoading && ativos.length > 0 && (
-        <div className="mt-1 rounded-xl border border-white/5 bg-surface-container p-3">
+        <div className="mt-1 rounded-xl border border-on-surface/5 bg-surface-container p-3">
           <div className="flex items-center justify-between text-xs">
             <span className="text-on-surface-variant">Total acumulado (ativos)</span>
             <span className="font-bold tabular-nums text-primary">{formatCurrencyBRL(totalAcumulado)}</span>

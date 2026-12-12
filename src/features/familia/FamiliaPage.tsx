@@ -39,7 +39,7 @@ const papelOptions = [
 const papelClass: Record<string, string> = {
   Administrador: 'text-primary border-primary/40 bg-primary/10',
   Membro: 'text-amber-400 border-amber-400/40 bg-amber-400/10',
-  Visualizador: 'text-on-surface-variant border-white/10 bg-white/5'
+  Visualizador: 'text-on-surface-variant border-on-surface/10 bg-on-surface/5'
 };
 
 function PapelBadge({ papel }: { papel: string }) {
@@ -54,7 +54,7 @@ function PapelBadge({ papel }: { papel: string }) {
 function ItemList({ empty, children }: { empty?: string; children: ReactNode }) {
   const hasItems = Children.count(children) > 0;
   if (!hasItems) return empty ? <p className="py-4 text-center text-sm text-on-surface-variant">{empty}</p> : null;
-  return <ul className="divide-y divide-white/5">{children}</ul>;
+  return <ul className="divide-y divide-on-surface/5">{children}</ul>;
 }
 
 function ItemRow({ avatar, title, description, actions }: { avatar?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode }) {

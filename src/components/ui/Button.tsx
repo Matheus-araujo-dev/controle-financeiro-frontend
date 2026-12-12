@@ -12,8 +12,8 @@ const baseClass =
 const variantClass: Record<ButtonVariant, string> = {
   primary: '!border !border-primary/40 !bg-primary/15 !text-primary hover:!bg-primary/25',
   secondary:
-    '!border !border-white/12 !bg-surface-container !text-on-surface hover:!border-white/25 hover:!bg-surface-container-high',
-  ghost: '!text-on-surface-variant hover:!bg-white/5 hover:!text-on-surface',
+    '!border !border-on-surface/12 !bg-surface-container !text-on-surface hover:!border-on-surface/25 hover:!bg-surface-container-high',
+  ghost: '!text-on-surface-variant hover:!bg-on-surface/5 hover:!text-on-surface',
   danger: '!border !border-error/40 !bg-error/10 !text-error hover:!bg-error/20'
 };
 

@@ -348,7 +348,7 @@ export function FaturaDetailPage() {
         {kpiCards.map((card) => (
           <div
             key={card.key}
-            className="rounded-2xl border border-white/6 bg-surface-container-low p-4"
+            className="rounded-2xl border border-on-surface/6 bg-surface-container-low p-4"
           >
             <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{card.eyebrow}</p>
             <p className={`mt-1 font-headline text-xl font-bold ${card.accent ? 'text-primary' : 'text-on-surface'}`}>
@@ -367,7 +367,7 @@ export function FaturaDetailPage() {
       ) : null}
 
       {/* Payment section */}
-      <div className="rounded-2xl border border-white/6 bg-surface-container-low p-6">
+      <div className="rounded-2xl border border-on-surface/6 bg-surface-container-low p-6">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
@@ -424,7 +424,7 @@ export function FaturaDetailPage() {
                   value={paymentValues.observacao}
                   placeholder="Notas sobre o pagamento..."
                   onChange={(e) => setPaymentValues((c) => ({ ...c, observacao: e.target.value }))}
-                  className="h-[54px] w-full rounded-xl bg-surface-container px-4 font-medium text-on-surface ring-1 ring-white/5 outline-none placeholder:text-outline/50 focus:ring-2 focus:ring-primary/40"
+                  className="h-[54px] w-full rounded-xl bg-surface-container px-4 font-medium text-on-surface ring-1 ring-on-surface/5 outline-none placeholder:text-outline/50 focus:ring-2 focus:ring-primary/40"
                 />
               </div>
             </div>
@@ -447,7 +447,7 @@ export function FaturaDetailPage() {
                 { label: 'Conta bancária', value: detail.contaBancariaPagamentoNome ?? 'Não informada' },
                 { label: 'Observação', value: detail.observacao?.trim() || 'Sem observações registradas.' }
               ].map((row) => (
-                <div key={row.label} className="rounded-xl border border-white/5 bg-surface-container p-4">
+                <div key={row.label} className="rounded-xl border border-on-surface/5 bg-surface-container p-4">
                   <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{row.label}</p>
                   <p className="mt-1 text-sm font-bold text-on-surface">{row.value}</p>
                 </div>
@@ -468,7 +468,7 @@ export function FaturaDetailPage() {
       </div>
 
       {/* Items table */}
-      <div className="rounded-2xl border border-white/6 bg-surface-container-low p-6">
+      <div className="rounded-2xl border border-on-surface/6 bg-surface-container-low p-6">
         <div className="mb-5 flex flex-col gap-4">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -478,8 +478,8 @@ export function FaturaDetailPage() {
               </h2>
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={() => void handleXlsxExport()} className="px-3 h-8 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-bold text-on-surface-variant hover:text-white transition-all uppercase tracking-wider">XLSX</button>
-              <button onClick={() => void handlePdfExport()} className="px-3 h-8 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-bold text-on-surface-variant hover:text-white transition-all uppercase tracking-wider">PDF</button>
+              <button onClick={() => void handleXlsxExport()} className="px-3 h-8 rounded-xl bg-surface-container hover:bg-surface-container-high border border-on-surface/5 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-all uppercase tracking-wider">XLSX</button>
+              <button onClick={() => void handlePdfExport()} className="px-3 h-8 rounded-xl bg-surface-container hover:bg-surface-container-high border border-on-surface/5 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-all uppercase tracking-wider">PDF</button>
               <NeonBadge variant="neutral">{itensData?.totalItems ?? detail.itens?.length ?? 0} item(ns)</NeonBadge>
             </div>
           </div>

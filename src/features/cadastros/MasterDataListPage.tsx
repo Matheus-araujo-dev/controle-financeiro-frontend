@@ -264,7 +264,7 @@ export function MasterDataListPage({
     >
       {config.buildSummaryItems && data?.summary ? <ListSummaryCards items={config.buildSummaryItems(data.summary)} /> : null}
 
-      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-white/5">
+      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-on-surface/5">
         <AppDataTable
           columns={columns}
           dataSource={data?.items ?? []}

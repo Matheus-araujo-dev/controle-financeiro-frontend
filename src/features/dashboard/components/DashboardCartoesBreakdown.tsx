@@ -44,10 +44,10 @@ export function DashboardCartoesBreakdown({ competencia }: DashboardCartoesBreak
   const totalFaturas = grouped.reduce((s, g) => s + g.valor, 0);
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-white/5 bg-surface-container-low p-6">
+    <div className="flex flex-col gap-4 rounded-3xl border border-on-surface/5 bg-surface-container-low p-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl border border-white/5 bg-surface-container text-primary">
+          <div className="grid h-10 w-10 place-items-center rounded-xl border border-on-surface/5 bg-surface-container text-primary">
             <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>credit_card</span>
           </div>
           <div>
@@ -73,7 +73,7 @@ export function DashboardCartoesBreakdown({ competencia }: DashboardCartoesBreak
               const icone = meta?.icone ?? 'credit_card';
               const pct = totalFaturas > 0 ? (g.valor / totalFaturas) * 100 : 0;
               return (
-                <li key={g.cartaoId} className="flex items-center gap-3 rounded-2xl border border-white/5 bg-surface-container px-4 py-3">
+                <li key={g.cartaoId} className="flex items-center gap-3 rounded-2xl border border-on-surface/5 bg-surface-container px-4 py-3">
                   <div
                     className="grid h-9 w-9 shrink-0 place-items-center rounded-xl"
                     style={{ backgroundColor: `${cor}20`, color: cor }}
@@ -87,7 +87,7 @@ export function DashboardCartoesBreakdown({ competencia }: DashboardCartoesBreak
                       <span className="truncate text-sm font-semibold text-on-surface">{g.cartaoNome}</span>
                       <span className="ml-2 shrink-0 text-sm font-bold text-error">{formatCurrencyBRL(g.valor)}</span>
                     </div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/5">
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-on-surface/5">
                       <div className="h-full bg-error/60" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
@@ -95,7 +95,7 @@ export function DashboardCartoesBreakdown({ competencia }: DashboardCartoesBreak
               );
             })}
           </ul>
-          <div className="flex items-center justify-between rounded-2xl border border-white/5 bg-surface-container px-4 py-3">
+          <div className="flex items-center justify-between rounded-2xl border border-on-surface/5 bg-surface-container px-4 py-3">
             <span className="text-sm font-bold text-on-surface-variant">Total em cartões</span>
             <span className="font-headline text-lg font-extrabold text-error">{formatCurrencyBRL(totalFaturas)}</span>
           </div>

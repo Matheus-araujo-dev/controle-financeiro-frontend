@@ -70,7 +70,7 @@ export function LoginPage() {
         </div>
 
         {/* Card de login */}
-        <div className="bg-surface-container-low border border-white/5 rounded-3xl p-8 space-y-6">
+        <div className="bg-surface-container-low border border-on-surface/5 rounded-3xl p-8 space-y-6">
           {googleEnabled ? (
             <div className="flex flex-col items-center gap-4">
               {!googleClientId ? (

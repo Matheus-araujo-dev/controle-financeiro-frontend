@@ -51,7 +51,7 @@ export function RecurrenceSection({ form }: RecurrenceSectionProps) {
 
       {exibeRecorrencia ? (
         <div className="space-y-5 animate-in fade-in zoom-in-95 duration-300">
-          <p className="rounded-xl border border-white/5 bg-surface-container px-4 py-3 text-sm text-on-surface-variant">
+          <p className="rounded-xl border border-on-surface/5 bg-surface-container px-4 py-3 text-sm text-on-surface-variant">
             {id && recurringStartDatePreview
               ? `Início da série: ${recurringStartDatePreview}.`
               : automaticRecurringStartPreview

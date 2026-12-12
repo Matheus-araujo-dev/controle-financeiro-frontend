@@ -52,8 +52,8 @@ export const DashboardPendingActions: React.FC<DashboardPendingActionsProps> = (
   }
 
   return (
-    <div className="bg-surface-container-low rounded-2xl border border-white/6 overflow-hidden">
-      <div className="p-5 border-b border-white/5">
+    <div className="bg-surface-container-low rounded-2xl border border-on-surface/6 overflow-hidden">
+      <div className="p-5 border-b border-on-surface/5">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-lg font-headline font-bold flex items-center gap-2">
             <span className="material-symbols-outlined text-primary">checklist</span>
@@ -97,7 +97,7 @@ export const DashboardPendingActions: React.FC<DashboardPendingActionsProps> = (
           const config = groupConfig[key];
 
           return (
-            <div key={key} className="border-b border-white/5 last:border-b-0">
+            <div key={key} className="border-b border-on-surface/5 last:border-b-0">
               <div className="flex items-center gap-2 px-5 py-2 bg-surface-container/50">
                 <span className={`material-symbols-outlined text-sm ${key === 'vencidas' ? 'text-error' : 'text-on-surface-variant'}`}>
                   {config.icon}
@@ -113,7 +113,7 @@ export const DashboardPendingActions: React.FC<DashboardPendingActionsProps> = (
                 {items.map((item) => (
                   <li
                     key={item.id}
-                    className="flex items-center gap-3 px-5 py-2.5 hover:bg-white/3 transition-colors cursor-pointer group"
+                    className="flex items-center gap-3 px-5 py-2.5 hover:bg-on-surface/3 transition-colors cursor-pointer group"
                     onClick={() => handleClick(item)}
                     role="button"
                     tabIndex={0}

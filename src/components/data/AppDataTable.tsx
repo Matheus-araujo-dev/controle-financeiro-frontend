@@ -298,7 +298,7 @@ function PaginationControls({
   }
 
   return (
-    <div className="flex flex-col gap-3 border-t border-white/5 bg-surface-container-low px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 border-t border-on-surface/5 bg-surface-container-low px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="text-xs font-semibold text-on-surface-variant">
         {pagination.showTotal ? pagination.showTotal(total, range) : `${range[0]}-${range[1]} de ${total} registros`}
       </div>
@@ -311,7 +311,7 @@ function PaginationControls({
               aria-label="Registros por página"
               aria-expanded={pageSizeOpen}
               onClick={() => setPageSizeOpen((currentOpen) => !currentOpen)}
-              className="grid h-10 min-w-32 grid-cols-[1fr_auto] items-center gap-3 rounded-xl border border-white/10 bg-surface-container px-3 text-xs font-semibold leading-none text-on-surface transition-colors hover:border-primary/40 hover:bg-surface-container-high focus:outline-none focus-visible:border-primary/60"
+              className="grid h-10 min-w-32 grid-cols-[1fr_auto] items-center gap-3 rounded-xl border border-on-surface/10 bg-surface-container px-3 text-xs font-semibold leading-none text-on-surface transition-colors hover:border-primary/40 hover:bg-surface-container-high focus:outline-none focus-visible:border-primary/60"
             >
               <span className="flex items-center leading-none">{pageSize} / página</span>
               <span className="flex h-4 w-4 items-center justify-center self-center text-on-surface-variant leading-none">
@@ -320,7 +320,7 @@ function PaginationControls({
             </button>
 
             {pageSizeOpen ? (
-              <div className="absolute bottom-full left-0 z-30 mb-1 w-full overflow-hidden rounded-2xl border border-white/10 bg-surface-container-high p-1 shadow-xl">
+              <div className="absolute bottom-full left-0 z-30 mb-1 w-full overflow-hidden rounded-2xl border border-on-surface/10 bg-surface-container-high p-1 shadow-xl">
                 {(pagination.pageSizeOptions ?? ['20', '50', '100']).map((option) => {
                   const optionValue = Number(option);
                   const active = optionValue === pageSize;
@@ -448,7 +448,7 @@ export function AppDataTable<T extends object>({
   if (dataSource.length === 0) {
     return (
       <div className="data-table-empty px-6 py-16 text-center" data-testid="data-table-empty">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-surface-container text-primary">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-on-surface/10 bg-surface-container text-primary">
           <span aria-hidden="true" className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>database</span>
         </div>
         <p className="text-sm font-semibold text-on-surface">{emptyMessage}</p>
@@ -492,7 +492,7 @@ export function AppDataTable<T extends object>({
   }
 
   return (
-    <div ref={setTableElement} aria-label={ariaLabel} className="listing-table overflow-hidden rounded-3xl border border-white/5 bg-surface-container-low">
+    <div ref={setTableElement} aria-label={ariaLabel} className="listing-table overflow-hidden rounded-3xl border border-on-surface/5 bg-surface-container-low">
       {compactLayout ? (() => {
         const actionCols = flatColumns.filter((col) => isActionColumn(col));
         const dateCol = flatColumns.find((col) => col.mobileRole === 'date');
@@ -508,7 +508,7 @@ export function AppDataTable<T extends object>({
                 // Fallback: layout genérico por campo
                 const dataCols = flatColumns.filter((col) => !isActionColumn(col));
                 return (
-                  <article key={getRowKey(rowKey, record)} className={`rounded-2xl border border-white/5 bg-surface-container p-4 ${rowClassName?.(record) ?? ''}`}>
+                  <article key={getRowKey(rowKey, record)} className={`rounded-2xl border border-on-surface/5 bg-surface-container p-4 ${rowClassName?.(record) ?? ''}`}>
                     <div className="space-y-3">
                       {dataCols.map((col) => (
                         <div key={getColumnKey(col)} className="grid gap-1">
@@ -518,7 +518,7 @@ export function AppDataTable<T extends object>({
                       ))}
                     </div>
                     {actionCols.length ? (
-                      <div className="mt-4 flex flex-wrap justify-end gap-1 border-t border-white/5 pt-3">
+                      <div className="mt-4 flex flex-wrap justify-end gap-1 border-t border-on-surface/5 pt-3">
                         {actionCols.map((col) => (
                           <div key={getColumnKey(col)} className="flex min-h-[44px] min-w-[44px] items-center justify-center">
                             {renderCell(col, record, rowIndex)}
@@ -538,7 +538,7 @@ export function AppDataTable<T extends object>({
                 <article
                   key={getRowKey(rowKey, record)}
                   onClick={onRowClick ? () => onRowClick(record) : undefined}
-                  className={`overflow-hidden rounded-2xl border border-white/5 bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+                  className={`overflow-hidden rounded-2xl border border-on-surface/5 bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
                 >
                   <div className="flex items-start gap-2">
                     {/* Bloco de data à esquerda */}
@@ -580,7 +580,7 @@ export function AppDataTable<T extends object>({
 
                   {/* Faixa de detalhes + ações na mesma linha */}
                   {(detailCols.length > 0 || actionCols.length > 0) ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/5 pt-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-on-surface/5 pt-2">
                       <div className="flex min-w-[160px] flex-1 flex-wrap gap-x-3 gap-y-0.5">
                         {detailCols.map((col) => (
                           <span key={getColumnKey(col)} className="flex items-center gap-1 text-xs text-on-surface-variant">
@@ -651,7 +651,7 @@ export function AppDataTable<T extends object>({
                             : undefined
                       }
                       onClick={sortable ? () => handleSort(column) : undefined}
-                      className={`whitespace-nowrap border-b border-white/5 ${headerPadding} text-[10px] font-black uppercase tracking-widest text-on-surface-variant ${
+                      className={`whitespace-nowrap border-b border-on-surface/5 ${headerPadding} text-[10px] font-black uppercase tracking-widest text-on-surface-variant ${
                         alignClass[isActionColumn(column) ? 'center' : column.align ?? 'left']
                       } ${sortable ? 'cursor-pointer' : ''} ${isActionColumn(column) ? 'tracking-normal' : ''} ${
                         column.fixed === 'right' ? 'sticky right-0 z-10 bg-surface-container' : ''
@@ -688,7 +688,7 @@ export function AppDataTable<T extends object>({
             <tbody>
               {groups
                 ? groups.flatMap((group) => [
-                    <tr key={`__group__${group.key}`} className="border-b border-white/5 bg-surface-container/40">
+                    <tr key={`__group__${group.key}`} className="border-b border-on-surface/5 bg-surface-container/40">
                       <td colSpan={flatColumns.length} className="px-4 py-2">
                         {renderGroupHeader
                           ? renderGroupHeader(group.key, group.items)
@@ -699,7 +699,7 @@ export function AppDataTable<T extends object>({
                       <tr
                         key={getRowKey(rowKey, record)}
                         onClick={onRowClick ? () => onRowClick(record) : undefined}
-                        className={`group border-b border-white/5 last:border-b-0 transition-colors hover:bg-primary/5 ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+                        className={`group border-b border-on-surface/5 last:border-b-0 transition-colors hover:bg-primary/5 ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
                       >
                         {flatColumns.map((column) => (
                           <td
@@ -719,7 +719,7 @@ export function AppDataTable<T extends object>({
                     <tr
                       key={getRowKey(rowKey, record)}
                       onClick={onRowClick ? () => onRowClick(record) : undefined}
-                      className={`group border-b border-white/5 last:border-b-0 transition-colors hover:bg-primary/5 ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+                      className={`group border-b border-on-surface/5 last:border-b-0 transition-colors hover:bg-primary/5 ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
                     >
                       {flatColumns.map((column) => (
                         <td
