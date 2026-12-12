@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { AxiosError } from 'axios';
@@ -200,6 +200,11 @@ export function RealizarCompraPlanejadaPage() {
     [cartaoOptions, watchedValues.cartaoId]
   );
   const formaEhCartao = Boolean(formaSelecionada?.ehCartao);
+  // Parcelas só são forçadas para 1 com uma forma não-cartão efetivamente escolhida;
+  // ao (re)escolher cartão, volta-se ao número de parcelas desejado no planejamento.
+  const formaNaoCartaoSelecionada = Boolean(formaSelecionada) && !formaEhCartao;
+  const parcelasDesejadas = detail?.parcelavel ? Math.max(1, detail.quantidadeParcelasDesejada ?? 1) : 1;
+  const formaEraCartao = useRef(false);
   const formaBaixarAutomaticamente = Boolean(formaSelecionada?.baixarAutomaticamente && !formaSelecionada?.ehCartao);
 
   const previsaoParcelasCartao = useMemo(() => {
@@ -236,12 +241,22 @@ export function RealizarCompraPlanejadaPage() {
     if (formaEhCartao) {
       if (watchedValues.contaBancariaId) setValue('contaBancariaId', '', { shouldValidate: true, shouldDirty: true });
       if (watchedValues.dataVencimento) setValue('dataVencimento', '', { shouldValidate: true, shouldDirty: true });
+      if (!formaEraCartao.current) {
+        formaEraCartao.current = true;
+        if (watchedValues.quantidadeParcelas <= 1 && parcelasDesejadas > 1) {
+          setValue('quantidadeParcelas', parcelasDesejadas, { shouldValidate: true, shouldDirty: true });
+          return;
+        }
+      }
       if (watchedValues.quantidadeParcelas < 1) setValue('quantidadeParcelas', 1, { shouldValidate: true, shouldDirty: true });
       return;
     }
+    formaEraCartao.current = false;
 
     if (watchedValues.cartaoId) setValue('cartaoId', '', { shouldValidate: true, shouldDirty: true });
-    if (watchedValues.quantidadeParcelas !== 1) setValue('quantidadeParcelas', 1, { shouldValidate: true, shouldDirty: true });
+    if (formaNaoCartaoSelecionada && watchedValues.quantidadeParcelas !== 1) {
+      setValue('quantidadeParcelas', 1, { shouldValidate: true, shouldDirty: true });
+    }
 
     if (formaBaixarAutomaticamente) {
       setValue('dataVencimento', '', { shouldValidate: true, shouldDirty: true });
@@ -254,6 +269,8 @@ export function RealizarCompraPlanejadaPage() {
   }, [
     formaBaixarAutomaticamente,
     formaEhCartao,
+    formaNaoCartaoSelecionada,
+    parcelasDesejadas,
     setValue,
     watchedValues.dataCompra,
     watchedValues.dataVencimento,

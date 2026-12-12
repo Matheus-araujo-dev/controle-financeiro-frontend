@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
 import { PageState } from '../../components/states/PageState';
@@ -29,6 +29,8 @@ async function subscribeToPush(vapidPublicKey: string): Promise<PushSubscription
     applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
   });
 }
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // ── Toggle component ──────────────────────────────────────────────────────────
 
@@ -178,9 +180,16 @@ export function AlertasConfigPage() {
     pushLimiteCategoria: false
   });
 
+  // O formulário parte da configuração salva uma única vez: recargas do cache (por exemplo após
+  // ativar o push) não apagam edições ainda não salvas.
+  const formInicializado = useRef(false);
   useEffect(() => {
-    if (config) setForm(config);
+    if (config && !formInicializado.current) {
+      formInicializado.current = true;
+      setForm(config);
+    }
   }, [config]);
+  const [erroEmail, setErroEmail] = useState<string>();
 
   useEffect(() => {
     const supported = 'serviceWorker' in navigator && 'PushManager' in window;
@@ -200,8 +209,8 @@ export function AlertasConfigPage() {
 
   const saveMutation = useMutation({
     mutationFn: () => alertasApi.configuracao.salvar(form),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['alertas-configuracao'] });
+    onSuccess: (salvo) => {
+      qc.setQueryData(['alertas-configuracao'], salvo);
       notify('success', 'Configuração salva', 'Preferências de notificação atualizadas.');
     },
     onError: err => notify('error', 'Erro ao salvar', getApiErrorMessage(err))
@@ -211,6 +220,23 @@ export function AlertasConfigPage() {
     mutationFn: (id: string) => alertasApi.push.removerSubscription(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['alertas-push-subscriptions'] })
   });
+
+  /** Persiste só o estado do push (sobre a configuração salva), sem exigir "Salvar configurações". */
+  async function persistirPushAtivo(pushAtivo: boolean) {
+    const salvo = await alertasApi.configuracao.salvar({ ...(config ?? form), pushAtivo });
+    qc.setQueryData(['alertas-configuracao'], salvo);
+    setForm(f => ({ ...f, pushAtivo }));
+  }
+
+  function handleSalvar() {
+    const email = form.emailDestinatario?.trim() ?? '';
+    if (form.emailAtivo && !EMAIL_PATTERN.test(email)) {
+      setErroEmail(email ? 'Informe um e-mail válido.' : 'Informe o e-mail destinatário para ativar os alertas por e-mail.');
+      return;
+    }
+    setErroEmail(undefined);
+    saveMutation.mutate();
+  }
 
   async function handleSubscribePush() {
     if (!vapidKey?.publicKey) {
@@ -237,7 +263,7 @@ export function AlertasConfigPage() {
         auth: subJson.keys?.auth ?? ''
       });
       setActivePushEndpoint(sub.endpoint);
-      setForm(f => ({ ...f, pushAtivo: true }));
+      await persistirPushAtivo(true);
       qc.invalidateQueries({ queryKey: ['alertas-push-subscriptions'] });
       notify('success', 'Push ativado', 'Você receberá notificações neste navegador.');
     } catch (err) {
@@ -248,13 +274,18 @@ export function AlertasConfigPage() {
   }
 
   async function handleUnsubscribePush() {
-    const reg = await navigator.serviceWorker.getRegistration('/sw.js');
-    const sub = await reg?.pushManager.getSubscription();
-    if (sub) await sub.unsubscribe();
-    setActivePushEndpoint(null);
-    setForm(f => ({ ...f, pushAtivo: false }));
-    const match = subscriptions?.find(s => s.endpoint === sub?.endpoint);
-    if (match) removePushMutation.mutate(match.id);
+    try {
+      const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) await sub.unsubscribe();
+      setActivePushEndpoint(null);
+      const match = subscriptions?.find(s => s.endpoint === sub?.endpoint);
+      if (match) removePushMutation.mutate(match.id);
+      await persistirPushAtivo(false);
+      notify('success', 'Push desativado', 'Este navegador não receberá mais notificações.');
+    } catch (err) {
+      notify('error', 'Erro ao desativar push', getApiErrorMessage(err));
+    }
   }
 
   const patch = (partial: Partial<ConfiguracaoNotificacao>) => setForm(f => ({ ...f, ...partial }));
@@ -282,11 +313,14 @@ export function AlertasConfigPage() {
               </label>
               <input
                 type="email"
+                aria-label="E-mail destinatário"
+                aria-invalid={Boolean(erroEmail)}
                 value={form.emailDestinatario ?? ''}
-                onChange={e => patch({ emailDestinatario: e.target.value })}
+                onChange={e => { patch({ emailDestinatario: e.target.value }); setErroEmail(undefined); }}
                 placeholder="seu@email.com"
                 className="w-full rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
               />
+              {erroEmail && <p role="alert" className="mt-1 text-xs text-error">{erroEmail}</p>}
             </div>
             <Toggle
               checked={form.emailVencimento}
@@ -319,7 +353,9 @@ export function AlertasConfigPage() {
       >
         {!pushSupported ? (
           <p className="text-sm text-on-surface-variant">
-            Seu navegador não suporta Web Push. Use um navegador moderno como Chrome ou Firefox.
+            Este navegador não oferece notificações push. No iPhone ou iPad, instale o app na tela de início
+            (Compartilhar → Adicionar à Tela de Início) e abra-o por lá; nos demais aparelhos, use um navegador
+            atualizado (Chrome, Edge, Firefox ou Safari).
           </p>
         ) : (
           <>
@@ -391,7 +427,7 @@ export function AlertasConfigPage() {
         <Button
           type="button"
           variant="primary"
-          onClick={() => saveMutation.mutate()}
+          onClick={handleSalvar}
           loading={saveMutation.isPending}
           disabled={saveMutation.isPending}
         >

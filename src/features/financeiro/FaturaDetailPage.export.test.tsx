@@ -39,13 +39,13 @@ const testDetail = {
 
 const testItens = [
   {
-    contaPagarId: 'item1', descricao: 'Supermercado', recebedorNome: 'Extra', pagadorNome: null,
+    contaPagarId: 'item1', descricao: 'Supermercado', recebedorNome: 'Extra', pagadorNome: 'Joana',
     dataCompra: '2026-07-10', valorLiquido: 2000, statusCodigo: 'PENDENTE',
     numeroParcela: 1, quantidadeParcelas: 1, ehEstorno: false,
   },
   {
     contaPagarId: 'item2', descricao: 'Estorno extra', recebedorNome: 'Extra', pagadorNome: null,
-    dataCompra: '2026-07-12', valorLiquido: 100, statusCodigo: 'LIQUIDADA',
+    dataCompra: '2026-07-12', valorLiquido: -100, statusCodigo: 'ESTORNO',
     numeroParcela: 1, quantidadeParcelas: 1, ehEstorno: true,
   },
 ];
@@ -100,6 +100,19 @@ describe('FaturaDetailPage — export', () => {
     const html = printFrameHtml() ?? '';
     expect(html).not.toContain('A4 portrait');
     expect(html).toContain('Supermercado');
+    // Estorno abate: total do PDF = 2.000 − 100, igual ao "Total da fatura" do cabeçalho; status com rótulo
+    expect(html).toMatch(/1\.900,00/);
+    expect(html).not.toMatch(/2\.100,00/);
+    expect(html).toContain('Pendente');
+    expect(html).not.toContain('PENDENTE');
+  }, 25000);
+
+  it('coluna Pagador mostra o pagadorNome do item e ordena por pagadorNome; status com rótulo', async () => {
+    await renderPage();
+    expect(await screen.findByText('Supermercado')).toBeInTheDocument();
+    expect(screen.getAllByText('Joana').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Pendente').length).toBeGreaterThan(0);
+    expect(screen.queryByText('PENDENTE')).not.toBeInTheDocument();
   }, 25000);
 
   it('PDF mobile export (isPwa=true) opens portrait HTML', async () => {

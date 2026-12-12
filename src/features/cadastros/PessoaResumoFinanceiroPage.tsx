@@ -94,7 +94,7 @@ export function PessoaResumoFinanceiroPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link to={`/cadastros/pessoas/${id}`}>
+        <Link to={`/pessoas/${id}`}>
           <Button variant="ghost" size="sm">
             <ArrowLeftOutlined /> Voltar
           </Button>

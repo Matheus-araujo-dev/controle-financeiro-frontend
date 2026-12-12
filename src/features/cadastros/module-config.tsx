@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { TableColumnsType } from '../../components/data/AppDataTable';
 import type { ZodType } from 'zod';
 import {
+  BarChartOutlined,
   EditOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined
@@ -366,6 +367,12 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
       label: 'Editar',
       icon: <EditOutlined />,
       href: (record) => `/pessoas/${record.id}`
+    },
+    {
+      key: 'resumo-financeiro',
+      label: 'Resumo financeiro',
+      icon: <BarChartOutlined />,
+      href: (record) => `/pessoas/${record.id}/resumo-financeiro`
     },
     {
       key: 'toggle-status',

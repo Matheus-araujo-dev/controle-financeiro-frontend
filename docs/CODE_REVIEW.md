@@ -324,7 +324,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** DRE sempre consulta sem `tipo` (fonte própria ou filtro client-side só nas abas donas).
 
 #### BUG-11 — Abas Cartões e Alertas usam fontes filtradas por outra aba
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** ALTO · **Status:** Corrigido no PR #513 (faturas, recorrências e fluxo só recebem os filtros quando a aba dona está ativa; alerta de fluxo cita o horizonte consultado) · **Origem:** features-b
 - **Onde:** `features/relatorios/report-data.ts:11, 15`; `features/relatorios/use-report-data.ts:93-101, 102-112`; `features/relatorios/RelatoriosPage.tsx:256-272, 660-662`; `features/relatorios/relatorios-helpers.ts:55-64, 90-101`.
 - **Problema:** "Fatura do mês" vem da consulta com `faturaStatus`/`faturaSearch` da aba Faturas; alertas usam recorrências com filtros da aba Recorrências e o fluxo com `fluxoDias` da aba Fluxo.
 - **Impacto:** Faturas com Status = Pagas → Cartões soma só pagas e mostra "Sem fatura no mês"; Recorrências = Pausadas → some o alerta de ativas; com Horizonte 90 dias o alerta segue dizendo "próximos 30 dias" (`relatorios-helpers.ts:61`).
@@ -360,14 +360,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** guardar o preset escolhido no estado dos filtros (`periodoPreset`) em vez de inferi-lo; resolve também presets relativos congelados em datas absolutas no `sessionStorage`/visões salvas.
 
 #### BUG-16 — Links para rotas inexistentes e página órfã
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro (MÉDIO), features-b (BAIXO)
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #513 (rotas `/recorrencias/:id`, `/pessoas/:id` e `/agente/chat`; ação "Resumo financeiro" em pessoas; "Campos alterados" mostra o valor anterior) · **Origem:** financeiro (MÉDIO), features-b (BAIXO)
 - **Onde:** `FAF/HistoricoSection.tsx:65` (`/regras-recorrencia/:id`; a rota é `recorrencias/:id`, `routes/route-definitions.tsx:285`); `features/cadastros/PessoaResumoFinanceiroPage.tsx:97` (`/cadastros/pessoas/${id}`; a rota é `pessoas/:id`, `routes/route-definitions.tsx:51`); `features/dashboard/components/DashboardAiInsights.tsx:87` (`/agente`; só existem `agente/chat` e `agente/whatsapp`, `routes/router.tsx:121-126`).
 - **Problema:** os três caem em página não encontrada. Nenhum lugar do app navega para `pessoas/:id/resumo-financeiro`. No histórico, `AlteracaoRow` (`FAF/HistoricoSection.tsx:23-33`) recebe `antes` e não exibe.
 - **Impacto:** cliques que levam ao 404; página de resumo sem entrada.
 - **Correção:** corrigir os `to`; adicionar ação "Resumo financeiro" em `pessoasModuleConfig.rowActions` ou remover página/rota/endpoint; exibir o valor anterior em "Campos alterados".
 
 #### BUG-17 — Detalhe da fatura: coluna "Pagador" sempre vazia, total do PDF soma estornos e status cru
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #513 (a API manda estorno com valor negativo: o XLSX é que contava o estorno como débito; a regra de sinal agora é a mesma em XLSX, PDF e PDF mobile) · **Origem:** financeiro
 - **Onde:** `fin/FaturaDetailPage.tsx:496-502` (`dataIndex: 'responsavelNome'`; `FaturaItemResponse` só tem `pagadorNome`, `types/generated/api.ts:1836-1852`); `:211` × `:201`; `:531`.
 - **Problema:** coluna mostra "—" em todos os itens e ordenar manda `sortBy=responsavelNome`; o total do PDF soma estorno como compra (o XLSX usa o sinal certo); status aparece como "EM_FATURA".
 - **Impacto:** PDF diverge do "Total da fatura" do cabeçalho.
@@ -388,7 +388,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** um `saving` próprio do hook, ligado em todos os caminhos de escrita, usado em `submitDisabled` e nos modais.
 
 #### BUG-20 — Resumos e totais calculados só com a página atual
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro, features-c
+**Severidade:** MÉDIO · **Status:** Parcial (PR #513: Investimentos, Planos e Agenda buscam todas as páginas; cabeçalho de competência em Faturas usa `summary.porCompetencia`; Recorrências soma só ativas e indica "Nesta página: N de M"; saldo por conta em Movimentações vira "Saldo nesta página". Totais por tipo/situação de recorrência e por conta bancária dependem de `summary` no backend) · **Origem:** financeiro, features-c
 - **Onde:** `fin/RecurrenceListPage.tsx:83-99, 153-156` (`summary.valorTotal` da API não é usado; pausadas/encerradas entram na soma "mensal"); `fin/MovimentacoesPage.tsx:182-204` ("Saldo" por conta soma só os 50 visíveis); `fin/FaturasPage.tsx:168-172`; `features/investimentos/InvestimentosPage.tsx:423-429, 526-528` (pageSize 50, sem paginação); `features/planos/PlanosPage.tsx:400-405, 426-428`; `features/agenda/AgendaPage.tsx:127, 133` (pageSize 300).
 - **Problema:** cards somam os itens recebidos; `totalItems` é ignorado.
 - **Impacto:** com 30 recorrências os cards mostram o total de 20 e mudam ao trocar de página; o 51º investimento não aparece nem entra no total.
@@ -402,21 +402,21 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** `reloadPessoaOptions` e `defaultRole="pagador"` quando `isPagador`.
 
 #### BUG-22 — Colunas "Responsável"/"Pessoa" trocadas em Lançamentos e Recorrências (relatórios)
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #513 (receber → `recebedorNome`; Recorrências por `pessoaSecundariaNome`. O filtro segue por nome: a API não devolve o id da pessoa secundária) · **Origem:** features-b
 - **Onde:** `features/relatorios/RelatoriosPage.tsx:164-170, 195-196, 837`; `features/relatorios/relatorios-helpers.ts:347, 494-495`; `types/generated/api.ts:1135` (`recebedorNome`).
 - **Problema:** em receber, tela e Excel repetem o pagador nas duas colunas; em Recorrências a tela mostra `pessoaNome` em "Responsável", o Excel usa `pessoaSecundariaNome` e o filtro compara por nome contra a contraparte.
 - **Impacto:** conta de "Cliente A" para "Maria" aparece com Responsável = Cliente A; filtrar por "Maria" só acha contrapartes chamadas Maria. O teste `RelatoriosPage.test.tsx:922-939` descreve campo que o código não usa.
 - **Correção:** receber → `responsavelNome: r.recebedorNome`; recorrências → coluna e filtro por `pessoaSecundariaNome` (idealmente por id no backend).
 
 #### BUG-23 — Excel dos relatórios não corresponde ao que está na tela
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #513 (export recebe as listas filtradas e os filtros ativos; planilha própria para Análises; Comparativo grava o período consultado) · **Origem:** features-b
 - **Onde:** `features/relatorios/RelatoriosPage.tsx:140-157, 164-170, 274-276`; `features/relatorios/relatorios-helpers.ts:186-563` (`:191`); `features/relatorios/use-report-data.ts:125`.
 - **Problema:** (a) o export ignora filtros client-side (cartão, busca, responsável); (b) "Análises" cai no default e baixa `relatorio-geral-<mês>.xlsx`; (c) a planilha registra só "Mês de referência"; (d) "Comparativo" grava um mês que a consulta não usa.
 - **Impacto:** filtrar Faturas por um cartão e exportar traz todos os cartões.
 - **Correção:** passar as listas já filtradas e os filtros ativos ao export; ramo próprio para `analises` (ou esconder o botão).
 
 #### BUG-24 — Lançamentos (relatório): parcelamentos colapsados em uma linha com valor de uma parcela
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #513 (uma linha por parcela, exibida como "n/N"; tela e Excel usam `buildLancamentosRows`) · **Origem:** features-b
 - **Onde:** `features/relatorios/RelatoriosPage.tsx:205-211, 744, 792`; `features/relatorios/relatorios-helpers.ts:461-502`.
 - **Problema:** parcelas do mesmo `grupoParcelamentoId` viram uma linha com "10x" e o valor/vencimento/status de uma só; os cards usam totais do servidor.
 - **Impacto:** soma das linhas ≠ "Total a pagar"; "Lançamentos: 10" com 1 linha; deduplicação diferente entre tela e Excel.
@@ -444,35 +444,35 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** `try/catch` com toast da mensagem da API e confirmação para inativar.
 
 #### BUG-28 — Datas puras exibidas um dia antes na tabela de Investimentos
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #513 · **Origem:** features-c
 - **Onde:** `features/investimentos/InvestimentosPage.tsx:31-33, 660, 665` (`new Date('2026-01-15').toLocaleDateString`; contrato `DateOnly`, `backend:InvestimentosContracts.cs:11`).
 - **Problema:** data pura ISO é interpretada como UTC e formatada em horário local.
 - **Impacto:** aplicação em 15/01 aparece como 14/01 na tabela, enquanto o export (que usa `formatDateBR`) mostra 15/01.
 - **Correção:** usar `formatDateBR` na tabela (ver também CC-04 sobre `formatDateBR` com datetime).
 
 #### BUG-29 — Realizar compra: parcelas desejadas do planejamento são sempre zeradas para 1
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #513 · **Origem:** features-c
 - **Onde:** `features/compras-planejadas/RealizarCompraPlanejadaPage.tsx:306` vs. `:243-244`.
 - **Problema:** o `reset` carrega `quantidadeParcelasDesejada`, mas o efeito roda em seguida sem forma selecionada e executa `setValue('quantidadeParcelas', 1)`.
 - **Impacto:** compra planejada em 10x vai inteira para uma fatura se o usuário não redigitar. O teste (`RealizarCompraPlanejadaPage.test.tsx:185`) digita o valor manualmente e não pega.
 - **Correção:** forçar 1 só com forma não-cartão efetivamente selecionada; ao selecionar cartão, restaurar o valor desejado.
 
 #### BUG-30 — Nova compra planejada: opções inconsistentes e erro de validação invisível
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #513 (contas sintéticas já eram filtradas por `mapContaGerencialHierarchyData`) · **Origem:** features-c
 - **Onde:** `features/compras-planejadas/NovaCompraPlanejadaPage.tsx:88-94, 108, 125-130, 409-432`; `features/compras-planejadas/ComprasPlanejadasListPage.tsx:109`; `features/compras-planejadas/schemas.ts:35-41`.
 - **Problema:** (1) carga inicial de pagadores com `pageSize: 100` sem `ehPagador`, recarga pós-quick-add com 500 e `ehPagador: true`; (2) contas gerenciais sem filtro `aceitaLancamentos`; (3) ao desligar "Parcelável" o campo some mas o valor permanece.
 - **Impacto:** lista muda após um quick-add; conta sintética selecionável; erro "deve ser ≥ 2" sem lugar para aparecer e botão que não faz nada, ou valor enviado com `parcelavel: false`.
 - **Correção:** função única de carga de opções; `setValue('quantidadeParcelasDesejada', null)` ao desmarcar.
 
 #### BUG-31 — Configuração LLM: após "Remover configuração" o formulário continua com os valores removidos
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #513 · **Origem:** features-c
 - **Onde:** `features/seguranca/ConfiguracaoLlmPage.tsx:66-71, 137-140`.
 - **Problema:** `setInicializado(false)` roda antes do `await invalidateQueries`; o efeito reaplica o dado antigo do cache.
 - **Impacto:** card mostra "padrão do servidor", mas o formulário segue com provedor/modelos antigos; um "Salvar" recria a configuração removida. O teste (`ConfiguracaoLlmPage.test.tsx:195-207`) só verifica a chamada.
 - **Correção:** após o `await`, aplicar o resultado (`qc.fetchQuery` → `aplicarConfiguracao`).
 
 #### BUG-32 — Fechamento do mês: falhas de consulta e de fechar/reabrir são silenciosas
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #513 · **Origem:** features-c
 - **Onde:** `features/fechamento/FechamentoPage.tsx:26-28`.
 - **Problema:** `useQuery` só usa `data`/`isLoading`; as mutations `fechar`/`reabrir` não têm `onError`; "Fechar mês" não pede confirmação.
 - **Impacto:** recusa 409/422 → botão volta ao normal sem mensagem; GET com 4xx deixa só o cabeçalho.
@@ -493,7 +493,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** à vista decidir por saldo remanescente; recomendar parcelado só com juros = 0 ou reserva comprometida; bloquear o resultado até os dados carregarem.
 
 #### BUG-35 — Alertas: ativar/desativar push altera `pushAtivo` só no estado local
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #513 · **Origem:** features-c
 - **Onde:** `features/alertas/AlertasConfigPage.tsx:239-242, 250-258`.
 - **Problema:** `handleSubscribePush` registra a subscription e mostra "Push ativado", mas `pushAtivo: true` só persiste se o usuário clicar em "Salvar configurações". E-mail destinatário não é validado quando `emailAtivo`; texto "use Chrome ou Firefox" não cobre iOS (push só com PWA instalado).
 - **Impacto:** usuário ativa, vê sucesso, sai → nenhuma notificação chega.

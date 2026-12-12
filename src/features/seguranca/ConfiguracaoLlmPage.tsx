@@ -136,8 +136,11 @@ export function ConfiguracaoLlmPage() {
     try {
       await llmApi.removerConfiguracao();
       setConfirmarRemover(false);
-      setInicializado(false);
-      await qc.invalidateQueries({ queryKey: ['llm-configuracao'] });
+      // Aplica o resultado já atualizado (padrão do servidor) em vez de deixar o efeito
+      // reaplicar o dado antigo do cache: um "Salvar" depois não recria a configuração removida.
+      const atual = await qc.fetchQuery({ queryKey: ['llm-configuracao'], queryFn: llmApi.obterConfiguracao, staleTime: 0 });
+      aplicarConfiguracao(atual);
+      setInicializado(true);
       notify('success', 'Configuração removida', 'O espaço voltou a usar a configuração padrão do servidor.');
     } catch (err) {
       notify('error', 'Não foi possível remover a configuração', getApiErrorMessage(err));

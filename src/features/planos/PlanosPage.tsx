@@ -13,6 +13,7 @@ import { getApiErrorMessage } from '../../services/http/api-error';
 import { notify } from '../../store/notification-store';
 import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL } from '../../shared/currency';
+import { fetchAllRows } from '../../shared/export/exportListing';
 import type { PlanoResumo } from '../../types/planos';
 
 // ── Modal de criação/edição ──────────────────────────────────────────────────
@@ -409,9 +410,11 @@ export function PlanosPage() {
     cancelado: showCancelados ? undefined : false
   };
 
+  // A tela lista todos os planos sem paginação: busca todas as páginas para que a lista
+  // e os totais não parem nos primeiros 50.
   const { data, isLoading, error } = useQuery({
     queryKey: ['planos', query],
-    queryFn: () => planosApi.listar(query),
+    queryFn: async () => ({ items: await fetchAllRows(planosApi.listar, query, { pageSize: 200 }) }),
     staleTime: 30_000
   });
 

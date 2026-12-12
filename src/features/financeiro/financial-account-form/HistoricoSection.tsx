@@ -20,10 +20,17 @@ function acaoIcon(acao: string): string {
   return 'edit';
 }
 
-function AlteracaoRow({ campo, antes, depois }: AlteracaoCampo) {
+function AlteracaoRow({ campo, antes, depois, mostrarAntes }: AlteracaoCampo & { mostrarAntes: boolean }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-1.5 border-b border-white/5 last:border-0 text-xs">
-      <div className="text-on-surface-variant truncate">{campo}</div>
+      <div className="min-w-0">
+        <div className="text-on-surface-variant truncate">{campo}</div>
+        {mostrarAntes ? (
+          <div className="truncate text-on-surface-variant/70 line-through" title="Valor anterior">
+            {antes ?? '—'}
+          </div>
+        ) : null}
+      </div>
       <span className="material-symbols-outlined text-[12px] text-on-surface-variant shrink-0">arrow_forward</span>
       <div className="text-on-surface truncate text-right font-medium">
         {depois ?? <span className="italic text-on-surface-variant">—</span>}
@@ -62,7 +69,7 @@ function HistoricoCard({ entrada }: { entrada: HistoricoEntrada }) {
           {isRecorrencia ? (
             <button
               type="button"
-              onClick={() => navigate(`/regras-recorrencia/${entrada.regraRecorrenciaId}`)}
+              onClick={() => navigate(`/recorrencias/${entrada.regraRecorrenciaId}`)}
               className="flex items-center gap-1 text-xs text-primary hover:underline truncate"
             >
               <span className="material-symbols-outlined text-[12px]" style={{ fontVariationSettings: "'FILL' 1" }}>
@@ -80,7 +87,7 @@ function HistoricoCard({ entrada }: { entrada: HistoricoEntrada }) {
               {isCriacao ? 'Dados iniciais' : 'Campos alterados'}
             </p>
             {entrada.alteracoes.map((alt, i) => (
-              <AlteracaoRow key={i} {...alt} />
+              <AlteracaoRow key={i} {...alt} mostrarAntes={!isCriacao} />
             ))}
           </div>
         )}
