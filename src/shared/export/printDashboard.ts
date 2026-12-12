@@ -277,6 +277,6 @@ function buildDashboardHtml(d: DashboardPrintData): string {
 </html>`;
 }
 
-export function printDashboard(data: DashboardPrintData, win?: Window | null): void {
-  openInWindow(buildDashboardHtml(data), win);
+export function printDashboard(data: DashboardPrintData): void {
+  openInWindow(buildDashboardHtml(data));
 }

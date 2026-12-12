@@ -4,6 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { FinancialAccountListPage } from './FinancialAccountListPage';
+import { clearPrintFrames, printFrameHtml } from '../../test/print-frame';
 
 // Mock only workbook — downloadRichExport and openPrintReport run for real,
 // invoking all richExportColumns and printColumns lambdas in FinancialAccountListPage.
@@ -118,9 +119,7 @@ describe('FinancialAccountListPage — export column lambdas (real richExport/pr
   beforeEach(() => {
     queryClient = createTestQueryClient();
     sessionStorage.clear();
-    vi.spyOn(window, 'open').mockReturnValue({
-      document: { write: vi.fn(), close: vi.fn() }
-    } as unknown as Window);
+    clearPrintFrames();
   });
 
   afterEach(() => {
@@ -171,11 +170,8 @@ describe('FinancialAccountListPage — export column lambdas (real richExport/pr
 
     expect(await screen.findByText('Aluguel')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
-    await waitFor(() => expect(window.open).toHaveBeenCalled());
-    const html: string = (window.open as ReturnType<typeof vi.fn>).mock.results
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .flatMap((r: any) => r.value?.document.write.mock?.calls ?? [])
-      .flat()[0] ?? '';
+    await waitFor(() => expect(printFrameHtml()).not.toBeNull());
+    const html = printFrameHtml() ?? '';
     expect(html).toContain('A4 portrait');
   }, 25000);
 
@@ -197,6 +193,6 @@ describe('FinancialAccountListPage — export column lambdas (real richExport/pr
     expect(await screen.findByText('Aluguel')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
-    await waitFor(() => expect(window.open).toHaveBeenCalled());
+    await waitFor(() => expect(printFrameHtml()).not.toBeNull());
   }, 25000);
 });

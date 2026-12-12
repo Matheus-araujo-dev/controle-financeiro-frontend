@@ -606,7 +606,7 @@ export function FinancialAccountListPage({
     });
   }
 
-  function handlePdfExport(rows: FinancialRecord[], win?: Window | null) {
+  function handlePdfExport(rows: FinancialRecord[]) {
     const totalPendente = rows
       .filter((r) => r.statusCodigo === 'PENDENTE' || r.statusCodigo === 'VENCIDA' || r.statusCodigo === 'PARCIAL')
       .reduce((acc, r) => acc + (r.valorLiquido ?? 0), 0);
@@ -632,10 +632,10 @@ export function FinancialAccountListPage({
       groupByDate: true,
       dateValue: (r) => r.dataVencimento ?? '',
       signedValue: (r) => isPagar ? -(r.valorLiquido ?? 0) : (r.valorLiquido ?? 0),
-    }, win);
+    });
   }
 
-  function handleMobileExport(rows: FinancialRecord[], win?: Window | null) {
+  function handleMobileExport(rows: FinancialRecord[]) {
     openMobilePrintReport({
       title: config.title,
       filters: buildExportFilters(),
@@ -644,7 +644,7 @@ export function FinancialAccountListPage({
       descriptionValue: (r) => r.descricao ?? '',
       subtitleValue: (r) => (isPagar ? r.recebedorNome : r.pagadorNome) ?? '',
       signedValue: (r) => isPagar ? -(r.valorLiquido ?? 0) : (r.valorLiquido ?? 0),
-    }, win);
+    });
   }
 
   const fetchPageTyped = config.list as (f: typeof filters) => Promise<{ items: FinancialRecord[]; totalItems: number; totalPages: number }>;
@@ -666,8 +666,7 @@ export function FinancialAccountListPage({
           columns={exportColumns}
           filename={config.routeBase.replace('/', '')}
           label="PDF"
-          opensWindow
-          onExport={(rows, win) => isPwa() ? handleMobileExport(rows, win) : handlePdfExport(rows, win)}
+          onExport={(rows) => isPwa() ? handleMobileExport(rows) : handlePdfExport(rows)}
         />
       </div>
       <Button onClick={onCreate} icon={<PlusOutlined aria-hidden />}>

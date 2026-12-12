@@ -226,7 +226,6 @@ export function FaturaDetailPage() {
 
   async function handlePdfExport() {
     if (!detail) return;
-    const win = window.open('', '_blank', 'noopener,noreferrer');
     try {
       const rows = await fetchAllItems();
       if (isPwa()) {
@@ -237,7 +236,7 @@ export function FaturaDetailPage() {
           descriptionValue: (r) => r.descricao,
           subtitleValue: (r) => r.recebedorNome,
           signedValue: (r) => r.ehEstorno ? r.valorLiquido : -r.valorLiquido,
-        }, win);
+        });
       } else {
         openPrintReport({
           title: `Fatura ${detail.cartaoNome} — ${formatMonthYearBR(detail.competencia)}`,
@@ -248,10 +247,10 @@ export function FaturaDetailPage() {
           groupByDate: true,
           dateValue: (r) => r.dataCompra,
           signedValue: (r) => r.ehEstorno ? r.valorLiquido : -r.valorLiquido,
-        }, win);
+        });
       }
     } catch {
-      win?.close();
+      // falha ao buscar os itens já é notificada pelo interceptor HTTP
     }
   }
 

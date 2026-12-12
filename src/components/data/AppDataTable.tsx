@@ -674,6 +674,7 @@ export function AppDataTable<T extends object>({
                     <th
                       key={columnKey}
                       scope="col"
+                      aria-sort={sortable ? (active && sortState.order ? (sortState.order === 'ascend' ? 'ascending' : 'descending') : 'none') : undefined}
                       data-layout={resolveColumnLayout(column).role}
                       style={width ? { width } : undefined}
                       onClick={sortable ? () => handleSort(column) : undefined}

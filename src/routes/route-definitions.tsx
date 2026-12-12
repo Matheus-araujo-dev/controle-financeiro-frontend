@@ -165,7 +165,7 @@ export const comprasPlanejadasRouteObjects: RouteObject[] = [
     path: ':id',
     element: <NovaCompraPlanejadaPage />,
     handle: {
-      title: 'Detalhe de compra planejada'
+      title: 'Editar compra planejada'
     }
   },
   {

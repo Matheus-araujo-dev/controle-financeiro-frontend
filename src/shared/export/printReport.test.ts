@@ -152,9 +152,7 @@ describe('openPrintReport', () => {
     expect(html).toContain('0 registro');
   });
 
-  it('passa win como segundo argumento para openInWindow quando fornecido', () => {
-    const fakeWin = { document: { write: vi.fn(), close: vi.fn() } } as unknown as Window;
-    openPrintReport(baseDef, fakeWin);
-    expect(vi.mocked(shared.openInWindow)).toHaveBeenCalledWith(expect.any(String), fakeWin);
+  it('não embute script no HTML (a CSP barra script inline; quem imprime é a aplicação)', () => {
+    expect(captureHtml()).not.toContain('<script');
   });
 });

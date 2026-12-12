@@ -10,12 +10,8 @@ interface ExportButtonProps<T, F extends PageQuery> {
   format?: 'xlsx' | 'csv';
   label?: string;
   disabled?: boolean;
-  /** Override the default XLSX export — receives all fetched rows and handles the download. */
-  onExport?: (rows: T[], win: Window | null) => void;
-  /** Set to true for PDF exports. Opens a blank window synchronously (trusted gesture context)
-   *  before the async fetch so popup blockers don't interfere. Pass the window to
-   *  openPrintReport / openMobilePrintReport. Has no effect without onExport. */
-  opensWindow?: boolean;
+  /** Override the default XLSX export — receives all fetched rows and handles the download/print. */
+  onExport?: (rows: T[]) => void;
 }
 
 function SpreadsheetIcon({ className = '' }: { className?: string }) {
@@ -53,25 +49,22 @@ export function ExportButton<T, F extends PageQuery>({
   label = 'Exportar',
   disabled = false,
   onExport,
-  opensWindow = false,
 }: ExportButtonProps<T, F>) {
   const [loading, setLoading] = useState(false);
 
   async function handleExport() {
     if (loading || disabled) return;
 
-    const win = (onExport && opensWindow) ? window.open('', '_blank', 'noopener,noreferrer') : null;
-
     setLoading(true);
     try {
       if (onExport) {
         const rows = await fetchAllRows(fetchPage, filters);
-        onExport(rows, win);
+        onExport(rows);
       } else {
         await exportListing({ fetchPage, filters, columns, filename, format });
       }
     } catch {
-      win?.close();
+      // erro de rede/API já é notificado pelo interceptor HTTP
     } finally {
       setLoading(false);
     }

@@ -152,34 +152,18 @@ describe('buildMobilePrintHtml', () => {
 
 describe('openMobilePrintReport', () => {
   afterEach(() => {
+    document.querySelectorAll('iframe[data-print-frame]').forEach((frame) => frame.remove());
     vi.restoreAllMocks();
   });
 
-  it('abre nova janela com blob URL', () => {
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:fake-url');
-    vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
-    vi.useFakeTimers();
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue({} as Window);
+  it('monta o relatório num iframe oculto, sem abrir janela e sem script inline', () => {
+    const openSpy = vi.spyOn(window, 'open');
 
     openMobilePrintReport(baseDef);
 
-    expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
-    expect(openSpy).toHaveBeenCalledWith('blob:fake-url', '_blank', 'noopener,noreferrer');
-
-    vi.useRealTimers();
-  });
-
-  it('usa URL de blob como fallback quando window.open retorna null', () => {
-    vi.spyOn(window, 'open').mockReturnValue(null);
-    const createObjectURL = vi.fn(() => 'blob:fake-url');
-    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL: vi.fn() });
-    const a = { href: '', target: '', rel: '', click: vi.fn(), remove: vi.fn() };
-    vi.spyOn(document, 'createElement').mockReturnValue(a as unknown as HTMLElement);
-    vi.spyOn(document.body, 'appendChild').mockImplementation(() => a as unknown as Node);
-
-    openMobilePrintReport(baseDef);
-
-    expect(createObjectURL).toHaveBeenCalledOnce();
-    expect(a.click).toHaveBeenCalledOnce();
+    const frame = document.querySelector<HTMLIFrameElement>('iframe[data-print-frame]');
+    expect(openSpy).not.toHaveBeenCalled();
+    expect(frame?.getAttribute('srcdoc')).toContain('A4 portrait');
+    expect(frame?.getAttribute('srcdoc')).not.toContain('<script');
   });
 });

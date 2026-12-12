@@ -487,7 +487,7 @@ export function InvestimentosPage() {
     void totalAplicado; void totalAtual;
   }
 
-  function handlePdfExport(rows: InvestimentoResumo[], win?: Window | null) {
+  function handlePdfExport(rows: InvestimentoResumo[]) {
     const ativos = rows.filter((r) => !r.encerrado);
     const totalApl = ativos.reduce((s, r) => s + r.valorInvestido, 0);
     const totalAt = ativos.reduce((s, r) => s + r.valorAtual, 0);
@@ -506,10 +506,10 @@ export function InvestimentosPage() {
       groupByDate: true,
       dateValue: (r) => r.dataAplicacao.slice(0, 10),
       signedValue: (r) => r.rendimento,
-    }, win);
+    });
   }
 
-  function handleMobileExport(rows: InvestimentoResumo[], win?: Window | null) {
+  function handleMobileExport(rows: InvestimentoResumo[]) {
     openMobilePrintReport({
       title: 'Investimentos',
       filters: buildExportFilters(),
@@ -518,7 +518,7 @@ export function InvestimentosPage() {
       descriptionValue: (r) => r.nome,
       subtitleValue: (r) => `${r.tipoLabel} · ${r.contaBancariaNome}`,
       signedValue: (r) => r.rendimento,
-    }, win);
+    });
   }
 
   const fetchPageTyped = investimentosApi.listar as (f: typeof listQuery) => Promise<{ items: InvestimentoResumo[]; totalItems: number; totalPages: number }>;
@@ -571,8 +571,7 @@ export function InvestimentosPage() {
               columns={[]}
               filename="investimentos"
               label="PDF"
-              opensWindow
-              onExport={(rows, win) => isPwa() ? handleMobileExport(rows, win) : handlePdfExport(rows, win)}
+              onExport={(rows) => isPwa() ? handleMobileExport(rows) : handlePdfExport(rows)}
             />
             <Button
               type="button"

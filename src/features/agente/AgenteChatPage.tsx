@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Input, Spin, Typography } from 'antd';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
 import { SendOutlined, RobotOutlined, UserOutlined, ClearOutlined, FileOutlined, DownloadOutlined, PaperClipOutlined, CloseCircleOutlined } from '@ant-design/icons';
@@ -7,11 +7,10 @@ import remarkGfm from 'remark-gfm';
 import { agenteApi, type AgentePerguntarResponse, type AgentFileOutputDto } from '../../services/http/agente-api';
 import { apiClient } from '../../services/http/api-client';
 import { getApiErrorMessage, isLlmUnavailableError, LLM_INDISPONIVEL_MESSAGE } from '../../services/http/api-error';
+import { useCurrentUser } from '../../store/auth-store';
+import { agenteChatStorageKeys, clearLegacyAgenteChatStorage, type AgenteChatStorageKeys } from '../../shared/agente-chat-storage';
 
 const { Text } = Typography;
-
-const STORAGE_KEY_MSGS = 'agente-chat-mensagens';
-const STORAGE_KEY_CONV = 'agente-chat-conversaId';
 
 function resolveFileUrl(url: string): string {
   if (!url || url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
@@ -19,7 +18,8 @@ function resolveFileUrl(url: string): string {
   return base ? `${base}${url.startsWith('/') ? '' : '/'}${url}` : url;
 }
 
-function loadFromStorage<T>(key: string, fallback: T): T {
+function loadFromStorage<T>(key: string | undefined, fallback: T): T {
+  if (!key) return fallback;
   try {
     const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
@@ -37,10 +37,27 @@ interface Mensagem {
 }
 
 export function AgenteChatPage() {
-  const [mensagens, setMensagens] = useState<Mensagem[]>(() => loadFromStorage(STORAGE_KEY_MSGS, []));
+  const currentUser = useCurrentUser();
+  const userId = currentUser?.userId;
+  const espacoId = currentUser?.workspace?.id ?? currentUser?.familia?.id;
+  const storageKeys = useMemo(
+    () => agenteChatStorageKeys(userId ? { userId, workspace: espacoId ? { id: espacoId } : null } : null),
+    [userId, espacoId]
+  );
+
+  useEffect(() => {
+    clearLegacyAgenteChatStorage();
+  }, []);
+
+  // A `key` remonta o chat quando o usuário ou o espaço ativo muda: cada escopo tem o próprio histórico.
+  return <AgenteChat key={storageKeys?.mensagens ?? 'sem-sessao'} storageKeys={storageKeys} />;
+}
+
+function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null }) {
+  const [mensagens, setMensagens] = useState<Mensagem[]>(() => loadFromStorage(storageKeys?.mensagens, []));
   const [entrada, setEntrada] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [conversaId, setConversaId] = useState<string | undefined>(() => loadFromStorage(STORAGE_KEY_CONV, undefined));
+  const [conversaId, setConversaId] = useState<string | undefined>(() => loadFromStorage(storageKeys?.conversaId, undefined));
   const [erro, setErro] = useState<string | null>(null);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -48,12 +65,13 @@ export function AgenteChatPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (!storageKeys) return;
     try {
-      localStorage.setItem(STORAGE_KEY_MSGS, JSON.stringify(mensagens));
-      if (conversaId) localStorage.setItem(STORAGE_KEY_CONV, JSON.stringify(conversaId));
-      else localStorage.removeItem(STORAGE_KEY_CONV);
+      localStorage.setItem(storageKeys.mensagens, JSON.stringify(mensagens));
+      if (conversaId) localStorage.setItem(storageKeys.conversaId, JSON.stringify(conversaId));
+      else localStorage.removeItem(storageKeys.conversaId);
     } catch { /* quota exceeded — ignore */ }
-  }, [mensagens, conversaId]);
+  }, [mensagens, conversaId, storageKeys]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
@@ -93,7 +111,9 @@ export function AgenteChatPage() {
     setErro(null);
     setEntrada('');
     setArquivo(null);
-    try { localStorage.removeItem(STORAGE_KEY_MSGS); localStorage.removeItem(STORAGE_KEY_CONV); } catch { /* ignore */ }
+    if (storageKeys) {
+      try { localStorage.removeItem(storageKeys.mensagens); localStorage.removeItem(storageKeys.conversaId); } catch { /* ignore */ }
+    }
     setTimeout(() => inputRef.current?.focus(), 50);
   };
 
