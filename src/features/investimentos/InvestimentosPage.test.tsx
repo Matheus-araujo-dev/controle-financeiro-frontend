@@ -125,6 +125,29 @@ describe('InvestimentosPage', () => {
     expect(screen.getByText('+5.00%')).toBeInTheDocument();
   });
 
+  it('exibe datas puras sem deslocar um dia (BUG-28)', async () => {
+    investimentosApiMock.listar.mockResolvedValue(pagedResponse);
+    renderPage();
+    expect(await screen.findByText('Tesouro SELIC 2027')).toBeInTheDocument();
+    expect(screen.getAllByText('15/01/2026').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('15/01/2027').length).toBeGreaterThan(0);
+  });
+
+  it('busca todas as páginas para listar e totalizar a carteira inteira (BUG-20)', async () => {
+    const segundo = { ...baseInvestimento, id: 'inv-51', nome: 'Investimento 51', valorInvestido: 1000, valorAtual: 1100 };
+    investimentosApiMock.listar.mockImplementation(async ({ page }: { page: number }) => (
+      page === 1
+        ? { items: [baseInvestimento], page: 1, pageSize: 200, totalItems: 2, totalPages: 2 }
+        : { items: [segundo], page: 2, pageSize: 200, totalItems: 2, totalPages: 2 }
+    ));
+    renderPage();
+    expect(await screen.findByText('Investimento 51')).toBeInTheDocument();
+    expect(screen.getByText('Tesouro SELIC 2027')).toBeInTheDocument();
+    expect(investimentosApiMock.listar).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
+    // total aplicado = 10.000 + 1.000
+    expect(screen.getAllByText(/11\.000,00/).length).toBeGreaterThan(0);
+  });
+
   it('renders encerrado card with different styling', async () => {
     investimentosApiMock.listar.mockResolvedValue({
       ...pagedResponse,

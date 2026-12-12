@@ -112,6 +112,17 @@ describe('PlanosPage', () => {
     expect(screen.getByText('Novo plano de poupança')).toBeInTheDocument();
   });
 
+  it('busca todas as páginas: o 51º plano aparece na lista (BUG-20)', async () => {
+    vi.mocked(planosApi.listar).mockImplementation(async ({ page }) => (
+      page === 1
+        ? { ...pagedResponse([basePlano]), totalItems: 2, totalPages: 2 }
+        : { ...pagedResponse([{ ...basePlano, id: 'p51', nome: 'Plano 51' }]), page: 2, totalItems: 2, totalPages: 2 }
+    ));
+    renderPage();
+    expect(await screen.findByText('Plano 51')).toBeInTheDocument();
+    expect(screen.getByText('Reserva Emergência')).toBeInTheDocument();
+  });
+
   it('renders the shared plan list with progress and operational actions)', async () => {
     vi.mocked(planosApi.listar).mockResolvedValue(pagedResponse([basePlano]));
     renderPage();

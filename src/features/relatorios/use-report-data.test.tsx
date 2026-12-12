@@ -176,6 +176,42 @@ describe('useReportData — filtros enviados à API', () => {
   });
 });
 
+describe('useReportData — fontes compartilhadas sem filtros de outra aba (BUG-11)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(dashboardApi.obterResumo).mockResolvedValue({} as never);
+    vi.mocked(dashboardApi.obterFluxoCaixa).mockResolvedValue({} as never);
+    vi.mocked(dashboardApi.obterComparativoMensal).mockResolvedValue({} as never);
+    vi.mocked(financeiroApi.faturas.listar).mockResolvedValue(emptyPage as never);
+    vi.mocked(financeiroApi.recorrencias.listar).mockResolvedValue(emptyPage as never);
+    vi.mocked(cadastrosApi.cartoes.listar).mockResolvedValue(emptyPage as never);
+  });
+
+  it('Cartões consulta faturas sem o status e a busca da aba Faturas', async () => {
+    await renderReport('cartoes', { faturaStatus: ['PAGA'], deferredFaturaSearch: 'nubank' });
+
+    const params = vi.mocked(financeiroApi.faturas.listar).mock.calls[0][0];
+    expect(params.statusCodigo).toBeUndefined();
+    expect(params.statusCodigos).toBeUndefined();
+    expect(params.search).toBe('');
+  });
+
+  it('Alertas consulta recorrências sem os filtros da aba Recorrências e fluxo com 30 dias', async () => {
+    await renderReport('alertas', { recorrenciaAtiva: ['false'], recorrenciaTipo: ['Receber'], deferredRecorrenciaSearch: 'x', fluxoDias: '90' });
+
+    const params = vi.mocked(financeiroApi.recorrencias.listar).mock.calls[0][0];
+    expect(params.ativa).toBeUndefined();
+    expect(params.tipo).toBeUndefined();
+    expect(params.search).toBe('');
+    expect(dashboardApi.obterFluxoCaixa).toHaveBeenCalledWith({ mesReferencia: '2026-03', dias: 30 });
+  });
+
+  it('Fluxo de caixa mantém o horizonte escolhido', async () => {
+    await renderReport('fluxo-caixa', { fluxoDias: '90' });
+    expect(dashboardApi.obterFluxoCaixa).toHaveBeenCalledWith({ mesReferencia: '2026-03', dias: 90 });
+  });
+});
+
 describe('pickSingleSelection', () => {
   it('troca para o valor recém-marcado em vez de manter o primeiro', () => {
     expect(pickSingleSelection('p-1', ['p-1', 'p-2'])).toBe('p-2');

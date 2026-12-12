@@ -47,7 +47,7 @@ describe('DashboardAiInsights', () => {
     agenteApiMock.obterInsights.mockRejectedValue(new Error('API error'));
     renderComponent();
     expect(await screen.findByText('Análise indisponível no momento.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Use o chat do agente' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Use o chat do agente' })).toHaveAttribute('href', '/agente/chat');
   });
 
   it('shows empty state when no insights', async () => {

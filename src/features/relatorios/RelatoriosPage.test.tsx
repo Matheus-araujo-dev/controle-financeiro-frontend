@@ -1,7 +1,7 @@
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RelatoriosPage } from './RelatoriosPage';
 
@@ -21,6 +21,7 @@ import { cadastrosApi } from '../../services/http/cadastros-api';
 import { comprasPlanejadasApi } from '../../services/http/compras-planejadas-api';
 import { dashboardApi } from '../../services/http/dashboard-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
+import { downloadReportWorkbook } from './report-export';
 
 vi.mock('../../services/http/cadastros-api', () => ({
   cadastrosApi: {
@@ -46,6 +47,11 @@ vi.mock('../../services/http/financeiro-api', () => ({
     faturas: { listar: vi.fn() },
     recorrencias: { listar: vi.fn() }
   }
+}));
+
+vi.mock('./report-export', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./report-export')>()),
+  downloadReportWorkbook: vi.fn()
 }));
 
 vi.mock('../../services/http/compras-planejadas-api', () => ({
@@ -198,7 +204,7 @@ function mockReports() {
         descricao: 'Internet recorrente',
         valorLiquido: 150,
         pessoaNome: 'Sempre Internet',
-        pagadorNome: 'Matheus'
+        pessoaSecundariaNome: 'Matheus'
       }
     ]
   } as never);
@@ -413,7 +419,7 @@ const recorrenciasRich = {
       descricao: 'Aluguel recebido',
       valorLiquido: 200,
       pessoaNome: 'Inquilino',
-      pagadorNome: null as null
+      pessoaSecundariaNome: null as null
     },
     {
       id: 'rec-paused',
@@ -430,7 +436,7 @@ const recorrenciasRich = {
       descricao: 'Assinatura pausada',
       valorLiquido: 50,
       pessoaNome: 'Serviço',
-      pagadorNome: 'Gerente'
+      pessoaSecundariaNome: 'Matheus'
     }
   ]
 };
@@ -893,6 +899,29 @@ describe('RelatoriosPage', () => {
     await userEvent.click(excelBtn);
   });
 
+  it('Excel de Faturas leva só o cartão filtrado e registra os filtros (BUG-23)', async () => {
+    const fatura = (id: string, cartaoId: string, cartaoNome: string) => ({
+      id, cartaoId, cartaoNome, competencia: '2026-06', dataFechamento: '2026-06-15', dataVencimento: '2026-06-20',
+      valorTotal: 100, dataPagamento: null, statusCodigo: 'ABERTA', statusNome: 'Aberta', quantidadeItens: 1
+    });
+    vi.mocked(financeiroApi.faturas.listar).mockResolvedValue({
+      ...pagedBase, totalItems: 2, summary: {}, items: [fatura('f1', 'card-1', 'Nubank'), fatura('f2', 'card-9', 'Inter')]
+    } as never);
+    renderPage();
+    await screen.findByText('Conta vencida');
+    await userEvent.click(screen.getByRole('button', { name: /faturas/i }));
+    await screen.findByText('Inter');
+    await userEvent.click(screen.getByLabelText('Cartão da fatura'));
+    await userEvent.click(await screen.findByRole('button', { name: /Nubank/i }));
+    await waitFor(() => expect(screen.queryByText('Inter')).not.toBeInTheDocument());
+
+    await userEvent.click(screen.getByRole('button', { name: /excel/i }));
+
+    const definition = vi.mocked(downloadReportWorkbook).mock.calls[0][0];
+    expect(definition.sheets[0].rows.map((row) => row['Cartão'])).toEqual(['Nubank']);
+    expect(definition.sheets[0].filters).toContainEqual(['Cartão', 'Nubank (1234)']);
+  });
+
   it('handles PDF export button click via window.print', async () => {
     const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
     renderPage();
@@ -919,12 +948,15 @@ describe('RelatoriosPage', () => {
     });
   });
 
-  it('filters recorrencias client-side by pagadorNome', async () => {
+  it('recorrências: coluna e filtro "Responsável" usam a pessoa secundária, não a contraparte', async () => {
     vi.mocked(financeiroApi.recorrencias.listar).mockResolvedValue(recorrenciasRich as never);
     renderPage();
     await screen.findByText(/Leitura gerencial/);
     await userEvent.click(screen.getByRole('button', { name: /recorrências/i }));
     await screen.findByText('Aluguel recebido');
+    const pausada = screen.getByText('Assinatura pausada').closest('tr')!;
+    expect(within(pausada).getByText('Serviço')).toBeInTheDocument();
+    expect(within(pausada).getByText('Matheus')).toBeInTheDocument();
 
     const comboBtn = screen.getByLabelText('Responsável (recorrências)');
     await userEvent.click(comboBtn);
@@ -932,10 +964,10 @@ describe('RelatoriosPage', () => {
     await userEvent.click(option);
 
     await waitFor(() => {
-      // p-1 maps to 'Matheus'; recorrencias use pagadorNome for client-side match
-      // rec-active has pagadorNome null → filtered out
+      // p-1 = 'Matheus'; rec-active não tem pessoa secundária → sai da lista
       expect(screen.queryByText('Aluguel recebido')).not.toBeInTheDocument();
     });
+    expect(screen.getByText('Assinatura pausada')).toBeInTheDocument();
   });
 
   it('passes responsavelId to inadimplencia API calls', async () => {
@@ -968,7 +1000,7 @@ describe('RelatoriosPage', () => {
     expect(screen.getByText('Total a receber')).toBeInTheDocument();
   });
 
-  it('renders lançamentos tab agrupando parcelas por grupoParcelamentoId', async () => {
+  it('renders lançamentos tab com uma linha por parcela ("n/N"), batendo com os totais', async () => {
     vi.mocked(financeiroApi.contasPagar.listar).mockResolvedValue({
       ...pagedBase,
       totalItems: 3,
@@ -1042,11 +1074,11 @@ describe('RelatoriosPage', () => {
     renderPage();
     await screen.findByText('Conta vencida');
     await userEvent.click(screen.getByRole('button', { name: /lançamentos/i }));
-    // 3 parcelas com mesmo grupoParcelamentoId → 1 linha
-    expect(await screen.findByText('Notebook parcelado')).toBeInTheDocument();
-    expect(screen.getAllByText('Notebook parcelado')).toHaveLength(1);
-    // Parcela exibida como "Nx"
-    expect(screen.getByText('3x')).toBeInTheDocument();
+    // Cada parcela é uma conta: 3 linhas, soma = "Total a pagar", contagem = "Lançamentos"
+    expect(await screen.findAllByText('Notebook parcelado')).toHaveLength(3);
+    expect(screen.getByText('1/3')).toBeInTheDocument();
+    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expect(screen.getByText('3/3')).toBeInTheDocument();
   });
 
   it('renders lançamentos tab with receber item and LIQUIDADA status', async () => {
@@ -1058,7 +1090,7 @@ describe('RelatoriosPage', () => {
           id: 'receber-r',
           descricao: 'Honorários',
           pagadorNome: 'Cliente XYZ',
-          recebedorNome: null,
+          recebedorNome: 'Maria',
           dataEmissao: '2026-06-05',
           dataVencimento: '2026-06-20',
           dataLiquidacao: '2026-06-20',
@@ -1080,6 +1112,10 @@ describe('RelatoriosPage', () => {
     await userEvent.click(screen.getByRole('button', { name: /lançamentos/i }));
     expect(await screen.findByText('Honorários')).toBeInTheDocument();
     expect(screen.getByText('Liquidada')).toBeInTheDocument();
+    // Conta a receber: Pessoa = pagador (cliente), Responsável = recebedor (pessoa da casa)
+    const linha = screen.getByText('Honorários').closest('tr')!;
+    expect(within(linha).getByText('Cliente XYZ')).toBeInTheDocument();
+    expect(within(linha).getByText('Maria')).toBeInTheDocument();
     // Receber type renders 'A receber'
     expect(screen.getAllByText('A receber').length).toBeGreaterThan(0);
   });

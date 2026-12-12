@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
 import { HistoricoSection } from './HistoricoSection';
 
 vi.mock('../../../services/http/financeiro-api', () => ({
@@ -75,6 +76,26 @@ describe('HistoricoSection', () => {
     });
 
     expect(screen.getByText('10/07/2026')).toBeInTheDocument();
+    // BUG-16: "Campos alterados" mostra também o valor anterior
+    expect(screen.getByText('01/07/2026')).toBeInTheDocument();
+  });
+
+  it('link da recorrência leva à rota de detalhe existente /recorrencias/:id', async () => {
+    vi.mocked(financeiroApi.contasPagar.historico).mockResolvedValue([
+      { id: 'e3', acao: 'Edição', realizadoPor: 'Recorrência mensal', ocorreuEmUtc: '2026-07-01T10:00:00Z', regraRecorrenciaId: 'rec-9', alteracoes: [] }
+    ]);
+    render(
+      <MemoryRouter initialEntries={['/contas-pagar/id-123']}>
+        <QueryClientProvider client={createQC()}>
+          <Routes>
+            <Route path="/contas-pagar/:id" element={<HistoricoSection id="id-123" tipoConta="contasPagar" />} />
+            <Route path="/recorrencias/:id" element={<div>Detalhe da recorrência</div>} />
+          </Routes>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /Recorrência mensal/ }));
+    expect(await screen.findByText('Detalhe da recorrência')).toBeInTheDocument();
   });
 
   it('nao renderiza nada quando historico e vazio', async () => {

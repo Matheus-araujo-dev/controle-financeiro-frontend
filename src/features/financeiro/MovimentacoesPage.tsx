@@ -179,6 +179,7 @@ export function MovimentacoesPage() {
 
   const groupByContaBancaria = useCallback((item: MovimentacaoResumo) => item.contaBancariaNome ?? '(Sem conta)', []);
 
+  const paginaParcial = (data?.totalItems ?? 0) > (data?.items.length ?? 0);
   const renderContaBancariaHeader = useCallback((key: string, items: MovimentacaoResumo[]) => {
     const totalEntradas = items.filter((i) => i.tipo === 'Entrada').reduce((s, i) => s + i.valor, 0);
     const totalSaidas = items.filter((i) => i.tipo === 'Saida').reduce((s, i) => s + i.valor, 0);
@@ -196,12 +197,13 @@ export function MovimentacoesPage() {
           {totalEntradas > 0 && <span className="text-primary">+{formatCurrencyBRL(totalEntradas)}</span>}
           {totalSaidas > 0 && <span className="text-on-surface-variant">-{formatCurrencyBRL(totalSaidas)}</span>}
           <span className={saldo >= 0 ? 'text-primary' : 'text-red-400'}>
-            Saldo: {saldo >= 0 ? '+' : ''}{formatCurrencyBRL(saldo)}
+            {/* A API não totaliza por conta: com mais de uma página, o saldo é só das linhas exibidas. */}
+            {paginaParcial ? 'Saldo nesta página' : 'Saldo'}: {saldo >= 0 ? '+' : ''}{formatCurrencyBRL(saldo)}
           </span>
         </div>
       </div>
     );
-  }, []);
+  }, [paginaParcial]);
 
   const resumo = useMemo(() => {
     const totalEntradas = data?.summary?.totalEntradas ?? 0;

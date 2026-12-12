@@ -273,6 +273,31 @@ describe('FaturasPage', () => {
     );
   }, 20000);
 
+  it('cabeçalho da competência usa o total do resumo do servidor, não só a página (BUG-20)', async () => {
+    vi.mocked(financeiroApi.faturas.listar).mockResolvedValue({
+      items: [{
+        id: 'f1', cartaoId: 'c1', cartaoNome: 'Visa Corporate', competencia: '2026-04', dataFechamento: '2026-04-10',
+        dataVencimento: '2026-04-20', valorTotal: 150, dataPagamento: null, statusCodigo: 'ABERTA', statusNome: 'Aberta', quantidadeItens: 2
+      }],
+      page: 1, pageSize: 1, totalItems: 3, totalPages: 3,
+      summary: {
+        totalRegistros: 3, valorTotal: 987.65,
+        porCartao: [],
+        porCompetencia: [{ chave: '2026-04', label: '2026-04', quantidadeFaturas: 3, valorTotal: 987.65 }]
+      }
+    });
+
+    render(
+      <MemoryRouter>
+        <FaturasPage />
+      </MemoryRouter>,
+      { wrapper: TestWrapper }
+    );
+
+    expect(await screen.findByText('1 de 3 faturas')).toBeInTheDocument();
+    expect(screen.getAllByText('R$987,65').length).toBeGreaterThanOrEqual(1);
+  }, 20000);
+
   it('renders the error state and allows retry', async () => {
     vi.mocked(financeiroApi.faturas.listar)
       .mockRejectedValueOnce(new Error('Falha ao carregar faturas'))

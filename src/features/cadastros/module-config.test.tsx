@@ -130,8 +130,10 @@ describe('cadastros module config', () => {
       'Ativo'
     ]);
 
-    const [editAction, toggleAction] = pessoasModuleConfig.rowActions ?? [];
+    const [editAction, resumoAction, toggleAction] = pessoasModuleConfig.rowActions ?? [];
     expect(editAction.href?.({ id: 'p1' } as never)).toBe('/pessoas/p1');
+    expect(resumoAction.label).toBe('Resumo financeiro');
+    expect(resumoAction.href?.({ id: 'p1' } as never)).toBe('/pessoas/p1/resumo-financeiro');
     expect(typeof toggleAction.label).toBe('function');
     expect(typeof toggleAction.icon).toBe('function');
     expect((toggleAction.label as (record: { ativo: boolean }) => string)({ ativo: true })).toBe('Inativar');
