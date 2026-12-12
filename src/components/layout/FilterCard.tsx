@@ -21,7 +21,7 @@ export function FilterCard({ children, className = '', onClear }: FilterCardProp
           onClick={() => setOpen(true)}
           className="flex items-center gap-2 h-11 px-4 rounded-xl bg-surface-container-low border border-white/8 text-sm font-semibold text-on-surface-variant hover:text-white transition-colors"
         >
-          <span className="material-symbols-outlined" style={{ fontSize: '18px', lineHeight: 1 }}>tune</span>
+          <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: '18px', lineHeight: 1 }}>tune</span>
           Filtros
         </button>
         {onClear && (
@@ -30,7 +30,7 @@ export function FilterCard({ children, className = '', onClear }: FilterCardProp
             onClick={onClear}
             className="flex items-center gap-1 h-11 px-3 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-white transition-colors"
           >
-            <span className="material-symbols-outlined" style={{ fontSize: '16px', lineHeight: 1 }}>filter_list_off</span>
+            <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: '16px', lineHeight: 1 }}>filter_list_off</span>
             Limpar
           </button>
         )}
@@ -45,7 +45,7 @@ export function FilterCard({ children, className = '', onClear }: FilterCardProp
               {/* Header fixo */}
               <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-white/5 shrink-0">
                 <h3 className="font-headline font-bold text-base m-0 flex items-center gap-2">
-                  <span
+                  <span aria-hidden="true"
                     className="material-symbols-outlined text-primary"
                     style={{ fontSize: '20px', lineHeight: 1 }}
                   >tune</span>
@@ -57,7 +57,7 @@ export function FilterCard({ children, className = '', onClear }: FilterCardProp
                   aria-label="Fechar filtros"
                   className="flex items-center justify-center w-11 h-11 -mr-2 rounded-lg hover:bg-white/5 transition-colors"
                 >
-                  <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: '20px' }}>close</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: '20px' }}>close</span>
                 </button>
               </div>
               {/* Conteúdo rolável */}
@@ -103,7 +103,7 @@ export function FilterCard({ children, className = '', onClear }: FilterCardProp
               onClick={onClear}
               className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant hover:text-white transition-colors"
             >
-              <span className="material-symbols-outlined" style={{ fontSize: '15px', lineHeight: 1 }}>filter_list_off</span>
+              <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: '15px', lineHeight: 1 }}>filter_list_off</span>
               Limpar filtros
             </button>
           </div>

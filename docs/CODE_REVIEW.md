@@ -122,28 +122,28 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** `curl -I` em produção para confirmar headers de `/assets/*`; CSP por header (mantendo a geração em `security/content-security-policy.ts`); `Permissions-Policy`; falhar o build de produção com `VITE_API_BASE_URL` vazio.
 
 #### SEG-06 — CSP mais larga que o necessário
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** core
+**Severidade:** BAIXO · **Status:** Corrigido no PR #516 · **Origem:** core
 - **Onde:** `security/content-security-policy.ts:7,9-12`.
 - **Problema:** `https://accounts.google.com` em `script-src`, `style-src`, `frame-src`, `connect-src` e `form-action`, mas o login é por redirect (`pages/LoginPage.tsx:44`) e não há Google Identity Services no código; `img-src ... https:` aceita qualquer host.
 - **Impacto:** superfície desnecessária; `img-src` aberto viabiliza SEG-04.
 - **Correção:** remover as entradas do Google e restringir `img-src` a `'self' data: https://*.googleusercontent.com` (testar avatar e login).
 
 #### SEG-07 — Link de referência de compra planejada aceita qualquer esquema de URL
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** BAIXO · **Status:** Corrigido no PR #516 · **Origem:** features-c
 - **Onde:** `features/compras-planejadas/schemas.ts:19-21`; `features/compras-planejadas/ComprasPlanejadasListPage.tsx:137-141`.
 - **Problema:** `z.string().url()` aceita `javascript:...`; o link é renderizado em `<a href>` para todos os membros.
 - **Impacto:** mitigado hoje porque o React 19 bloqueia `javascript:` em `href`; fica como defesa em profundidade (o mesmo dado sai no export XLSX).
 - **Correção:** refinar para `^https?://` no schema e no backend.
 
 #### SEG-08 — CSV sem neutralizar fórmulas; XML sem filtrar caracteres de controle
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Corrigido no PR #516 · **Origem:** ui-base
 - **Onde:** `shared/export/workbook.ts:381-394` (`createCsvBlob`), `:45-52` (`xml()`).
 - **Problema:** células iniciadas por `=`, `+`, `-`, `@` vão cruas para o CSV (descrições vêm de digitação, OCR e WhatsApp). No XLSX é seguro (`inlineStr`), mas caracteres de controle não são removidos.
 - **Impacto:** injeção de fórmula ao abrir o CSV; XLSX que o Excel recusa.
 - **Correção:** prefixar `'` em strings que começam com `= + - @ \t \r`; remover `[\u0000-\u0008\u000B\u000C\u000E-\u001F]` em `xml()`.
 
 #### SEG-09 — Rotas administrativas sem guarda de papel no cliente
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** core
+**Severidade:** BAIXO · **Status:** Corrigido no PR #516 (menu e rota de API keys exigem papel Membro via `RequirePapel`/`navigationForPapel`; `permissions` morto removido do store; papel desconhecido não esconde nada, o backend continua sendo a barreira) · **Origem:** core
 - **Onde:** `routes/router.tsx:116-134` (`seguranca/api-keys`, `seguranca/llm`); `constants/navigation.ts:71-74`; `store/auth-store.ts:10,14,53` (`permissions`/`setPermissions` nunca preenchidos fora de teste); `routes/router.tsx:156` (`/acesso-negado` não usado por nenhum guard).
 - **Problema:** menu e rota de API keys/LLM aparecem para todos; a proteção é só do backend.
 - **Impacto:** usuário sem permissão vê telas que só falham ao salvar.
@@ -180,7 +180,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** seletor de valor único onde o backend aceita um valor; onde aceita lista (`statusCodigo`), enviar o array inteiro.
 
 #### API-05 — CORS do backend não permite o header `X-Debug-User`: modo de desenvolvimento documentado não funciona entre origens
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** telas (correção no backend)
+**Severidade:** ALTO · **Status:** Corrigido no backend (`develop`: CORS em Development/Testing passa a liberar o header de usuário de desenvolvimento e o de papel) · **Origem:** telas (correção no backend)
 - **Onde:** `backend:ControleFinanceiro.Api/Extensions/AuthenticationServiceCollectionExtensions.cs:46`; `/.env.example` (`VITE_AUTH_MODE=development`, `VITE_DEVELOPMENT_USER_HEADER=X-Debug-User`).
 - **Problema:** com front e API em portas diferentes, todo request falha no preflight ("Request header field x-debug-user is not allowed").
 - **Impacto:** seguir o `.env.example` resulta em app inteiro com "Network Error"; os e2e (`/tests/e2e/*.spec.ts`) com login local dependem do mesmo caminho.
@@ -202,14 +202,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** 60–120 s para `multipart/form-data` e reprocessamento; 30 s para mutações com mensagem "não foi possível confirmar; verifique antes de repetir"; opcionalmente reduzir a imagem no cliente.
 
 #### API-08 — Contratos escritos à mão apesar da regra "tipos gerados"
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** core
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #516 (anexos, fechamento, conciliação, pessoas, família, agente, planos, investimentos e importação de fatura derivados de `types/generated/api.ts`; anexos usavam `nomeArquivoOriginal`/`createdAtUtc`, que a API nunca enviou; `types/contracts-guard.test.ts` falha se um `*-api.ts` voltar a declarar `export interface`) · **Origem:** core
 - **Onde:** `types/fechamento.ts:1-8`, `types/conciliacao.ts` (inteiro), `types/anexos.ts`, `services/http/agente-api.ts:3-64`, `services/http/pessoas-api.ts:3-23`, `services/http/financeiro-api.ts:42-80`, `services/http/planos-api.ts:4-10`, `services/http/investimentos-api.ts:31-37`.
 - **Problema:** `AGENTS.md` e `docs/API_CONTRACT_IMPLEMENTATION.md` dizem que os modelos derivam de `types/generated/api.ts`; esses não derivam. `npm run contracts:check` só compara o gerado com o `contracts/openapi.json` versionado, não com o backend.
 - **Impacto:** renomear um campo de `FechamentoMensal` ou do agente no backend passa em todos os gates e quebra em runtime.
 - **Correção:** migrar para `ApiContract<Api.X>` como o restante.
 
 #### API-09 — Chat não usa o streaming nem o histórico que o backend já oferece
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #516 (`agenteApi.perguntarStream` com `fetch` + `ReadableStream`, renovação de sessão em 401; progresso/texto parcial, botão Parar, reenvio mantendo o anexo e lista de conversas via `agente/conversas`) · **Origem:** features-c
 - **Onde:** `features/agente/AgenteChatPage.tsx:62-88, 252-260`; `services/http/agente-api.ts:67-82`; `backend:AgenteController.cs:164, 192` (`perguntar-stream`), `:87, :118` (conversas).
 - **Problema:** POST bloqueante com timeout de 120 s e só um spinner; nenhum uso de `perguntar-stream`, `agente/conversas` ou `EventSource` no front.
 - **Impacto:** até 2 min sem progresso; em timeout a pergunta fica sem resposta, o anexo é perdido (`setArquivo(null)` na linha 68 antes do envio) e não há "tentar novamente" nem cancelamento.
@@ -224,21 +224,21 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `b-convite-mobile.png`, `b-convite-desktop.png`, `b-familia-mobile.png`.
 
 #### API-11 — `agenteApi.obterInsights` desliga todo o tratamento de erro
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** core
+**Severidade:** BAIXO · **Status:** Corrigido no PR #516 (`_silentError` declarado por module augmentation; insights com `_silentError` e timeout, sem `validateStatus`) · **Origem:** core
 - **Onde:** `services/http/agente-api.ts:117-122` (`validateStatus: () => true` com `as never`); `services/http/api-client.ts:31,110` (`_silentError`).
 - **Problema:** um 401 vira "sucesso": sem refresh nem retry, o card fica vazio. O `_silentError` do interceptor não é utilizável porque o tipo não é exportado.
 - **Impacto:** card de insights vazio sem causa visível após expiração do token.
 - **Correção:** declarar `_silentError` via module augmentation de `AxiosRequestConfig` e usá-lo com `try/catch`.
 
 #### API-12 — Troca de workspace: cookie de refresh novo nunca é aceito e deixa token órfão
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** core (nota para o backend, sem severidade na origem)
+**Severidade:** BAIXO · **Status:** Parcial (PR #516: `selecionarWorkspace`/`criarWorkspace` com `withCredentials`; falta o backend usar no `FamiliasController` o mesmo `SameSite` do `AuthController` — hoje `Strict` fixo — ou deixar de emitir cookie nesse endpoint) · **Origem:** core (nota para o backend, sem severidade na origem)
 - **Onde:** `backend:FamiliasController.cs:150-159` (cookie com `SameSite=Strict`, enquanto o `AuthController` usa `None` em produção); `features/familia/familia-api.ts:64` (`selecionarWorkspace` sem `withCredentials`).
 - **Problema:** o cookie novo nunca é aceito; a troca só funciona porque o refresh lê a família ativa do banco.
 - **Impacto:** cada troca deixa um refresh token órfão válido por 30 dias.
 - **Correção:** alinhar `SameSite` e `withCredentials` (ou não emitir cookie nesse endpoint); resolve-se em conjunto com ARQ-01.
 
 #### API-13 — "Resumo financeiro —" sem o nome da pessoa e com todos os valores zerados
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** telas
+**Severidade:** BAIXO · **Status:** Parcial (PR #516: título sem travessão quando o nome vem vazio, campos reais `nome` e `ContaPagar`/`ContaReceber`, linha explicando o que é somado; os zeros são regra do backend: o resumo soma contas a pagar em que a pessoa é **recebedora** e a receber em que é **pagadora** — decisão do dono se deve contar a pessoa como pagadora de contas a pagar) · **Origem:** telas
 - **Onde:** `features/cadastros/PessoaResumoFinanceiroPage.tsx:103` (`Resumo financeiro — {data.nomePessoa}`).
 - **Problema:** `nomePessoa` veio vazio da API para pessoa existente; todos os valores vieram R$0,00 embora a pessoa seja pagadora de 10+ contas (pode ser regra de negócio; backend não investigado).
 - **Impacto:** tela sem utilidade aparente.
@@ -246,7 +246,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `b-pessoa-resumo-mobile.png`, `b-pessoa-resumo-desktop.png`.
 
 #### API-14 — Na primeira subida, workers do backend consultam o banco antes das migrations
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** telas (correção no backend)
+**Severidade:** BAIXO · **Status:** Corrigido no backend (PR #272 do backend: workers aguardam `EstadoMigracoes`) · **Origem:** telas (correção no backend)
 - **Onde:** `backend:ControleFinanceiro.Api/BackgroundServices/AtualizacaoStatusContasWorker.cs:25`; `backend:MigrationStartupService.cs:13-16`.
 - **Problema:** em banco novo o log mostra `relation "familias" does not exist` seguido de "Migrations aplicadas com sucesso".
 - **Impacto:** só ruído no log do primeiro deploy (o worker tenta de novo no ciclo seguinte).
@@ -607,28 +607,28 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 ### 3.4 Arquitetura
 
 #### ARQ-01 — Sessão depende de cookie third-party (front e API em sites diferentes)
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** core
+**Severidade:** ALTO · **Status:** Parcial (PR #516: CSP aceita API relativa e `connect-src 'self'`; o build aceita `VITE_API_BASE_URL=/api/v1` só com rewrite `/api/*` → https em `vercel.json`, e um teste garante que esse rewrite vem antes do catch-all. Falta: adicionar o rewrite com o host real da API, trocar a variável na Vercel e, no backend, cookie first-party `SameSite=Lax`/`Strict` + `Secure`, `ForwardedHeaders` para o IP real atrás do proxy e conferir upload de 128 MB e timeouts longos pelo proxy) · **Origem:** core
 - **Onde:** `/vercel.json:2-4` (só o rewrite catch-all, sem proxy de API); `services/http/api-client.ts:42`; `services/http/auth-api.ts:18,24` (`withCredentials` cross-origin); `backend:ControleFinanceiro.Api/Controllers/AuthController.cs:56-63` (`SameSite=None` em produção, `Path=/api/v1/auth`); `security/content-security-policy.ts:3`.
 - **Problema:** o refresh token vive em cookie de outro site (`*.vercel.app` ↔ `*.up.railway.app`). Safari/iOS bloqueia cookies third-party por padrão; Chrome anônimo e com proteção de rastreamento também.
 - **Impacto:** PWA instalado no iPhone volta à tela de login a cada reabertura e quando o access token expira. Não testado em dispositivo; é o comportamento esperado dado o código e os domínios.
 - **Correção:** API same-origin via rewrite antes do catch-all (`/api/:path*` → backend) e `VITE_API_BASE_URL=/api/v1`; cookie passa a first-party (`SameSite=Lax/Strict`), somem os preflights e `connect-src` vira `'self'`. Atenção: `buildContentSecurityPolicy` faz `new URL(apiBaseUrl)` e lança com URL relativa. Testar callback OAuth, upload de 128 MB pelo proxy e timeouts em rotas longas (OCR/agente, até 240 s).
 
 #### ARQ-02 — Regras de negócio multi-entidade orquestradas no cliente, sem atomicidade
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** MÉDIO · **Status:** Parcial (PR #516: falha ao cancelar a conta vinculada depois da principal mostra qual conta ficou pendente e não navega; a propagação já trata o erro desde o BUG-02. Atomicidade depende do backend: opções `cancelarContaVinculada`/`propagarParaVinculada` nos endpoints) · **Origem:** financeiro
 - **Onde:** `FAF/useFinancialAccountForm.ts:461-482` (cancela a conta e depois a vinculada em duas chamadas), `:547-564` (lê a vinculada e faz PUT completo), `:328-356` (salva e só depois pergunta se propaga).
 - **Problema:** falha na 2ª chamada deixa estado parcial com mensagem genérica; o PUT da vinculada passa por `toFormValues`→`buildPayload`, que zera `responsaveisAdicionaisIds` e `origemCompraPlanejadaId` (campos fora do form são reescritos).
 - **Impacto:** inconsistência entre conta e vinculada; perda silenciosa de campos.
 - **Correção:** `cancelarContaVinculada` e `propagarParaVinculada` como opções dos endpoints de cancelar/atualizar no backend (resolve BUG-02).
 
 #### ARQ-03 — Componentes e hook grandes demais; modais copiados
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** MÉDIO · **Status:** Parcial (PR #516: passo 1 — `components/feedback/ChoiceDialog` acessível substitui os 8 diálogos do `SummarySidebar`, o `DuplicateAlertModal` e o `FaturaIndisponivelModal`; passos 2–4 e o `watch()` global ficam para depois, para não conflitar com as correções paralelas nos mesmos arquivos) · **Origem:** financeiro
 - **Onde:** `fin/FinancialAccountListPage.tsx` (924 linhas), `FAF/SummarySidebar.tsx` (811; `:23-378` são oito diálogos com o mesmo casco), `fin/module-config.tsx` (759), `FAF/useFinancialAccountForm.ts` (647, 25 `useState`, 70 campos no retorno, tratamento de erro triplicado em `:303-318`, `:368-383`, `:401-415`; `watch()` do form inteiro em `:122`), `fin/MovimentacoesPage.tsx` (672), `fin/FaturaDetailPage.tsx` (567).
 - **Problema:** `watch()` global com `mode: 'onChange'` re-renderiza todas as seções e revalida o schema a cada tecla; o objeto `form` inteiro é passado a cada seção.
 - **Impacto:** manutenção cara e digitação custosa.
 - **Correção (ordem de retorno):** (1) `components/feedback/ConfirmDialog` no lugar dos 8 diálogos + `DuplicateAlertModal` + `FaturaIndisponivelModal`; (2) extrair `useListExport` e `<AccountFilters>`; (3) dividir o hook em `useAccountOptions`, `useAccountDetail`, `useAccountActions`; (4) separar `module-config` em `types.ts`, `options.ts`, `payload.ts`. Há muitos testes acoplados à estrutura.
 
 #### ARQ-04 — CRUD "genérico" com regras de módulo embutidas; quick-adds duplicam schemas
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** MÉDIO · **Status:** Parcial (PR #516: `makeToggleStatusAction(api)`, `nullable`/`placeholder` do config respeitados no lugar da lista fixa, `dependsOn` para opções dinâmicas, quick-adds validando com `firstSchemaError` sobre o schema Zod; `sections` e `useFormEffects` por módulo não foram feitos) · **Origem:** features-b
 - **Onde:** `features/cadastros/MasterDataFormPage.tsx:121-123, 125-175, 299-304, 367-377, 457-475, 500-523, 542, 680-683`; `features/cadastros/quick-add/*.tsx`; `features/cadastros/module-config.tsx:351-371, 446-466, 573-593, 663-664, 671-672, 697-698, 732-752, 857-877`.
 - **Problema:** a página genérica conhece cada módulo por `config.key`/nome de campo; os 5 quick-adds reimplementam validação e payload fora de `schemas.ts`; o bloco toggle-status é copiado 5 vezes.
 - **Impacto:** `recebedorPadraoFaturaId`, `formaPagamentoPadraoFaturaId` e `contaGerencialContrariaId` não têm opção "Sem seleção" e não podem ser limpos; campos caem na seção genérica "Dados Complementares"; `nullable`/`placeholder` declarados são ignorados.
@@ -687,49 +687,49 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 ### 3.6 Performance
 
 #### PERF-01 — Chamada à IA de categorização a cada abertura/edição de descrição, mesmo sem uso
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #516 · **Origem:** financeiro
 - **Onde:** `FAF/GeneralInfoSection.tsx:81-107`, exibição em `:242`.
 - **Problema:** o efeito dispara `agenteApi.categorizar` 800 ms após qualquer mudança de `descricao` com ≥4 caracteres, inclusive no `reset` ao abrir lançamento existente; a sugestão só aparece sem categoria; não há cancelamento.
 - **Impacto:** cada abertura de lançamento editável = 1 chamada de LLM descartada; resposta de texto antigo pode aparecer depois.
 - **Correção:** sair cedo com categoria preenchida ou campo não-dirty; contador/`AbortController`.
 
 #### PERF-02 — Filtros de texto disparam uma requisição por tecla
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro, features-b
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #516 (`useDebouncedFilters` nas listas de contas, movimentações, faturas, recorrências e cadastros) · **Origem:** financeiro, features-b
 - **Onde:** `fin/FinancialAccountListPage.tsx:202-209, 813-847`; `fin/MovimentacoesPage.tsx:148-155, 498-503`; `fin/FaturasPage.tsx:139, 323-328`; `fin/RecurrenceListPage.tsx:44, 165-170`; `features/cadastros/MasterDataListPage.tsx:157, 163-168, 206-213` (teste `MasterDataListPage.test.tsx:91-95` consolida o comportamento).
 - **Problema:** `useDeferredValue` adia render, não rede; cada caractere vira `queryKey` nova e escrita no `sessionStorage`; colunas/arrays de export recriados a cada render.
 - **Impacto:** buscar "cliente" = 7 requisições; em 4G a tabela pisca "Carregando" a cada uma.
 - **Correção:** `useDebouncedValue(filters, 300)` para a query (já existe `useReportSearch` em relatórios; mover para `hooks/`).
 
 #### PERF-03 — Formulário de Conta gerencial busca 500 contas a cada tecla
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #516 · **Origem:** features-b
 - **Onde:** `features/cadastros/MasterDataFormPage.tsx:298, 311-314, 330-342`; `features/cadastros/module-config.tsx:214-218, 806`.
 - **Problema:** `dynamicOptionsDepsJson = JSON.stringify(watchedValues)` muda a cada caractere e dispara `loadOptionsWith` (`pageSize: 500`), sem cancelamento.
 - **Impacto:** "Alimentação" = 11 requisições de 500 linhas; respostas fora de ordem podem deixar "Conta de reembolso" com o tipo errado.
 - **Correção:** dependências por campo (`dependsOn: ['tipo']`); ignorar resposta obsoleta.
 
 #### PERF-04 — Dashboard: 12 requisições na abertura, 8 a cada troca de mês
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #516 (uma consulta de faturas por competência para os dois widgets; análise de IA automática só no mês atual, sob demanda nos outros; endpoint agregado fica como evolução do backend) · **Origem:** features-b
 - **Onde:** `features/dashboard/pages/DashboardPage.tsx:43-84`; `features/dashboard/components/DashboardFaturasCartao.tsx:13-26`, `DashboardCartoesBreakdown.tsx:14-24`, `DashboardPlanos.tsx:27-31`, `DashboardInvestimentos.tsx:17-21`, `DashboardAiInsights.tsx:41-46`.
 - **Problema:** faturas abertas é subconjunto de faturas do mês (duas chamadas); insights de IA refeitos a cada mês navegado.
 - **Impacto:** abertura lenta em rede móvel e custo de IA por navegação (cache no backend não verificado).
 - **Correção:** uma consulta de faturas por competência compartilhada; insights sob demanda ou só para o mês atual; a médio prazo, endpoint agregado.
 
 #### PERF-05 — Revisão de importação WhatsApp: `JSON.parse` repetido e re-render da tabela inteira a cada tecla
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #516 (payload parseado uma vez por texto; campos de texto do rascunho com estado local, gravados ao sair do campo) · **Origem:** features-c
 - **Onde:** `features/importacoes-whatsapp/ImportacaoWhatsappDetailPage.tsx:79-86` e chamadas em `:236, 346, 369, 801-806, 829, 958, 987`.
 - **Problema:** `parsePayload` roda 5–6 vezes por linha por render; cada tecla re-renderiza até 100 linhas.
 - **Impacto:** digitação com atraso em faturas grandes, sobretudo no celular.
 - **Correção:** `useMemo` de `Map<itemId, payload>`; linha em componente memoizado com rascunho local.
 
 #### PERF-06 — Conciliação de fatura: "Salvar rascunho" faz um PUT sequencial por item pendente
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #516 · **Origem:** features-c
 - **Onde:** `features/conciliacao/ConciliacaoFaturaPage.tsx:83-97`.
 - **Problema:** percorre todos os pendentes com `await` em série, alterados ou não.
 - **Impacto:** 80 pendentes → 80 requisições em fila para salvar uma alteração.
 - **Correção:** rastrear ids sujos e salvar só esses, em lotes de 5 (como `confirmar()`), ou endpoint de lote.
 
 #### PERF-07 — PWA: precache de 2,7 MB, fontes duplicadas e bloqueantes, ícones que quebram offline
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** core, ui-base, telas
+**Severidade:** MÉDIO · **Status:** Parcial (PR #516: precache de 2.764 KiB para 1.963 KiB com `globIgnores` + `StaleWhileRevalidate` para os chunks pesados; folhas de fonte com `crossorigin` e `preconnect`, `cacheableResponse` no cache de fontes, `@import` removido do `theme.css`, ícones com `display=block` e `aria-hidden` no layout/FilterCard/AppDataTable. Self-hosting das fontes e subset dos ícones ficam para a onda de layout) · **Origem:** core, ui-base, telas
 - **Onde:** `/vite.config.ts:23` (`globPatterns` precacheia 140 arquivos, 2.734 KiB, incluindo `RelatoriosPage` 416 kB e `AgenteChatPage` 167 kB), `:27-34` (CacheFirst para Google Fonts); `/index.html:20-21`; `styles/theme.css:1` (`@import` de fontes duplicando o `<link>`; bloqueia render); Material Symbols com eixos completos, sem `preconnect`; ícones como texto sem `aria-hidden` (ex.: `layouts/NeonLedgerLayout.tsx:199,207,261,503`; `components/layout/FilterCard.tsx:24,33,49,59`; `components/data/AppDataTable.tsx:435`); dois sistemas de ícone (Material Symbols + `@ant-design/icons` em 24 arquivos).
 - **Problema:** o CSS do Google Fonts é pedido sem `crossorigin` (resposta opaca) e o `CacheFirst` só guarda status 200 — a folha de fontes nunca entra no cache.
 - **Impacto:** primeiro acesso em rede móvel paga 2,7 MB; offline ou com a fonte fora, a UI mostra "menu", "logout", "account_balance" como texto e leitores de tela leem essas palavras.
@@ -737,14 +737,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Medição de bundle (build local):** `index` 435 kB (131 gzip), `RelatoriosPage` 416 kB (118 gzip, recharts), `ColorPresets` (antd) 185 kB, `AgenteChatPage` 167 kB, CSS 144 kB.
 
 #### PERF-08 — `conciliacoesApi.listar`: paginação no cliente + N+1 + falha total por uma conta
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** core
+**Severidade:** MÉDIO · **Status:** Parcial (PR #516: `Promise.allSettled` com fallback "Conta removida" e um GET por conta; paginação no servidor e `contaBancariaNome` na resposta dependem do backend) · **Origem:** core
 - **Onde:** `services/http/conciliacoes-api.ts:33-42`, `:19-20`.
 - **Problema:** baixa todas as conciliações, pagina/filtra no cliente e faz um GET por conta bancária; `nomes.get(...)!` e `Promise.all` sem tratamento.
 - **Impacto:** uma conta bancária com 404 derruba a listagem inteira; tudo é rebaixado a cada troca de página.
 - **Correção:** backend devolver `contaBancariaNome` e paginar no servidor; enquanto isso, `Promise.allSettled` com fallback "Conta removida".
 
 #### PERF-09 — Recomputações por render em Relatórios
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** BAIXO · **Status:** Corrigido no PR #516 · **Origem:** features-b
 - **Onde:** `features/relatorios/RelatoriosPage.tsx:133` (`buildInadimplenciaRows` fora de `useMemo`, invalidando o memo de `:238-248`), `:1069-1072` (`buildAlertas` duas vezes), `:46-98` (22 `useReportUrlState`; cada tecla faz `history.replaceState`, e o Safari/iOS limita a 100 chamadas em 30 s).
 - **Correção:** `useMemo`; texto de busca em estado local e URL só com debounce.
 
@@ -1163,25 +1163,25 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 ### 3.10 Testes
 
 #### TST-01 — Testes orientados a cobertura fixam comportamento errado ou não protegem o comportamento real
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** financeiro, ui-base, features-b
+**Severidade:** BAIXO · **Status:** Parcial (PR #516: `PageState` vazio coberto, testes "string não vazia" removidos, títulos "covers … branch" trocados por comportamento, teste de `FilterCard` sem depender do texto do ícone; os testes ligados a API-01/BUG-01, `LiquidarModal`, mocks do `QuickLaunchButton` e o E2E 390×844 ficam com os lotes desses bugs) · **Origem:** financeiro, ui-base, features-b
 - **Onde:** `fin/module-config.test.tsx:407-414` (afirma os nomes de campo errados de API-01); `fin/FinancialAccountListPage.period.test.tsx:286-312` (não verifica os inputs de data); `fin/LiquidarModal.test.tsx:236-240` (só checa o texto "Total"); títulos "covers … branch (line 140)" (`fin/FinancialAccountFormPage.test.tsx:575`, `fin/FinancialAccountListPage.test.tsx:788-844`, `fin/MovimentacoesPage.test.tsx:571-725`); `components/quick-launch/QuickLaunchButton.test.tsx:10-56` e `.prod.test.tsx` (mockam `ComboBox`, `DateInput`, `CurrencyInput`); `components/data/ExportButton.test.tsx:46-57` (mocka `window.open` devolvendo janela, impossível com `noopener`); `components/layout/FilterCard.test.tsx:116-125` ("é uma string não vazia"); `MultiSelectFilter.test.tsx:20,31`; `PageState.test.tsx` (não cobre `empty`); `layouts/NeonLedgerLayout.test.tsx:235`; `features/cadastros/MasterDataListPage.test.tsx:22-29` (a largura depende da quantidade de ações, não do rótulo); testes de dashboard e `features/relatorios/relatorios-helpers.test.ts:255` (datas com `toISOString`, espelhando BUG-01).
 - **Correção:** ao corrigir cada bug, reescrever o teste para afirmar o contrato (payload de receber com os dois ids; data local às 22h com `vi.setSystemTime`; item ativo da bottom nav em `/contas-pagar`; ordenação client-side). Um E2E Playwright em 390×844 para "lançar despesa" cobre o conjunto real ComboBox + DateInput + CurrencyInput.
 
 #### TST-02 — Páginas sem nenhum teste
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-c, financeiro (sem severidade na origem)
+**Severidade:** BAIXO · **Status:** Corrigido no PR #516 (FamiliaPage, AceitarConvitePage, ConciliacaoListPage, ConciliacaoDetailPage, MovimentacaoDetailPage; as demais já tinham testes) · **Origem:** features-c, financeiro (sem severidade na origem)
 - **Onde:** `AgenteChatPage`, `WhatsappVinculoPage`, `AlertasConfigPage`, `FamiliaPage`, `AceitarConvitePage`, `SimuladorCompraPage`, `ConciliacaoListPage`, `ConciliacaoDetailPage`, `NovaConciliacaoModal`, `AuthCallbackPage`, `ImportarFaturaPage`, `MovimentacaoDetailPage`; `NovaCompraPlanejadaPage` tem 7 testes, só de criação.
 - **Impacto:** as três primeiras concentram os achados de segurança (SEG-01, SEG-02, BUG-35); `AuthCallbackPage` é onde falta a validação de SEG-03.
 - **Correção:** cobrir ao menos os fluxos tocados pelas correções das ondas 1 e 2.
 
 #### TST-03 — CI serial com trabalho repetido, gate Sonar inerte e E2E fora do build de produção
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** core
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #516 (`concurrency`, jobs paralelos, cache do Playwright, E2E também contra `vite preview` do build com `tests/e2e/prod-build.spec.ts`, job do Sonar removido até haver secrets) · **Origem:** core
 - **Onde:** `/.github/workflows/ci.yml:40-42, 75-77, 108-110` (cadeia `lint → test → e2e → sonar`), `:26, 57, 92` (3× `npm ci`), `:95` (Chromium sem cache), `:119-124`, `:142-144` (sem secrets, só um `echo`); `/playwright.config.ts:8,25` (1 worker, dev server).
 - **Problema:** tempo total = soma dos jobs; sem `concurrency`; os E2E rodam contra `npm run dev -- --mode e2e`, sem exercitar build de produção, service worker nem CSP de produção.
 - **Impacto:** pipelines duplicadas; regressões que só existem no build (CSP, SW, chunks — ex.: BUG-08) passam.
 - **Correção:** `concurrency` com `cancel-in-progress`; `test` e `e2e` em paralelo; cache de `~/.cache/ms-playwright`; E2E contra `vite preview` do artefato; remover o job do Sonar enquanto não houver secrets.
 
 #### TST-04 — Fixtures copiadas inteiras em cada teste
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-c (sem severidade na origem)
+**Severidade:** BAIXO · **Status:** Corrigido no PR #516 (`test-fixtures.ts` com `makeItem`/`makeImportacao`; 1.398 → ~1.000 linhas com um caso a mais) · **Origem:** features-c (sem severidade na origem)
 - **Onde:** `features/importacoes-whatsapp/ImportacaoWhatsappDetailPage.test.tsx` (1.391 linhas para 8 casos).
 - **Correção:** um builder de fixture reduziria para ~400 linhas.
 

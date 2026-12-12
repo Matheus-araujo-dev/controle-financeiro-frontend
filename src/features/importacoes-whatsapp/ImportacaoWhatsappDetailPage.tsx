@@ -15,6 +15,7 @@ import { filterContaGerencialLancavel, mapContaGerencialSelectOptionsWithData } 
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import type { ImportacaoWhatsappDetalhe, ItemImportadoWhatsapp } from '../../types/importacoes-whatsapp';
+import { parsePayload } from './suggestion-payload';
 
 type SelectOption = {
   label: string;
@@ -39,24 +40,6 @@ type ImportApprovalDraft = {
   cartaoIds: string[];
 };
 
-type SuggestionPayload = {
-  descricao?: string;
-  valor?: number | null;
-  dataIdentificada?: string | null;
-  tipoMovimentacaoSugerido?: string | null;
-  emissor?: string | null;
-  titular?: string | null;
-  cartaoFinal?: string | null;
-  portador?: string | null;
-  parcela?: string | null;
-  dataVencimento?: string | null;
-  periodoInicio?: string | null;
-  periodoFim?: string | null;
-  ehEstorno?: boolean | null;
-  moedaOrigem?: string | null;
-  valorMoedaOrigem?: number | null;
-  cotacao?: number | null;
-};
 
 type ItemReviewDraft = {
   observacao: string;
@@ -76,13 +59,40 @@ function formatPayload(payload: string) {
   }
 }
 
-function parsePayload(payload: string): SuggestionPayload | null {
-  try {
-    const parsed = JSON.parse(payload);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as SuggestionPayload) : null;
-  } catch {
-    return null;
+type DraftTextInputProps = {
+  value: string;
+  placeholder: string;
+  className?: string;
+  onCommit: (value: string) => void;
+};
+
+/**
+ * Campo de texto do rascunho de revisão com estado local: digitar não re-renderiza a
+ * página nem a tabela inteira; o valor vai para o rascunho ao sair do campo ou com Enter.
+ */
+function DraftTextInput({ value, placeholder, className, onCommit }: DraftTextInputProps) {
+  const [local, setLocal] = useState(value);
+  const [origem, setOrigem] = useState(value);
+  if (origem !== value) {
+    setOrigem(value);
+    setLocal(value);
   }
+
+  function commit() {
+    if (local !== value) onCommit(local);
+  }
+
+  return (
+    <Input
+      size="small"
+      className={className}
+      value={local}
+      placeholder={placeholder}
+      onChange={(event) => setLocal(event.target.value)}
+      onBlur={commit}
+      onPressEnter={commit}
+    />
+  );
 }
 
 function buildInitialDraft(record: ItemImportadoWhatsapp): ItemReviewDraft {
@@ -859,11 +869,10 @@ export function ImportacaoWhatsappDetailPage() {
                       <div className="review-classification__grid">
                         {record.tipoSugestaoCodigo === 'COMPRA_CARTAO' ? (
                           <>
-                            <Input
-                              size="small"
+                            <DraftTextInput
                               value={draft.descricaoAjustada}
                               placeholder="Nome amigável da compra"
-                              onChange={(event) => updateDraft(record.id, { descricaoAjustada: event.target.value })}
+                              onCommit={(descricaoAjustada) => updateDraft(record.id, { descricaoAjustada })}
                             />
 
                             <Select
@@ -933,12 +942,11 @@ export function ImportacaoWhatsappDetailPage() {
                           </>
                         ) : null}
 
-                        <Input
-                          size="small"
+                        <DraftTextInput
                           className="review-classification__note"
                           placeholder="Adicionar observação interna"
                           value={draft.observacao}
-                          onChange={(event) => updateDraft(record.id, { observacao: event.target.value })}
+                          onCommit={(observacao) => updateDraft(record.id, { observacao })}
                         />
 
                         {(!draft.contaGerencialId || !draft.pagadorId) && record.tipoSugestaoCodigo === 'COMPRA_CARTAO' ? (

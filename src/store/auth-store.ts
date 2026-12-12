@@ -9,11 +9,9 @@ type AuthState = {
   readonly mode: AuthMode;
   currentUser: AuthUser | null;
   token: string | null;
-  permissions: string[];
   signIn: (user: AuthUser) => void;
   applyTokenResponse: (response: AuthTokenResponse) => void;
   setToken: (token: string | null) => void;
-  setPermissions: (permissions: string[]) => void;
   clearSession: () => void;
 };
 
@@ -33,7 +31,6 @@ export const useAuthStore = create<AuthState>()(
       mode: initialMode,
       currentUser: null,
       token: null,
-      permissions: [],
       signIn: (currentUser) => set({ currentUser }),
       applyTokenResponse: (response) => {
         const workspace = response.usuario.workspace ?? response.usuario.familia ?? null;
@@ -52,13 +49,12 @@ export const useAuthStore = create<AuthState>()(
         });
       },
       setToken: (token) => set({ token }),
-      setPermissions: (permissions) => set({ permissions }),
       clearSession: () => {
         // Conversa com dados financeiros não pode sobreviver ao logout num navegador compartilhado.
         clearAgenteChatStorage();
         // Filtros e visões salvas carregam IDs e buscas do usuário/espaço (SEG-01).
         clearPersistedFiltersAndViews();
-        set({ currentUser: null, token: null, permissions: [] });
+        set({ currentUser: null, token: null });
       }
     }),
     {

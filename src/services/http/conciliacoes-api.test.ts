@@ -54,3 +54,19 @@ it('lida com itens nulos na resposta de detalhe', async () => {
   const result = await conciliacoesApi.obterPorId('s');
   expect(result.itens).toEqual([]);
 });
+it('não derruba a listagem quando uma conta bancária falha e busca cada conta uma vez (PERF-08)', async () => {
+  vi.mocked(apiClient.get).mockResolvedValue({ data: [resumo, { ...resumo, id: 's2' }, { ...resumo, id: 's3', contaBancariaId: 'removida' }] });
+  vi.mocked(cadastrosApi.contasBancarias.obterPorId).mockImplementation(async (id: string) => {
+    if (id === 'removida') throw new Error('404');
+    return { nome: 'Conta principal' } as never;
+  });
+  const result = await conciliacoesApi.listar({ page: 1, pageSize: 20 });
+  expect(result.items.map(i => i.contaBancariaNome)).toEqual(['Conta principal', 'Conta principal', 'Conta removida']);
+  expect(cadastrosApi.contasBancarias.obterPorId).toHaveBeenCalledTimes(2);
+});
+it('abre o detalhe mesmo se a conta bancária não existir mais', async () => {
+  vi.mocked(apiClient.get).mockResolvedValue({ data: { ...resumo, itens: [] } });
+  vi.mocked(cadastrosApi.contasBancarias.obterPorId).mockRejectedValue(new Error('404'));
+  const result = await conciliacoesApi.obterPorId('s');
+  expect(result.contaBancariaNome).toBe('Conta removida');
+});

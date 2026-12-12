@@ -34,6 +34,28 @@ it('retoma a revisão e salva a edição sem criar conta', async () => {
   expect(conciliacaoFaturaApi.salvarRascunho).toHaveBeenCalledWith('f', 's', 'i', expect.objectContaining({ descricao: 'Compra editada' }), '2026-09-14T00:00:00Z');
 });
 
+it('salva só os itens alterados e não repete o PUT sem nova alteração (PERF-06)', async () => {
+  const item = (id: string, descricao: string) => ({ id, data: '2026-09-01', descricaoOriginal: descricao, valor: 10, numeroParcela: 1, quantidadeParcelas: 1,
+    status: 'Pendente', contaPagarVinculadaId: null, valorAnteriorSistema: null, candidatos: [], atualizadoEmUtc: '2026-09-14T00:00:00Z' });
+  vi.mocked(conciliacaoFaturaApi.obter).mockResolvedValueOnce({ id: 's', faturaId: 'f', nomeArquivo: 'fatura.pdf', status: 'EmRevisao', avisoLeitura: null, totalDocumento: null,
+    itens: [item('a', 'LOJA A'), item('b', 'LOJA B'), item('c', 'LOJA C')], contasSistema: [] } as never);
+  vi.mocked(conciliacaoFaturaApi.salvarRascunho).mockClear();
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={['/faturas/f/conciliar']}><Routes><Route path="/faturas/:id/conciliar" element={<ConciliacaoFaturaPage />} /></Routes></MemoryRouter>
+  </QueryClientProvider>);
+  await userEvent.click(await screen.findByRole('button', { name: /Retomar fatura.pdf/ }));
+  const descricao = await screen.findByRole('textbox', { name: 'Descrição de LOJA A' });
+  await userEvent.clear(descricao);
+  await userEvent.type(descricao, 'Só esta');
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+  expect(await screen.findByText('Rascunho salvo. Nenhuma conta foi criada.')).toBeInTheDocument();
+  expect(conciliacaoFaturaApi.salvarRascunho).toHaveBeenCalledTimes(1);
+  expect(conciliacaoFaturaApi.salvarRascunho).toHaveBeenCalledWith('f', 's', 'a', expect.objectContaining({ descricao: 'Só esta' }), '2026-09-14T00:00:00Z');
+
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+  expect(await screen.findByText('Nenhuma alteração para salvar.')).toBeInTheDocument();
+  expect(conciliacaoFaturaApi.salvarRascunho).toHaveBeenCalledTimes(1);
+});
 
 it('oferece botão visível para anexar PDF sem duplicar o título do layout', async () => {
   vi.mocked(conciliacaoFaturaApi.iniciar).mockResolvedValue(await conciliacaoFaturaApi.obter('f', 's'));

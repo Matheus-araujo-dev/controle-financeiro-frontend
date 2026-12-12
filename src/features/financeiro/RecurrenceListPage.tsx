@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircleFilled, EyeOutlined, PauseCircleOutlined, PlayCircleOutlined, SearchOutlined } from '@ant-design/icons';
@@ -24,6 +24,7 @@ import { openPrintReport, type PrintColumn } from '../../shared/export/printRepo
 import { STYLE } from '../../shared/export/workbook';
 import { notify } from '../../store/notification-store';
 import type { RecorrenciaFilters, RecorrenciaListItem, RecorrenciaListSummary } from '../../types/financeiro';
+import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 
 const defaultFilters: RecorrenciaFilters = {
   page: 1,
@@ -42,7 +43,8 @@ type RecorrenciaDisplayItem = RecorrenciaListItem & {
 export function RecurrenceListPage() {
   const queryClient = useQueryClient();
   const { filters, setFilters, clearFilters, isModified } = usePersistedFilters('filters:recorrencias', defaultFilters);
-  const deferredFilters = useDeferredValue(filters);
+  // PERF-02: texto espera a digitação parar; página e selects aplicam na hora.
+  const deferredFilters = useDebouncedFilters(filters);
   const [actionLoadingId, setActionLoadingId] = useState<string>();
 
   const { data, isFetching, error, refetch } = useQuery({

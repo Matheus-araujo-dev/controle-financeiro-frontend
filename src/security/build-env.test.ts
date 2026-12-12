@@ -12,8 +12,17 @@ describe('assertDeployApiBaseUrl (SEG-05)', () => {
   });
 
   it('exige URL absoluta https', () => {
-    expect(() => assertDeployApiBaseUrl({ REQUIRE_API_BASE_URL: 'true', VITE_API_BASE_URL: '/api/v1' })).toThrow(/inválida/);
+    expect(() => assertDeployApiBaseUrl({ REQUIRE_API_BASE_URL: 'true', VITE_API_BASE_URL: 'api.exemplo.com' })).toThrow(/inválida/);
     expect(() => assertDeployApiBaseUrl({ VERCEL_ENV: 'production', VITE_API_BASE_URL: 'http://api.exemplo.com/api/v1' })).toThrow(/https/);
     expect(() => assertDeployApiBaseUrl({ VERCEL_ENV: 'production', VITE_API_BASE_URL: 'https://api.exemplo.com/api/v1' })).not.toThrow();
+  });
+
+  it('aceita /api/v1 só com o rewrite de proxy para a API em https (ARQ-01)', () => {
+    const env = { VERCEL_ENV: 'production', VITE_API_BASE_URL: '/api/v1' };
+    expect(() => assertDeployApiBaseUrl(env)).toThrow(/rewrite/);
+    expect(() => assertDeployApiBaseUrl(env, [{ source: '/((?!api/).*)', destination: '/index.html' }])).toThrow(/rewrite/);
+    expect(() => assertDeployApiBaseUrl(env, [{ source: '/api/:path*', destination: 'http://api.exemplo.com/api/:path*' }])).toThrow(/rewrite/);
+    expect(() => assertDeployApiBaseUrl(env, [{ source: '/api/:path*', destination: 'https://api.exemplo.com/api/:path*' }])).not.toThrow();
+    expect(() => assertDeployApiBaseUrl({ ...env, VITE_API_BASE_URL: '/outra' }, [{ source: '/api/:path*', destination: 'https://a.b/api/:path*' }])).toThrow(/\/api\/v1/);
   });
 });

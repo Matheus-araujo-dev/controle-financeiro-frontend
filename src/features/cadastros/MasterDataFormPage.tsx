@@ -116,9 +116,7 @@ function toComboOptions(options: SelectOption[], includeEmpty = false): ComboBox
   return includeEmpty ? [{ label: 'Sem seleção', value: '' }, ...normalized] : normalized;
 }
 
-function isOptionalSelect(fieldName: string) {
-  return ['contaPaiId', 'membroPadraoId', 'contaBancariaPagamentoPadraoId', 'contaGerencialDespesaId', 'contaGerencialReceitaId'].includes(fieldName);
-}
+
 
 function sectionPlanFor(key: string) {
   const sections: Record<string, Array<{ title: string; eyebrow: string; icon: string; fields: string[] }>> = {
@@ -306,10 +304,13 @@ export function MasterDataFormPage({
     [config.fields]
   );
 
+  // PERF-03: só os campos declarados em `dependsOn` entram na chave (antes o formulário inteiro: uma
+  // consulta de 500 contas a cada tecla em qualquer campo).
   const dynamicOptionsDepsJson = useMemo(() => {
     if (dynamicOptionFields.length === 0) return null;
-    return JSON.stringify(watchedValues);
-  }, [dynamicOptionFields.length, watchedValues]);
+    const deps = dynamicOptionFields.flatMap((f) => f.dependsOn ?? Object.keys(watchedValues));
+    return JSON.stringify(Object.fromEntries([...new Set(deps)].sort().map((key) => [key, watchedValues[key]])));
+  }, [dynamicOptionFields, watchedValues]);
 
   useEffect(() => {
     async function loadOptions() {
@@ -328,13 +329,18 @@ export function MasterDataFormPage({
   useEffect(() => {
     if (!dynamicOptionsDepsJson) return;
     const currentValues = JSON.parse(dynamicOptionsDepsJson) as Record<string, unknown>;
+    // Resposta de uma consulta anterior (fora de ordem) não sobrescreve a atual.
+    let atual = true;
     async function loadDynamicOptions() {
       const entries = await Promise.all(
         dynamicOptionFields.map(async (f) => [f.name, await f.loadOptionsWith!(currentValues)] as const)
       );
-      setLoadedOptions((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+      if (atual) setLoadedOptions((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
     }
-    void loadDynamicOptions();
+    void loadDynamicOptions().catch(() => undefined);
+    return () => {
+      atual = false;
+    };
   // dynamicOptionsDepsJson is a stable serialized snapshot of the form values
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dynamicOptionFields, dynamicOptionsDepsJson]);
@@ -499,9 +505,10 @@ export function MasterDataFormPage({
                   value={controlledField.value === undefined || controlledField.value === null ? '' : String(controlledField.value)}
                   options={toComboOptions(
                     buildFieldOptions(field as FormFieldConfig<Record<string, unknown>>, loadedOptions),
-                    isOptionalSelect(field.name)
+                    // ARQ-04: o próprio campo declara se é opcional (antes uma lista fixa de nomes).
+                    !!field.nullable
                   )}
-                  placeholder="Selecione..."
+                  placeholder={field.placeholder ?? 'Selecione...'}
                   onChange={(value) => controlledField.onChange(value)}
                   onAddNew={
                     (isContaGerencial && field.name === 'membroPadraoId') ? () => setMembroModalOpen(true) :

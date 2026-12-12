@@ -24,7 +24,7 @@ TDD aplicado: regressões demonstradas antes da implementação para isolamento 
 
 ## Operação e limites
 
-`VITE_API_BASE_URL` continua obrigatório terminar em `/api/v1`; alterar a variável exige rebuild/redeploy para alinhar Axios e CSP. Um build local com `.env.local` apontando localhost permite somente essa origem exata. A implantação deve usar a URL HTTPS de produção documentada.
+`VITE_API_BASE_URL` continua obrigatório terminar em `/api/v1`; alterar a variável exige rebuild/redeploy para alinhar Axios e CSP. Pode ser absoluta (`https://<api>/api/v1`, API em outro site) ou relativa (`/api/v1`, API same-origin pelo rewrite `/api/:path*` → `https://<api>/api/:path*` em `vercel.json`, antes do catch-all — ARQ-01). Na forma relativa o refresh token passa a ser cookie first-party (Safari/iOS e PWA instalado deixam de perder a sessão) e `connect-src` fica em `'self'`; o build de produção recusa `/api/v1` sem esse rewrite. Um build local com `.env.local` apontando localhost permite somente essa origem exata. A implantação deve usar a URL HTTPS de produção documentada.
 
 A limpeza persistente ocorre quando o novo service worker é ativado. Navegadores que ainda não atualizaram o aplicativo executam o código da versão anterior até a atualização. A inspeção do build e os testes unitários não substituem smoke tests OAuth/Push com credenciais reais.
 

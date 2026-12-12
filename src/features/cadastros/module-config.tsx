@@ -65,6 +65,8 @@ export type FormFieldConfig<TPayload> = {
   loadOptions?: () => Promise<SelectOption[]>;
   /** Carrega opções dinamicamente com base nos valores atuais do formulário. */
   loadOptionsWith?: (values: Record<string, unknown>) => Promise<SelectOption[]>;
+  /** PERF-03: campos do formulário de que `loadOptionsWith` depende; só eles recarregam as opções. */
+  dependsOn?: string[];
   placeholder?: string;
   min?: number;
   max?: number;
@@ -98,6 +100,22 @@ function confirmarInativacao(record: { nome?: string | null; descricao?: string 
     title: 'Inativar cadastro',
     body: `Inativar "${nome}"? Ele deixa de aparecer nas opções de novos lançamentos.`,
     confirmLabel: 'Sim, inativar'
+  };
+}
+
+/** ARQ-04: ação Ativar/Inativar de linha, igual em todos os cadastros (antes copiada cinco vezes). */
+export function makeToggleStatusAction<TSummary extends { id: string; ativo: boolean; nome?: string | null; descricao?: string | null }>(api: {
+  ativar: (id: string) => Promise<unknown>;
+  inativar: (id: string) => Promise<unknown>;
+}): RowAction<TSummary> {
+  return {
+    key: 'toggle-status',
+    label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
+    confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
+    icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
+    onClick: async (record) => {
+      await (record.ativo ? api.inativar(record.id) : api.ativar(record.id));
+    }
   };
 }
 
@@ -302,13 +320,15 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
       name: 'contaGerencialDespesaId',
       label: 'Conta gerencial de despesa padrão',
       kind: 'select',
-      loadOptions: () => loadContaGerencialLancavelOptions('Despesa')
+      loadOptions: () => loadContaGerencialLancavelOptions('Despesa'),
+      nullable: true
     },
     {
       name: 'contaGerencialReceitaId',
       label: 'Conta gerencial de receita padrão',
       kind: 'select',
-      loadOptions: () => loadContaGerencialLancavelOptions('Receita')
+      loadOptions: () => loadContaGerencialLancavelOptions('Receita'),
+      nullable: true
     }
   ],
   schema: pessoaSchema,
@@ -374,20 +394,7 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
       icon: <BarChartOutlined />,
       href: (record) => `/pessoas/${record.id}/resumo-financeiro`
     },
-    {
-      key: 'toggle-status',
-      label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
-      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
-      icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
-      onClick: async (record) => {
-        if (record.ativo) {
-          await cadastrosApi.pessoas.inativar(record.id);
-          return;
-        }
-
-        await cadastrosApi.pessoas.ativar(record.id);
-      }
-    }
+    makeToggleStatusAction(cadastrosApi.pessoas)
   ]
 };
 
@@ -470,20 +477,7 @@ export const formasPagamentoModuleConfig: MasterDataModuleConfig<
       icon: <EditOutlined />,
       href: (record) => `/formas-pagamento/${record.id}`
     },
-    {
-      key: 'toggle-status',
-      label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
-      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
-      icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
-      onClick: async (record) => {
-        if (record.ativo) {
-          await cadastrosApi.formasPagamento.inativar(record.id);
-          return;
-        }
-
-        await cadastrosApi.formasPagamento.ativar(record.id);
-      }
-    }
+    makeToggleStatusAction(cadastrosApi.formasPagamento)
   ]
 };
 
@@ -598,20 +592,7 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
       icon: <EditOutlined />,
       href: (record) => `/contas-bancarias/${record.id}`
     },
-    {
-      key: 'toggle-status',
-      label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
-      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
-      icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
-      onClick: async (record) => {
-        if (record.ativo) {
-          await cadastrosApi.contasBancarias.inativar(record.id);
-          return;
-        }
-
-        await cadastrosApi.contasBancarias.ativar(record.id);
-      }
-    }
+    makeToggleStatusAction(cadastrosApi.contasBancarias)
   ]
 };
 
@@ -671,7 +652,8 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
       name: 'contaBancariaPagamentoPadraoId',
       label: 'Conta bancária padrão',
       kind: 'select',
-      loadOptions: loadContaBancariaOptions
+      loadOptions: loadContaBancariaOptions,
+      nullable: true
     },
     { name: 'limiteCredito', label: 'Limite individual', kind: 'number', step: 0.01, nullable: true, numberFormat: 'currency' },
     { name: 'ativo', label: 'Ativo', kind: 'switch' },
@@ -758,20 +740,7 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
       icon: <EditOutlined />,
       href: (record) => `/cartoes/${record.id}`
     },
-    {
-      key: 'toggle-status',
-      label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
-      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
-      icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
-      onClick: async (record) => {
-        if (record.ativo) {
-          await cadastrosApi.cartoes.inativar(record.id);
-          return;
-        }
-
-        await cadastrosApi.cartoes.ativar(record.id);
-      }
-    }
+    makeToggleStatusAction(cadastrosApi.cartoes)
   ]
 };
 
@@ -821,12 +790,12 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
     { name: 'ativo', label: 'Status', kind: 'multiselect', options: statusOptions }
   ],
   fields: [
-    { name: 'contaPaiId', label: 'Conta pai', kind: 'select', loadOptions: loadContaGerencialOptions },
+    { name: 'contaPaiId', label: 'Conta pai', kind: 'select', loadOptions: loadContaGerencialOptions, nullable: true },
     { name: 'codigo', label: 'Código', kind: 'text' },
     { name: 'descricao', label: 'Descrição', kind: 'text' },
     { name: 'tipo', label: 'Tipo', kind: 'select', options: contaGerencialTipoOptions },
-    { name: 'membroPadraoId', label: 'Membro padrão', kind: 'select', loadOptions: loadPessoaOptions },
-    { name: 'contaGerencialContrariaId', label: 'Conta de reembolso', kind: 'select', loadOptionsWith: loadContaGerencialContrariaOptions },
+    { name: 'membroPadraoId', label: 'Membro padrão', kind: 'select', loadOptions: loadPessoaOptions, nullable: true },
+    { name: 'contaGerencialContrariaId', label: 'Conta de reembolso', kind: 'select', loadOptionsWith: loadContaGerencialContrariaOptions, dependsOn: ['tipo'], nullable: true },
     { name: 'ehPadraoRecebimentoFaturaCartao', label: 'Padrão para recebimento de fatura', kind: 'switch' },
     { name: 'ativo', label: 'Ativo', kind: 'switch' }
   ],
@@ -884,20 +853,7 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
       icon: <EditOutlined />,
       href: (record) => `/contas-gerenciais/${record.id}`
     },
-    {
-      key: 'toggle-status',
-      label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
-      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
-      icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
-      onClick: async (record) => {
-        if (record.ativo) {
-          await cadastrosApi.contasGerenciais.inativar(record.id);
-          return;
-        }
-
-        await cadastrosApi.contasGerenciais.ativar(record.id);
-      }
-    }
+    makeToggleStatusAction(cadastrosApi.contasGerenciais)
   ]
 };
 

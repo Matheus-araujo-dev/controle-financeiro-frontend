@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { PageHeaderActionsSlotContext } from '../components/layout/PageHeaderActionsSlot';
 import { Link, Outlet, useLocation, useMatches, useNavigate } from 'react-router-dom';
 import { Select } from 'antd';
-import { navigationItems, navigationStructure } from '../constants/navigation';
+import { navigationForPapel, navigationItems } from '../constants/navigation';
+import { usePapelAtual } from '../security/papel';
 import { bottomNavItems, isBottomNavItemActive } from './bottom-nav';
 import { useAppShellStore } from '../store/app-shell-store';
 import { useAuthStore, useCurrentUser } from '../store/auth-store';
@@ -71,6 +72,8 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const currentUser = useCurrentUser();
+  const papelAtual = usePapelAtual();
+  const navigation = useMemo(() => navigationForPapel(papelAtual), [papelAtual]);
   const { pageTitle, setPageTitle } = useAppShellStore();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readSidebarCollapsed);
@@ -197,7 +200,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
             aria-label="Abrir menu"
             className="lg:hidden flex items-center justify-center w-11 h-11 -ml-2 rounded-xl hover:bg-white/5 transition-colors shrink-0"
           >
-            <span className="material-symbols-outlined text-on-surface-variant">menu</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant">menu</span>
           </button>
           <Link to="/dashboard" className="text-2xl font-black tracking-tighter font-headline whitespace-nowrap" style={{ color: PRIMARY }}>
             Controle<span className="text-white">Financeiro</span>
@@ -205,7 +208,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
           <div className="hidden md:flex items-center gap-2 min-w-0 text-on-surface-variant text-sm font-medium">
             {breadcrumbTitles.map((title, index) => (
               <React.Fragment key={`${title}-${index}`}>
-                {index > 0 && <span className="material-symbols-outlined text-base">chevron_right</span>}
+                {index > 0 && <span aria-hidden="true" className="material-symbols-outlined text-base">chevron_right</span>}
                 <span className={index === breadcrumbTitles.length - 1 ? 'text-white' : undefined}>{title}</span>
               </React.Fragment>
             ))}
@@ -215,7 +218,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
           <div className="hidden lg:flex">
             <QuickLaunchButton
               className="shadow-[0_0_12px_rgba(43,245,142,0.12)]"
-              icon={<span className="material-symbols-outlined block text-lg leading-none">add</span>}
+              icon={<span aria-hidden="true" className="material-symbols-outlined block text-lg leading-none">add</span>}
             >
               Lançar
             </QuickLaunchButton>
@@ -259,7 +262,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
               aria-label="Sair"
               className="hidden lg:flex items-center justify-center w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-highest cursor-pointer transition-all border-0"
             >
-              <span className="material-symbols-outlined" style={{ color: ERROR, fontSize: '20px', lineHeight: 1 }}>
+              <span aria-hidden="true" className="material-symbols-outlined" style={{ color: ERROR, fontSize: '20px', lineHeight: 1 }}>
                 logout
               </span>
             </button>
@@ -286,7 +289,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
           onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = 'rgba(43, 245, 142, 0.14)'; }}
           onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.backgroundColor = 'rgba(43, 245, 142, 0.06)'; }}
         >
-          <span className="material-symbols-outlined" style={{ fontSize: '13px', color: PRIMARY }}>
+          <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: '13px', color: PRIMARY }}>
             {sidebarCollapsed ? 'chevron_right' : 'chevron_left'}
           </span>
         </button>
@@ -299,7 +302,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
         style={{ backgroundColor: 'var(--color-surface-container)' }}
       >
         <nav className="flex-1">
-          {navigationStructure.map((group) => {
+          {navigation.map((group) => {
             const isGroupCollapsed = collapsedGroups.has(group.key);
 
             return (
@@ -315,7 +318,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
                     <h3 className="font-bold font-headline text-xs uppercase tracking-wider" style={{ color: PRIMARY }}>
                       {group.label}
                     </h3>
-                    <span
+                    <span aria-hidden="true"
                       className="material-symbols-outlined transition-transform duration-200"
                       style={{
                         fontSize: '16px',
@@ -344,7 +347,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
                                 : `gap-3 py-2.5 pl-4 pr-6 font-body text-sm font-medium tracking-wide ${isActive ? 'bg-primary/12 shadow-[inset_0_0_10px_rgba(43,245,142,0.18)] border-r-4 border-primary/80' : 'hover:bg-primary/10'}`
                             }`}
                           >
-                            <span
+                            <span aria-hidden="true"
                               className="material-symbols-outlined text-xl shrink-0"
                               style={{ color: PRIMARY }}
                             >
@@ -412,7 +415,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
                 aria-label="Fechar menu"
                 className="flex items-center justify-center w-11 h-11 -mr-2 rounded-lg hover:bg-white/5 transition-colors"
               >
-                <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: '20px' }}>close</span>
+                <span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: '20px' }}>close</span>
               </button>
             </div>
 
@@ -435,7 +438,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
             )}
 
             <nav className="flex-1 py-3 overflow-y-auto">
-              {navigationStructure.map((group) => {
+              {navigation.map((group) => {
                 const isGroupCollapsed = drawerCollapsedGroups.has(group.key);
                 return (
                   <div key={group.key} className="mb-2">
@@ -451,7 +454,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
                       <h3 className="text-[10px] font-bold uppercase tracking-wider" style={{ color: PRIMARY }}>
                         {group.label}
                       </h3>
-                      <span
+                      <span aria-hidden="true"
                         className="material-symbols-outlined transition-transform duration-200"
                         style={{ fontSize: '16px', color: PRIMARY, transform: isGroupCollapsed ? 'rotate(0deg)' : 'rotate(90deg)' }}
                       >
@@ -474,7 +477,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
                               }`}
                               style={{ color: isActive ? PRIMARY : 'rgba(43,245,142,0.55)' }}
                             >
-                              <span
+                              <span aria-hidden="true"
                                 className="material-symbols-outlined text-xl shrink-0"
                                 style={{ fontVariationSettings: isActive ? "'FILL' 1" : "'FILL' 0" }}
                               >
@@ -498,7 +501,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
                 className="flex items-center gap-3 w-full py-2.5 text-sm font-medium rounded-xl hover:bg-white/5 transition-colors px-2"
                 style={{ color: ERROR }}
               >
-                <span className="material-symbols-outlined text-xl">logout</span>
+                <span aria-hidden="true" className="material-symbols-outlined text-xl">logout</span>
                 Sair
               </button>
             </div>
@@ -529,7 +532,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
                 }`}
                 style={active ? { color: PRIMARY } : undefined}
               >
-                <span
+                <span aria-hidden="true"
                   className="material-symbols-outlined"
                   style={active ? { fontVariationSettings: "'FILL' 1", color: PRIMARY } : undefined}
                 >

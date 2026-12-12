@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FormActionPanel } from '../../../components/forms/FormPrimitives';
 import { Button } from '../../../components/ui/Button';
+import { ChoiceDialog } from '../../../components/feedback/ChoiceDialog';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR } from '../../../shared/date';
 import type { FinancialAccountFormApi } from './useFinancialAccountForm';
@@ -21,80 +22,54 @@ type ConfirmState = {
 } | null;
 
 function ConfirmDialog({ state, onClose }: { state: ConfirmState; onClose: () => void }) {
-  if (!state) return null;
-
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
-      <div className="w-full max-w-md rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
-        <div className="mb-6 flex items-start gap-3">
-          <div className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${state.tone === 'danger' ? 'bg-error/12 text-error' : 'bg-warning/12 text-warning'}`}>
-            <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>warning</span>
-          </div>
-          <div>
-            <h3 className="font-headline text-lg font-bold text-on-surface">{state.title}</h3>
-            <p className="mt-1 text-sm text-on-surface-variant">{state.message}</p>
-          </div>
-        </div>
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Voltar
-          </Button>
-          <Button
-            type="button"
-            variant={state.tone === 'danger' ? 'danger' : 'secondary'}
-            onClick={() => {
-              state.onConfirm();
-              onClose();
-            }}
-          >
-            {state.confirmLabel}
-          </Button>
-        </div>
-      </div>
-    </div>
+    <ChoiceDialog
+      open={!!state}
+      size="md"
+      icon="warning"
+      tone={state?.tone ?? 'warning'}
+      title={state?.title ?? ''}
+      description={state?.message}
+      onClose={onClose}
+      actions={state ? [{
+        label: state.confirmLabel,
+        variant: state.tone === 'danger' ? 'danger' : 'secondary',
+        onClick: () => {
+          state.onConfirm();
+          onClose();
+        },
+      }] : []}
+    />
   );
 }
+
+type TwoChoiceDialogProps = {
+  open: boolean;
+  onClose: () => void;
+};
 
 function RecorrenciaCancelDialog({
   open,
   onClose,
   onCancelarApenas,
   onCancelarEPausar
-}: {
-  open: boolean;
-  onClose: () => void;
+}: TwoChoiceDialogProps & {
   onCancelarApenas: () => void;
   onCancelarEPausar: () => void;
 }) {
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
-        <div className="mb-6 flex items-start gap-3">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-error/12 text-error">
-            <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>repeat</span>
-          </div>
-          <div>
-            <h3 className="font-headline text-lg font-bold text-on-surface">Cancelar lancamento recorrente</h3>
-            <p className="mt-1 text-sm text-on-surface-variant">
-              Este lancamento esta vinculado a uma recorrencia ativa. Deseja pausar a recorrencia para que novas contas nao sejam geradas?
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Voltar
-          </Button>
-          <Button type="button" variant="secondary" onClick={onCancelarApenas}>
-            Nao, manter recorrencia
-          </Button>
-          <Button type="button" variant="danger" onClick={onCancelarEPausar}>
-            Sim, pausar recorrencia
-          </Button>
-        </div>
-      </div>
-    </div>
+    <ChoiceDialog
+      open={open}
+      onClose={onClose}
+      icon="repeat"
+      tone="danger"
+      title="Cancelar lancamento recorrente"
+      description="Este lancamento esta vinculado a uma recorrencia ativa. Deseja pausar a recorrencia para que novas contas nao sejam geradas?"
+      actions={[
+        { label: 'Nao, manter recorrencia', onClick: onCancelarApenas },
+        { label: 'Sim, pausar recorrencia', variant: 'danger', onClick: onCancelarEPausar },
+      ]}
+    />
   );
 }
 
@@ -105,43 +80,25 @@ function ParcelasCancelDialog({
   onClose,
   onCancelarApenas,
   onCancelarFuturas
-}: {
-  open: boolean;
+}: TwoChoiceDialogProps & {
   numeroParcela?: number;
   totalParcelas: number;
-  onClose: () => void;
   onCancelarApenas: () => void;
   onCancelarFuturas: () => void;
 }) {
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
-        <div className="mb-6 flex items-start gap-3">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-error/12 text-error">
-            <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>payments</span>
-          </div>
-          <div>
-            <h3 className="font-headline text-lg font-bold text-on-surface">Cancelar parcela</h3>
-            <p className="mt-1 text-sm text-on-surface-variant">
-              Este titulo faz parte de um parcelamento{numeroParcela && totalParcelas > 1 ? ` (parcela ${numeroParcela} de ${totalParcelas})` : ''}. Deseja cancelar apenas este registro ou cancelar em cascata as parcelas seguintes ainda pendentes?
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Voltar
-          </Button>
-          <Button type="button" variant="secondary" onClick={onCancelarApenas}>
-            Apenas esta parcela
-          </Button>
-          <Button type="button" variant="danger" onClick={onCancelarFuturas}>
-            Cancelar em cascata
-          </Button>
-        </div>
-      </div>
-    </div>
+    <ChoiceDialog
+      open={open}
+      onClose={onClose}
+      icon="payments"
+      tone="danger"
+      title="Cancelar parcela"
+      description={`Este titulo faz parte de um parcelamento${numeroParcela && totalParcelas > 1 ? ` (parcela ${numeroParcela} de ${totalParcelas})` : ''}. Deseja cancelar apenas este registro ou cancelar em cascata as parcelas seguintes ainda pendentes?`}
+      actions={[
+        { label: 'Apenas esta parcela', onClick: onCancelarApenas },
+        { label: 'Cancelar em cascata', variant: 'danger', onClick: onCancelarFuturas },
+      ]}
+    />
   );
 }
 
@@ -151,41 +108,23 @@ function RecorrenciaEscopoDialog({
   onClose,
   onApenas,
   onAlterarFuturas
-}: {
-  open: boolean;
-  onClose: () => void;
+}: TwoChoiceDialogProps & {
   onApenas: () => void;
   onAlterarFuturas: () => void;
 }) {
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
-        <div className="mb-6 flex items-start gap-3">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
-            <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>repeat</span>
-          </div>
-          <div>
-            <h3 className="font-headline text-lg font-bold text-on-surface">Atualizar lançamento recorrente</h3>
-            <p className="mt-1 text-sm text-on-surface-variant">
-              Este lançamento pertence a uma recorrência ativa. Deseja atualizar apenas esta ocorrência ou esta e todas as futuras?
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Voltar
-          </Button>
-          <Button type="button" variant="secondary" onClick={onApenas}>
-            Apenas esta
-          </Button>
-          <Button type="button" variant="primary" onClick={onAlterarFuturas}>
-            Esta e as futuras
-          </Button>
-        </div>
-      </div>
-    </div>
+    <ChoiceDialog
+      open={open}
+      onClose={onClose}
+      icon="repeat"
+      tone="primary"
+      title="Atualizar lançamento recorrente"
+      description="Este lançamento pertence a uma recorrência ativa. Deseja atualizar apenas esta ocorrência ou esta e todas as futuras?"
+      actions={[
+        { label: 'Apenas esta', onClick: onApenas },
+        { label: 'Esta e as futuras', variant: 'primary', onClick: onAlterarFuturas },
+      ]}
+    />
   );
 }
 
@@ -194,41 +133,23 @@ function PlannedPurchaseCancelDialog({
   onClose,
   onKeepPlanning,
   onCancelPlanning
-}: {
-  open: boolean;
-  onClose: () => void;
+}: TwoChoiceDialogProps & {
   onKeepPlanning: () => void;
   onCancelPlanning: () => void;
 }) {
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
-        <div className="mb-6 flex items-start gap-3">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-warning/12 text-warning">
-            <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>sync_problem</span>
-          </div>
-          <div>
-            <h3 className="font-headline text-lg font-bold text-on-surface">Cancelar titulo originado de compra planejada</h3>
-            <p className="mt-1 text-sm text-on-surface-variant">
-              Esta conta nasceu de uma compra planejada. Ao cancelar o titulo, voce pode cancelar tambem o planejamento ou devolver a compra ao status planejada.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Voltar
-          </Button>
-          <Button type="button" variant="secondary" onClick={onKeepPlanning}>
-            Nao, manter planejamento
-          </Button>
-          <Button type="button" variant="danger" onClick={onCancelPlanning}>
-            Sim, cancelar planejamento
-          </Button>
-        </div>
-      </div>
-    </div>
+    <ChoiceDialog
+      open={open}
+      onClose={onClose}
+      icon="sync_problem"
+      tone="warning"
+      title="Cancelar titulo originado de compra planejada"
+      description="Esta conta nasceu de uma compra planejada. Ao cancelar o titulo, voce pode cancelar tambem o planejamento ou devolver a compra ao status planejada."
+      actions={[
+        { label: 'Nao, manter planejamento', onClick: onKeepPlanning },
+        { label: 'Sim, cancelar planejamento', variant: 'danger', onClick: onCancelPlanning },
+      ]}
+    />
   );
 }
 
@@ -237,34 +158,23 @@ function ContaVinculadaCancelDialog({
   onClose,
   onCancelarSoEsta,
   onCancelarAmbas
-}: {
-  open: boolean;
-  onClose: () => void;
+}: TwoChoiceDialogProps & {
   onCancelarSoEsta: () => void;
   onCancelarAmbas: () => void;
 }) {
-  if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
-        <div className="mb-6 flex items-start gap-3">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-error/12 text-error">
-            <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>link_off</span>
-          </div>
-          <div>
-            <h3 className="font-headline text-lg font-bold text-on-surface">Conta vinculada (reembolso)</h3>
-            <p className="mt-1 text-sm text-on-surface-variant">
-              Este lançamento possui uma conta vinculada. Deseja cancelar também a conta vinculada?
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
-          <Button type="button" variant="secondary" onClick={onCancelarSoEsta}>Não, só esta</Button>
-          <Button type="button" variant="danger" onClick={onCancelarAmbas}>Sim, cancelar ambas</Button>
-        </div>
-      </div>
-    </div>
+    <ChoiceDialog
+      open={open}
+      onClose={onClose}
+      icon="link_off"
+      tone="danger"
+      title="Conta vinculada (reembolso)"
+      description="Este lançamento possui uma conta vinculada. Deseja cancelar também a conta vinculada?"
+      actions={[
+        { label: 'Não, só esta', onClick: onCancelarSoEsta },
+        { label: 'Sim, cancelar ambas', variant: 'danger', onClick: onCancelarAmbas },
+      ]}
+    />
   );
 }
 
@@ -276,52 +186,45 @@ function ContaVinculadaPropagateDialog({
   onClose,
   onPropagar,
   onDismiss
-}: {
-  open: boolean;
+}: TwoChoiceDialogProps & {
   diff: Array<{ key: string; label: string; from: string; to: string }>;
   loading: boolean;
   error?: string;
-  onClose: () => void;
   onPropagar: () => void;
   onDismiss: () => void;
 }) {
-  if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
-        <div className="mb-6 flex items-start gap-3">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
-            <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>sync_alt</span>
-          </div>
-          <div>
-            <h3 className="font-headline text-lg font-bold text-on-surface">Propagar alterações à conta vinculada?</h3>
-            <p className="mt-1 text-sm text-on-surface-variant">Os seguintes campos foram alterados. Deseja aplicar as mesmas alterações na conta vinculada (reembolso)?</p>
-          </div>
-        </div>
-        <div className="mb-6 space-y-2">
-          {diff.map((item) => (
-            <div key={item.key} className="rounded-xl border border-white/8 bg-surface-container px-4 py-3">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">{item.label}</p>
-              <div className="mt-1 flex items-center gap-2 text-sm">
-                <span className="text-on-surface-variant line-through">{item.from}</span>
-                <span className="material-symbols-outlined text-sm text-primary">arrow_forward</span>
-                <span className="font-semibold text-on-surface">{item.to}</span>
-              </div>
+    <ChoiceDialog
+      open={open}
+      onClose={onClose}
+      busy={loading}
+      icon="sync_alt"
+      tone="primary"
+      title="Propagar alterações à conta vinculada?"
+      description="Os seguintes campos foram alterados. Deseja aplicar as mesmas alterações na conta vinculada (reembolso)?"
+      actions={[
+        { label: 'Não propagar', onClick: onDismiss, disabled: loading },
+        { label: 'Sim, propagar', variant: 'primary', onClick: onPropagar, loading },
+      ]}
+    >
+      <div className="mb-6 space-y-2">
+        {diff.map((item) => (
+          <div key={item.key} className="rounded-xl border border-white/8 bg-surface-container px-4 py-3">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">{item.label}</p>
+            <div className="mt-1 flex items-center gap-2 text-sm">
+              <span className="text-on-surface-variant line-through">{item.from}</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-sm text-primary">arrow_forward</span>
+              <span className="font-semibold text-on-surface">{item.to}</span>
             </div>
-          ))}
-        </div>
-        {error ? (
-          <p role="alert" className="mb-4 rounded-xl border border-error/20 bg-error/10 px-4 py-3 text-sm font-semibold text-error">
-            Não foi possível atualizar a conta vinculada: {error}
-          </p>
-        ) : null}
-        <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>Voltar</Button>
-          <Button type="button" variant="secondary" onClick={onDismiss} disabled={loading}>Não propagar</Button>
-          <Button type="button" variant="primary" onClick={onPropagar} loading={loading} disabled={loading}>Sim, propagar</Button>
-        </div>
+          </div>
+        ))}
       </div>
-    </div>
+      {error ? (
+        <p role="alert" className="mb-4 rounded-xl border border-error/20 bg-error/10 px-4 py-3 text-sm font-semibold text-error">
+          Não foi possível atualizar a conta vinculada: {error}
+        </p>
+      ) : null}
+    </ChoiceDialog>
   );
 }
 
@@ -330,57 +233,44 @@ function FaturaItemCancelDialog({
   onClose,
   onRemover,
   onEstornar
-}: {
-  open: boolean;
-  onClose: () => void;
+}: TwoChoiceDialogProps & {
   onRemover: () => void;
   onEstornar: () => void;
 }) {
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-black/70 p-safe-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-7 shadow-2xl">
-        <div className="mb-6 flex items-start gap-3">
-          <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-error/12 text-error">
-            <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>credit_card_off</span>
-          </div>
+    <ChoiceDialog
+      open={open}
+      onClose={onClose}
+      icon="credit_card_off"
+      tone="danger"
+      title="Cancelar lançamento em fatura"
+      description="Este lançamento está vinculado a uma fatura de cartão. Como deseja proceder?"
+    >
+      <div className="mb-5 flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={onRemover}
+          className="flex items-start gap-3 rounded-2xl border border-error/20 bg-error/6 p-4 text-left transition-colors hover:bg-error/10"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined mt-0.5 shrink-0 text-xl text-error" style={{ fontVariationSettings: "'FILL' 1" }}>delete</span>
           <div>
-            <h3 className="font-headline text-lg font-bold text-on-surface">Cancelar lançamento em fatura</h3>
-            <p className="mt-1 text-sm text-on-surface-variant">
-              Este lançamento está vinculado a uma fatura de cartão. Como deseja proceder?
-            </p>
+            <p className="font-semibold text-on-surface">Remover da fatura</p>
+            <p className="mt-0.5 text-xs text-on-surface-variant">Lançamento errado — exclui o item da fatura como se nunca tivesse sido lançado.</p>
           </div>
-        </div>
-        <div className="mb-5 flex flex-col gap-3">
-          <button
-            type="button"
-            onClick={onRemover}
-            className="flex items-start gap-3 rounded-2xl border border-error/20 bg-error/6 p-4 text-left transition-colors hover:bg-error/10"
-          >
-            <span className="material-symbols-outlined mt-0.5 shrink-0 text-xl text-error" style={{ fontVariationSettings: "'FILL' 1" }}>delete</span>
-            <div>
-              <p className="font-semibold text-on-surface">Remover da fatura</p>
-              <p className="mt-0.5 text-xs text-on-surface-variant">Lançamento errado — exclui o item da fatura como se nunca tivesse sido lançado.</p>
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={onEstornar}
-            className="flex items-start gap-3 rounded-2xl border border-outline-variant/20 bg-surface-container/60 p-4 text-left transition-colors hover:bg-surface-container"
-          >
-            <span className="material-symbols-outlined mt-0.5 shrink-0 text-xl text-on-surface-variant" style={{ fontVariationSettings: "'FILL' 1" }}>undo</span>
-            <div>
-              <p className="font-semibold text-on-surface">Lançar estorno</p>
-              <p className="mt-0.5 text-xs text-on-surface-variant">A compra aconteceu mas foi devolvida — registra um estorno no valor da fatura.</p>
-            </div>
-          </button>
-        </div>
-        <div className="flex justify-end">
-          <Button type="button" variant="secondary" onClick={onClose}>Voltar</Button>
-        </div>
+        </button>
+        <button
+          type="button"
+          onClick={onEstornar}
+          className="flex items-start gap-3 rounded-2xl border border-outline-variant/20 bg-surface-container/60 p-4 text-left transition-colors hover:bg-surface-container"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined mt-0.5 shrink-0 text-xl text-on-surface-variant" style={{ fontVariationSettings: "'FILL' 1" }}>undo</span>
+          <div>
+            <p className="font-semibold text-on-surface">Lançar estorno</p>
+            <p className="mt-0.5 text-xs text-on-surface-variant">A compra aconteceu mas foi devolvida — registra um estorno no valor da fatura.</p>
+          </div>
+        </button>
       </div>
-    </div>
+    </ChoiceDialog>
   );
 }
 

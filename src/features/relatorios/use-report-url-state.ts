@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 /** URL is the state source so browser back/forward restores report filters. */
@@ -20,4 +21,37 @@ export function useReportUrlState<T extends string | string[]>(key: string, fall
     else updated.set(key, Array.isArray(next) ? JSON.stringify(next) : next);
     return updated;
   }, { replace: key !== 'activeReport' })];
+}
+
+/**
+ * Texto de busca com estado local e escrita na URL só depois que a digitação para.
+ * Cada `history.replaceState` por tecla re-renderiza a página inteira e o Safari/iOS
+ * limita essas chamadas (100 em 30 s). Voltar/avançar no navegador ainda restaura o texto.
+ */
+export function useReportUrlTextState(key: string, delay = 400): [string, (value: string) => void] {
+  const [urlValue, setUrlValue] = useReportUrlState<string>(key, '');
+  const [local, setLocal] = useState(urlValue);
+  const [lastUrlValue, setLastUrlValue] = useState(urlValue);
+  const [written, setWritten] = useState<string | null>(null);
+  if (urlValue !== lastUrlValue) {
+    setLastUrlValue(urlValue);
+    // Mudança externa (voltar/avançar): a URL manda. Nossa própria escrita não sobrescreve o que já foi digitado depois.
+    if (urlValue !== written) setLocal(urlValue);
+  }
+
+  const setUrlValueRef = useRef(setUrlValue);
+  useEffect(() => {
+    setUrlValueRef.current = setUrlValue;
+  });
+
+  useEffect(() => {
+    if (local === urlValue) return undefined;
+    const timer = setTimeout(() => {
+      setWritten(local);
+      setUrlValueRef.current(local);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [local, urlValue, delay]);
+
+  return [local, setLocal];
 }

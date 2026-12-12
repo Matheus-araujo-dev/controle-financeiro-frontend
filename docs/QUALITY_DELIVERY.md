@@ -23,6 +23,16 @@ thresholds 80% nas quatro métricas), ainda não presente em origin/develop.
 Estado: implementação pronta; aguardando develop e main verdes. Execuções e SHAs
 serão registrados na continuação deste documento após confirmação remota.
 
+## Etapa CI-02 — Pipeline paralela e E2E do build de produção (TST-03)
+
+Mudanças: `concurrency` com `cancel-in-progress`; `lint-and-security`, `test` e `e2e` sem
+dependência entre si (tempo total = job mais lento); cache de `~/.cache/ms-playwright` pela
+versão do Playwright; o job `e2e` faz `npm run build` e roda, além dos fluxos no dev server, o
+projeto `prod-preview` (`E2E_PREVIEW=1`, `vite preview` na porta 4173, `tests/e2e/prod-build.spec.ts`):
+CSP de produção sem violações, service worker registrado e precache sem os chunks pesados.
+O job do Sonar foi removido: sem secrets ele só fazia `echo`. Para reativá-lo, configurar os
+secrets e reintroduzir o job dependente de `test`, consumindo o artifact `frontend-coverage`.
+
 ## Próximas etapas autorizadas
 
 - Segurança de sessão/cache/CSP: SECURITY_IMPLEMENTATION.md.

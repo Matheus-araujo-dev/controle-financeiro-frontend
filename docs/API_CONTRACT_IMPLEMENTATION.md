@@ -23,3 +23,7 @@ O cruzamento encontrou uma divergência concreta em investimentos: `JsonStringEn
 ## Escopo dos modelos locais
 
 Aliases e refinamentos TypeScript não validam JSON em tempo de execução. Esta etapa mantém as garantias já existentes dos serviços; não introduz coerção global de dados nem altera significado de valores nulos. Campos extras de compatibilidade, como `contaVinculadaId`, permanecem explicitamente no modelo de UI, não no gerado. O arquivo gerado deve ser atualizado pelo script oficial, nunca editado manualmente.
+
+## Migração dos contratos restantes (API-08)
+
+Anexos, fechamento mensal, conciliação bancária e de fatura, pessoas (resumo financeiro), família, agente (insights, categorização, conversas, WhatsApp), planos, investimentos (envelopes paginados) e importação de fatura agora derivam de `types/generated/api.ts` via `ApiContract`. Os tipos de conciliação bancária que continuam locais são modelos de tela, adaptados em `conciliacoes-api.ts`. O teste `src/types/contracts-guard.test.ts` falha se qualquer `*-api.ts` em `src/` (fora de `generated/`) declarar `export interface`: modelos de API novos devem nascer como alias do contrato gerado.

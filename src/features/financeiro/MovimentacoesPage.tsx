@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery } from '@tanstack/react-query';
@@ -38,6 +38,7 @@ import { downloadRichExport, type RichColumn } from '../../shared/export/richExp
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
 import { STYLE } from '../../shared/export/workbook';
+import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 
 const tipoOptions: Array<{ label: string; value: TipoMovimentacao | '' }> = [
   { label: 'Todos os tipos', value: '' },
@@ -145,7 +146,8 @@ export function MovimentacoesPage() {
     defaultFilters,
     urlOverrides
   );
-  const deferredFilters = useDeferredValue(filters);
+  // PERF-02: texto espera a digitação parar; página e selects aplicam na hora.
+  const deferredFilters = useDebouncedFilters(filters);
 
   const { data, isFetching, error, refetch } = useQuery({
     queryKey: ['movimentacoes', 'list', deferredFilters],

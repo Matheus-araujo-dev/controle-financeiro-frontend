@@ -5,6 +5,7 @@ import { cadastrosApi } from '../../../services/http/cadastros-api';
 import { BankIconPicker } from '../BankIconPicker';
 import { ColorPicker } from '../ColorPicker';
 import { QuickAddModal } from './QuickAddModal';
+import { firstSchemaError, cartaoSchema } from '../schemas';
 
 type Props = {
   open: boolean;
@@ -26,24 +27,11 @@ export function QuickAddCartaoModal({ open, onClose, onSuccess }: Props) {
   const finalValid = /^\d{4}$/.test(numeroFinal);
 
   async function handleSave() {
-    if (!nome.trim()) {
-      setError('Nome e obrigatorio.');
-      return;
-    }
-    if (!bandeira.trim()) {
-      setError('Bandeira e obrigatoria.');
-      return;
-    }
-    if (!finalValid) {
-      setError('Numero final deve ter exatamente 4 digitos.');
-      return;
-    }
-    if (diaFechamento < 1 || diaFechamento > 31) {
-      setError('Dia de fechamento deve estar entre 1 e 31.');
-      return;
-    }
-    if (diaVencimento < 1 || diaVencimento > 31) {
-      setError('Dia de vencimento deve estar entre 1 e 31.');
+    const invalido = firstSchemaError(cartaoSchema, {
+      nome, bandeira, numeroFinal, diaFechamentoFatura: diaFechamento, diaVencimentoFatura: diaVencimento
+    });
+    if (invalido) {
+      setError(invalido);
       return;
     }
     setLoading(true);

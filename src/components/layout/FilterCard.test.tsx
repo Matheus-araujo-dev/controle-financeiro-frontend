@@ -1,5 +1,5 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { FilterCard, FilterField, FilterInputWrapper, filterInputClass, filterSelectClass } from './FilterCard';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { FilterCard, FilterField, FilterInputWrapper } from './FilterCard';
 
 describe('FilterCard', () => {
   it('renders children', () => {
@@ -48,7 +48,7 @@ describe('FilterCard', () => {
     render(<FilterCard onClear={onClear}><div>Content</div></FilterCard>);
     fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    const limparBtn = screen.getByRole('button', { name: 'Limpar filtros' });
+    const limparBtn = within(screen.getByRole('dialog')).getByRole('button', { name: 'Limpar filtros' });
     fireEvent.click(limparBtn);
     expect(onClear).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -110,17 +110,5 @@ describe('FilterInputWrapper', () => {
   it('renders icon when provided', () => {
     render(<FilterInputWrapper icon={<span>icon</span>}><input /></FilterInputWrapper>);
     expect(screen.getByText('icon')).toBeInTheDocument();
-  });
-});
-
-describe('filterInputClass and filterSelectClass', () => {
-  it('filterInputClass is a non-empty string', () => {
-    expect(typeof filterInputClass).toBe('string');
-    expect(filterInputClass.length).toBeGreaterThan(0);
-  });
-
-  it('filterSelectClass is a non-empty string', () => {
-    expect(typeof filterSelectClass).toBe('string');
-    expect(filterSelectClass.length).toBeGreaterThan(0);
   });
 });

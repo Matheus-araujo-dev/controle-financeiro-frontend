@@ -6,6 +6,7 @@ import { getApiErrorMessage } from '../../../services/http/api-error';
 import { mapContaGerencialSelectOptions } from '../../../shared/conta-gerencial';
 import type { ContaGerencialTipo } from '../../../types/cadastros';
 import { QuickAddModal } from './QuickAddModal';
+import { firstSchemaError, contaGerencialSchema } from '../schemas';
 
 type Props = {
   open: boolean;
@@ -36,8 +37,9 @@ export function QuickAddContaGerencialModal({ open, onClose, onSuccess, defaultT
   }, [open, tipo]);
 
   async function handleSave() {
-    if (!descricao.trim()) {
-      setError('Descrição é obrigatória.');
+    const invalido = firstSchemaError(contaGerencialSchema, { descricao, tipo });
+    if (invalido) {
+      setError(invalido);
       return;
     }
     setLoading(true);

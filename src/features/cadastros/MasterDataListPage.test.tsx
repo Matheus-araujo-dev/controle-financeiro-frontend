@@ -163,8 +163,10 @@ describe('MasterDataListPage', () => {
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'cliente' }))
     );
+    // PERF-02: uma requisição para "cliente", não uma por tecla.
+    expect(list.mock.calls.filter(([filters]) => filters.search && filters.search !== 'cliente')).toHaveLength(0);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Alternar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Alternar' }));
 
     await waitFor(() => expect(onToggle).toHaveBeenCalled());
   }, 40000);

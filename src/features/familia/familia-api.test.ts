@@ -100,21 +100,21 @@ describe('familia-api', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/familias');
   });
 
-  it('selects a workspace and returns the new session', async () => {
+  it('selects a workspace and returns the new session, aceitando o cookie de refresh novo (API-12)', async () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({ data: { sessao } } as never);
 
     const result = await selecionarWorkspace('fam2');
 
     expect(result).toEqual({ sessao });
-    expect(apiClient.post).toHaveBeenCalledWith('/familias/fam2/selecionar');
+    expect(apiClient.post).toHaveBeenCalledWith('/familias/fam2/selecionar', undefined, { withCredentials: true });
   });
 
-  it('creates a workspace and returns the new session', async () => {
+  it('creates a workspace and returns the new session, aceitando o cookie de refresh novo (API-12)', async () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({ data: { sessao } } as never);
 
     const result = await criarWorkspace();
 
     expect(result).toEqual({ sessao });
-    expect(apiClient.post).toHaveBeenCalledWith('/familias', {});
+    expect(apiClient.post).toHaveBeenCalledWith('/familias', {}, { withCredentials: true });
   });
 });

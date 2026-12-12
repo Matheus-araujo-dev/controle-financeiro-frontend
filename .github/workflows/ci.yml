@@ -6,13 +6,20 @@ on:
   pull_request:
     branches: [main, develop]
 
+# Um push novo na mesma branch/PR cancela a execução anterior (TST-03).
+concurrency:
+  group: frontend-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+
+# lint, testes e E2E rodam em paralelo: o tempo total é o do job mais lento, não a soma.
+# O gate do Sonar foi removido enquanto o repositório não tiver SONAR_TOKEN/SONAR_HOST_URL;
+# o lcov continua publicado como artefato para quando ele voltar.
 jobs:
   lint-and-security:
     runs-on: ubuntu-latest
-
-    env:
-      NODE_VERSION: '22'
-
     steps:
       - uses: actions/checkout@v4
 
@@ -39,11 +46,6 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    needs: lint-and-security
-
-    env:
-      NODE_VERSION: '22'
-
     steps:
       - uses: actions/checkout@v4
 
@@ -56,14 +58,8 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Build
-        run: npm run build
-
       - name: Test with coverage
         run: npm run coverage
-
-      - name: Validate PWA assets
-        run: npm run pwa:check
 
       - name: Preserve coverage evidence
         uses: actions/upload-artifact@v4
@@ -74,11 +70,6 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    needs: test
-
-    env:
-      NODE_VERSION: '22'
-
     steps:
       - uses: actions/checkout@v4
 
@@ -91,11 +82,37 @@ jobs:
       - name: Install
         run: npm ci
 
+      # O build de produção é o mesmo artefato servido pelo `vite preview` nos E2E de build
+      # (CSP de produção, service worker e chunks), além do dev server dos fluxos.
+      - name: Build
+        run: npm run build
+
+      - name: Validate PWA assets
+        run: npm run pwa:check
+
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+
       - name: Install Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
 
-      - name: Browser smoke tests
+      - name: Install Chromium system deps
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Browser tests (dev server + production preview)
         run: npm run test:e2e
+        env:
+          E2E_PREVIEW: '1'
 
       - name: Preserve Playwright report
         if: always()
@@ -104,41 +121,3 @@ jobs:
           name: playwright-report
           path: playwright-report
           if-no-files-found: ignore
-
-  security-and-sonar:
-    runs-on: ubuntu-latest
-    needs: [test, e2e]
-
-    env:
-      NODE_VERSION: '22'
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - name: Restore coverage from tested commit
-        uses: actions/download-artifact@v4
-        with:
-          name: frontend-coverage
-          path: coverage
-
-      - name: Sonar scan
-        if: ${{ env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != '' }}
-        uses: SonarSource/sonarqube-scan-action@v5
-        with:
-          args: >
-            -Dsonar.qualitygate.wait=true
-        env:
-          SONAR_TOKEN: ${{ env.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ env.SONAR_HOST_URL }}
-
-      - name: Require Sonar configuration
-        if: ${{ env.SONAR_TOKEN == '' || env.SONAR_HOST_URL == '' }}
-        run: echo "Sonar disabled in CI because SONAR_TOKEN or SONAR_HOST_URL is missing. Configure secrets to enforce the quality gate."

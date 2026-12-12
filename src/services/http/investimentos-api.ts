@@ -1,4 +1,5 @@
 import type * as Api from '../../types/generated/api';
+import type { ApiContract } from '../../types/api-contract';
 import type { TipoInvestimento, LiquidezInvestimento } from '../../types/investimentos';
 import { apiClient } from './api-client';
 import type {
@@ -28,13 +29,8 @@ function normalizeInvestment(data: InvestimentoWire): InvestimentoResumo {
   };
 }
 
-type PagedInvestimentos = {
-  items: InvestimentoResumo[];
-  page: number;
-  pageSize: number;
-  totalItems: number;
-  totalPages: number;
-};
+// API-08: envelope de paginação derivado de `InvestimentoListResponse`.
+type PagedInvestimentos = Omit<ApiContract<Api.InvestimentoListResponse>, 'items'> & { items: InvestimentoResumo[] };
 
 export const investimentosApi = {
   listar: async (params: InvestimentoListQuery): Promise<PagedInvestimentos> => {

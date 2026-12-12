@@ -74,6 +74,6 @@ Configuracao:
 ## Quality Gate
 
 - Coverage mínimo: 80% linhas, 80% funções, 80% statements, 70% branches
-- SonarQube integrado via GitHub Actions
+- CI no GitHub Actions com lint, testes/cobertura e E2E em paralelo (E2E também contra o build de produção via `vite preview`); o job do SonarQube foi removido até haver `SONAR_TOKEN`/`SONAR_HOST_URL` (o lcov segue publicado como artefato)
 - npm audit para vulnerabilidades
 

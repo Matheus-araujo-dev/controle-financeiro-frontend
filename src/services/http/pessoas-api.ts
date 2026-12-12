@@ -1,24 +1,14 @@
-﻿import { apiClient } from './api-client';
+import { apiClient } from './api-client';
+import type * as Api from '../../types/generated/api';
+import type { ApiContract } from '../../types/api-contract';
 
-export type ContaRecenteResumo = {
-  id: string;
-  tipo: 'Pagar' | 'Receber';
-  descricao: string;
-  valor: number;
-  dataVencimento: string;
-  status: string;
+/** API-08/API-13: derivados do contrato gerado (o nome vem em `nome`, não `nomePessoa`). */
+export type ContaRecenteResumo = Omit<ApiContract<Api.PessoaContaResumoResponse>, 'tipo'> & {
+  /** `ContaPagar` quando a pessoa é recebedora; `ContaReceber` quando é pagadora. */
+  tipo: 'ContaPagar' | 'ContaReceber';
 };
 
-export type ResumoFinanceiroPessoa = {
-  pessoaId: string;
-  nomePessoa: string;
-  totalAPagarPendente: number;
-  totalPago: number;
-  totalAPagarVencido: number;
-  totalAReceberPendente: number;
-  totalRecebido: number;
-  totalAReceberVencido: number;
-  reembolsoPendente: number;
+export type ResumoFinanceiroPessoa = Omit<ApiContract<Api.PessoaResumoFinanceiroResponse>, 'contasRecentes'> & {
   contasRecentes: ContaRecenteResumo[];
 };
 

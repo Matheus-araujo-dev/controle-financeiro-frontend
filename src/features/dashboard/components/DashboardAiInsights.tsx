@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { agenteApi } from '../../../services/http/agente-api';
+import { todayIso } from '../../../shared/date';
 
 const tipoConfig = {
   ALERTA: {
@@ -38,12 +40,19 @@ interface Props {
 }
 
 export function DashboardAiInsights({ mesReferencia }: Props) {
+  // A análise de IA custa caro: só carrega sozinha no mês atual. Nos outros meses,
+  // o usuário pede explicitamente (e o resultado fica em cache por mês).
+  const mesAtual = mesReferencia === todayIso().slice(0, 7);
+  const [mesesSolicitados, setMesesSolicitados] = useState<ReadonlySet<string>>(() => new Set());
+  const habilitado = mesAtual || mesesSolicitados.has(mesReferencia);
   const { data, isPending, isError } = useQuery({
     queryKey: ['dashboard', 'insights', mesReferencia],
     queryFn: () => agenteApi.obterInsights(mesReferencia),
     staleTime: 5 * 60_000,
-    retry: false
+    retry: false,
+    enabled: habilitado
   });
+  const aguardandoPedido = !habilitado && !data;
 
   const insights = data?.insights ?? [];
 
@@ -70,7 +79,18 @@ export function DashboardAiInsights({ mesReferencia }: Props) {
         </Link>
       </div>
 
-      {isPending ? (
+      {aguardandoPedido ? (
+        <div className="text-center py-6 text-on-surface-variant text-sm">
+          <p className="mb-3">A análise automática é feita só para o mês atual.</p>
+          <button
+            type="button"
+            className="tap-44 rounded-full border border-primary/30 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/10"
+            onClick={() => setMesesSolicitados((atual) => new Set(atual).add(mesReferencia))}
+          >
+            Gerar análise deste mês
+          </button>
+        </div>
+      ) : isPending ? (
         <div className="space-y-3">
           {[1, 2, 3, 4].map((i) => (
             <div

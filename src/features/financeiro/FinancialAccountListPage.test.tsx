@@ -747,7 +747,7 @@ describe('FinancialAccountListPage', () => {
       )
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Vencimento' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Vencimento' }));
 
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
@@ -786,7 +786,7 @@ describe('FinancialAccountListPage', () => {
     );
   }, 25000);
 
-  it('covers buildExportFilters search branch: type search then export PDF', async () => {
+  it('exporta PDF respeitando o texto de busca digitado', async () => {
     const { config, list } = createConfig();
     render(<MemoryRouter><FinancialAccountListPage config={config} /></MemoryRouter>, { wrapper: TestWrapper });
 
@@ -825,7 +825,7 @@ describe('FinancialAccountListPage', () => {
     );
   }, 20000);
 
-  it('covers onTableChange descend branch: click sort column twice', async () => {
+  it('ordena de forma decrescente no segundo clique da coluna', async () => {
     const { config, list } = createConfig();
     render(<MemoryRouter><FinancialAccountListPage config={config} /></MemoryRouter>, { wrapper: TestWrapper });
 

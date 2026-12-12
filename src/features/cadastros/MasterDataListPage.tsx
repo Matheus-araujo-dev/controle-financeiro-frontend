@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from 'react';
+import { useState } from 'react';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -30,6 +30,7 @@ import type { MasterDataModuleConfig, RowAction, SelectOption } from './module-c
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { getApiErrorMessage } from '../../services/http/api-error';
 import { notify } from '../../store/notification-store';
+import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 
 function asMultiValue(value: unknown) {
   if (Array.isArray(value)) {
@@ -154,7 +155,8 @@ export function MasterDataListPage({
     `filters:${config.key}`,
     config.defaultFilters as Record<string, unknown>
   );
-  const deferredFilters = useDeferredValue(filters);
+  // PERF-02: texto espera a digitação parar; página e selects aplicam na hora.
+  const deferredFilters = useDebouncedFilters(filters);
 
   function setFiltersState(next: Record<string, unknown>) {
     setFiltersRaw(next);
