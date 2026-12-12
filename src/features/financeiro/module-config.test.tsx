@@ -417,6 +417,12 @@ describe('financeiro module config', () => {
       });
     });
 
+    it.each(modulos)('omite formaPagamentoId vazio no topo (%s)', async (_nome, config, api) => {
+      await config.liquidar?.('c-1', { ...base, formaPagamentoId: '' });
+
+      expect(vi.mocked(api()).mock.calls[0][1]).not.toHaveProperty('formaPagamentoId');
+    });
+
     it.each(modulos)('nao envia meiosPagamento quando ha um unico meio (%s)', async (_nome, config, api) => {
       await config.liquidar?.('c-1', {
         ...base,

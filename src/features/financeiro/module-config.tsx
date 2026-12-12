@@ -292,7 +292,7 @@ export function buildLiquidacaoPayload(values: FinanceiroLiquidacaoFormValues): 
     valorLiquidacao: values.valorLiquidacao,
     dataLiquidacao: values.dataLiquidacao,
     contaBancariaId: values.contaBancariaId,
-    formaPagamentoId: values.formaPagamentoId,
+    ...(values.formaPagamentoId ? { formaPagamentoId: values.formaPagamentoId } : {}),
     atualizarValorConta: values.atualizarValorConta,
     atualizarRecorrencia: values.atualizarRecorrencia,
     cancelarValorRestante: values.cancelarValorRestante

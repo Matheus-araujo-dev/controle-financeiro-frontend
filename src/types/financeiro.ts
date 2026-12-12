@@ -169,7 +169,7 @@ export type LiquidacaoPayload = {
   valorLiquidacao: number;
   dataLiquidacao: string;
   contaBancariaId: string;
-  formaPagamentoId: string;
+  formaPagamentoId?: string;
   atualizarValorConta: boolean;
   atualizarRecorrencia: boolean;
   cancelarValorRestante: boolean;
