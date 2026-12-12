@@ -283,7 +283,6 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
     isSubmitting,
     saving,
     actionLoading,
-    isValid,
     valorLiquido,
     watchedValues,
     detailStatus,
@@ -306,7 +305,6 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
     contaVinculada,
     grupoReembolsoId,
     grupoReembolso,
-    grupoResponsaveisId,
     grupoResponsaveis,
     isPagar,
     pessoaOptions,
@@ -404,7 +402,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
             disabled={submitBusy}
             loading={submitBusy}
           >
-            {id && id !== 'novo' ? 'Atualizar' : 'Confirmar'}
+            {id ? 'Atualizar' : 'Confirmar'}
           </Button>
         </div>
       </div>
@@ -412,7 +410,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
       <FormActionPanel
         title="Pronto para salvar?"
         eyebrow="Resumo Financeiro"
-        submitLabel={id && id !== 'novo' ? 'Atualizar Lançamento' : 'Confirmar Lançamento'}
+        submitLabel={id ? 'Atualizar Lançamento' : 'Confirmar Lançamento'}
         submitDisabled={submitBusy}
         submitting={submitBusy}
         error={errorMessage}
@@ -545,7 +543,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
 
           <div className="flex flex-col gap-3">
             {/* Botão "Gerar Reembolso" — só para ContasPagar sem reembolso existente */}
-            {isPagar && id && id !== 'novo' && !grupoReembolsoId && !reembolsoResult &&
+            {isPagar && id && !grupoReembolsoId && !reembolsoResult &&
               (detailStatus === 'PENDENTE' || detailStatus === 'VENCIDA' || detailStatus === 'EM_FATURA' || detailStatus === 'LIQUIDADA') ? (
               <Button
                 type="button"
@@ -688,7 +686,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
           void onConfirmAlterarFuturas().finally(() => setScopeSubmitting(false));
         }}
       />
-      {id && id !== 'novo' && (
+      {id && (
         <ReembolsoModal
           open={reembolsoModalOpen}
           contaId={id}

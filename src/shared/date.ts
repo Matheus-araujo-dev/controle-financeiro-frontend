@@ -3,7 +3,8 @@ export function formatDateBR(value: string | null | undefined) {
     return '-';
   }
 
-  const isoDateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  // Datetime ISO ("2026-03-10T00:00:00Z") exibe o dia gravado, sem converter fuso (CC-04).
+  const isoDateMatch = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(value);
 
   if (isoDateMatch) {
     const [, year, month, day] = isoDateMatch;

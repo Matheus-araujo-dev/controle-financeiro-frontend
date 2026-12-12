@@ -4,25 +4,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftOutlined, PauseCircleOutlined, PlayCircleOutlined, StopOutlined } from '@ant-design/icons';
 import { PageState } from '../../components/states/PageState';
 import { Button } from '../../components/ui/Button';
+import { InfoCard } from '../../components/data/InfoCard';
+import { StatusBadge } from '../../components/data/StatusBadge';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import { notify } from '../../store/notification-store';
 import type { RecorrenciaListItem } from '../../types/financeiro';
-
-function StatusBadge({ ativa, encerrada }: { ativa: boolean; encerrada?: boolean }) {
-  return ativa ? (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/20 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">
-      <span className="material-symbols-outlined text-[10px]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-      Ativa
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] border border-white/8 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-      <span className="material-symbols-outlined text-[10px]" style={{ fontVariationSettings: "'FILL' 1" }}>pause_circle</span>
-      {encerrada ? 'Encerrada' : 'Pausada'}
-    </span>
-  );
-}
 
 function TipoBadge({ tipo }: { tipo: RecorrenciaListItem['contaOrigemTipo'] }) {
   const isDespesa = tipo === 'ContaPagar';
@@ -35,22 +23,6 @@ function TipoBadge({ tipo }: { tipo: RecorrenciaListItem['contaOrigemTipo'] }) {
       </span>
       {isDespesa ? 'Despesa' : 'Receita'}
     </span>
-  );
-}
-
-function InfoCard({ icon, label, value, accent }: { icon: string; label: string; value: string; accent?: boolean }) {
-  return (
-    <div className="bg-surface-container rounded-2xl p-4 flex items-start gap-3">
-      <div className="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center shrink-0">
-        <span className="material-symbols-outlined text-on-surface-variant" style={{ fontVariationSettings: "'FILL' 1" }}>
-          {icon}
-        </span>
-      </div>
-      <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-1">{label}</p>
-        <p className={`text-sm font-bold truncate ${accent ? 'text-primary' : 'text-on-surface'}`}>{value}</p>
-      </div>
-    </div>
   );
 }
 
@@ -164,7 +136,7 @@ export function RecurrenceDetailPage() {
               <p className="text-sm text-on-surface-variant mt-1">{recorrencia.pessoaNome}</p>
               <div className="flex flex-wrap items-center gap-2 mt-2">
                 <TipoBadge tipo={recorrencia.contaOrigemTipo} />
-                <StatusBadge ativa={recorrencia.ativa} encerrada={recorrencia.encerrada} />
+                <StatusBadge label={recorrencia.ativa ? 'Ativa' : recorrencia.encerrada ? 'Encerrada' : 'Pausada'} tone={recorrencia.ativa ? 'success' : 'neutral'} />
               </div>
             </div>
           </div>

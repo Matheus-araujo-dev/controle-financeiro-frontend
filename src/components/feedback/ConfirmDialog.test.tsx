@@ -154,4 +154,36 @@ describe('ConfirmDialog', () => {
     unmount();
     expect(document.body.style.overflow).not.toBe('hidden');
   });
+
+  it('mantém o foco dentro do diálogo quando o pai re-renderiza com um onClose novo ou troca o loading (BUG-48)', () => {
+    const { rerender } = render(
+      <ConfirmDialog open title="T" body="B" onClose={() => undefined} onConfirm={vi.fn()} />
+    );
+    const confirm = screen.getByRole('button', { name: 'Confirmar' });
+    confirm.focus();
+    expect(confirm).toHaveFocus();
+
+    rerender(<ConfirmDialog open title="T" body="B" onClose={() => undefined} onConfirm={vi.fn()} />);
+    expect(confirm).toHaveFocus();
+
+    rerender(<ConfirmDialog open loading title="T" body="B" onClose={() => undefined} onConfirm={vi.fn()} />);
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it('desabilita "Cancelar" e ignora Esc enquanto a operação está em andamento (BUG-48)', () => {
+    const { onClose } = renderDialog({ loading: true });
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('usa o onClose mais recente ao pressionar Esc', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender } = render(<ConfirmDialog open title="T" body="B" onClose={first} onConfirm={vi.fn()} />);
+    rerender(<ConfirmDialog open title="T" body="B" onClose={second} onConfirm={vi.fn()} />);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
 });

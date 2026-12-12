@@ -137,9 +137,22 @@ describe('AgendaPage', () => {
     vi.mocked(financeiroApi.contasPagar.listar).mockResolvedValue(pagedPagar() as never);
     vi.mocked(financeiroApi.contasReceber.listar).mockResolvedValue(pagedReceber() as never);
     renderPage();
-    expect(await screen.findByText('Total a pagar')).toBeInTheDocument();
-    expect(screen.getByText('Total a receber')).toBeInTheDocument();
+    expect(await screen.findByText('Total do mês a pagar')).toBeInTheDocument();
+    expect(screen.getByText('Total do mês a receber')).toBeInTheDocument();
     expect(screen.getByText('Saldo do mês')).toBeInTheDocument();
+  });
+
+  it('separa o total do mês do que ainda está em aberto (BUG-44)', async () => {
+    vi.mocked(financeiroApi.contasPagar.listar).mockResolvedValue(pagedPagar([{ ...pagarItem, statusCodigo: 'PARCIAL', valorPago: 500 } as never]) as never);
+    vi.mocked(financeiroApi.contasReceber.listar).mockResolvedValue(pagedReceber() as never);
+    renderPage();
+    await screen.findByText('Aluguel');
+    const pagar = screen.getByText('Total do mês a pagar').closest('article')!;
+    expect(pagar).toHaveTextContent('2.000,00');
+    expect(pagar).toHaveTextContent('Em aberto: R$1.500,00');
+    const receber = screen.getByText('Total do mês a receber').closest('article')!;
+    expect(receber).toHaveTextContent('5.000,00');
+    expect(receber).toHaveTextContent('Em aberto: R$0,00');
   });
 
   it('navigates to conta-pagar detail when ContaPagar item is clicked', async () => {

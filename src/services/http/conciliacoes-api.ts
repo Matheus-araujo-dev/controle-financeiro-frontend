@@ -1,4 +1,4 @@
-﻿import { apiClient } from './api-client';
+import { apiClient } from './api-client';
 import { cadastrosApi } from './cadastros-api';
 import type { ConciliacaoResumoResponse, ConciliacaoDetalheResponse } from '../../types/generated/api';
 import type {

@@ -5,7 +5,6 @@ import {
   formTextAreaClass
 } from '../../../components/forms/FormPrimitives';
 
-export const nativeFieldClass = formFieldClass;
 export const nativeFieldWithPaddingClass = formFieldClass;
 export const nativeCompactFieldClass = formCompactFieldClass;
 export const nativeTextareaClass = formTextAreaClass;

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { financeiroApi } from '../../../services/http/financeiro-api';
+import { loadAllPages } from '../../../shared/load-all-pages';
 
 /**
  * Faturas de cartão de uma competência, compartilhadas pelos widgets do dashboard.
@@ -13,7 +14,8 @@ export function faturasDoMesQueryKey(competencia: string) {
 export function useFaturasDoMes(competencia: string) {
   return useQuery({
     queryKey: faturasDoMesQueryKey(competencia),
-    queryFn: () => financeiroApi.faturas.listar({ page: 1, pageSize: 50, search: '', competencia }),
+    // Todas as páginas: com muitos cartões a lista não pode parar nas primeiras 50 (BUG-43).
+    queryFn: () => loadAllPages((page) => financeiroApi.faturas.listar({ page, pageSize: 200, search: '', competencia })),
     staleTime: 5 * 60_000
   });
 }

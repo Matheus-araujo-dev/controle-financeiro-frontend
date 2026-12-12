@@ -10,7 +10,6 @@ type IconActionButtonProps = {
   danger?: boolean;
   disabled?: boolean;
   loading?: boolean;
-  type?: 'default' | 'primary' | 'text' | 'link';
 };
 
 function IconActionButtonComponent({
@@ -20,8 +19,7 @@ function IconActionButtonComponent({
   onClick,
   danger = false,
   disabled = false,
-  loading = false,
-  type: _type = 'default'
+  loading = false
 }: IconActionButtonProps) {
   const classes = `inline-flex h-11 w-11 lg:h-7 lg:w-7 items-center justify-center rounded-full border border-transparent bg-transparent text-[18px] leading-none transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50 hover:bg-primary/10 active:bg-transparent active:text-primary focus:bg-transparent ${
     danger ? 'text-error hover:text-error' : 'text-primary hover:text-primary'

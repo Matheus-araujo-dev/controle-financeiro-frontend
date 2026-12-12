@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CurrencyInput } from './CurrencyInput';
 
@@ -43,5 +43,18 @@ describe('CurrencyInput', () => {
     await userEvent.type(screen.getByLabelText('Valor'), '12.5');
     await userEvent.tab();
     expect(onValue).toHaveBeenLastCalledWith(12.5);
+  });
+});
+
+describe('CurrencyInput commitOn="blur" (CC-07)', () => {
+  it('só avisa a mudança ao sair do campo', () => {
+    const onChange = vi.fn();
+    render(<CurrencyInput aria-label="Valor" commitOn="blur" value={100} onChange={onChange} />);
+    const input = screen.getByLabelText('Valor');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '150,00' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledWith(150);
   });
 });

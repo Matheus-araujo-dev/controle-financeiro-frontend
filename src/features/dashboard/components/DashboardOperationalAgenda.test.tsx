@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { DashboardOperationalAgenda } from './DashboardOperationalAgenda';
 import type { DashboardContaResumo } from '../../../types/dashboard';
 import { todayIso } from '../../../shared/date';

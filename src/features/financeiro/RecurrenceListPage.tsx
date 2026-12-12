@@ -12,13 +12,14 @@ import {
   FilterInputWrapper,
   filterInputClass,
   ListPageShell,
-  MultiSelectFilter,
+  SelectFilter,
   SummaryCard
 } from '../../components/layout';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import { pageScopeNote } from '../../shared/page-scope';
+import { loadAllPages } from '../../shared/load-all-pages';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { STYLE } from '../../shared/export/workbook';
@@ -42,7 +43,7 @@ type RecorrenciaDisplayItem = RecorrenciaListItem & {
 
 export function RecurrenceListPage() {
   const queryClient = useQueryClient();
-  const { filters, setFilters, clearFilters, isModified } = usePersistedFilters('filters:recorrencias', defaultFilters);
+  const { filters, setFilters, clearFilters, isModified, activeCount } = usePersistedFilters('filters:recorrencias', defaultFilters);
   // PERF-02: texto espera a digitação parar; página e selects aplicam na hora.
   const deferredFilters = useDebouncedFilters(filters);
   const [actionLoadingId, setActionLoadingId] = useState<string>();
@@ -52,6 +53,17 @@ export function RecurrenceListPage() {
     queryFn: () => financeiroApi.recorrencias.listar(deferredFilters),
     staleTime: 30_000,
     placeholderData: (prev) => prev
+  });
+
+  // Os cards valem para todas as recorrências do filtro, não só para a página (BUG-20): a API
+  // só devolve `valorTotal` misturando receitas e despesas, então o total por tipo/situação é
+  // calculado com todas as páginas quando a lista não cabe em uma.
+  const precisaTodasPaginas = !!data && data.totalItems > data.items.length;
+  const { data: todasRecorrencias } = useQuery({
+    queryKey: ['recorrencias', 'totais', { ...deferredFilters, page: undefined, pageSize: undefined }],
+    queryFn: () => loadAllPages((page) => financeiroApi.recorrencias.listar({ ...deferredFilters, page, pageSize: 200 })),
+    enabled: precisaTodasPaginas,
+    staleTime: 30_000
   });
 
   const errorMessage = error instanceof Error ? error.message : error ? 'Falha ao carregar recorrências.' : undefined;
@@ -85,8 +97,9 @@ export function RecurrenceListPage() {
 
   const resumo = useMemo(() => {
     const summary = data?.summary as RecorrenciaListSummary | undefined;
+    const base: RecorrenciaListItem[] = precisaTodasPaginas && todasRecorrencias ? todasRecorrencias.items : recorrencias;
     // Só recorrências ativas compõem o valor mensal: pausadas e encerradas não geram contas.
-    const vigentes = recorrencias.filter((item) => item.ativa && !item.encerrada);
+    const vigentes = base.filter((item) => item.ativa && !item.encerrada);
     const valorReceitas = vigentes
       .filter((item) => item.contaOrigemTipo === 'ContaReceber')
       .reduce((sum, item) => sum + item.valorLiquido, 0);
@@ -94,16 +107,14 @@ export function RecurrenceListPage() {
       .filter((item) => item.contaOrigemTipo === 'ContaPagar')
       .reduce((sum, item) => sum + item.valorLiquido, 0);
     return {
-      total: summary?.totalRegistros ?? data?.totalItems ?? 0,
-      valorTotal: summary?.valorTotal ?? 0,
       valorReceitas,
       valorDespesas,
       countAtivas: vigentes.length,
-      countPausadas: recorrencias.filter((item) => !item.ativa && !item.encerrada).length,
-      // A API não devolve esses totais por tipo/situação: os cards valem para a página exibida.
-      escopo: pageScopeNote(recorrencias.length, summary?.totalRegistros ?? data?.totalItems)
+      countPausadas: base.filter((item) => !item.ativa && !item.encerrada).length,
+      // Enquanto todas as páginas não chegam (ou se a busca falhar), os cards valem para a página exibida.
+      escopo: pageScopeNote(base.length, summary?.totalRegistros ?? data?.totalItems)
     };
-  }, [data, recorrencias]);
+  }, [data, recorrencias, precisaTodasPaginas, todasRecorrencias]);
 
   const richExportColumns: RichColumn<RecorrenciaListItem>[] = [
     { header: 'Descrição', value: (r) => r.descricao, cellStyle: STYLE.DATA_TEXT, width: 36 },
@@ -145,8 +156,6 @@ export function RecurrenceListPage() {
 
   const fetchPageTyped = financeiroApi.recorrencias.listar as (f: RecorrenciaFilters) => Promise<{ items: RecorrenciaListItem[]; totalItems: number; totalPages: number }>;
 
-  const exportColumns = richExportColumns;
-
   return (
     <ListPageShell
       actions={
@@ -165,7 +174,7 @@ export function RecurrenceListPage() {
       }
       summaryColumns={4}
       filters={
-        <FilterCard onClear={isModified ? clearFilters : undefined}>
+        <FilterCard onClear={isModified ? clearFilters : undefined} activeCount={activeCount}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <FilterField label="Busca">
               <FilterInputWrapper icon={<SearchOutlined />}>
@@ -179,25 +188,27 @@ export function RecurrenceListPage() {
               </FilterInputWrapper>
             </FilterField>
             <FilterField label="Tipo">
-              <MultiSelectFilter
+              <SelectFilter
                 ariaLabel="Tipo"
                 options={[
+                  { label: 'Todos', value: '' },
                   { label: 'Receita', value: 'Receber' },
                   { label: 'Despesa', value: 'Pagar' }
                 ]}
-                value={filters.tipo ? [filters.tipo] : []}
-                onChange={(next) => setFilters((f) => ({ ...f, page: 1, tipo: (next[0] || undefined) as RecorrenciaFilters['tipo'] }))}
+                value={filters.tipo ?? ''}
+                onChange={(next) => setFilters((f) => ({ ...f, page: 1, tipo: (next || undefined) as RecorrenciaFilters['tipo'] }))}
               />
             </FilterField>
             <FilterField label="Status">
-              <MultiSelectFilter
+              <SelectFilter
                 ariaLabel="Status"
                 options={[
+                  { label: 'Todos', value: '' },
                   { label: 'Ativa', value: 'true' },
                   { label: 'Inativa (pausada ou encerrada)', value: 'false' }
                 ]}
-                value={filters.ativa === undefined ? [] : [String(filters.ativa)]}
-                onChange={(next) => setFilters((f) => ({ ...f, page: 1, ativa: next.length === 1 ? next[0] === 'true' : undefined }))}
+                value={filters.ativa === undefined ? '' : String(filters.ativa)}
+                onChange={(next) => setFilters((f) => ({ ...f, page: 1, ativa: next === '' ? undefined : next === 'true' }))}
               />
             </FilterField>
             <FilterField label="Início de">
@@ -309,7 +320,6 @@ export function RecurrenceListPage() {
                 {!record.encerrada && <IconActionButton
                   label={record.ativa ? 'Pausar' : 'Retomar'}
                   icon={record.ativa ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
-                  type="text"
                   disabled={actionLoadingId === record.id || record.encerrada}
                   onClick={() => void handleToggleAtiva(record)}
                 />}
@@ -317,7 +327,6 @@ export function RecurrenceListPage() {
                   label="Detalhar"
                   icon={<EyeOutlined />}
                   href={`/recorrencias/${record.id}`}
-                  type="text"
                 />
               </div>
             )

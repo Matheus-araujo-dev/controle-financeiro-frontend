@@ -8,11 +8,11 @@ AppDataTable concentra tipografia responsiva (16–20 px), cabeçalhos (12–14 
 
 Colunas podem declarar layout text/date/money/number/compact/status/actions. O padrão infere pelo key/dataIndex e mobileRole; largura explícita continua sendo respeitada. Não depender da posição ou do rótulo traduzido da coluna para distribuir largura. Evitar regras nth-child específicas de uma página.
 
-ListSummaryCards também recebe o estilo comum dos totalizadores. Removido financial-list-layout.css e seu import; contas a pagar/receber usam o mesmo padrão das demais listagens.
+ListSummaryCards também recebe o estilo comum dos totalizadores. O antigo financial-list-layout.css foi removido; contas a pagar/receber usam o mesmo padrão das demais listagens.
 
 ## Inventário e migração
 
-21 arquivos consumidores do AppDataTable cobrem cadastros, movimentos, contas, faturas, importação de fatura, recorrências, compras planejadas, conciliação, WhatsApp, relatórios, orçamento e dashboard, incluindo Planos e Investimentos.
+Os arquivos consumidores do AppDataTable cobrem cadastros, movimentos, contas, faturas, importação de fatura, recorrências, compras planejadas, conciliação, WhatsApp, relatórios, orçamento e dashboard, incluindo Planos e Investimentos.
 
 Foram migradas três implementações próprias: ReportTable (nove tabelas de relatórios), comparativo de orçamento e composição diária do caixa. ReportTable permanece como adaptador dos dados de relatório, sem markup ou estilo de tabela próprio. Apenas AppDataTable declara a tag table em src/**/*.tsx de produção. Um teste de arquitetura verifica essa regra.
 
@@ -20,7 +20,7 @@ Listas de navegação, menus, cards de indicadores e gráficos não são tabelas
 
 ## Compatibilidade e validação
 
-Sem contratos, cálculos financeiros, filtros ou mutations novos. Ordenação, paginação, ações e larguras explícitas preservadas. Testes do padrão comum, relatórios desktop/mobile, alertas e orçamento. A verificação inicial de layout falhou antes da implementação do módulo. Teste de orçamento confirmou os seis meses, média e máximo. Capturas de contas, pessoas, movimentos, faturas, relatórios e orçamento em 2485x1279, 1440x1000 e 390x844: nenhuma exceção JavaScript ou overflow horizontal do documento.
+Sem contratos, cálculos financeiros, filtros ou mutations novos. Paginação, ações e larguras explícitas preservadas. A ordenação é do servidor quando há `onTableChange` e local (por `sorter` em função ou `dataIndex`) nas tabelas sem ele (BUG-09). Densidade: `size="small"` deixa as linhas compactas no desktop. Testes do padrão comum, relatórios desktop/mobile, alertas e orçamento. A verificação inicial de layout falhou antes da implementação do módulo. Teste de orçamento confirmou os seis meses, média e máximo. Capturas de contas, pessoas, movimentos, faturas, relatórios e orçamento em 2485x1279, 1440x1000 e 390x844: nenhuma exceção JavaScript ou overflow horizontal do documento.
 
 Quality gate local passou: auditoria, lint, build, 153 arquivos/1467 testes. Cobertura: statements86,02%, branches80,83%, funções82,54%, linhas88,14%. Contratos conferidos sem mudança de conteúdo; apenas LF normalizado no checkout Windows. Exigir develop verde, main verde, deployment por SHA e smoke antes do fechamento.
 

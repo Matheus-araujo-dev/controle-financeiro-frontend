@@ -1,95 +1,103 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
-import { FilterCard, FilterField, FilterInputWrapper } from './FilterCard';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import { FilterCard, FilterField, FilterInputWrapper, filterInputClass, filterSelectClass } from './FilterCard';
+
+type Listener = () => void;
+let compactMatches = false;
+let listeners: Listener[] = [];
+const originalMatchMedia = window.matchMedia;
+
+function setCompact(value: boolean) {
+  compactMatches = value;
+  act(() => listeners.forEach((listener) => listener()));
+}
+
+beforeEach(() => {
+  compactMatches = false;
+  listeners = [];
+  window.matchMedia = ((query: string) => ({
+    get matches() { return query === '(max-width: 1023px)' ? compactMatches : false; },
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: (_: string, listener: Listener) => { listeners.push(listener); },
+    removeEventListener: (_: string, listener: Listener) => { listeners = listeners.filter((l) => l !== listener); },
+    dispatchEvent: () => false
+  })) as unknown as typeof window.matchMedia;
+});
+
+afterEach(() => {
+  window.matchMedia = originalMatchMedia;
+});
+
+function renderMobile(ui: React.ReactElement) {
+  compactMatches = true;
+  return render(ui);
+}
 
 describe('FilterCard', () => {
-  it('renders children', () => {
-    render(<FilterCard><div>Conteúdo do filtro</div></FilterCard>);
-    expect(screen.getAllByText('Conteúdo do filtro').length).toBeGreaterThan(0);
+  it('no desktop monta os filtros uma única vez, sem botão de sheet (BUG-37)', () => {
+    render(<FilterCard><input aria-label="Busca" /></FilterCard>);
+    expect(screen.getAllByLabelText('Busca')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Filtros/ })).not.toBeInTheDocument();
   });
 
-  it('renders without onClear', () => {
-    render(<FilterCard><span>Filtro</span></FilterCard>);
-    expect(screen.queryByText('Limpar')).not.toBeInTheDocument();
+  it('no mobile só monta os filtros com o sheet aberto (BUG-37)', () => {
+    renderMobile(<FilterCard><input aria-label="Busca" /></FilterCard>);
+    expect(screen.queryByLabelText('Busca')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
+    expect(screen.getAllByLabelText('Busca')).toHaveLength(1);
   });
 
-  it('renders Filtros mobile button', () => {
-    render(<FilterCard><span>Filtro</span></FilterCard>);
-    expect(screen.getByRole('button', { name: /Filtros/ })).toBeInTheDocument();
-  });
-
-  it('opens bottom sheet on mobile Filtros button click', () => {
-    render(<FilterCard><div>Conteúdo filtro</div></FilterCard>);
-    const filtrosBtn = screen.getByRole('button', { name: /Filtros/ });
-    fireEvent.click(filtrosBtn);
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-  });
-
-  it('closes bottom sheet when close X button is clicked', () => {
-    render(<FilterCard><div>Content</div></FilterCard>);
+  it('fecha o sheet ao passar para o layout desktop', () => {
+    renderMobile(<FilterCard><input aria-label="Busca" /></FilterCard>);
     fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    const allButtons = screen.getAllByRole('button');
-    // The X close button is the one inside the dialog header
-    const closeBtn = allButtons.find(b => b.querySelector('.material-symbols-outlined')?.textContent === 'close');
-    fireEvent.click(closeBtn!);
+    setCompact(false);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getAllByLabelText('Busca')).toHaveLength(1);
+    setCompact(true);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('closes bottom sheet when backdrop is clicked', () => {
-    render(<FilterCard><div>Content</div></FilterCard>);
-    fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
-    const backdrop = document.querySelector('.absolute.inset-0.bg-black\\/60') as HTMLElement;
-    fireEvent.click(backdrop);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  it('mostra a contagem de filtros ativos no botão do mobile', () => {
+    renderMobile(<FilterCard activeCount={2}><span>Filtro</span></FilterCard>);
+    expect(screen.getByRole('button', { name: 'Filtros (2 ativos)' })).toHaveTextContent('2');
   });
 
-  it('closes and calls onClear when Limpar filtros button is clicked', () => {
-    const onClear = vi.fn();
-    render(<FilterCard onClear={onClear}><div>Content</div></FilterCard>);
-    fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    const limparBtn = within(screen.getByRole('dialog')).getByRole('button', { name: 'Limpar filtros' });
-    fireEvent.click(limparBtn);
-    expect(onClear).toHaveBeenCalledOnce();
+  it('fecha o sheet com Esc, X, fundo e "Aplicar filtros"', () => {
+    renderMobile(<FilterCard><div>Content</div></FilterCard>);
+    const abrir = () => fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
+    abrir();
+    fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('closes bottom sheet when Aplicar filtros button is clicked', () => {
-    render(<FilterCard><div>Content</div></FilterCard>);
-    fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
+    abrir();
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar filtros' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    abrir();
+    fireEvent.click(document.querySelector('.absolute.inset-0.bg-black\\/60') as HTMLElement);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    abrir();
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('shows mobile Limpar button when onClear provided', () => {
+  it('limpa pelo sheet e pelo atalho do mobile', () => {
     const onClear = vi.fn();
-    render(<FilterCard onClear={onClear}><div>Content</div></FilterCard>);
-    const limparBtns = screen.getAllByRole('button');
-    const limparMobile = limparBtns.find(b => b.textContent?.includes('Limpar'));
-    expect(limparMobile).toBeInTheDocument();
-  });
-
-  it('calls onClear from mobile Limpar button', () => {
-    const onClear = vi.fn();
-    render(<FilterCard onClear={onClear}><div>Content</div></FilterCard>);
-    const buttons = screen.getAllByRole('button');
-    // Mobile Limpar button includes icon text but is NOT the Filtros button
-    const limparBtn = buttons.find(b => b.textContent?.includes('Limpar') && !b.textContent?.includes('Filtros'));
-    fireEvent.click(limparBtn!);
-    expect(onClear).toHaveBeenCalledOnce();
-  });
-
-  it('applies custom className to desktop container', () => {
-    const { container } = render(<FilterCard className="custom-class"><div>Content</div></FilterCard>);
-    const desktopCard = container.querySelector('.custom-class');
-    expect(desktopCard).toBeInTheDocument();
-  });
-
-  it('renders Aplicar button without flex-1 when no onClear', () => {
-    render(<FilterCard><div>Content</div></FilterCard>);
+    renderMobile(<FilterCard onClear={onClear}><div>Content</div></FilterCard>);
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
     fireEvent.click(screen.getByRole('button', { name: /Filtros/ }));
-    const aplicarBtn = screen.getByRole('button', { name: 'Aplicar filtros' });
-    expect(aplicarBtn).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(onClear).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('limpa pelo card do desktop e aplica className', () => {
+    const onClear = vi.fn();
+    const { container } = render(<FilterCard onClear={onClear} className="custom-class"><div>Content</div></FilterCard>);
+    expect(container.querySelector('.custom-class')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+    expect(onClear).toHaveBeenCalledOnce();
   });
 });
 
@@ -98,6 +106,12 @@ describe('FilterField', () => {
     render(<FilterField label="Período"><input placeholder="data" /></FilterField>);
     expect(screen.getByText('Período')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('data')).toBeInTheDocument();
+  });
+
+  it('não cria um <label> órfão (o controle traz o próprio aria-label)', () => {
+    const { container } = render(<FilterField label="Período"><input aria-label="Período" placeholder="data" /></FilterField>);
+    expect(container.querySelector('label')).toBeNull();
+    expect(screen.getByLabelText('Período')).toBe(screen.getByPlaceholderText('data'));
   });
 });
 

@@ -22,6 +22,16 @@ function getInMonthButton(name: string) {
 }
 
 describe('DateInput', () => {
+  it('aceita aria-label, id, name e onBlur (CC-03)', () => {
+    const onBlur = vi.fn();
+    render(<><label htmlFor="venc">Vencimento</label><DateInput id="venc" name="dataVencimento" aria-label="Vencimento" onBlur={onBlur} /></>);
+    const input = screen.getByRole('textbox', { name: 'Vencimento' });
+    expect(input).toHaveAttribute('id', 'venc');
+    expect(input).toHaveAttribute('name', 'dataVencimento');
+    fireEvent.blur(input);
+    expect(onBlur).toHaveBeenCalled();
+  });
+
   it('shows placeholder when no value is set', () => {
     setup({ value: '' });
     expect(screen.getByPlaceholderText('dd/mm/aaaa')).toBeInTheDocument();

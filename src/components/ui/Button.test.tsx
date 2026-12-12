@@ -80,4 +80,12 @@ describe('Button', () => {
     render(<MemoryRouter><Button loading>Carregando</Button></MemoryRouter>);
     expect(screen.getByRole('button', { name: /Carregando/i })).toBeDisabled();
   });
+
+  it('como link repassa aria-label/title e bloqueia navegação quando desabilitado (CC-03)', () => {
+    render(<MemoryRouter><Button to="/destino" disabled aria-label="Ir para destino" title="Destino">Ir</Button></MemoryRouter>);
+    const link = screen.getByRole('link', { name: 'Ir para destino' });
+    expect(link).toHaveAttribute('title', 'Destino');
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).toHaveAttribute('tabindex', '-1');
+  });
 });

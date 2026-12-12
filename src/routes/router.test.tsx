@@ -202,8 +202,10 @@ describe('appRoutes', () => {
 
     renderWithQuery(<RouterProvider router={router} />);
 
-    expect(await screen.findByText('Rota não encontrada')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Voltar ao dashboard' })).toHaveAttribute('href', '/dashboard');
+    expect(await screen.findByText('Página não encontrada')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Voltar ao dashboard' });
+    expect(link).toHaveAttribute('href', '/dashboard');
+    expect(link.closest('button')).toBeNull();
   });
 
   it('renders the importacoes whatsapp route with the real phase 7 page', async () => {

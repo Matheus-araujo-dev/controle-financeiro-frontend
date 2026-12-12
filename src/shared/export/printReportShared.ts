@@ -9,7 +9,8 @@ export function esc(value: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 /** CSS compartilhado entre web e mobile — header, summary, filters-bar, footer. */
@@ -87,8 +88,12 @@ const DAYS_PT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MONTHS_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 export function parseDateGroupHeader(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
+  // Aceita data ou datetime ISO; valor fora do formato é exibido como veio (CC-04).
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!match) return iso;
+  const [y, m, d] = match.slice(1).map(Number);
   const date = new Date(y, m - 1, d);
+  if (Number.isNaN(date.getTime()) || m < 1 || m > 12) return iso;
   return `${d} ${MONTHS_PT[m - 1]} · ${DAYS_PT[date.getDay()]}`;
 }
 

@@ -30,7 +30,6 @@ import type {
   PagarFaturaPayload,
   RecorrenciaFilters,
   RecorrenciaListItem,
-  RecorrenciaListResponse,
   FaturaItem,
   PagedFinanceiro,
   TransferenciaResumo,
@@ -171,7 +170,6 @@ export const financeiroApi = {
   recorrencias: {
     listar: (params: RecorrenciaFilters) =>
       getPaged<RecorrenciaListItem>('/recorrencias', params),
-    listarAtivas: () => getById<RecorrenciaListResponse>('/recorrencias'),
     obter: (id: string) => getById<RecorrenciaListItem>(`/recorrencias/${id}`),
     pausar: (id: string) => post<RecorrenciaListItem>(`/recorrencias/${id}/pausar`, {}),
     encerrar: (id: string) => post<RecorrenciaListItem>(`/recorrencias/${id}/encerrar`, {}),

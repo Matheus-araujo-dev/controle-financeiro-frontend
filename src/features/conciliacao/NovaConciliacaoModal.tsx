@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Upload } from 'antd';
 import { InboxOutlined } from '@ant-design/icons';
@@ -8,6 +8,7 @@ import { formFieldClass, formLabelClass } from '../../components/forms/FormPrimi
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { conciliacoesApi } from '../../services/http/conciliacoes-api';
 import { notify } from '../../store/notification-store';
+import { loadAllPages } from '../../shared/load-all-pages';
 
 const { Dragger } = Upload;
 
@@ -33,7 +34,7 @@ export function NovaConciliacaoModal({ open, onClose, onSuccess }: Props) {
 
   const { data: contasData } = useQuery({
     queryKey: ['contas-bancarias-combo'],
-    queryFn: () => cadastrosApi.contasBancarias.listar({ page: 1, pageSize: 100, search: '', ativo: true }),
+    queryFn: () => loadAllPages((page) => cadastrosApi.contasBancarias.listar({ page, pageSize: 200, search: '', ativo: true })),
     enabled: open,
     staleTime: 60_000
   });

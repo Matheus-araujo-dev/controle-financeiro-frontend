@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AppDataTable, type TableColumnsType } from '../../components/data/AppDataTable';
 import { ExportButton } from '../../components/data/ExportButton';
@@ -28,7 +28,6 @@ import { handleDecimalPaste, keepOnlyDecimalCharacters, preventScientificNotatio
 import { formatDateBR, todayIso } from '../../shared/date';
 import type {
   CompraPlanejadaFilters,
-  CompraPlanejadaListSummary,
   CompraPlanejadaPrioridade,
   CompraPlanejadaResumo,
   CompraPlanejadaStatus
@@ -124,7 +123,7 @@ export function ComprasPlanejadasListPage() {
 
   const error = queryError instanceof Error ? queryError.message : queryError ? 'Falha ao carregar compras planejadas.' : undefined;
 
-  const totalEstimado = useMemo(() => data?.summary?.valorTotalEstimado ?? 0, [data]);
+  const totalEstimado = data?.summary?.valorTotalEstimado ?? 0;
 
   const columns: TableColumnsType<CompraPlanejadaResumo> = [
     {
@@ -212,7 +211,6 @@ export function ComprasPlanejadasListPage() {
           {record.status === 'Planejada' && !record.contaPagarGeradaId ? (
             <IconActionButton
               label="Adquirir"
-              type="primary"
               icon={<ShoppingOutlined />}
               href={`/compras-planejadas/${record.id}/realizar`}
             />
@@ -304,8 +302,6 @@ export function ComprasPlanejadasListPage() {
   }
 
   const fetchPageTyped = comprasPlanejadasApi.listar as (f: CompraPlanejadaFilters) => Promise<{ items: CompraPlanejadaResumo[]; totalItems: number; totalPages: number }>;
-
-  const exportColumns = richExportColumns;
 
   return (
     <ListPageShell

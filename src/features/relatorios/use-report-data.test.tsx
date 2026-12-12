@@ -44,8 +44,6 @@ const baseFilters: Filters = {
   fluxoDias: '30',
   contaTipo: [],
   responsavelId: '',
-  deferredContasGerenciaisSearch: '',
-  deferredResponsaveisSearch: '',
   previsaoOrigem: [],
   previsaoStatus: [],
   inadimplenciaTipo: [],

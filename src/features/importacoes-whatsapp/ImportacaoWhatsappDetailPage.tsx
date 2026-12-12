@@ -15,6 +15,7 @@ import { filterContaGerencialLancavel, mapContaGerencialSelectOptionsWithData } 
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import type { ImportacaoWhatsappDetalhe, ItemImportadoWhatsapp } from '../../types/importacoes-whatsapp';
+import { loadAllPages } from '../../shared/load-all-pages';
 import { parsePayload } from './suggestion-payload';
 
 type SelectOption = {
@@ -396,27 +397,27 @@ export function ImportacaoWhatsappDetailPage() {
       try {
         const [importacao, contasGerenciais, responsaveis, cartoes] = await Promise.all([
           importacoesWhatsappApi.obterPorId(importacaoId),
-          cadastrosApi.contasGerenciais.listar({
-            page: 1,
+          loadAllPages((page) => cadastrosApi.contasGerenciais.listar({
+            page,
             pageSize: 200,
             search: '',
             tipo: 'Despesa',
             aceitaLancamentos: true,
             ativo: true
-          }),
-          cadastrosApi.pessoas.listar({
-            page: 1,
+          })),
+          loadAllPages((page) => cadastrosApi.pessoas.listar({
+            page,
             pageSize: 200,
             search: '',
             ativo: true,
             ehPagador: true
-          }),
-          cadastrosApi.cartoes.listar({
-            page: 1,
+          })),
+          loadAllPages((page) => cadastrosApi.cartoes.listar({
+            page,
             pageSize: 200,
             search: '',
             ativo: true
-          })
+          }))
         ]);
 
         const peopleOptions = responsaveis.items.map((item) => ({
@@ -789,7 +790,6 @@ export function ImportacaoWhatsappDetailPage() {
               title: 'Tipo',
               key: 'tipoSugestaoNome',
               width: 64,
-              responsive: ['lg'],
               render: (_value, record) => {
                 const typeMeta = getSuggestionTypeMeta(record);
                 return <Tag color={typeMeta.color}>{typeMeta.label}</Tag>;
@@ -799,7 +799,6 @@ export function ImportacaoWhatsappDetailPage() {
               title: 'Status',
               key: 'status',
               width: 78,
-              responsive: ['lg'],
               render: (_value, record) => <Tag color={getReviewStatusColor(record.statusCodigo)}>{record.statusNome}</Tag>
             },
             {
@@ -1006,7 +1005,6 @@ export function ImportacaoWhatsappDetailPage() {
                     <IconActionButton
                       label="Confirmar"
                       icon={<CheckOutlined />}
-                      type="primary"
                       loading={saving}
                       disabled={
                         missingMandatoryCardClassification ||

@@ -27,8 +27,6 @@ export const useNotificationStore = create<NotificationState>((set) => ({
   clear: () => set({ queue: [] })
 }));
 
-export const useNotificationCount = () => useNotificationStore((state) => state.queue.length);
-
 export function notify(level: AppNotificationLevel, title: string, description?: string) {
   const { queue, push } = useNotificationStore.getState();
   const duplicate = queue.some((n) => n.level === level && n.title === title && n.description === description);

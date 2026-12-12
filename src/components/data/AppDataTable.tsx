@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { PageState } from '../states/PageState';
+import { ChevronIcon } from '../layout/filter-icons';
+import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
 type DataIndexKey = string | number;
 type DataIndexPath = readonly DataIndexKey[];
@@ -16,7 +18,8 @@ export type TablePaginationConfig = {
   total?: number;
   showSizeChanger?: boolean;
   pageSizeOptions?: Array<string | number>;
-  size?: 'small' | 'middle' | 'large';
+  /** Densidade das linhas no desktop: `small` é compacta; o padrão mantém o espaçamento confortável. */
+  size?: 'small' | 'middle';
   showTotal?: (total: number, range: [number, number]) => ReactNode;
   onChange?: (page: number, pageSize: number) => void;
 };
@@ -44,8 +47,6 @@ export type AppDataColumn<T extends object> = {
   fixed?: 'left' | 'right';
   sorter?: boolean | ((left: T, right: T) => number);
   className?: string;
-  responsive?: string[];
-  ellipsis?: boolean;
   children?: AppDataColumn<T>[];
   /**
    * Papel no layout compacto (mobile). Colunas sem este campo aparecem na
@@ -147,28 +148,9 @@ function getFlatColumns<T extends object>(columns: TableColumnsType<T>): TableCo
   return columns.flatMap((column) => (column.children?.length ? getFlatColumns(column.children) : [column]));
 }
 
-function isCompactViewport() {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(max-width: 1023px)').matches
-    : false;
-}
-
 function useCompactTableLayout(element: HTMLDivElement | null) {
-  const [compact, setCompact] = useState(isCompactViewport);
+  const compact = useMediaQuery(COMPACT_VIEWPORT_QUERY);
   const [narrowContainer, setNarrowContainer] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return undefined;
-    }
-
-    const mediaQuery = window.matchMedia('(max-width: 1023px)');
-    const handleChange = () => setCompact(mediaQuery.matches);
-
-    handleChange();
-    mediaQuery.addEventListener?.('change', handleChange);
-    return () => mediaQuery.removeEventListener?.('change', handleChange);
-  }, []);
 
   useEffect(() => {
     if (!element || typeof ResizeObserver === 'undefined') return undefined;
@@ -241,30 +223,12 @@ function renderSortIcon(active: boolean, order?: SortOrder) {
         ? 'M8 12.75 12.25 8.5h-8.5L8 12.75Z'
         : 'M8 2.75 4.5 6.25h7L8 2.75Zm0 10.5 3.5-3.5h-7L8 13.25Z';
 
-  if (!active || !order) {
-    return (
-      <span className={`inline-flex h-3.5 w-3.5 items-center justify-center ${iconClass}`} aria-hidden>
-        <svg viewBox="0 0 16 16" className="block h-3.5 w-3.5" fill="currentColor">
-          <path d={path} />
-        </svg>
-      </span>
-    );
-  }
-
   return (
     <span className={`inline-flex h-3.5 w-3.5 items-center justify-center ${iconClass}`} aria-hidden>
       <svg viewBox="0 0 16 16" className="block h-3.5 w-3.5" fill="currentColor">
         <path d={path} />
       </svg>
     </span>
-  );
-}
-
-function DropdownChevron() {
-  return (
-    <svg aria-hidden viewBox="0 0 16 16" className="block h-3.5 w-3.5" fill="none">
-      <path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }
 
@@ -351,7 +315,7 @@ function PaginationControls({
             >
               <span className="flex items-center leading-none">{pageSize} / página</span>
               <span className="flex h-4 w-4 items-center justify-center self-center text-on-surface-variant leading-none">
-                <DropdownChevron />
+                <ChevronIcon />
               </span>
             </button>
 
@@ -422,7 +386,10 @@ export function AppDataTable<T extends object>({
   rowClassName,
   groupBy,
   renderGroupHeader,
+  size = 'middle',
 }: AppDataTableProps<T>) {
+  const cellPadding = size === 'small' ? 'px-3 py-2' : 'px-4 py-4';
+  const headerPadding = size === 'small' ? 'px-3 py-2' : 'px-4 py-3';
   const flatColumns = useMemo(() => getFlatColumns(columns), [columns]);
   const [tableElement, setTableElement] = useState<HTMLDivElement | null>(null);
   const compactLayout = useCompactTableLayout(tableElement);
@@ -661,7 +628,7 @@ export function AppDataTable<T extends object>({
         );
       })() : (
         <div className="overflow-x-auto">
-          <table aria-label={ariaLabel} className="w-full border-collapse" style={{ tableLayout: 'fixed', minWidth: tableMinimumWidth(flatColumns) }} role="table">
+          <table aria-label={ariaLabel} className="w-full border-collapse" style={{ tableLayout: 'fixed', minWidth: tableMinimumWidth(flatColumns) }}>
             <colgroup>{flatColumns.map(column => <col key={getColumnKey(column)} style={{ width: resolveColumnLayout(column).width }} />)}</colgroup>
             <thead className="bg-surface-container">
               <tr>
@@ -676,14 +643,19 @@ export function AppDataTable<T extends object>({
                       scope="col"
                       aria-sort={sortable ? (active && sortState.order ? (sortState.order === 'ascend' ? 'ascending' : 'descending') : 'none') : undefined}
                       data-layout={resolveColumnLayout(column).role}
-                      style={width ? { width } : undefined}
+                      style={
+                        isActionColumn(column)
+                          ? { ...(width ? { width } : undefined), textTransform: 'none', letterSpacing: '0' }
+                          : width
+                            ? { width }
+                            : undefined
+                      }
                       onClick={sortable ? () => handleSort(column) : undefined}
-                      className={`whitespace-nowrap border-b border-white/5 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-on-surface-variant ${
+                      className={`whitespace-nowrap border-b border-white/5 ${headerPadding} text-[10px] font-black uppercase tracking-widest text-on-surface-variant ${
                         alignClass[isActionColumn(column) ? 'center' : column.align ?? 'left']
                       } ${sortable ? 'cursor-pointer' : ''} ${isActionColumn(column) ? 'tracking-normal' : ''} ${
                         column.fixed === 'right' ? 'sticky right-0 z-10 bg-surface-container' : ''
                       }`}
-                      {...(isActionColumn(column) ? { style: { ...(width ? { width } : undefined), textTransform: 'none', letterSpacing: '0' } } : {})}
                     >
                       {sortable ? (
                         <button
@@ -733,7 +705,7 @@ export function AppDataTable<T extends object>({
                           <td
                             key={getColumnKey(column)}
                             data-layout={resolveColumnLayout(column).role}
-                            className={`whitespace-nowrap px-4 py-4 text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
+                            className={`whitespace-nowrap ${cellPadding} text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
                               column.fixed === 'right' ? 'sticky right-0 z-10 bg-transparent' : ''
                             } ${column.className ?? ''}`}
                           >
@@ -753,7 +725,7 @@ export function AppDataTable<T extends object>({
                         <td
                           key={getColumnKey(column)}
                           data-layout={resolveColumnLayout(column).role}
-                          className={`whitespace-nowrap px-4 py-4 text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
+                          className={`whitespace-nowrap ${cellPadding} text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
                             column.fixed === 'right' ? 'sticky right-0 z-10 bg-transparent' : ''
                           } ${column.className ?? ''}`}
                         >

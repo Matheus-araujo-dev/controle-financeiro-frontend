@@ -3,14 +3,13 @@ import {
   Card,
   Form,
   Input,
-  List,
   Modal,
   Popconfirm,
   Select,
   Space,
   Typography
 } from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PlusOutlined } from '@ant-design/icons';
 import {
@@ -22,9 +21,7 @@ import {
   removerMembro,
   renomearFamilia,
   revogarConvite,
-  selecionarWorkspace,
-  type FamiliaDetalheResponse,
-  type ParticipacaoWorkspaceResponse
+  selecionarWorkspace
 } from './familia-api';
 import { notify } from '../../store/notification-store';
 import { useAuthStore, useCurrentUser, useWorkspaceAtual } from '../../store/auth-store';
@@ -50,6 +47,26 @@ function PapelBadge({ papel }: { papel: string }) {
     <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${papelClass[papel] ?? papelClass['Visualizador']}`}>
       {papel}
     </span>
+  );
+}
+
+/** Lista simples (substitui o `List` do antd, depreciado — CC-08). */
+function ItemList({ empty, children }: { empty?: string; children: ReactNode }) {
+  const hasItems = Children.count(children) > 0;
+  if (!hasItems) return empty ? <p className="py-4 text-center text-sm text-on-surface-variant">{empty}</p> : null;
+  return <ul className="divide-y divide-white/5">{children}</ul>;
+}
+
+function ItemRow({ avatar, title, description, actions }: { avatar?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+  return (
+    <li className="flex flex-wrap items-center gap-3 py-3">
+      {avatar ? <div className="shrink-0">{avatar}</div> : null}
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm text-on-surface">{title}</div>
+        {description ? <div className="truncate text-xs text-on-surface-variant">{description}</div> : null}
+      </div>
+      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+    </li>
   );
 }
 
@@ -120,43 +137,34 @@ function MinhasParticipacoes() {
           </Space>
         }
       >
-        <List
-          dataSource={participacoes}
-          locale={{ emptyText: 'Nenhum espaço encontrado.' }}
-          renderItem={(p) => {
+        <ItemList empty="Nenhum espaço encontrado.">
+          {participacoes.map((p) => {
             const ativo = p.id === workspaceAtual?.id || p.ativa;
             return (
-              <List.Item
-                actions={[
+              <ItemRow
+                key={p.id}
+                avatar={
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-primary/10 border border-primary/20">
+                    <span className="material-symbols-outlined text-base" style={{ color: '#2bf58e' }}>workspaces</span>
+                  </div>
+                }
+                title={<span className={ativo ? 'font-bold' : undefined}>{p.nome}</span>}
+                description={<PapelBadge papel={p.meuPapel} />}
+                actions={
                   ativo ? (
-                    <span key="ativo" className="text-xs font-semibold px-2 py-0.5 rounded-full border text-primary border-primary/40 bg-primary/10">
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full border text-primary border-primary/40 bg-primary/10">
                       Ativo
                     </span>
                   ) : (
-                    <Button
-                      key="selecionar"
-                      size="sm"
-                      loading={switching === p.id}
-                      onClick={() => void handleSelecionar(p.id)}
-                    >
+                    <Button size="sm" loading={switching === p.id} onClick={() => void handleSelecionar(p.id)}>
                       Usar este espaço
                     </Button>
                   )
-                ]}
-              >
-                <List.Item.Meta
-                  avatar={
-                    <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-primary/10 border border-primary/20">
-                      <span className="material-symbols-outlined text-base" style={{ color: '#2bf58e' }}>workspaces</span>
-                    </div>
-                  }
-                  title={<span className={ativo ? 'font-bold' : undefined}>{p.nome}</span>}
-                  description={<PapelBadge papel={p.meuPapel} />}
-                />
-              </List.Item>
+                }
+              />
             );
-          }}
-        />
+          })}
+        </ItemList>
         {podeCriar && (
           <p className="text-xs text-on-surface-variant mt-3">
             Você pode criar um novo espaço ou ser convidado para um existente. Limite: {MAX_WORKSPACES} espaços.
@@ -174,7 +182,7 @@ function MinhasParticipacoes() {
         confirmLoading={creatingWorkspace}
         okButtonProps={{ disabled: creatingWorkspace }}
       >
-        <Space direction="vertical" style={{ width: '100%', marginTop: 8 }}>
+        <Space orientation="vertical" style={{ width: '100%', marginTop: 8 }}>
           <Typography.Text>Escolha um nome para o seu novo espaço de trabalho.</Typography.Text>
           <Input
             autoFocus
@@ -307,7 +315,7 @@ export function FamiliaPage() {
   };
 
   return (
-    <Space direction="vertical" orientation="vertical" size={24} style={{ width: '100%' }}>
+    <Space orientation="vertical" size={24} style={{ width: '100%' }}>
       <p className="text-sm text-on-surface-variant">Gerencie seus espaços, membros e convites.</p>
 
       <MinhasParticipacoes />
@@ -335,42 +343,37 @@ export function FamiliaPage() {
           </Card>
 
           <Card loading={loading} title="Membros">
-            <List
-              dataSource={familia?.membros ?? []}
-              renderItem={(membro) => (
-                <List.Item
+            <ItemList empty="Nenhum membro.">
+              {(familia?.membros ?? []).map((membro) => (
+                <ItemRow
+                  key={membro.id}
+                  avatar={<Avatar src={membro.avatarUrl ?? undefined}>{membro.nome.charAt(0)}</Avatar>}
+                  title={membro.nome}
+                  description={membro.email}
                   actions={
-                    isAdmin && membro.usuarioId !== currentUser?.userId
-                      ? [
-                          <Select
-                            key="papel"
-                            size="small"
-                            value={membro.papel}
-                            options={papelOptions}
-                            style={{ width: 150 }}
-                            onChange={(papel) => void handleAlterarPapel(membro.id, papel)}
-                          />,
-                          <Popconfirm
-                            key="remover"
-                            title="Remover este membro do espaço?"
-                            onConfirm={() => void handleRemover(membro.id)}
-                          >
-                            <Button variant="danger" size="sm">
-                              Remover
-                            </Button>
-                          </Popconfirm>
-                        ]
-                      : [<PapelBadge key="papel" papel={membro.papel} />]
+                    isAdmin && membro.usuarioId !== currentUser?.userId ? (
+                      <>
+                        <Select
+                          size="small"
+                          aria-label={`Papel de ${membro.nome}`}
+                          value={membro.papel}
+                          options={papelOptions}
+                          style={{ width: 150 }}
+                          onChange={(papel) => void handleAlterarPapel(membro.id, papel)}
+                        />
+                        <Popconfirm title="Remover este membro do espaço?" onConfirm={() => void handleRemover(membro.id)}>
+                          <Button variant="danger" size="sm">
+                            Remover
+                          </Button>
+                        </Popconfirm>
+                      </>
+                    ) : (
+                      <PapelBadge papel={membro.papel} />
+                    )
                   }
-                >
-                  <List.Item.Meta
-                    avatar={<Avatar src={membro.avatarUrl ?? undefined}>{membro.nome.charAt(0)}</Avatar>}
-                    title={membro.nome}
-                    description={membro.email}
-                  />
-                </List.Item>
-              )}
-            />
+                />
+              ))}
+            </ItemList>
           </Card>
 
           {isAdmin ? (
@@ -403,25 +406,23 @@ export function FamiliaPage() {
               </Form>
 
               {(familia?.convitesPendentes.length ?? 0) > 0 ? (
-                <List
-                  style={{ marginTop: 16 }}
-                  header="Convites pendentes"
-                  dataSource={familia?.convitesPendentes ?? []}
-                  renderItem={(convite) => (
-                    <List.Item
-                      actions={[
-                        <Button key="revogar" variant="danger" size="sm" onClick={() => void handleRevogar(convite.id)}>
-                          Revogar
-                        </Button>
-                      ]}
-                    >
-                      <List.Item.Meta
+                <div className="mt-4">
+                  <p className="mb-2 text-sm font-semibold text-on-surface">Convites pendentes</p>
+                  <ItemList>
+                    {(familia?.convitesPendentes ?? []).map((convite) => (
+                      <ItemRow
+                        key={convite.id}
                         title={convite.emailConvidado}
                         description={`${convite.papel} · expira em ${new Date(convite.expiraEmUtc).toLocaleString('pt-BR')}`}
+                        actions={
+                          <Button variant="danger" size="sm" onClick={() => void handleRevogar(convite.id)}>
+                            Revogar
+                          </Button>
+                        }
                       />
-                    </List.Item>
-                  )}
-                />
+                    ))}
+                  </ItemList>
+                </div>
               ) : null}
             </Card>
           ) : null}

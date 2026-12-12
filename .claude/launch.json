@@ -11,7 +11,7 @@
       "name": "backend",
       "runtimeExecutable": "dotnet",
       "runtimeArgs": ["watch", "run"],
-      "cwd": "../backend/src/ControleFinanceiro.Api",
+      "cwd": "../controle-financeiro-backend/src/ControleFinanceiro.Api",
       "port": 5000
     }
   ]

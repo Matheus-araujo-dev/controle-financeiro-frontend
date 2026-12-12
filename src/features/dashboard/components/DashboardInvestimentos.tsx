@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { investimentosApi } from '../../../services/http/investimentos-api';
 import { TipoInvestimentoLabels } from '../../../types/investimentos';
 import { formatCurrencyBRL } from '../../../shared/currency';
+import { loadAllItems } from '../../../shared/load-all-pages';
 
 const TIPO_COLORS: Record<number, string> = {
   1: '#2bf58e',
@@ -16,11 +17,11 @@ const TIPO_COLORS: Record<number, string> = {
 export function DashboardInvestimentos() {
   const { data, isLoading } = useQuery({
     queryKey: ['investimentos', 'dashboard'],
-    queryFn: () => investimentosApi.listar({ page: 1, pageSize: 200, encerrado: false }),
+    queryFn: () => loadAllItems((page) => investimentosApi.listar({ page, pageSize: 200, encerrado: false })),
     staleTime: 60_000
   });
 
-  const ativos = useMemo(() => data?.items ?? [], [data]);
+  const ativos = useMemo(() => data ?? [], [data]);
 
   const totalInvestido = useMemo(() => ativos.reduce((acc, i) => acc + i.valorInvestido, 0), [ativos]);
   const totalAtual    = useMemo(() => ativos.reduce((acc, i) => acc + i.valorAtual, 0), [ativos]);

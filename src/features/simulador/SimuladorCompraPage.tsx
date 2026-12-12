@@ -1,4 +1,4 @@
-﻿import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { SummaryCard, ListPageShell } from '../../components/layout';
 import { formatCurrencyBRL } from '../../shared/currency';
@@ -254,12 +254,6 @@ export function SimuladorCompraPage() {
             </section>
           )}
         </>
-      )}
-
-      {!result && dadosProntos && parsedValor > 0 && (
-        <div className="rounded-2xl border border-white/6 bg-surface-container-low p-6 text-center text-on-surface-variant">
-          Selecione ao menos 2 parcelas para ver a simulação.
-        </div>
       )}
 
       {parsedValor <= 0 && !dadosComErro && (

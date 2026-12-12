@@ -305,7 +305,7 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
       ),
     },
     { title: 'Data', dataIndex: 'dataTransacao', width: 90, render: v => formatDateBR(String(v)) },
-    { title: 'Descrição', dataIndex: 'descricao', ellipsis: true },
+    { title: 'Descrição', dataIndex: 'descricao' },
     ...(preview?.some(i => i.dataVencimentoFatura) ? [{ title: 'Vencimento da fatura', dataIndex: 'dataVencimentoFatura', width: 135, render: (v: unknown) => v ? formatDateBR(String(v)) : '—' }] : []),
     { title: 'Valor', dataIndex: 'valor', width: 110, align: 'right', render: v => formatCurrencyBRL(Number(v)) },
     {

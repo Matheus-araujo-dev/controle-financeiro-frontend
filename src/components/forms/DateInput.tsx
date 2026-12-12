@@ -11,7 +11,14 @@ export type DateInputProps = {
   mode?: DateInputMode;
   placeholder?: string;
   className?: string;
+  /** Rótulo acessível. Prefira `aria-label` (mesma convenção do ComboBox); `ariaLabel` segue aceito. */
+  'aria-label'?: string;
+  /** @deprecated use `aria-label`. */
   ariaLabel?: string;
+  /** `id`/`name` do campo de texto, para associar `<label htmlFor>` e formulários nativos (CC-03). */
+  id?: string;
+  name?: string;
+  onBlur?: () => void;
   /** Reduz a altura para h-11 (contexto de filtros) em vez de min-h-[54px] (formulários). */
   compact?: boolean;
 };
@@ -114,9 +121,14 @@ export function DateInput({
   mode = 'date',
   placeholder = mode === 'date' ? 'dd/mm/aaaa' : 'mm/aaaa',
   className = '',
-  ariaLabel,
+  ariaLabel: legacyAriaLabel,
+  'aria-label': ariaLabelProp,
+  id,
+  name,
+  onBlur,
   compact = false
 }: DateInputProps) {
+  const ariaLabel = ariaLabelProp ?? legacyAriaLabel;
   const rootRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -138,7 +150,6 @@ export function DateInput({
 
   const selectedDate = useMemo(() => parseIsoDate(value), [value]);
   const selectedMonth = useMemo(() => parseIsoMonth(value), [value]);
-  const displayValue = formatDisplayValue(mode, value) || placeholder;
   const monthCells = useMemo(() => (mode === 'date' ? monthDays(viewYear, viewMonth) : []), [mode, viewMonth, viewYear]);
 
   useEffect(() => {
@@ -427,6 +438,8 @@ export function DateInput({
           ref={inputRef}
           type="text"
           inputMode="none"
+          id={id}
+          name={name}
           disabled={disabled}
           aria-label={ariaLabel}
           placeholder={placeholder}
@@ -434,7 +447,10 @@ export function DateInput({
           onChange={handleTextChange}
           onKeyDown={handleTextKeyDown}
           // Texto parcial não altera o formulário: ao sair, volta a mostrar o valor real.
-          onBlur={() => setTyped(null)}
+          onBlur={() => {
+            setTyped(null);
+            onBlur?.();
+          }}
           onFocus={() => {
             if (disabled) return;
             if (suppressNextOpen.current) { suppressNextOpen.current = false; return; }

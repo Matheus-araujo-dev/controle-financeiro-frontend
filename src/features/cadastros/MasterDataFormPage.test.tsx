@@ -55,8 +55,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [{ name: 'nome', label: 'Nome', kind: 'text' }],
@@ -99,8 +97,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -171,8 +167,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -220,8 +214,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -310,8 +302,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Compra planejada',
                   routeBase: '/compras-planejadas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -365,8 +355,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Compra planejada',
                   routeBase: '/compras-planejadas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -430,8 +418,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Compra planejada',
                   routeBase: '/compras-planejadas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -484,8 +470,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Cartão',
                   routeBase: '/cartoes',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -532,8 +516,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Conta',
                   routeBase: '/contas-gerenciais',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -606,8 +588,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Conta gerencial',
                   routeBase: '/contas-gerenciais',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -676,6 +656,51 @@ describe('MasterDataFormPage', () => {
     );
   });
 
+  it('uma lista de opções que falha não esvazia as outras e mostra aviso (BUG-41)', async () => {
+    const okOptions = vi.fn().mockResolvedValue([{ label: 'Opção boa', value: 'ok' }]);
+    const failing = vi.fn().mockRejectedValue(new Error('offline'));
+
+    render(
+      <MemoryRouter initialEntries={['/x/novo']}>
+        <Routes>
+          <Route
+            path="/x/novo"
+            element={
+              <MasterDataFormPage
+                config={{
+                  key: 'x',
+                  title: 'X',
+                  singularTitle: 'X',
+                  routeBase: '/x',
+                  emptyMessage: 'Vazio',
+                  columns: [],
+                  filters: [],
+                  fields: [
+                    { name: 'a', label: 'Campo A', kind: 'select', loadOptions: okOptions },
+                    { name: 'b', label: 'Campo B', kind: 'select', loadOptions: failing },
+                    { name: 'nome', label: 'Nome', kind: 'text' }
+                  ],
+                  schema: z.object({ a: z.string(), b: z.string(), nome: z.string() }),
+                  defaultFilters: {},
+                  defaultValues: { a: '', b: '', nome: '' },
+                  list: vi.fn(),
+                  detail: vi.fn(),
+                  create: vi.fn(),
+                  update: vi.fn(),
+                  toFormValues: vi.fn()
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Algumas listas de opções não puderam ser carregadas');
+    await userEvent.click(screen.getByLabelText('Campo A'));
+    expect(await screen.findByRole('button', { name: 'Opção boa' })).toBeInTheDocument();
+  });
+
   it('applies server validation errors to the form', async () => {
     const create = vi.fn().mockRejectedValue(
       new AxiosError('Bad request', '400', undefined, undefined, {
@@ -707,8 +732,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [{ name: 'nome', label: 'Nome', kind: 'text' }],
@@ -763,8 +786,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [{ name: 'nome', label: 'Nome', kind: 'text' }],
@@ -813,8 +834,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Forma de pagamento',
                   routeBase: '/formas-pagamento',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -894,8 +913,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [{ name: 'nome', label: 'Nome', kind: 'text' }],
@@ -938,8 +955,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [{ name: 'nome', label: 'Nome', kind: 'text' }],

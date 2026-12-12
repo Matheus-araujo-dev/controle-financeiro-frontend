@@ -1,4 +1,4 @@
-import { criarRascunho, montarCriacao, aplicarCampoEmLote, montarReembolso, ratearValor, applySmartFill, normalizarEstabelecimento } from './conciliacao-fatura-form';
+import { criarRascunho, montarCriacao, montarReembolso, ratearValor, applySmartFill, normalizarEstabelecimento } from './conciliacao-fatura-form';
 import type { RascunhoLancamento } from './conciliacao-fatura-form';
 import type { ItemFaturaConciliacao } from '../../types/conciliacao-fatura';
 
@@ -20,14 +20,13 @@ describe('rascunho da conciliação', () => {
     draft.gerarReembolso = true;
     expect(() => montarCriacao(item, draft)).toThrow('pagador');
   });
-  it('aplica pagador em lote sem substituir valores e descrições', () => {
-    const a = criarRascunho(item, '2026-09-20', 'cartao');
-    const b = { ...criarRascunho({ ...item, id: 'j', valor: 60 }, '2026-09-20', 'cartao'), descricao: 'Outra compra' };
-    const updated = aplicarCampoEmLote({ i: a, j: b }, ['i', 'j'], 'pagadorId', 'p3');
-    expect(updated.j.pagadorId).toBe('p3');
-    expect(updated.j.descricao).toBe('Outra compra');
-    expect(updated.j.rateios.reduce((s, r) => s + r.valor, 0)).toBe(60);
-    expect(a.pagadorId).toBe('p1');
+  it('recusa reembolso em estorno (BUG-45)', () => {
+    const estorno = { ...item, valor: -50 };
+    const draft = criarRascunho(estorno, '2026-09-20', 'cartao');
+    draft.rateios = [{ contaGerencialId: 'cg', valor: -50 }];
+    draft.gerarReembolso = true;
+    draft.reembolso = { ...draft.reembolso, pagadoresIds: ['p'], formaPagamentoId: 'pix' };
+    expect(() => montarCriacao(estorno, draft)).toThrow('Estorno não gera reembolso');
   });
 });
 
@@ -76,10 +75,6 @@ describe('validações da revisão financeira', () => {
     const row = draft(); row.gerarReembolso = true;
     row.reembolso = { ...row.reembolso, pagadoresIds: ['p'], formaPagamentoId: 'pix', [campo]: '' };
     expect(() => montarReembolso(row)).toThrow('Complete');
-  });
-  it('não altera linha fora da seleção', () => {
-    const row = draft();
-    expect(aplicarCampoEmLote({ a: row }, [], 'descricao', 'Outra').a).toEqual(row);
   });
   it('inclui pagadoresAdicionaisIds e valoresPorPagador quando preenchidos', () => {
     const d = { ...draft(), pagadoresAdicionaisIds: ['x', 'y'], pagadoresValores: [10, 23.33] };

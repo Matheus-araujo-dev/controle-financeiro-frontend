@@ -140,7 +140,33 @@ describe('workbook export helpers', () => {
     expect(click).toHaveBeenCalledTimes(1);
     expect(document.querySelector('a[download="relatorio.csv"]')).not.toBeInTheDocument();
 
+    // Revogar no mesmo tick cancela o download em Safari/iOS (BUG-49).
+    vi.advanceTimersByTime(1000);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
     vi.runOnlyPendingTimers();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:export');
+  });
+
+  it('no PWA instalado do iOS entrega o arquivo pela folha de compartilhamento (BUG-49)', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    const canShare = vi.fn().mockReturnValue(true);
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL');
+    Object.assign(navigator, { share, canShare, standalone: true });
+    const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)');
+
+    try {
+      downloadBlob(new Blob(['x'], { type: 'text/csv' }), 'relatorio.csv');
+      await vi.runAllTimersAsync();
+
+      expect(share).toHaveBeenCalledTimes(1);
+      const files = share.mock.calls[0][0].files as File[];
+      expect(files[0].name).toBe('relatorio.csv');
+      expect(createObjectURL).not.toHaveBeenCalled();
+    } finally {
+      userAgent.mockRestore();
+      Reflect.deleteProperty(navigator, 'share');
+      Reflect.deleteProperty(navigator, 'canShare');
+      Reflect.deleteProperty(navigator, 'standalone');
+    }
   });
 });

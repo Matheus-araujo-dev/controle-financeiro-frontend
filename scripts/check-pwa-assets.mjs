@@ -28,3 +28,8 @@ for (const [src, sizes, purpose] of required) {
 const pushHandler = await readFile(resolve(root, 'public/push-handler.js'), 'utf8');
 if (pushHandler.includes('/logo192.png')) throw new Error('Push handler ainda referencia o ícone removido.');
 if (!pushHandler.includes('/icons/icon-192.png')) throw new Error('Push handler não referencia o ícone PWA válido.');
+
+const devWorker = await readFile(resolve(root, 'public/sw.js'), 'utf8');
+if (!devWorker.includes("importScripts('/push-handler.js')") || devWorker.includes('showNotification')) {
+  throw new Error('public/sw.js deve apenas importar /push-handler.js (sem cópia do handler).');
+}

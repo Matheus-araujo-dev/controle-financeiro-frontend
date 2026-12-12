@@ -1,4 +1,5 @@
-﻿import React from 'react';
+import type { StatusContaCodigo } from '../../types/financeiro';
+import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -41,19 +42,17 @@ const listResponse = {
 function buildConfig(listFn: ReturnType<typeof vi.fn>) {
   return {
     key: 'contas-pagar' as const,
+    tipo: 'pagar' as const,
     title: 'Contas a pagar',
     singularTitle: 'Conta a pagar',
     routeBase: '/contas-pagar',
     personLabel: 'Recebedor',
     personRole: 'recebedor' as const,
-    listDescription: 'Desc',
-    formDescription: 'Desc form',
-    columns: [{ title: 'Descricao', dataIndex: 'descricao', key: 'descricao' }],
     defaultFilters: {
       page: 1,
       pageSize: 10,
       search: '',
-      statusCodigo: ['PENDENTE', 'VENCIDA']
+      statusCodigo: ['PENDENTE', 'VENCIDA'] as StatusContaCodigo[]
     },
     defaultValues: {} as never,
     list: listFn as never,
@@ -63,9 +62,6 @@ function buildConfig(listFn: ReturnType<typeof vi.fn>) {
     liquidar: vi.fn().mockResolvedValue({ id: '1' }),
     estornar: vi.fn().mockResolvedValue({ id: '1' }),
     cancelar: vi.fn(),
-    gerarOcorrencias: vi.fn().mockResolvedValue({ id: '1' }),
-    pausarRecorrencia: vi.fn().mockResolvedValue({ id: '1' }),
-    encerrarRecorrencia: vi.fn().mockResolvedValue({ id: '1' }),
     toFormValues: vi.fn(),
     loadPessoaOptions: vi.fn().mockResolvedValue([]),
     loadResponsavelOptions: vi.fn().mockResolvedValue([]),
