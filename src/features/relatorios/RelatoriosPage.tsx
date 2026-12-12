@@ -46,6 +46,11 @@ import type { ReportState } from './relatorios-config';
 import { AlertCard, FilterCombo, FilterInput, MetricCard, ReportTable } from './relatorios-components';
 
 
+// Valor mensal das recorrências vigentes de um tipo; pagar e receber não se somam (BUG-44).
+function somaRecorrencias(items: Array<{ ativa: boolean; encerrada?: boolean; contaOrigemTipo: string; valorLiquido: number }>, tipo: 'ContaPagar' | 'ContaReceber') {
+  return items.filter((item) => item.ativa && !item.encerrada && item.contaOrigemTipo === tipo).reduce((total, item) => total + item.valorLiquido, 0);
+}
+
 export function RelatoriosPage() {
   const [activeReport, setActiveReport] = useReportUrlState<ReportKey>('activeReport', 'geral', value => reportTabs.some(tab => tab.key === value));
   const [referenceMonth, setReferenceMonth] = useReportUrlState<string>('referenceMonth', getCurrentReferenceMonth(), value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value));
@@ -826,8 +831,12 @@ export function RelatoriosPage() {
       {activeReport === 'recorrencias' ? (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <MetricCard label="Recorrências" value={data.recorrencias?.totalItems ?? 0} />
-            <MetricCard label="Valor mensal" value={formatCurrencyBRL(recorrenciasFiltradas.reduce((total, item) => total + item.valorLiquido, 0))} />
+            <MetricCard label="Recorrências" value={recorrenciasFiltradas.length} />
+            <MetricCard
+              label="Despesas mensais"
+              value={formatCurrencyBRL(somaRecorrencias(recorrenciasFiltradas, 'ContaPagar'))}
+              hint={`Receitas: ${formatCurrencyBRL(somaRecorrencias(recorrenciasFiltradas, 'ContaReceber'))}`}
+            />
             <FilterCombo label="Tipo" value={recorrenciaTipo} onChange={setRecorrenciaTipo} options={recorrenciaTipoOptions} ariaLabel="Tipo de recorrência" />
             <FilterCombo label="Situação" value={recorrenciaAtiva} onChange={setRecorrenciaAtiva} options={ativoOptions} ariaLabel="Situação da recorrência" />
             <FilterCombo

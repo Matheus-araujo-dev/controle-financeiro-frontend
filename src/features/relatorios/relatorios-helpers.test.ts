@@ -494,6 +494,22 @@ describe('buildAlertas', () => {
     expect(alertas.some((a) => a.id === 'recorrencias-ativas')).toBe(true);
   });
 
+  it('comprometimento mensal soma só despesas recorrentes ativas (BUG-44)', () => {
+    const alertas = buildAlertas({
+      recorrencias: {
+        items: [
+          { ativa: true, valorLiquido: 200, contaOrigemTipo: 'ContaPagar', id: 'r1' },
+          { ativa: true, valorLiquido: 5000, contaOrigemTipo: 'ContaReceber', id: 'r2' },
+          { ativa: true, encerrada: true, valorLiquido: 999, contaOrigemTipo: 'ContaPagar', id: 'r3' }
+        ],
+        page: 1, pageSize: 250, totalItems: 3, totalPages: 1
+      } as never
+    });
+    const alerta = alertas.find((a) => a.id === 'recorrencias-ativas');
+    expect(alerta?.title).toBe('1 despesa(s) recorrente(s) ativa(s)');
+    expect(alerta?.description).toContain('200,00');
+  });
+
   it('does not push recorrencia alert when total is 0', () => {
     const alertas = buildAlertas({
       recorrencias: {

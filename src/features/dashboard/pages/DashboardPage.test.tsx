@@ -174,7 +174,7 @@ describe('DashboardPage', () => {
     expect(screen.getByText('A Pagar')).toBeInTheDocument();
     expect(screen.getByText('A Receber')).toBeInTheDocument();
     expect(screen.getByText('Projetado (Fim de Mês)')).toBeInTheDocument();
-    expect(await screen.findByText('R$1.500,00')).toBeInTheDocument();
+    expect((await screen.findAllByText('R$1.500,00')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('R$200,00').length).toBeGreaterThan(0);
     // 1 vencida + 1 conta a pagar a vencer
     expect(screen.getByText('2 contas pendentes')).toBeInTheDocument();

@@ -38,8 +38,13 @@ export const DashboardPendingActions: React.FC<DashboardPendingActionsProps> = (
 }) => {
   const navigate = useNavigate();
   const groups = groupByUrgency(vencidas, aVencer);
-  const totalPendente = [...vencidas, ...aVencer].reduce((acc, i) => acc + i.valor, 0);
-  const totalVencidas = vencidas.reduce((acc, i) => acc + i.valor, 0);
+  // Pagar e receber nunca são somados entre si: um total misturado não tem significado (BUG-44).
+  const soma = (items: DashboardContaResumo[], tipo: DashboardContaResumo['tipoLancamento']) =>
+    items.filter((i) => i.tipoLancamento === tipo).reduce((acc, i) => acc + i.valor, 0);
+  const totalAPagar = soma([...vencidas, ...aVencer], 'ContaPagar');
+  const totalAReceber = soma([...vencidas, ...aVencer], 'ContaReceber');
+  const atrasoAPagar = soma(vencidas, 'ContaPagar');
+  const atrasoAReceber = soma(vencidas, 'ContaReceber');
 
   function handleClick(item: DashboardContaResumo) {
     const base = item.tipoLancamento === 'ContaPagar' ? '/contas-pagar' : '/contas-receber';
@@ -61,15 +66,25 @@ export const DashboardPendingActions: React.FC<DashboardPendingActionsProps> = (
             </span>
           )}
         </div>
-        <div className="flex gap-4 text-xs">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
           <div>
-            <span className="text-on-surface-variant">Total pendente</span>
-            <p className="text-sm font-bold text-on-surface">{formatCurrencyBRL(totalPendente)}</p>
+            <span className="text-on-surface-variant">Total a pagar</span>
+            <p className="text-sm font-bold text-on-surface">{formatCurrencyBRL(totalAPagar)}</p>
           </div>
-          {totalVencidas > 0 && (
+          <div>
+            <span className="text-on-surface-variant">Total a receber</span>
+            <p className="text-sm font-bold text-on-surface">{formatCurrencyBRL(totalAReceber)}</p>
+          </div>
+          {atrasoAPagar > 0 && (
             <div>
-              <span className="text-on-surface-variant">Em atraso</span>
-              <p className="text-sm font-bold text-error">{formatCurrencyBRL(totalVencidas)}</p>
+              <span className="text-on-surface-variant">Em atraso a pagar</span>
+              <p className="text-sm font-bold text-error">{formatCurrencyBRL(atrasoAPagar)}</p>
+            </div>
+          )}
+          {atrasoAReceber > 0 && (
+            <div>
+              <span className="text-on-surface-variant">Em atraso a receber</span>
+              <p className="text-sm font-bold text-warning">{formatCurrencyBRL(atrasoAReceber)}</p>
             </div>
           )}
         </div>

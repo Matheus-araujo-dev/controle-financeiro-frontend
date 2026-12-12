@@ -125,7 +125,12 @@ export function DashboardPage() {
     return <PageState state="loading" title="Carregando dashboard" />;
   }
 
-  const totalContasVencidias = summary?.contasVencidas.length ?? 0;
+  // Vencidas a pagar e a receber ficam separadas: cada faixa leva à lista certa (BUG-44).
+  const vencidasPorTipo = (['ContaPagar', 'ContaReceber'] as const).map((tipo) => {
+    const itens = summary?.contasVencidas.filter((item) => item.tipoLancamento === tipo) ?? [];
+    return { tipo, quantidade: itens.length, total: itens.reduce((acc, item) => acc + item.valor, 0) };
+  });
+  const totalContasPagarVencidas = vencidasPorTipo[0].quantidade;
   const totalContasAPagarAVencer = summary?.contasAVencer.filter((item) => item.tipoLancamento === 'ContaPagar').length ?? 0;
 
   const resultadoMes = contasGerenciaisData?.saldo;
@@ -200,22 +205,23 @@ export function DashboardPage() {
           </Link>
         )}
 
-        {totalContasVencidias > 0 && (
+        {vencidasPorTipo.filter((faixa) => faixa.quantidade > 0).map((faixa) => (
           <Link
-            to="/contas-pagar?status=VENCIDA"
+            key={faixa.tipo}
+            to={faixa.tipo === 'ContaPagar' ? '/contas-pagar?status=VENCIDA' : '/contas-receber?status=VENCIDA'}
             className="max-md:order-3 bg-error/10 border border-error/30 px-3 py-2.5 md:p-4 rounded-2xl flex items-center justify-between gap-3 !text-error hover:bg-error/15 hover:!text-error transition-all animate-in fade-in slide-in-from-top-2"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="material-symbols-outlined shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>notification_important</span>
+              <span className="material-symbols-outlined shrink-0" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">notification_important</span>
               <span className="text-xs md:text-sm font-bold">
-                {totalContasVencidias} conta(s) vencida(s) somando{' '}
-                {formatCurrencyBRL(summary?.contasVencidas.reduce((total, item) => total + item.valor, 0) ?? 0)}
+                {faixa.quantidade} conta(s) {faixa.tipo === 'ContaPagar' ? 'a pagar' : 'a receber'} vencida(s) somando{' '}
+                {formatCurrencyBRL(faixa.total)}
               </span>
             </div>
             <span className="max-md:hidden text-xs font-bold uppercase tracking-wider">Resolver agora →</span>
             <span className="material-symbols-outlined shrink-0 text-xl md:!hidden" aria-hidden="true">chevron_right</span>
           </Link>
-        )}
+        ))}
 
         <div className="max-md:order-2">
           <DashboardKpiGrid
@@ -223,7 +229,7 @@ export function DashboardPage() {
             totalAPagar={summary?.totalAPagar ?? 0}
             totalAReceber={summary?.totalAReceber ?? 0}
             saldoProjetado={summary?.saldoProjetado ?? 0}
-            numContasPendentes={totalContasVencidias + totalContasAPagarAVencer}
+            numContasPendentes={totalContasPagarVencidas + totalContasAPagarAVencer}
           />
         </div>
 
