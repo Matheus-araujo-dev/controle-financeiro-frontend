@@ -19,6 +19,7 @@ import type {
   ContaReceberFilters,
   ContaReceberPayload,
   ContaReceberResumo,
+  LiquidacaoPayload,
   RecorrenciaPayload,
   StatusContaCodigo,
   CancelarContaPagarPayload
@@ -274,6 +275,55 @@ function buildRecorrenciaPayload(values: FinanceiroFormValues): RecorrenciaPaylo
 
 function roundCurrency(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function toCentavos(value: number) {
+  return Math.round(roundCurrency(value) * 100);
+}
+
+/**
+ * Monta o payload de liquidação. `meiosPagamento` só é enviado quando o usuário divide em 2+ meios;
+ * com um único meio o backend mantém o contrato antigo (uma movimentação na conta do topo).
+ * Regras do backend espelhadas aqui: valores com 2 casas, soma igual a `valorLiquidacao`, conta do
+ * topo presente na lista e `formaPagamentoId` vazio omitido (string vazia não desserializa como uuid).
+ */
+export function buildLiquidacaoPayload(values: FinanceiroLiquidacaoFormValues): LiquidacaoPayload {
+  const payload: LiquidacaoPayload = {
+    valorLiquidacao: values.valorLiquidacao,
+    dataLiquidacao: values.dataLiquidacao,
+    contaBancariaId: values.contaBancariaId,
+    formaPagamentoId: values.formaPagamentoId,
+    atualizarValorConta: values.atualizarValorConta,
+    atualizarRecorrencia: values.atualizarRecorrencia,
+    cancelarValorRestante: values.cancelarValorRestante
+  };
+
+  const meios = values.meiosPagamento ?? [];
+  if (meios.length < 2) {
+    return payload;
+  }
+
+  if (meios.some((meio) => !meio.contaBancariaId || !(toCentavos(meio.valor) > 0))) {
+    throw new Error('Informe a conta bancária e um valor maior que zero em cada meio de pagamento.');
+  }
+
+  const somaCentavos = meios.reduce((soma, meio) => soma + toCentavos(meio.valor), 0);
+  if (somaCentavos !== toCentavos(values.valorLiquidacao)) {
+    throw new Error(
+      `A soma dos meios de pagamento (${formatCurrencyBRL(somaCentavos / 100)}) deve ser igual ao valor da liquidação (${formatCurrencyBRL(values.valorLiquidacao)}).`
+    );
+  }
+
+  return {
+    ...payload,
+    valorLiquidacao: somaCentavos / 100,
+    contaBancariaId: meios[0].contaBancariaId,
+    meiosPagamento: meios.map((meio) => ({
+      contaBancariaId: meio.contaBancariaId,
+      valor: roundCurrency(meio.valor),
+      ...(meio.formaPagamentoId ? { formaPagamentoId: meio.formaPagamentoId } : {})
+    }))
+  };
 }
 
 export function calculateValorLiquido(values: Pick<FinanceiroFormValues, 'valorOriginal' | 'valorDesconto' | 'valorJuros' | 'valorMulta'>) {
@@ -584,16 +634,7 @@ export const contasPagarModuleConfig: FinanceiroModuleConfig<ContaPagarResumo, C
   gerarOcorrencias: (id, values) => financeiroApi.contasPagar.gerarOcorrencias(id, values),
   pausarRecorrencia: financeiroApi.contasPagar.pausarRecorrencia,
   encerrarRecorrencia: (id, values) => financeiroApi.contasPagar.encerrarRecorrencia(id, values),
-  liquidar: (id, values) =>
-    financeiroApi.contasPagar.liquidar(id, {
-      valorLiquidacao: values.valorLiquidacao,
-      dataLiquidacao: values.dataLiquidacao,
-      contaBancariaId: values.contaBancariaId,
-      formaPagamentoId: values.formaPagamentoId,
-      atualizarValorConta: values.atualizarValorConta,
-      atualizarRecorrencia: values.atualizarRecorrencia,
-      cancelarValorRestante: values.cancelarValorRestante
-    }),
+  liquidar: async (id, values) => financeiroApi.contasPagar.liquidar(id, buildLiquidacaoPayload(values)),
   estornar: financeiroApi.contasPagar.estornar,
   cancelar: financeiroApi.contasPagar.cancelar,
   removerDaFatura: financeiroApi.contasPagar.removerDaFatura,
@@ -701,16 +742,7 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   gerarOcorrencias: (id, values) => financeiroApi.contasReceber.gerarOcorrencias(id, values),
   pausarRecorrencia: financeiroApi.contasReceber.pausarRecorrencia,
   encerrarRecorrencia: (id, values) => financeiroApi.contasReceber.encerrarRecorrencia(id, values),
-  liquidar: (id, values) =>
-    financeiroApi.contasReceber.liquidar(id, {
-      valorLiquidacao: values.valorLiquidacao,
-      dataLiquidacao: values.dataLiquidacao,
-      contaBancariaId: values.contaBancariaId,
-      formaPagamentoId: values.formaPagamentoId,
-      atualizarValorConta: values.atualizarValorConta,
-      atualizarRecorrencia: values.atualizarRecorrencia,
-      cancelarValorRestante: values.cancelarValorRestante
-    }),
+  liquidar: async (id, values) => financeiroApi.contasReceber.liquidar(id, buildLiquidacaoPayload(values)),
   estornar: financeiroApi.contasReceber.estornar,
   cancelar: financeiroApi.contasReceber.cancelar,
   toFormValues: (detail) => ({

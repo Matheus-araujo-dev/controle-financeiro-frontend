@@ -384,6 +384,126 @@ describe('financeiro module config', () => {
     expect(financeiroApi.contasReceber.liquidar).toHaveBeenCalledWith('cr-1', expect.objectContaining({ valorLiquidacao: 90 }));
   });
 
+  describe('liquidacao dividida em meios de pagamento (API-02)', () => {
+    const base = {
+      valorLiquidacao: 1000,
+      dataLiquidacao: '2026-07-15',
+      contaBancariaId: 'banco-a',
+      formaPagamentoId: 'forma-1',
+      atualizarValorConta: false,
+      atualizarRecorrencia: false,
+      cancelarValorRestante: false
+    };
+    const modulos = [
+      ['contas a pagar', contasPagarModuleConfig, () => financeiroApi.contasPagar.liquidar],
+      ['contas a receber', contasReceberModuleConfig, () => financeiroApi.contasReceber.liquidar]
+    ] as const;
+
+    it.each(modulos)('envia meiosPagamento quando ha 2 meios (%s)', async (_nome, config, api) => {
+      await config.liquidar?.('c-1', {
+        ...base,
+        meiosPagamento: [
+          { contaBancariaId: 'banco-a', formaPagamentoId: 'forma-1', valor: 600 },
+          { contaBancariaId: 'banco-b', formaPagamentoId: 'forma-2', valor: 400 }
+        ]
+      });
+
+      expect(api()).toHaveBeenCalledWith('c-1', {
+        ...base,
+        meiosPagamento: [
+          { contaBancariaId: 'banco-a', formaPagamentoId: 'forma-1', valor: 600 },
+          { contaBancariaId: 'banco-b', formaPagamentoId: 'forma-2', valor: 400 }
+        ]
+      });
+    });
+
+    it.each(modulos)('nao envia meiosPagamento quando ha um unico meio (%s)', async (_nome, config, api) => {
+      await config.liquidar?.('c-1', {
+        ...base,
+        meiosPagamento: [{ contaBancariaId: 'banco-a', formaPagamentoId: 'forma-1', valor: 1000 }]
+      });
+      await config.liquidar?.('c-1', { ...base, meiosPagamento: [] });
+
+      expect(api()).toHaveBeenNthCalledWith(1, 'c-1', base);
+      expect(api()).toHaveBeenNthCalledWith(2, 'c-1', base);
+      expect(vi.mocked(api()).mock.calls[0][1]).not.toHaveProperty('meiosPagamento');
+    });
+
+    it('omite formaPagamentoId vazio de cada meio', async () => {
+      await contasPagarModuleConfig.liquidar?.('c-1', {
+        ...base,
+        meiosPagamento: [
+          { contaBancariaId: 'banco-a', formaPagamentoId: '', valor: 600 },
+          { contaBancariaId: 'banco-b', formaPagamentoId: 'forma-2', valor: 400 }
+        ]
+      });
+
+      const payload = vi.mocked(financeiroApi.contasPagar.liquidar).mock.calls[0][1];
+      expect(payload.meiosPagamento).toEqual([
+        { contaBancariaId: 'banco-a', valor: 600 },
+        { contaBancariaId: 'banco-b', formaPagamentoId: 'forma-2', valor: 400 }
+      ]);
+      expect(payload.meiosPagamento?.[0]).not.toHaveProperty('formaPagamentoId');
+    });
+
+    it('usa a primeira conta da lista como contaBancariaId do topo', async () => {
+      await contasReceberModuleConfig.liquidar?.('c-1', {
+        ...base,
+        contaBancariaId: 'banco-x',
+        meiosPagamento: [
+          { contaBancariaId: 'banco-a', formaPagamentoId: '', valor: 600 },
+          { contaBancariaId: 'banco-b', formaPagamentoId: '', valor: 400 }
+        ]
+      });
+
+      expect(financeiroApi.contasReceber.liquidar).toHaveBeenCalledWith(
+        'c-1',
+        expect.objectContaining({ contaBancariaId: 'banco-a' })
+      );
+    });
+
+    it('arredonda os valores a 2 casas e fecha a soma em centavos', async () => {
+      await contasPagarModuleConfig.liquidar?.('c-1', {
+        ...base,
+        valorLiquidacao: 0.1 + 0.2,
+        meiosPagamento: [
+          { contaBancariaId: 'banco-a', formaPagamentoId: '', valor: 0.1 },
+          { contaBancariaId: 'banco-b', formaPagamentoId: '', valor: 0.2 }
+        ]
+      });
+
+      const payload = vi.mocked(financeiroApi.contasPagar.liquidar).mock.calls[0][1];
+      expect(payload.valorLiquidacao).toBe(0.3);
+      expect(payload.meiosPagamento?.map((m) => m.valor)).toEqual([0.1, 0.2]);
+    });
+
+    it.each(modulos)('bloqueia quando a soma dos meios nao fecha com o valor (%s)', async (_nome, config, api) => {
+      await expect(
+        config.liquidar?.('c-1', {
+          ...base,
+          meiosPagamento: [
+            { contaBancariaId: 'banco-a', formaPagamentoId: '', valor: 600 },
+            { contaBancariaId: 'banco-b', formaPagamentoId: '', valor: 399.99 }
+          ]
+        })
+      ).rejects.toThrow(/soma dos meios de pagamento/i);
+      expect(api()).not.toHaveBeenCalled();
+    });
+
+    it('bloqueia meio sem conta bancaria ou com valor zerado', async () => {
+      await expect(
+        contasPagarModuleConfig.liquidar?.('c-1', {
+          ...base,
+          meiosPagamento: [
+            { contaBancariaId: 'banco-a', formaPagamentoId: '', valor: 1000 },
+            { contaBancariaId: '', formaPagamentoId: '', valor: 0 }
+          ]
+        })
+      ).rejects.toThrow(/cada meio de pagamento/i);
+      expect(financeiroApi.contasPagar.liquidar).not.toHaveBeenCalled();
+    });
+  });
+
   it('inclui pagadoresAdicionaisIds quando ha multiplos responsaveis sem valores customizados', async () => {
     const values = formValues({ responsaveisAdicionaisIds: ['resp-2'], responsaveisValores: [] });
 

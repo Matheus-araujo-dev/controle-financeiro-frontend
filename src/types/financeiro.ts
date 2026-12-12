@@ -163,6 +163,8 @@ export type ContaReceberFilters = ListQueryBase & {
   ehRecorrente?: boolean;
 };
 
+export type MeioPagamentoLiquidacaoPayload = ApiContract<Api.MeioPagamentoLiquidacaoRequest, never, 'formaPagamentoId'>;
+
 export type LiquidacaoPayload = {
   valorLiquidacao: number;
   dataLiquidacao: string;
@@ -171,6 +173,7 @@ export type LiquidacaoPayload = {
   atualizarValorConta: boolean;
   atualizarRecorrencia: boolean;
   cancelarValorRestante: boolean;
+  meiosPagamento?: MeioPagamentoLiquidacaoPayload[];
 };
 
 export type CancelarContaPagarPayload = ApiContract<Api.CancelarContaPagarRequest, 'cancelarPlanejamentoRelacionado' | 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas', 'cancelarPlanejamentoRelacionado' | 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas'>;

@@ -159,7 +159,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** usar `pagadoresAdicionaisIds`/`valoresPorPagador` (unificar em `buildPagadoresPayload`) e corrigir o teste. Conferir em produção se há contas "com vários membros" que ficaram num só.
 
 #### API-02 — "Dividir em mais meios de pagamento" não é enviado; tudo é baixado na primeira conta
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** ALTO · **Status:** Corrigido no PR #504; depende do backend #258 · **Origem:** financeiro
 - **Onde:** `fin/LiquidarModal.tsx:111, 119-130, 264-271`; `fin/module-config.tsx:596-605, 713-722`; `fin/FinancialAccountListPage.tsx:244-246`.
 - **Problema:** `meiosPagamento` só existe no form e no modal; `config.liquidar` não o repassa e o backend não tem o campo. As linhas extras também não são validadas.
 - **Impacto:** liquidar R$ 1.000 como 600 no banco A + 400 no B envia `valorLiquidacao: 1000`, `contaBancariaId: A` — saldos de A e B errados, sem aviso.
