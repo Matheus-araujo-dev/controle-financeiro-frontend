@@ -1,5 +1,7 @@
 import {
   aceitarConvite,
+  aceitarConviteRecebido,
+  listarConvitesRecebidos,
   alterarPapelMembro,
   criarConvite,
   criarWorkspace,
@@ -116,5 +118,23 @@ describe('familia-api', () => {
 
     expect(result).toEqual({ sessao });
     expect(apiClient.post).toHaveBeenCalledWith('/familias', {}, { withCredentials: true });
+  });
+
+  it('lista os convites recebidos pelo usuário logado (SEG-22)', async () => {
+    const convites = [{ id: 'c1', familiaId: 'fam9', nomeFamilia: 'Casa', papel: 'Membro', expiraEmUtc: '2026-12-20T00:00:00Z' }];
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: convites });
+    await expect(listarConvitesRecebidos()).resolves.toEqual(convites);
+    expect(apiClient.get).toHaveBeenCalledWith('/familias/convites-recebidos');
+  });
+
+  it('trata resposta inesperada da lista de convites como lista vazia', async () => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: null });
+    await expect(listarConvitesRecebidos()).resolves.toEqual([]);
+  });
+
+  it('aceita explicitamente um convite recebido pelo id', async () => {
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ data: familia });
+    await expect(aceitarConviteRecebido('c 1')).resolves.toEqual(familia);
+    expect(apiClient.post).toHaveBeenCalledWith('/familias/convites-recebidos/c%201/aceitar');
   });
 });

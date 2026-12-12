@@ -4,7 +4,10 @@ import {
   getApiFieldErrors,
   isFaturaIndisponivelError,
   isLlmUnavailableError,
+  getRetryAfterSeconds,
   NETWORK_ERROR_MESSAGE,
+  PAYLOAD_TOO_LARGE_MESSAGE,
+  RATE_LIMIT_MESSAGE,
   TIMEOUT_MUTATION_MESSAGE,
   TIMEOUT_QUERY_MESSAGE
 } from './api-error';
@@ -64,6 +67,35 @@ describe('getApiErrorMessage', () => {
     const get = new AxiosError('timeout of 10000ms exceeded', 'ECONNABORTED', { headers: {}, method: 'get' } as InternalAxiosRequestConfig);
     expect(getApiErrorMessage(post)).toBe(TIMEOUT_MUTATION_MESSAGE);
     expect(getApiErrorMessage(get)).toBe(TIMEOUT_QUERY_MESSAGE);
+  });
+
+  it('429: mensagem amigável com o tempo do Retry-After, mesmo sem corpo no contrato', () => {
+    const config = { headers: {}, method: 'post' } as InternalAxiosRequestConfig;
+    const semCorpo = new AxiosError('Request failed with status code 429', 'ERR_BAD_REQUEST', config, undefined, {
+      data: '', status: 429, statusText: '', headers: { 'retry-after': '42' }, config
+    });
+    expect(getApiErrorMessage(semCorpo)).toBe(RATE_LIMIT_MESSAGE + ' Tente de novo em 42 segundos.');
+    expect(getRetryAfterSeconds(semCorpo)).toBe(42);
+
+    const comCorpo = new AxiosError('Request failed with status code 429', 'ERR_BAD_REQUEST', config, undefined, {
+      data: { code: 'RATE_LIMITED', message: 'Muitas requisições em pouco tempo. Aguarde alguns instantes e tente de novo.', errors: {}, traceId: 't' },
+      status: 429, statusText: '', headers: { 'retry-after': '1' }, config
+    });
+    expect(getApiErrorMessage(comCorpo)).toBe('Muitas requisições em pouco tempo. Aguarde alguns instantes e tente de novo. Tente de novo em 1 segundo.');
+
+    const semHeader = new AxiosError('Request failed with status code 429', 'ERR_BAD_REQUEST', config, undefined, {
+      data: '', status: 429, statusText: '', headers: {}, config
+    });
+    expect(getApiErrorMessage(semHeader)).toBe(RATE_LIMIT_MESSAGE);
+    expect(getRetryAfterSeconds(semHeader)).toBeUndefined();
+  });
+
+  it('413: arquivo acima do limite do servidor vira mensagem clara', () => {
+    const config = { headers: {}, method: 'post' } as InternalAxiosRequestConfig;
+    const error = new AxiosError('Request failed with status code 413', 'ERR_BAD_REQUEST', config, undefined, {
+      data: '', status: 413, statusText: '', headers: {}, config
+    });
+    expect(getApiErrorMessage(error)).toBe(PAYLOAD_TOO_LARGE_MESSAGE);
   });
 
   it('translates network failures', () => {

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './ProtectedRoute';
-import { useAuthStore } from '../store/auth-store';
+import { markLogoutPendente, useAuthStore } from '../store/auth-store';
 import { refreshSession } from '../services/http/auth-api';
 import type { AuthTokenResponse } from '../types/auth';
 
@@ -122,5 +122,16 @@ describe('ProtectedRoute', () => {
     renderProtected();
 
     expect(await screen.findByText('Conteúdo protegido')).toBeInTheDocument();
+  });
+
+  it('não renova a sessão pelo cookie depois de um logout que o servidor não confirmou', async () => {
+    useAuthStore.setState({ mode: 'google', currentUser: null, token: null });
+    markLogoutPendente();
+    mockedRefresh.mockResolvedValueOnce(tokenResponse);
+
+    renderProtected();
+
+    expect(await screen.findByText('Tela de login')).toBeInTheDocument();
+    expect(mockedRefresh).not.toHaveBeenCalled();
   });
 });

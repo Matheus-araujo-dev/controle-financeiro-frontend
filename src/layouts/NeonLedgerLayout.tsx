@@ -7,7 +7,7 @@ import { navigationForPapel, navigationItems } from '../constants/navigation';
 import { usePapelAtual } from '../security/papel';
 import { bottomNavItems, isBottomNavItemActive } from './bottom-nav';
 import { useAppShellStore } from '../store/app-shell-store';
-import { useAuthStore, useCurrentUser } from '../store/auth-store';
+import { markLogoutPendente, useAuthStore, useCurrentUser } from '../store/auth-store';
 import { logoutSession } from '../services/http/auth-api';
 import { QuickLaunchButton } from '../components/quick-launch/QuickLaunchButton';
 import { Tooltip } from '../components/ui/Tooltip';
@@ -15,6 +15,7 @@ import { listarMinhasParticipacoes, selecionarWorkspace, type ParticipacaoWorksp
 import { notify } from '../store/notification-store';
 import { getApiErrorMessage } from '../services/http/api-error';
 import { OfflineIndicator } from '../components/layout/OfflineIndicator';
+import { ConvitesRecebidos } from '../features/familia/ConvitesRecebidos';
 
 type RouteHandle = {
   title?: string;
@@ -83,7 +84,10 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
   const [drawerCollapsedGroups, setDrawerCollapsedGroups] = useState<Set<string>>(new Set());
   const [participacoes, setParticipacoes] = useState<ParticipacaoWorkspaceResponse[]>([]);
   const [headerActionsSlot, setHeaderActionsSlot] = useState<HTMLElement | null>(null);
+  const [convitesFaixaMobile, setConvitesFaixaMobile] = useState<HTMLElement | null>(null);
   const [loadingEspacos, setLoadingEspacos] = useState(false);
+  // Incrementado depois de aceitar um convite: a lista de espaços do seletor é recarregada.
+  const [participacoesVersao, setParticipacoesVersao] = useState(0);
   const activeWorkspaceId = currentUser?.workspace?.id ?? currentUser?.familia?.id;
   const participacoesOptions = Array.isArray(participacoes) ? participacoes : [];
 
@@ -137,7 +141,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
     return () => {
       cancelled = true;
     };
-  }, [activeWorkspaceId, currentUser?.userId]);
+  }, [activeWorkspaceId, currentUser?.userId, participacoesVersao]);
 
   function toggleSidebar() {
     setSidebarCollapsed((prev) => {
@@ -159,7 +163,10 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
 
   const handleLogout = async () => {
     const { clearSession } = useAuthStore.getState();
-    try { await logoutSession(); } catch { /* logout local acontece de qualquer forma */ }
+    // O logout local acontece de qualquer forma; se o servidor não confirmou (ex.: 403), a
+    // renovação silenciosa fica bloqueada até o próximo login.
+    const confirmado = await logoutSession().catch(() => false);
+    if (!confirmado) markLogoutPendente();
     clearSession();
     navigate('/login', { replace: true });
   };
@@ -241,6 +248,14 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
               />
             </div>
           )}
+          {currentUser && activeWorkspaceId ? (
+            <ConvitesRecebidos
+              key={currentUser.userId}
+              onAceito={() => setParticipacoesVersao((versao) => versao + 1)}
+              onIrParaEspaco={(familiaId) => void handleSelecionarEspaco(familiaId)}
+              faixaMobile={convitesFaixaMobile}
+            />
+          ) : null}
           <Tooltip content="Espacos" side="bottom">
             <Link
               to="/familia"
@@ -382,6 +397,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
         {/* Largura máxima centralizada em monitores largos (PROD-02). */}
         <div className="mx-auto w-full max-w-[1560px]">
         <OfflineIndicator />
+        <div ref={(el) => { if (el !== null) setConvitesFaixaMobile(el); }} />
         <header className="mb-6">
           <p className="text-[11px] text-on-surface-variant uppercase tracking-widest font-medium">
             Inteligência financeira

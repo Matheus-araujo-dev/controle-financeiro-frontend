@@ -32,6 +32,7 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       signIn: (currentUser) => set({ currentUser }),
       applyTokenResponse: (response) => {
+        clearLogoutPendente();
         const workspace = response.usuario.workspace ?? response.usuario.familia ?? null;
         const familia = response.usuario.familia ?? response.usuario.workspace ?? null;
 
@@ -63,6 +64,25 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+
+/**
+ * Logout que o servidor não confirmou (403 de origem recusada — SEG-37 —, rede, 5xx): o cookie
+ * HttpOnly do refresh token pode seguir válido, e a renovação silenciosa do ProtectedRoute
+ * devolveria a sessão a quem acabou de sair. A marca vale até o próximo login.
+ */
+const LOGOUT_PENDENTE_KEY = 'controle-financeiro-logout-pendente';
+
+export function markLogoutPendente() {
+  try { localStorage.setItem(LOGOUT_PENDENTE_KEY, '1'); } catch { /* armazenamento indisponível */ }
+}
+
+export function clearLogoutPendente() {
+  try { localStorage.removeItem(LOGOUT_PENDENTE_KEY); } catch { /* armazenamento indisponível */ }
+}
+
+export function isLogoutPendente(): boolean {
+  try { return localStorage.getItem(LOGOUT_PENDENTE_KEY) === '1'; } catch { return false; }
+}
 
 export const useAuthMode = () => useAuthStore((state) => state.mode);
 export const useCurrentUser = () => useAuthStore((state) => state.currentUser);
