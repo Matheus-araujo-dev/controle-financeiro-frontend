@@ -460,13 +460,6 @@ export function QuickLaunchModal({
       let membroNome: string | undefined;
       let pessoaNome: string | undefined;
 
-      // Monta mapa de nomes para todos os pagadores do form atual
-      const nomesMap: Record<string, string> = {};
-      for (const id of [membroId, ...pagadoresAdicionaisIds].filter(Boolean)) {
-        const nome = pessoaLabelMap.get(id);
-        if (nome) nomesMap[id] = nome;
-      }
-
       // Para compras de cartão, buscar a conta criada para obter a data real da
       // primeira parcela (calculada pelo backend com base no ciclo do cartão)
       if (exigeCartao) {
@@ -476,25 +469,20 @@ export function QuickLaunchModal({
           reembolsoParcelas = criada.quantidadeParcelas;
           membroNome = criada.pagadorNome ?? undefined;
           pessoaNome = criada.recebedorNome;
-          if (criada.pagadorId && criada.pagadorNome)
-            nomesMap[criada.pagadorId] = criada.pagadorNome;
         } catch {
           // se falhar, usa os valores atuais do form
         }
       }
 
       // Nos dois tipos o form envia pessoaId→API.recebedorId e membroId→API.pagadorId.
-      // No reembolso de uma ContaReceber (que vira ContaPagar) os papéis se invertem:
-      //   quem pagou (form.membroId) passa a ser o recebedor (reembolso.pessoaId)
-      //   quem recebeu (form.pessoaId) passa a ser o pagador (reembolso.membroId)
-      const isFromReceber = tipo === 'receber';
-      const reembolsoPessoaId = isFromReceber ? membroId : pessoaId;
-      const reembolsoMembroId = isFromReceber ? pessoaId : membroId;
-      const reembolsoPessoaNome = isFromReceber ? (pessoaLabelMap.get(membroId) ?? membroNome) : pessoaNome;
-      const reembolsoMembroNome = isFromReceber ? (pessoaLabelMap.get(pessoaId) ?? pessoaNome) : membroNome;
-      const reembolsoNomesMap = isFromReceber
-        ? (reembolsoMembroId ? { [reembolsoMembroId]: pessoaLabelMap.get(reembolsoMembroId) ?? '' } : {})
-        : nomesMap;
+      // O reembolso inverte os papéis: quem pagou (membroId) passa a receber
+      // (reembolso.pessoaId) e quem recebeu (pessoaId) passa a pagar (reembolso.membroId).
+      const reembolsoPessoaId = membroId;
+      const reembolsoMembroId = pessoaId;
+      const reembolsoPessoaNome = pessoaLabelMap.get(membroId) ?? membroNome;
+      const reembolsoMembroNome = pessoaLabelMap.get(pessoaId) ?? pessoaNome;
+      const reembolsoNomesMap: Record<string, string> =
+        reembolsoMembroId && reembolsoMembroNome ? { [reembolsoMembroId]: reembolsoMembroNome } : {};
 
       onGerarReembolso({
         tipo: tipo === 'pagar' ? 'receber' : 'pagar',
@@ -502,7 +490,7 @@ export function QuickLaunchModal({
         pessoaNome: reembolsoPessoaNome,
         membroId: reembolsoMembroId || undefined,
         membroNome: reembolsoMembroNome,
-        pagadoresAdicionaisIds: isFromReceber ? undefined : (pagadoresAdicionaisIds.length > 0 ? pagadoresAdicionaisIds : undefined),
+        pagadoresAdicionaisIds: undefined,
         membrosNomes: Object.keys(reembolsoNomesMap).length > 0 ? reembolsoNomesMap : undefined,
         valor,
         dataVencimento: reembolsoDate,

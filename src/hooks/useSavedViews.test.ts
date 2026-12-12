@@ -1,14 +1,57 @@
 ﻿import { renderHook, act } from '@testing-library/react';
 import { useSavedViews } from './useSavedViews';
 
+type MockUser = { userId: string; workspace?: { id: string } | null } | null;
+const authState = vi.hoisted(() => ({ currentUser: null as MockUser }));
+
 vi.mock('../store/auth-store', () => ({
-  useAuthStore: (selector: (s: { currentUser: { userId: string } | null }) => unknown) =>
-    selector({ currentUser: { userId: 'user-123' } })
+  useAuthStore: (selector: (s: { currentUser: MockUser }) => unknown) => selector(authState)
 }));
 
 describe('useSavedViews', () => {
   beforeEach(() => {
     localStorage.clear();
+    authState.currentUser = { userId: 'user-123', workspace: { id: 'w1' } };
+  });
+
+  it('grava as visões em chave escopada por usuário e espaço', () => {
+    const { result } = renderHook(() => useSavedViews('contas-pagar'));
+
+    act(() => {
+      result.current.saveView('Vencidas', { statusCodigo: ['VENCIDA'] });
+    });
+
+    expect(localStorage.getItem('saved-views:user-123:w1:contas-pagar')).toContain('Vencidas');
+  });
+
+  it('não mostra visões de outro espaço nem de outro usuário', () => {
+    const { result, unmount } = renderHook(() => useSavedViews('contas-pagar'));
+    act(() => {
+      result.current.saveView('Do espaço 1', { search: 'x' });
+    });
+    unmount();
+
+    authState.currentUser = { userId: 'user-123', workspace: { id: 'w2' } };
+    expect(renderHook(() => useSavedViews('contas-pagar')).result.current.views).toEqual([]);
+
+    authState.currentUser = { userId: 'outro', workspace: { id: 'w1' } };
+    expect(renderHook(() => useSavedViews('contas-pagar')).result.current.views).toEqual([]);
+  });
+
+  it('ignora a chave antiga sem espaço', () => {
+    localStorage.setItem('saved-views:user-123:contas-pagar', JSON.stringify([{ id: '1', name: 'Antiga', filters: {}, createdAt: '' }]));
+    const { result } = renderHook(() => useSavedViews('contas-pagar'));
+    expect(result.current.views).toEqual([]);
+  });
+
+  it('sem usuário não lê nem grava visões', () => {
+    authState.currentUser = null;
+    const { result } = renderHook(() => useSavedViews('contas-pagar'));
+    act(() => {
+      result.current.saveView('Sem sessão', {});
+    });
+    expect(result.current.views).toEqual([]);
+    expect(Object.keys(localStorage)).toEqual([]);
   });
 
   it('starts with empty views', () => {

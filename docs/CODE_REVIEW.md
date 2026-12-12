@@ -86,14 +86,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 ### 3.1 Segurança
 
 #### SEG-01 — Histórico do chat do agente e filtros persistem em storage sem escopo de usuário/workspace e sobrevivem ao logout
-**Severidade:** ALTO · **Status:** Corrigido no PR #505 (paliativo: histórico e `conversaId` do chat em chaves `agente-chat:{userId}:{espaço}:…`, apagados em `clearSession` — logout e sessão expirada; chaves fixas antigas são descartadas. Seguem pendentes os filtros em `sessionStorage`, as visões salvas sem workspace e a troca do `localStorage` pelo histórico do servidor) · **Origem:** features-c, core
+**Severidade:** ALTO · **Status:** Corrigido nos PRs #505 e #510 (paliativo: histórico e `conversaId` do chat em chaves `agente-chat:{userId}:{espaço}:…`; no #510, filtros de listagem em `sessionStorage` passam a `filters:{userId}:{espaço}:{nome}` e visões salvas a `saved-views:{userId}:{espaço}:{módulo}` — helper comum `shared/user-scoped-storage.ts`; sem sessão nada é lido nem gravado; em `clearSession` — logout e sessão expirada — os filtros e as chaves antigas sem espaço são apagados; as visões salvas no formato novo, já isoladas por usuário e espaço, continuam disponíveis no próximo login. Segue pendente a troca do `localStorage` do chat pelo histórico do servidor, ver API-09) · **Origem:** features-c, core
 - **Onde:** `features/agente/AgenteChatPage.tsx:13-14, 40, 43, 50-56, 96`; `store/auth-store.ts:54` (`clearSession` não limpa); `features/familia/FamiliaPage.tsx:93-95`; `hooks/usePersistedFilters.ts:7,16` (ex.: `filters:recorrencias` em `fin/RecurrenceListPage.tsx:43`); `hooks/useSavedViews.ts:13-15` (escopo por `userId`, sem workspace); `layouts/NeonLedgerLayout.tsx:156-158`.
 - **Problema:** mensagens do chat (saldos, gastos, links de arquivos) e `conversaId` ficam nas chaves fixas `agente-chat-mensagens`/`agente-chat-conversaId` em `localStorage`; nada as remove no logout, na expiração de sessão ou na troca de espaço. Filtros persistidos em `sessionStorage` também têm chave fixa.
 - **Impacto:** usuário B no mesmo navegador lê a conversa financeira de A e continua o mesmo `conversaId`; ao trocar de espaço, a conversa e os filtros (com IDs do espaço anterior) são reaplicados — listas vazias sem explicação e possível mistura de contexto entre tenants. Agrava: os links de arquivo persistidos apontam para `GET /api/v1/agente/arquivos/{fileId}/{nome}`, que é `[AllowAnonymous]` (`backend:AgenteController.cs:247-248`).
 - **Correção:** paliativo imediato — prefixar as chaves com `userId:workspaceId` e removê-las em `clearSession`/troca de workspace. Definitivo — trocar o `localStorage` pelo histórico do servidor (`GET /agente/conversas`, já existente; ver API-09).
 
 #### SEG-02 — QR de pareamento do bridge WhatsApp exposto a qualquer usuário autenticado
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** features-c (texto do erro também em telas)
+**Severidade:** ALTO · **Status:** Corrigido no PR #509; depende do backend #261 (o endpoint `qr` passa a exigir Administrador; a tela só mostra o pareamento a administradores, trata 403/429 sem repetir a requisição e usa texto de erro neutro. A rota `agente/whatsapp` segue aberta a todos os papéis, porque o vínculo do próprio número é de cada usuário) · **Origem:** features-c (texto do erro também em telas)
 - **Onde:** `features/agente/WhatsappVinculoPage.tsx:12-23, 57-66, 84-92, 218`; `routes/router.tsx:126-128` (rota sem restrição de papel); `backend:PerfilWhatsappController.cs:94-100` (só `[Authorize]`).
 - **Problema:** a seção "Parear WhatsApp" aparece para todo usuário de qualquer família e faz polling do QR do bridge, que é recurso único da instalação. A mensagem de erro expõe infraestrutura ("Verifique se o serviço está rodando no Railway", linha 60).
 - **Impacto:** com o bridge desconectado, qualquer usuário logado (inclusive convidado "Visualizador" de outra família) escaneia o QR e passa a ser o número do bot, recebendo mensagens, comprovantes e áudios de todas as famílias.
@@ -166,7 +166,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** implementar no backend e repassar o campo, ou remover o botão "Dividir…" até existir suporte.
 
 #### API-03 — Lançamento rápido "Vou receber" envia o recebedor como pagador e descarta o pagador escolhido
-**Severidade:** ALTO · **Status:** Corrigido no PR #505 (em receber, `recebedorId` = campo Recebedor e `pagadorId` = campo Pagador, inclusive em "Salvar e lançar outro"; duplicidade conferida pelo pagador. Dados já gravados com a pessoa trocada não foram corrigidos) · **Origem:** ui-base
+**Severidade:** ALTO · **Status:** Corrigido no PR #505 (em receber, `recebedorId` = campo Recebedor e `pagadorId` = campo Pagador, inclusive em "Salvar e lançar outro"; duplicidade conferida pelo pagador. Dados já gravados com a pessoa trocada não foram corrigidos. No PR #510, o pré-preenchimento do reembolso — lançamento rápido e formulário completo — passa a inverter os papéis nos dois sentidos: quem pagou a conta de origem vira recebedor e quem recebeu vira pagador; antes, de contas a pagar, o reembolso saía com o recebedor original como recebedor) · **Origem:** ui-base
 - **Onde:** `components/quick-launch/QuickLaunchButton.tsx:598-605` e cópia em `:691-698`; campos `:924-973`; `podeSalvar` `:445-454`; `:486-498`; `/contracts/openapi.json` (`CriarContaReceberRequest` tem `recebedorId` e `pagadorId`); `types/financeiro.ts:141`.
 - **Problema:** no modo receber, o campo "Recebedor" (`pessoaId`) é enviado como `pagadorId`; o campo "Pagador" (`membroId`) é obrigatório mas não vai no payload; `recebedorId` nunca é enviado. O comentário em `:486-489` descreve outro mapeamento.
 - **Impacto:** "Recebedor = Maria, Pagador = Empresa X" chega como `pagadorId = Maria`, `recebedorId = null`; relatórios por pessoa/membro e reembolso ficam com a pessoa trocada. O teste `QuickLaunchButton.test.tsx:353-380` não pega.
@@ -282,7 +282,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** extrair `useImportarFatura` + `<ImportarFaturaContent>` para os dois invólucros, ou apagar a página e apontar a rota para a lista com o modal aberto.
 
 #### BUG-05 — "Editar" compra planejada abre formulário de criação vazio e cria duplicata
-**Severidade:** ALTO · **Status:** Corrigido no PR #505 (a rota `:id` carrega a compra, salva com `atualizar` e aceita a data já salva; compra já realizada não abre para edição. Cancelar pela UI passa a ser possível pelo campo Status da edição; não há ação de excluir) · **Origem:** features-c
+**Severidade:** ALTO · **Status:** Corrigido no PR #505 (a rota `:id` carrega a compra, salva com `atualizar` e aceita a data já salva; compra já realizada não abre para edição. Cancelar pela UI passa a ser possível pelo campo Status da edição; não há ação de excluir. No PR #510, a edição lista as fotos já salvas — `GET /anexos/compras-planejadas/{id}` — com tamanho e botão "Baixar"; falha nessa consulta não bloqueia a edição) · **Origem:** features-c
 - **Onde:** `routes/route-definitions.tsx:165-166` (`:id` → `NovaCompraPlanejadaPage`); `features/compras-planejadas/NovaCompraPlanejadaPage.tsx:177` (sempre `criar`); `features/compras-planejadas/ComprasPlanejadasListPage.tsx:226-230`; `services/http/compras-planejadas-api.ts:38` (`atualizar` sem chamadas).
 - **Problema:** a página não lê o id da rota.
 - **Impacto:** "Editar" na compra "Geladeira R$ 4.000" mostra formulário em branco; confirmar cria uma segunda compra e a original fica inalterada. Também não há como cancelar/excluir uma compra planejada pela UI.
@@ -331,7 +331,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** fontes próprias sem filtro de aba para `cartoes` e `alertas` (ou zerar filtros na chave quando a aba ativa não é a dona).
 
 #### BUG-12 — Contas a receber: dois campos "Pagador" obrigatórios, um deles ignorado
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro, telas (rótulo repetido)
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #510 (mesmo mapeamento do lançamento rápido: o campo principal do formulário de contas a receber vira "Recebedor" e vai em `recebedorId`; os chips são os pagadores — `pagadorId` e `pagadoresAdicionaisIds`, lista de pessoas pagadoras; a edição carrega `recebedorId`/`pagadorId` do detalhe; duplicidade conferida pelo pagador. Listagem, filtro e exportação continuam rotulados "Pagador". Dados já gravados com `recebedorId` vazio não foram corrigidos) · **Origem:** financeiro, telas (rótulo repetido)
 - **Onde:** `FAF/GeneralInfoSection.tsx:199-224, 267-269`; `FAF/ResponsaveisChipsSection.tsx:16-17, 78`; `fin/schemas.ts:13-14`; `fin/module-config.tsx:453-460, 466, 742-743`; `backend:ContaReceberCriacaoService.cs:35-37`.
 - **Problema:** com 1 chip, `responsavelId` não entra no payload (vale `pessoaId`); com 2+ chips o backend cria uma conta por id de `pagadoresAdicionaisIds` e `pessoaId` deixa de valer. `toFormValues` preenche os dois com o mesmo `pagadorId`. O `RecebedorId` do contrato nunca é enviado, embora a lista tenha coluna e filtro "Recebedor".
 - **Impacto:** João no combo e Maria no chip → salva João; João no combo e Maria+Pedro nos chips → contas para Maria e Pedro, nenhuma para João.
@@ -395,7 +395,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** totais no `summary` do backend (como `summary.valorTotalEstimado` em compras planejadas) ou rótulo "nesta página"/"mostrando N de M".
 
 #### BUG-21 — Chips de pagador (receber): pessoa criada pelo "Nova pessoa" aparece como UUID
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #510 (junto com BUG-12: os chips leem sempre a lista recarregada por `reloadResponsavelOptions` e o quick-add abre com `defaultRole="pagador"` em contas a receber) · **Origem:** financeiro
 - **Onde:** `FAF/ResponsaveisChipsSection.tsx:17, 62-71, 162-167`.
 - **Problema:** em `personRole='pagador'` os chips leem `pessoaOptions`, mas o quick-add recarrega só `reloadResponsavelOptions` e abre com `defaultRole="membro"`.
 - **Impacto:** chip mostra o id em vez do nome.
@@ -927,7 +927,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** guardar a parcela digitada e recalcular o total quando `qtdParcelas` muda.
 
 #### UX-W-26 — Controles mortos no dashboard
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** BAIXO · **Status:** Corrigido no PR #510 ("Filtrar..." filtra os lançamentos recentes por descrição/natureza/tipo; coluna Status fixa "Confirmado" removida; "Detalhar" abre `/movimentacoes/{id}`; `rowKey` pelo `id`; botão "…" da Agenda, botão "Liquidar" nunca ligado das Pendências e `trend` dos KPIs removidos) · **Origem:** features-b
 - **Onde:** `features/dashboard/components/DashboardTransactionList.tsx:86-90` (input "Filtrar..." sem estado), `:46-55` (Status sempre "Confirmado"), `:73` ("Detalhar" abre `/movimentacoes` sem id), `:97` (rowKey composto pode duplicar); `DashboardOperationalAgenda.tsx:25-27` (botão "…" sem ação nem `aria-label`); `DashboardPendingActions.tsx:11, 132-143` (`onLiquidar` nunca passado por `DashboardPage.tsx:233-236`; botão `opacity-0` fora de hover); `DashboardKpiGrid.tsx:10-13, 51-58` (`trend` nunca usado).
 - **Correção:** remover ou ligar.
 
@@ -1440,7 +1440,7 @@ Achados da origem que foram **divididos** entre itens: `financeiro` "Responsivid
 
 ### 6.2 Divergências entre relatórios
 
-- **C-01 — Mapeamento pagador/recebedor do formulário completo de contas a receber.** `ui-base` afirma que o formulário completo faz `pessoaId = pagadorId` e `membroId = recebedorId` (`FAF/useFinancialAccountForm.ts:288-289`) e o usa como referência para corrigir o lançamento rápido (API-03). `financeiro` afirma que `toFormValues` preenche os dois campos com o mesmo `pagadorId` e que `RecebedorId` nunca é enviado (BUG-12). Conferir o código antes de corrigir os dois itens.
+- **C-01 — Mapeamento pagador/recebedor do formulário completo de contas a receber.** `ui-base` afirma que o formulário completo faz `pessoaId = pagadorId` e `membroId = recebedorId` (`FAF/useFinancialAccountForm.ts:288-289`) e o usa como referência para corrigir o lançamento rápido (API-03). `financeiro` afirma que `toFormValues` preenche os dois campos com o mesmo `pagadorId` e que `RecebedorId` nunca é enviado (BUG-12). Conferir o código antes de corrigir os dois itens. **Resolvida:** os dois lados foram alinhados — em contas a receber, campo Recebedor → `recebedorId` e pagador(es) → `pagadorId`/`pagadoresAdicionaisIds` (API-03 no #505, BUG-12 no #510).
 - **C-02 — `public/sw.js` no build.** `telas` declara não ter confirmado qual `sw.js` prevalece em `dist/`; `core` gerou o build e confirmou que o do Workbox sobrescreve. Prevalece a verificação de `core` (LMP-02).
 - **C-03 — "Botões de ícone têm `aria-label`".** `telas` lista isso entre os pontos que funcionam bem; `ui-base`, `features-b` e `features-c` apontam vários botões de ícone sem `aria-label` (fechar do drawer e do sheet, "…" da agenda do dashboard, botões do chat, pickers de cor/ícone). A afirmação de `telas` vale só para parte dos botões.
 - **C-04 — Modais no mobile.** `telas` elogia os modais em bottom-sheet (viu o de liquidação); `features-b` e `features-c` concluem pelas classes CSS que os modais de quick-add e de plano não rolam em telas pequenas (UX-M-05). Não são os mesmos modais, e os de UX-M-05 não foram testados em dispositivo.

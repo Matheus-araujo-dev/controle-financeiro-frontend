@@ -283,10 +283,12 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
         if (gerarReembolso) {
           const isPagar = config.key === 'contas-pagar';
           const detail = created as Record<string, unknown>;
+          // O reembolso inverte os papéis nos dois sentidos: quem pagou a conta de origem
+          // passa a receber (pessoaId → recebedorId) e quem recebeu passa a pagar (membroId → pagadorId).
           setReembolsoData({
             tipo: isPagar ? 'receber' : 'pagar',
-            pessoaId: (isPagar ? detail.recebedorId : detail.pagadorId) as string | undefined,
-            membroId: (isPagar ? detail.pagadorId : detail.recebedorId) as string | undefined,
+            pessoaId: detail.pagadorId as string | undefined,
+            membroId: detail.recebedorId as string | undefined,
             valor: (detail.valorLiquido as number) ?? 0,
             dataVencimento: (detail.dataVencimento as string) ?? undefined,
             descricao: `Reembolso: ${(detail.descricao as string) ?? ''}`,
@@ -356,7 +358,9 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
           return;
         } else {
           if (config.checkDuplicate) {
-            const duplicates = await config.checkDuplicate(values.descricao, values.dataVencimento, values.pessoaId, values.valorOriginal);
+            // Contas a receber conferem duplicidade pelo pagador (chips); contas a pagar, pelo recebedor.
+            const pessoaDuplicidade = config.key === 'contas-receber' ? values.responsavelId : values.pessoaId;
+            const duplicates = await config.checkDuplicate(values.descricao, values.dataVencimento, pessoaDuplicidade, values.valorOriginal);
             if (duplicates) {
               setDuplicateItems(duplicates);
               setPendingDuplicateValues(values);

@@ -159,22 +159,10 @@ describe('DashboardPendingActions', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/contas-receber/cr-456');
   });
 
-  it('calls onLiquidar when liquidar button clicked for vencida', () => {
-    const onLiquidar = vi.fn();
-    const item = makeItem({ id: 'v1', descricao: 'Para liquidar' });
-    renderComponent({ vencidas: [item], onLiquidar });
-    fireEvent.click(screen.getByLabelText('Liquidar Para liquidar'));
-    expect(onLiquidar).toHaveBeenCalledWith(item);
-  });
-
-  it('does not show liquidar button for "Restante do mês" items', () => {
-    const onLiquidar = vi.fn();
-    const in15days = new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0];
-    renderComponent({
-      aVencer: [makeItem({ id: 'a1', descricao: 'Conta futura', dataVencimento: in15days })],
-      onLiquidar
-    });
-    expect(screen.queryByLabelText('Liquidar Conta futura')).not.toBeInTheDocument();
+  it('não exibe botão de liquidar sem ação (UX-W-26)', () => {
+    renderComponent({ vencidas: [makeItem({ id: 'v1', descricao: 'Para liquidar' })] });
+    expect(screen.queryByLabelText('Liquidar Para liquidar')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Liquidar')).not.toBeInTheDocument();
   });
 
   it('renders valor in error color for ContaPagar', () => {
