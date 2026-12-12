@@ -73,7 +73,7 @@ export function AceitarConvitePage() {
   return (
     <div className="login-page">
       <Card className="login-page__card">
-        <Space direction="vertical" orientation="vertical" size={20} style={{ width: '100%' }}>
+        <Space orientation="vertical" size={20} style={{ width: '100%' }}>
           <div>
             <Typography.Text className="login-page__eyebrow">Convite de família</Typography.Text>
             <Typography.Title level={2} style={{ marginTop: 8, marginBottom: 8 }}>
@@ -87,10 +87,10 @@ export function AceitarConvitePage() {
             ) : null}
           </div>
 
-          {error ? <Alert type="error" showIcon message="Convite indisponível" description={error} /> : null}
+          {error ? <Alert type="error" showIcon title="Convite indisponível" description={error} /> : null}
 
           {convite && !convite.valido ? (
-            <Alert type="warning" showIcon message="Este convite expirou ou já foi utilizado." />
+            <Alert type="warning" showIcon title="Este convite expirou ou já foi utilizado." />
           ) : null}
 
           {convite?.valido ? (
@@ -102,7 +102,7 @@ export function AceitarConvitePage() {
               <Alert
                 type="info"
                 showIcon
-                message="Entre primeiro"
+                title="Entre primeiro"
                 description="Faça login com a sua conta Google e abra este link novamente para aceitar o convite."
                 action={
                   <Button
