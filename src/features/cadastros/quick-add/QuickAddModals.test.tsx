@@ -202,7 +202,8 @@ describe('quick add modals', () => {
     fireEvent.change(screen.getByPlaceholderText(/Pix Pessoal/i), { target: { value: '  Debito Teste  ' } });
     fireEvent.focus(screen.getByRole('combobox', { name: 'Tipo' }));
     fireEvent.click(screen.getByRole('button', { name: /D.bito/i }));
-    fireEvent.click(screen.getByRole('switch', { name: /cart.o de cr.dito/i }));
+    // BUG-26: "é cartão" deriva do tipo, igual ao formulário completo (sem toggle livre).
+    expect(screen.queryByRole('switch', { name: /cart.o de cr.dito/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('switch', { name: /Baixa autom.tica/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar Cadastro' }));
 
@@ -216,6 +217,16 @@ describe('quick add modals', () => {
       })
     );
     expect(onSuccess).toHaveBeenCalledWith('fp1', 'Debito Teste');
+  });
+
+  it('Pix criado pelo cadastro rápido nunca vira cartão (BUG-26)', async () => {
+    vi.mocked(cadastrosApi.formasPagamento.criar).mockResolvedValue({ id: 'fp2', nome: 'Pix' } as never);
+    render(<QuickAddFormaPagamentoModal open onClose={vi.fn()} onSuccess={vi.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText(/Pix Pessoal/i), { target: { value: 'Pix' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Cadastro' }));
+    await waitFor(() =>
+      expect(cadastrosApi.formasPagamento.criar).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'Pix', ehCartao: false }))
+    );
   });
 
   it('shows duplicate warning when pessoa with same name exists', async () => {

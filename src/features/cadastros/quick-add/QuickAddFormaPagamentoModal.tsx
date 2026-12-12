@@ -4,6 +4,7 @@ import { formFieldClass, formLabelClass, ToggleField } from '../../../components
 import { cadastrosApi } from '../../../services/http/cadastros-api';
 import type { FormaPagamentoTipo } from '../../../types/cadastros';
 import { QuickAddModal } from './QuickAddModal';
+import { isCartaoTipo } from '../forma-pagamento';
 
 type Props = {
   open: boolean;
@@ -24,7 +25,6 @@ const tipoOptions: Array<{ label: string; value: FormaPagamentoTipo }> = [
 export function QuickAddFormaPagamentoModal({ open, onClose, onSuccess }: Props) {
   const [nome, setNome] = useState('');
   const [tipo, setTipo] = useState<FormaPagamentoTipo>('Pix');
-  const [ehCartao, setEhCartao] = useState(false);
   const [baixarAutomaticamente, setBaixarAutomaticamente] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
@@ -40,7 +40,8 @@ export function QuickAddFormaPagamentoModal({ open, onClose, onSuccess }: Props)
       const result = await cadastrosApi.formasPagamento.criar({
         nome: nome.trim(),
         tipo,
-        ehCartao,
+        // Mesma regra do formulário completo: "é cartão" vem do tipo (BUG-26).
+        ehCartao: isCartaoTipo(tipo),
         baixarAutomaticamente,
         ativo: true
       });
@@ -56,7 +57,6 @@ export function QuickAddFormaPagamentoModal({ open, onClose, onSuccess }: Props)
   function handleClose() {
     setNome('');
     setTipo('Pix');
-    setEhCartao(false);
     setBaixarAutomaticamente(false);
     setError(undefined);
     onClose();
@@ -89,10 +89,11 @@ export function QuickAddFormaPagamentoModal({ open, onClose, onSuccess }: Props)
         <ComboBox aria-label="Tipo" value={tipo} onChange={(value) => setTipo(value as FormaPagamentoTipo)} options={tipoOptions} />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <ToggleField checked={ehCartao} onChange={setEhCartao} label="É cartão de crédito" description="Gera fatura de cartão" />
-        <ToggleField checked={baixarAutomaticamente} onChange={setBaixarAutomaticamente} label="Baixa automática" description="Liquida ao lançar" />
-      </div>
+      {isCartaoTipo(tipo) ? (
+        <p className="text-xs text-on-surface-variant">Este tipo é tratado como cartão: as compras entram na fatura do cartão.</p>
+      ) : null}
+
+      <ToggleField checked={baixarAutomaticamente} onChange={setBaixarAutomaticamente} label="Baixa automática" description="Liquida ao lançar" />
     </QuickAddModal>
   );
 }
