@@ -136,11 +136,10 @@ ${buildFiltersBar(filters)}
 
 ${buildFooter(rows.length)}
 
-<script>window.onload=function(){setTimeout(function(){window.print()},400)}</script>
 </body>
 </html>`;
 }
 
-export function openMobilePrintReport<T>(def: MobilePrintDefinition<T>, win?: Window | null): void {
-  openInWindow(buildMobilePrintHtml(def), win);
+export function openMobilePrintReport<T>(def: MobilePrintDefinition<T>): void {
+  openInWindow(buildMobilePrintHtml(def));
 }

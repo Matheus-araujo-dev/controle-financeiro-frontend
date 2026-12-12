@@ -483,11 +483,10 @@ export function QuickLaunchModal({
         }
       }
 
-      // Para ContaReceber → ContaPagar: pessoaId e membroId precisam ser trocados
-      // porque no form ContaReceber: pessoaId→API.recebedorId e membroId→API.pagadorId
-      // mas no form ContaPagar: pessoaId→API.recebedorId e membroId→API.pagadorId
-      // Logo: pagadorId (=form.membroId) deve virar recebedorId (=reembolso.pessoaId)
-      //       recebedorId (=form.pessoaId) deve virar pagadorId (=reembolso.membroId)
+      // Nos dois tipos o form envia pessoaId→API.recebedorId e membroId→API.pagadorId.
+      // No reembolso de uma ContaReceber (que vira ContaPagar) os papéis se invertem:
+      //   quem pagou (form.membroId) passa a ser o recebedor (reembolso.pessoaId)
+      //   quem recebeu (form.pessoaId) passa a ser o pagador (reembolso.membroId)
       const isFromReceber = tipo === 'receber';
       const reembolsoPessoaId = isFromReceber ? membroId : pessoaId;
       const reembolsoMembroId = isFromReceber ? pessoaId : membroId;
@@ -598,7 +597,8 @@ export function QuickLaunchModal({
       return async () => {
         const result = await financeiroApi.contasReceber.criar({
           ...base,
-          pagadorId: pessoaId,
+          recebedorId: pessoaId,
+          pagadorId: membroId,
           contaVinculadaOrigemId: initialValues?.contaVinculadaOrigemId ?? null,
           ...(temMultiplos && { pagadoresAdicionaisIds: allRespIds }),
           ...(temMultiplos && valoresOk && { valoresPorPagador: membrosValores })
@@ -615,7 +615,7 @@ export function QuickLaunchModal({
     try {
       const duplicates = await (tipo === 'pagar'
         ? checkContaPagarDuplicate(base.descricao, base.dataVencimento, pessoaId, valor)
-        : checkContaReceberDuplicate(base.descricao, base.dataVencimento, pessoaId, valor));
+        : checkContaReceberDuplicate(base.descricao, base.dataVencimento, membroId, valor));
 
       if (duplicates) {
         setPendingLaunch({ fn: launchFn, retryFn: launchFnForcado, items: duplicates, onSuccess: buildOnSuccess });
@@ -691,7 +691,8 @@ export function QuickLaunchModal({
       return async () => {
         const result = await financeiroApi.contasReceber.criar({
           ...base,
-          pagadorId: pessoaId,
+          recebedorId: pessoaId,
+          pagadorId: membroId,
           contaVinculadaOrigemId: null,
           ...(temMultiplos && { pagadoresAdicionaisIds: allRespIds }),
           ...(temMultiplos && valoresOk && { valoresPorPagador: membrosValores })
@@ -708,7 +709,7 @@ export function QuickLaunchModal({
     try {
       const duplicates = await (tipo === 'pagar'
         ? checkContaPagarDuplicate(base.descricao, base.dataVencimento, pessoaId, valor)
-        : checkContaReceberDuplicate(base.descricao, base.dataVencimento, pessoaId, valor));
+        : checkContaReceberDuplicate(base.descricao, base.dataVencimento, membroId, valor));
 
       if (duplicates) {
         setPendingLaunch({

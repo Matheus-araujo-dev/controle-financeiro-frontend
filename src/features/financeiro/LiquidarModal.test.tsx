@@ -239,6 +239,37 @@ describe('LiquidarModal', () => {
     expect(screen.getByText(/Total/i)).toBeInTheDocument();
   });
 
+  it('bloqueia e avisa quando um meio extra esta sem valor', async () => {
+    const { onConfirmar } = renderModal();
+    await userEvent.click(screen.getByRole('button', { name: /Dividir em mais meios/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Confirmar$/i }));
+
+    expect(onConfirmar).not.toHaveBeenCalled();
+    expect(screen.getByText(/conta bancária e um valor maior que zero em cada meio/i)).toBeInTheDocument();
+  });
+
+  it('envia os meios com a soma fechando em centavos quando dividido em 2', async () => {
+    const { onConfirmar } = renderModal({ valorLiquido: 0.3 });
+    await userEvent.click(screen.getByRole('button', { name: /Dividir em mais meios/i }));
+    const inputs = screen.getAllByRole('textbox').filter((el) => /\d,\d{2}/.test((el as HTMLInputElement).value));
+    expect(inputs).toHaveLength(2);
+    await userEvent.clear(inputs[0]);
+    await userEvent.type(inputs[0], '0,10');
+    await userEvent.clear(inputs[1]);
+    await userEvent.type(inputs[1], '0,20');
+    await userEvent.tab();
+    await userEvent.click(screen.getByRole('button', { name: /Confirmar$/i }));
+
+    expect(onConfirmar).toHaveBeenCalledOnce();
+    const values = onConfirmar.mock.calls[0][0];
+    expect(values.valorLiquidacao).toBe(0.3);
+    expect(values.contaBancariaId).toBe('cb1');
+    expect(values.meiosPagamento).toEqual([
+      expect.objectContaining({ contaBancariaId: 'cb1', valor: 0.1 }),
+      expect.objectContaining({ contaBancariaId: 'cb1', valor: 0.2 })
+    ]);
+  });
+
   it('resets to step form when modal is reopened', () => {
     const { rerender, onConfirmar } = renderModal();
     // Close then reopen

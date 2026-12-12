@@ -103,57 +103,71 @@ describe('fmtCurrency', () => {
 });
 
 describe('openInWindow', () => {
-  const HTML = '<html><body>test</body></html>';
-  const BLOB_URL = 'blob:http://localhost/fake-uuid';
+  const HTML = '<!DOCTYPE html><html><body>test</body></html>';
 
-  beforeEach(() => {
-    vi.spyOn(URL, 'createObjectURL').mockReturnValue(BLOB_URL);
-    vi.spyOn(URL, 'revokeObjectURL').mockReturnValue(undefined);
-    vi.useFakeTimers();
-  });
+  function printFrame() {
+    return document.querySelector<HTMLIFrameElement>('iframe[data-print-frame]');
+  }
 
   afterEach(() => {
+    document.querySelectorAll('iframe[data-print-frame]').forEach((frame) => frame.remove());
     vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
-  it('escreve no preOpenedWin quando fornecido', () => {
-    const win = { document: { write: vi.fn(), close: vi.fn() } } as unknown as Window;
-    openInWindow(HTML, win);
-    expect(win.document.write).toHaveBeenCalledWith(HTML);
-    expect(win.document.close).toHaveBeenCalled();
-    expect(URL.createObjectURL).not.toHaveBeenCalled();
-  });
+  it('não abre janela nem aba: monta o relatório num iframe oculto da própria página', () => {
+    const openSpy = vi.spyOn(window, 'open');
+    openInWindow(HTML);
 
-  it('não chama window.open quando preOpenedWin é fornecido', () => {
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue({} as Window);
-    const win = { document: { write: vi.fn(), close: vi.fn() } } as unknown as Window;
-    openInWindow(HTML, win);
+    const frame = printFrame();
     expect(openSpy).not.toHaveBeenCalled();
+    expect(frame).not.toBeNull();
+    expect(frame!.getAttribute('srcdoc')).toBe(HTML);
+    expect(frame!.getAttribute('aria-hidden')).toBe('true');
+    expect(frame!.style.visibility).toBe('hidden');
   });
 
-  it('abre com blob URL quando não há preOpenedWin', () => {
-    const openSpy = vi.spyOn(window, 'open').mockReturnValue({} as Window);
+  it('chama a impressão do iframe a partir do código da aplicação quando o conteúdo carrega', () => {
     openInWindow(HTML);
-    expect(URL.createObjectURL).toHaveBeenCalled();
-    expect(openSpy).toHaveBeenCalledWith(BLOB_URL, '_blank', 'noopener,noreferrer');
+    const frame = printFrame()!;
+    const print = vi.fn();
+    const focus = vi.fn();
+    Object.defineProperty(frame, 'contentWindow', { configurable: true, value: { print, focus, addEventListener: vi.fn() } });
+
+    expect(print).not.toHaveBeenCalled();
+    frame.dispatchEvent(new Event('load'));
+    expect(focus).toHaveBeenCalled();
+    expect(print).toHaveBeenCalledOnce();
   });
 
-  it('usa anchor como fallback quando window.open retorna null', () => {
-    vi.spyOn(window, 'open').mockReturnValue(null);
-    const clickSpy = vi.fn();
-    vi.spyOn(document, 'createElement').mockReturnValue({ href: '', target: '', rel: '', click: clickSpy, remove: vi.fn() } as unknown as HTMLElement);
-    vi.spyOn(document.body, 'appendChild').mockReturnValue({} as Node);
+  it('remove o iframe depois da impressão', () => {
     openInWindow(HTML);
-    expect(clickSpy).toHaveBeenCalled();
+    const frame = printFrame()!;
+    const listeners: Record<string, () => void> = {};
+    Object.defineProperty(frame, 'contentWindow', {
+      configurable: true,
+      value: { print: vi.fn(), focus: vi.fn(), addEventListener: (name: string, fn: () => void) => { listeners[name] = fn; } }
+    });
+    frame.dispatchEvent(new Event('load'));
+
+    expect(printFrame()).not.toBeNull();
+    listeners.afterprint();
+    expect(printFrame()).toBeNull();
   });
 
-  it('revoga a blob URL após 60 segundos', () => {
-    vi.spyOn(window, 'open').mockReturnValue({} as Window);
+  it('remove o iframe por tempo limite quando o navegador não avisa o fim da impressão', () => {
+    vi.useFakeTimers();
     openInWindow(HTML);
-    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(60_000);
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith(BLOB_URL);
+    expect(printFrame()).not.toBeNull();
+    vi.advanceTimersByTime(5 * 60_000);
+    expect(printFrame()).toBeNull();
+  });
+
+  it('substitui o iframe de uma exportação anterior', () => {
+    openInWindow(HTML);
+    openInWindow('<html><body>outro</body></html>');
+    expect(document.querySelectorAll('iframe[data-print-frame]')).toHaveLength(1);
+    expect(printFrame()!.getAttribute('srcdoc')).toContain('outro');
   });
 });
 

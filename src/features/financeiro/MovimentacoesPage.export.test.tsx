@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { MovimentacoesPage } from './MovimentacoesPage';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
+import { clearPrintFrames, printFrameHtml } from '../../test/print-frame';
 
 // Mock only workbook — downloadRichExport and openPrintReport run for real,
 // which invokes all richExportColumns and printColumns lambdas in MovimentacoesPage.
@@ -75,9 +76,7 @@ describe('MovimentacoesPage — export column lambdas (real richExport/printRepo
       items: [{ id: 'p1', nome: 'Ana' }],
       page: 1, pageSize: 100, totalItems: 1, totalPages: 1
     } as never);
-    vi.spyOn(window, 'open').mockReturnValue({
-      document: { write: vi.fn(), close: vi.fn() }
-    } as unknown as Window);
+    clearPrintFrames();
   });
 
   afterEach(() => {
@@ -125,7 +124,7 @@ describe('MovimentacoesPage — export column lambdas (real richExport/printRepo
     expect(await screen.findByText('Salário')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
-    await waitFor(() => expect(window.open).toHaveBeenCalled());
+    await waitFor(() => expect(printFrameHtml()).not.toBeNull());
   }, 25000);
 
   it('PDF export with negative saldo covers saldo < 0 branch in handlePdfExport', async () => {
@@ -139,7 +138,7 @@ describe('MovimentacoesPage — export column lambdas (real richExport/printRepo
     expect(await screen.findByText('Conta a pagar')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
-    await waitFor(() => expect(window.open).toHaveBeenCalled());
+    await waitFor(() => expect(printFrameHtml()).not.toBeNull());
   }, 25000);
 
   it('covers hasUrlParams=true, contaBancariaInicial branch and dataInicialParam/dataFinalParam', async () => {

@@ -122,11 +122,10 @@ ${buildFiltersBar(filters)}
 
 ${buildFooter(rows.length)}
 
-<script>window.onload=function(){setTimeout(function(){window.print()},400)}</script>
 </body>
 </html>`;
 }
 
-export function openPrintReport<T>(def: PrintReportDefinition<T>, win?: Window | null): void {
-  openInWindow(buildPrintHtml(def), win);
+export function openPrintReport<T>(def: PrintReportDefinition<T>): void {
+  openInWindow(buildPrintHtml(def));
 }

@@ -86,7 +86,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 ### 3.1 Segurança
 
 #### SEG-01 — Histórico do chat do agente e filtros persistem em storage sem escopo de usuário/workspace e sobrevivem ao logout
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** features-c, core
+**Severidade:** ALTO · **Status:** Corrigido no PR #505 (paliativo: histórico e `conversaId` do chat em chaves `agente-chat:{userId}:{espaço}:…`, apagados em `clearSession` — logout e sessão expirada; chaves fixas antigas são descartadas. Seguem pendentes os filtros em `sessionStorage`, as visões salvas sem workspace e a troca do `localStorage` pelo histórico do servidor) · **Origem:** features-c, core
 - **Onde:** `features/agente/AgenteChatPage.tsx:13-14, 40, 43, 50-56, 96`; `store/auth-store.ts:54` (`clearSession` não limpa); `features/familia/FamiliaPage.tsx:93-95`; `hooks/usePersistedFilters.ts:7,16` (ex.: `filters:recorrencias` em `fin/RecurrenceListPage.tsx:43`); `hooks/useSavedViews.ts:13-15` (escopo por `userId`, sem workspace); `layouts/NeonLedgerLayout.tsx:156-158`.
 - **Problema:** mensagens do chat (saldos, gastos, links de arquivos) e `conversaId` ficam nas chaves fixas `agente-chat-mensagens`/`agente-chat-conversaId` em `localStorage`; nada as remove no logout, na expiração de sessão ou na troca de espaço. Filtros persistidos em `sessionStorage` também têm chave fixa.
 - **Impacto:** usuário B no mesmo navegador lê a conversa financeira de A e continua o mesmo `conversaId`; ao trocar de espaço, a conversa e os filtros (com IDs do espaço anterior) são reaplicados — listas vazias sem explicação e possível mistura de contexto entre tenants. Agrava: os links de arquivo persistidos apontam para `GET /api/v1/agente/arquivos/{fileId}/{nome}`, que é `[AllowAnonymous]` (`backend:AgenteController.cs:247-248`).
@@ -159,14 +159,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** usar `pagadoresAdicionaisIds`/`valoresPorPagador` (unificar em `buildPagadoresPayload`) e corrigir o teste. Conferir em produção se há contas "com vários membros" que ficaram num só.
 
 #### API-02 — "Dividir em mais meios de pagamento" não é enviado; tudo é baixado na primeira conta
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** ALTO · **Status:** Corrigido no PR #504; depende do backend #258 · **Origem:** financeiro
 - **Onde:** `fin/LiquidarModal.tsx:111, 119-130, 264-271`; `fin/module-config.tsx:596-605, 713-722`; `fin/FinancialAccountListPage.tsx:244-246`.
 - **Problema:** `meiosPagamento` só existe no form e no modal; `config.liquidar` não o repassa e o backend não tem o campo. As linhas extras também não são validadas.
 - **Impacto:** liquidar R$ 1.000 como 600 no banco A + 400 no B envia `valorLiquidacao: 1000`, `contaBancariaId: A` — saldos de A e B errados, sem aviso.
 - **Correção:** implementar no backend e repassar o campo, ou remover o botão "Dividir…" até existir suporte.
 
 #### API-03 — Lançamento rápido "Vou receber" envia o recebedor como pagador e descarta o pagador escolhido
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** ALTO · **Status:** Corrigido no PR #505 (em receber, `recebedorId` = campo Recebedor e `pagadorId` = campo Pagador, inclusive em "Salvar e lançar outro"; duplicidade conferida pelo pagador. Dados já gravados com a pessoa trocada não foram corrigidos) · **Origem:** ui-base
 - **Onde:** `components/quick-launch/QuickLaunchButton.tsx:598-605` e cópia em `:691-698`; campos `:924-973`; `podeSalvar` `:445-454`; `:486-498`; `/contracts/openapi.json` (`CriarContaReceberRequest` tem `recebedorId` e `pagadorId`); `types/financeiro.ts:141`.
 - **Problema:** no modo receber, o campo "Recebedor" (`pessoaId`) é enviado como `pagadorId`; o campo "Pagador" (`membroId`) é obrigatório mas não vai no payload; `recebedorId` nunca é enviado. O comentário em `:486-489` descreve outro mapeamento.
 - **Impacto:** "Recebedor = Maria, Pagador = Empresa X" chega como `pagadorId = Maria`, `recebedorId = null`; relatórios por pessoa/membro e reembolso ficam com a pessoa trocada. O teste `QuickLaunchButton.test.tsx:353-380` não pega.
@@ -276,20 +276,20 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** incluir `VENCIDA` (e decidir sobre `PARCIAL`) na condição; idem no diálogo de parcelas.
 
 #### BUG-04 — Importação de fatura: página e modal são cópias que já divergiram
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** ALTO · **Status:** Corrigido no PR #505 (página e modal usam o hook `useImportarFatura`: mesmo payload com vencimento da fatura e parcela, mesma regra de pular a IA, aviso quando a carga inicial falha; teste da página adicionado) · **Origem:** financeiro
 - **Onde:** `fin/ImportarFaturaPage.tsx` (469 linhas; rota `faturas/importar`; menu em `layouts/NeonLedgerLayout.tsx:31`) × `fin/ImportarFaturaModal.tsx` (491 linhas). Página `:166-172` não envia `dataVencimentoFatura`, `numeroParcela`, `quantidadeParcelas` (modal `:185-194` envia); página chama a IA sempre (`:126-127`), modal pula (`:148`); página sem `.catch` na carga inicial (`:64-75`) e sem teste.
 - **Impacto:** o mesmo PDF importado pelo menu cria lançamentos sem a fatura/parcela que o parser identificou; pelo botão da lista sai certo.
 - **Correção:** extrair `useImportarFatura` + `<ImportarFaturaContent>` para os dois invólucros, ou apagar a página e apontar a rota para a lista com o modal aberto.
 
 #### BUG-05 — "Editar" compra planejada abre formulário de criação vazio e cria duplicata
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** ALTO · **Status:** Corrigido no PR #505 (a rota `:id` carrega a compra, salva com `atualizar` e aceita a data já salva; compra já realizada não abre para edição. Cancelar pela UI passa a ser possível pelo campo Status da edição; não há ação de excluir) · **Origem:** features-c
 - **Onde:** `routes/route-definitions.tsx:165-166` (`:id` → `NovaCompraPlanejadaPage`); `features/compras-planejadas/NovaCompraPlanejadaPage.tsx:177` (sempre `criar`); `features/compras-planejadas/ComprasPlanejadasListPage.tsx:226-230`; `services/http/compras-planejadas-api.ts:38` (`atualizar` sem chamadas).
 - **Problema:** a página não lê o id da rota.
 - **Impacto:** "Editar" na compra "Geladeira R$ 4.000" mostra formulário em branco; confirmar cria uma segunda compra e a original fica inalterada. Também não há como cancelar/excluir uma compra planejada pela UI.
 - **Correção:** na rota `:id`, carregar `obterPorId`, `reset` no form, `atualizar` no submit, ajustar rótulos; teste do fluxo de edição.
 
 #### BUG-06 — Planos: "Adiantar parcela" e "Cancelar" sem tratamento de erro; adiantar gera lançamento com um clique
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** ALTO · **Status:** Corrigido no PR #505 ("Adiantar parcela" e "Cancelar" abrem `ConfirmDialog` — o de adiantar mostra valor e conta — e notificam sucesso e erro da API) · **Origem:** features-c
 - **Onde:** `features/planos/PlanosPage.tsx:415-423, 535, 537`.
 - **Problema:** as mutations não têm `onError` nem feedback; o interceptor global só notifica 5xx/rede, então 4xx falha em silêncio. "Adiantar" movimenta dinheiro sem confirmação; "Cancelar" usa `confirm()` nativo.
 - **Impacto:** toque acidental cria parcela e conta a pagar sem desfazer; recusa 422 não mostra nada e o usuário toca de novo.
@@ -303,14 +303,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** limpar sessão só com 401/403 do refresh; em erro de rede/5xx, estado "sem conexão" com "Tentar novamente" e, no interceptor, rejeitar o erro original sem `clearSession`.
 
 #### BUG-08 — Exportação PDF: janela pré-aberta com `noopener` é sempre `null` e o auto-print conflita com a CSP
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** ui-base (ALTO), core (MÉDIO)
+**Severidade:** ALTO · **Status:** Corrigido no PR #505 (sem `window.open`: relatório em `<iframe>` oculto com `srcdoc` e `print()` chamado pela aplicação; script inline removido do HTML; `printDashboard` passa a imprimir. Não testado em Chrome, Safari iOS nem PWA instalado) · **Origem:** ui-base (ALTO), core (MÉDIO)
 - **Onde:** `components/data/ExportButton.tsx:63, 74`; `fin/FaturaDetailPage.tsx:229`; `shared/export/printReportShared.ts:100-119`; `shared/export/printReport.ts:125`; `shared/export/printReportMobile.ts:139`; `shared/export/printDashboard.ts:276`; `security/content-security-policy.ts:9`.
 - **Problema:** (a) `window.open(url, target, 'noopener')` retorna `null` por especificação: a aba `about:blank` fica em branco para sempre e uma segunda aba é aberta fora do gesto do usuário (sujeita a bloqueio de popup); (b) o HTML depende de `<script>…window.print()</script>` inline, e documentos `blob:`/`about:blank` herdam a CSP `script-src 'self'` (não verificado em runtime; em dev funciona porque a CSP de dev tem `'unsafe-inline'`); (c) `printDashboard` nem tem o script.
 - **Impacto:** "PDF" abre aba vazia, o relatório aparece em outra aba (ou é bloqueado) e o diálogo de impressão não abre. Os testes mascaram (`ExportButton.test.tsx:46-57` mocka `window.open`).
 - **Correção:** `<iframe>` oculto same-origin + `contentWindow.print()` (ou `window.open('', '_blank')` sem `noopener`, `win.opener = null`, `win.print()` a partir do código da aplicação); fechar `win` no `catch`; testar em Chrome, Safari iOS e PWA instalado.
 
 #### BUG-09 — Cabeçalhos "ordenáveis" que não ordenam em 5 tabelas; `sorter` por função é ignorado
-**Severidade:** ALTO · **Status:** Corrigido no PR #502 (sem `onTableChange` a tabela ordena as próprias linhas: `sorter` em função ou valor do `dataIndex`, números e datas pelo valor, vazios no fim; colunas sem `dataIndex` nem função deixam de ser clicáveis; `aria-sort` segue pendente) · **Origem:** ui-base
+**Severidade:** ALTO · **Status:** Corrigido no PR #502 (sem `onTableChange` a tabela ordena as próprias linhas: `sorter` em função ou valor do `dataIndex`, números e datas pelo valor, vazios no fim; colunas sem `dataIndex` nem função deixam de ser clicáveis; `aria-sort` adicionado no PR #505) · **Origem:** ui-base
 - **Onde:** `components/data/AppDataTable.tsx:87-90, 446-465`; consumidores sem `onTableChange`: `features/cadastros/PessoaResumoFinanceiroPage.tsx`, `features/conciliacao/ConciliacaoListPage.tsx`, `features/conciliacao/ConciliacaoDetailPage.tsx`, `features/dashboard/components/DashboardTransactionList.tsx`, `features/importacoes-whatsapp/ImportacaoWhatsappDetailPage.tsx` (`sorter` por função em `:800, :814`, nunca chamado).
 - **Problema:** toda coluna é ordenável por padrão, mas não existe ordenação client-side; o clique só alterna o ícone.
 - **Impacto:** o usuário conclui que a ordenação está quebrada; diverge de `/docs/SHARED_TABLE_STANDARD_2026_10_15.md`.
