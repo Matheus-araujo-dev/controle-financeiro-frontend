@@ -22,9 +22,6 @@ export const DashboardOperationalAgenda: React.FC<DashboardOperationalAgendaProp
     <div className="p-6 flex flex-col gap-6 bg-surface-container-low rounded-2xl border border-white/6">
       <div className="flex justify-between items-center">
         <h3 className="text-lg font-headline font-bold">Agenda</h3>
-        <button className="p-1 hover:bg-surface-container-highest rounded transition-colors">
-          <span className="material-symbols-outlined text-lg text-on-surface-variant">more_horiz</span>
-        </button>
       </div>
 
       <div className="space-y-6 overflow-y-auto max-h-[340px] pr-2 custom-scrollbar">

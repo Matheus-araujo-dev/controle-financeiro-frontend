@@ -7,10 +7,6 @@ interface KpiCardProps {
   icon: string;
   color: 'primary' | 'error' | 'secondary' | 'neutral';
   supportText?: string;
-  trend?: {
-    value: string;
-    isUp: boolean;
-  };
   progress?: number;
 }
 
@@ -19,9 +15,8 @@ const KpiCard: React.FC<KpiCardProps> = ({
   value, 
   icon, 
   color, 
-  supportText, 
-  trend,
-  progress 
+  supportText,
+  progress
 }) => {
   const iconColors = {
     primary: 'text-primary',
@@ -48,16 +43,7 @@ const KpiCard: React.FC<KpiCardProps> = ({
           {formatCurrencyBRL(value)}
         </p>
 
-        {trend && (
-          <p className={`text-[11px] flex items-center gap-1 mt-1 font-semibold ${trend.isUp ? 'text-primary' : 'text-error'}`}>
-            <span className="material-symbols-outlined text-[12px]">
-              {trend.isUp ? 'trending_up' : 'trending_down'}
-            </span>
-            {trend.value}
-          </p>
-        )}
-
-        {supportText && !trend && (
+        {supportText && (
           <p className="text-xs sm:text-[13px] text-on-surface-variant mt-1 font-medium">
             {supportText}
           </p>

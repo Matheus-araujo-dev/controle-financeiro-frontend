@@ -8,7 +8,6 @@ import type { DashboardContaResumo } from '../../../types/dashboard';
 interface DashboardPendingActionsProps {
   vencidas: DashboardContaResumo[];
   aVencer: DashboardContaResumo[];
-  onLiquidar?: (item: DashboardContaResumo) => void;
 }
 
 type PendingGroup = 'vencidas' | 'hoje' | 'semana' | 'mes';
@@ -35,8 +34,7 @@ const groupConfig: Record<PendingGroup, { label: string; icon: string; tone: 'da
 
 export const DashboardPendingActions: React.FC<DashboardPendingActionsProps> = ({
   vencidas,
-  aVencer,
-  onLiquidar
+  aVencer
 }) => {
   const navigate = useNavigate();
   const groups = groupByUrgency(vencidas, aVencer);
@@ -129,17 +127,6 @@ export const DashboardPendingActions: React.FC<DashboardPendingActionsProps> = (
                       <span className={`text-sm font-bold ${item.tipoLancamento === 'ContaPagar' ? 'text-error' : 'text-primary'}`}>
                         {formatCurrencyBRL(item.valor)}
                       </span>
-                      {onLiquidar && key !== 'mes' && (
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); onLiquidar(item); }}
-                          className="opacity-0 group-hover:opacity-100 flex items-center justify-center w-7 h-7 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-all"
-                          aria-label={`Liquidar ${item.descricao}`}
-                          title="Liquidar"
-                        >
-                          <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-                        </button>
-                      )}
                     </div>
                   </li>
                 ))}
