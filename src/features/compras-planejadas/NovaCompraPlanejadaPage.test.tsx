@@ -196,6 +196,27 @@ describe('NovaCompraPlanejadaPage', () => {
     expect(screen.getByLabelText('Pagador')).toBeInTheDocument();
   });
 
+  it('carrega pagadores com o mesmo filtro da recarga pós-cadastro rápido (BUG-30)', async () => {
+    renderPage();
+    await screen.findByText('Classificação Técnica');
+    expect(cadastrosApi.pessoas.listar).toHaveBeenCalledWith({ page: 1, pageSize: 500, search: '', ativo: true, ehPagador: true });
+  });
+
+  it('desligar "Parcelável" limpa as parcelas desejadas e não envia valor oculto (BUG-30)', async () => {
+    renderPage();
+    await fillRequired();
+    await userEvent.click(screen.getByLabelText('Parcelável'));
+    fireEvent.change(screen.getByLabelText('Parcelas Desejadas'), { target: { value: '1' } });
+    await userEvent.click(screen.getByLabelText('Parcelável'));
+    expect(screen.queryByLabelText('Parcelas Desejadas')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar Planejamento' }));
+
+    await waitFor(() =>
+      expect(comprasPlanejadasApi.criar).toHaveBeenCalledWith(expect.objectContaining({ parcelavel: false, quantidadeParcelasDesejada: null }))
+    );
+  });
+
   it('submits the planned purchase payload and navigates back to the planner', async () => {
     renderPage();
 

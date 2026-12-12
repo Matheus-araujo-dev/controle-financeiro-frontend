@@ -210,6 +210,27 @@ describe('RealizarCompraPlanejadaPage', () => {
     );
   }, 30000);
 
+  it('mantém as parcelas desejadas do planejamento ao escolher cartão, mesmo após outra forma (BUG-29)', async () => {
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Realizar Compra' })).toBeInTheDocument();
+    await selectDateInDateInput('Data da Compra', '2026-05-12');
+
+    await selectCombo('Forma de Pagamento', 'Pix');
+    await selectCombo('Forma de Pagamento', 'Cartao de credito');
+    await selectCombo('Beneficiário / Recebedor', 'Fornecedor A');
+    await selectCombo('Cartão', 'Visa Platinum - final 4242');
+
+    expect(await screen.findByText('3X Parcelado')).toBeInTheDocument();
+    expect(screen.getByLabelText('Parcelas')).toHaveValue('3');
+
+    await submitPurchase();
+
+    await waitFor(() =>
+      expect(comprasPlanejadasApi.realizar).toHaveBeenCalledWith('cp-1', expect.objectContaining({ cartaoId: 'cartao-1', quantidadeParcelas: 3 }))
+    );
+  }, 30000);
+
   it('gera conta a pagar pendente para forma sem baixa automatica', async () => {
     renderPage();
 
