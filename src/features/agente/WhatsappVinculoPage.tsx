@@ -1,19 +1,54 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import axios from 'axios';
 import { Alert, Card, Divider, Form, Input, InputNumber, Popconfirm, Spin, Switch, Tag, Typography } from 'antd';
-import { MobileOutlined, CheckCircleOutlined, DisconnectOutlined, BellOutlined, WhatsAppOutlined, QrcodeOutlined, ReloadOutlined } from '@ant-design/icons';
+import { MobileOutlined, CheckCircleOutlined, ClockCircleOutlined, DisconnectOutlined, BellOutlined, WhatsAppOutlined, QrcodeOutlined, ReloadOutlined } from '@ant-design/icons';
 import { agenteApi, type WhatsappAlertasResponse, type WhatsappStatusResponse } from '../../services/http/agente-api';
-import { getApiErrorMessage } from '../../services/http/api-error';
+import { getApiErrorMessage, getApiFieldErrors } from '../../services/http/api-error';
+import { useAuthStore } from '../../store/auth-store';
 import { notify } from '../../store/notification-store';
 import { Button } from '../../components/ui/Button';
 
 const { Title, Text, Paragraph } = Typography;
 
+const PAPEL_ADMINISTRADOR = 'Administrador';
+const VALIDADE_CODIGO_MINUTOS = 15;
+const TENTATIVAS_CODIGO = 5;
+const MENSAGEM_AGUARDE_NOVO_CODIGO = 'Aguarde um minuto antes de pedir um novo código.';
+
+type VinculoQueryData = {
+  status: WhatsappStatusResponse | null;
+  alertas: WhatsappAlertasResponse | null;
+  statusError: string | null;
+};
+
+function httpStatus(error: unknown): number | undefined {
+  return axios.isAxiosError(error) ? error.response?.status : undefined;
+}
+
+function SomenteAdministradoresPareiam() {
+  return (
+    <Alert
+      type="info"
+      showIcon
+      message="Pareamento do bot"
+      description="Somente administradores podem parear o WhatsApp do bot. Você ainda pode vincular o seu número abaixo."
+    />
+  );
+}
+
 function WhatsappQrSection() {
-  const { data, isLoading, refetch, isFetching } = useQuery({
+  const { data, error, isLoading, refetch, isFetching } = useQuery({
     queryKey: ['whatsapp', 'qr'],
     queryFn: () => agenteApi.obterQrWhatsapp(),
+    // 403 (sem permissão) e 429 (limite de requisições) não melhoram repetindo.
+    retry: (failureCount, err) => {
+      const status = httpStatus(err);
+      return status !== 403 && status !== 429 && failureCount < 1;
+    },
+    refetchOnWindowFocus: false,
     refetchInterval: (query) => {
+      if (query.state.status === 'error') return false;
       const status = query.state.data?.status;
       if (status === 'qr') return 5_000;
       if (status === 'disconnected') return 10_000;
@@ -29,6 +64,32 @@ function WhatsappQrSection() {
           <Spin size="large" />
         </div>
       </Card>
+    );
+  }
+
+  const erroStatus = error ? httpStatus(error) : undefined;
+
+  if (erroStatus === 403) {
+    return <SomenteAdministradoresPareiam />;
+  }
+
+  if (error) {
+    return (
+      <Alert
+        type="warning"
+        showIcon
+        message={erroStatus === 429 ? 'Muitas consultas ao pareamento' : 'WhatsApp indisponível'}
+        description={
+          erroStatus === 429
+            ? 'Muitas consultas em pouco tempo. Aguarde um instante antes de tentar de novo.'
+            : 'Não foi possível conectar ao WhatsApp agora. Tente novamente em instantes.'
+        }
+        action={
+          <Button size="sm" onClick={() => refetch()} loading={isFetching} icon={<ReloadOutlined />}>
+            Tentar novamente
+          </Button>
+        }
+      />
     );
   }
 
@@ -56,8 +117,8 @@ function WhatsappQrSection() {
       <Alert
         type="warning"
         showIcon
-        message="Bridge indisponível"
-        description="Não foi possível conectar ao WhatsApp Bridge. Verifique se o serviço está rodando no Railway."
+        message="WhatsApp indisponível"
+        description="Não foi possível conectar ao WhatsApp agora. Tente novamente em instantes."
         action={
           <Button size="sm" onClick={() => refetch()} loading={isFetching} icon={<ReloadOutlined />}>
             Tentar novamente
@@ -124,16 +185,21 @@ function WhatsappQrSection() {
 
 export function WhatsappVinculoPage() {
   const queryClient = useQueryClient();
+  const papel = useAuthStore((state) => state.currentUser?.workspace?.papel ?? state.currentUser?.familia?.papel);
+  // Papel desconhecido (sessão sem espaço carregado): deixa a API decidir e trata o 403.
+  const podeParear = !papel || papel === PAPEL_ADMINISTRADOR;
   const [salvando, setSalvando] = useState(false);
+  const [reenviando, setReenviando] = useState(false);
+  const [conferindo, setConferindo] = useState(false);
   const [salvandoAlertas, setSalvandoAlertas] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [form] = Form.useForm<{ telefone: string }>();
   const [formAlertas] = Form.useForm<WhatsappAlertasResponse>();
   const hasInitializedForms = useRef(false);
 
-  const { data: queryData, isLoading } = useQuery({
+  const { data: queryData, isLoading, refetch } = useQuery({
     queryKey: ['whatsapp', 'vinculo'],
-    queryFn: async () => {
+    queryFn: async (): Promise<VinculoQueryData> => {
       const [s, al] = await Promise.allSettled([
         agenteApi.obterStatusWhatsapp(),
         agenteApi.obterAlertasWhatsapp()
@@ -144,11 +210,22 @@ export function WhatsappVinculoPage() {
         statusError: s.status === 'rejected' ? getApiErrorMessage(s.reason) : null
       };
     },
-    staleTime: 60_000
+    staleTime: 60_000,
+    // A confirmação acontece fora do app (resposta no WhatsApp): ao voltar para a
+    // janela com verificação pendente, confere de novo. Sem polling.
+    refetchOnWindowFocus: (query) => (query.state.data?.status?.verificacaoPendente ? 'always' : false)
   });
 
   const status = queryData?.status ?? null;
   const alertas = queryData?.alertas ?? null;
+  const pendente = !status?.ativo && Boolean(status?.verificacaoPendente) && Boolean(status?.telefone);
+
+  const aplicarStatus = (res: WhatsappStatusResponse) =>
+    queryClient.setQueryData<VinculoQueryData>(['whatsapp', 'vinculo'], (old) => ({
+      alertas: old?.alertas ?? null,
+      statusError: null,
+      status: res
+    }));
 
   useEffect(() => {
     if (!queryData || hasInitializedForms.current) return;
@@ -163,12 +240,50 @@ export function WhatsappVinculoPage() {
     setErro(null);
     try {
       const res = await agenteApi.registrarWhatsapp({ telefone: values.telefone });
-      queryClient.setQueryData(['whatsapp', 'vinculo'], (old: typeof queryData) => ({ ...old, status: res }));
-      notify('success', 'WhatsApp vinculado com sucesso.');
+      aplicarStatus(res);
+      if (res.ativo) {
+        notify('success', 'Este número já está vinculado.');
+      } else {
+        notify('success', 'Enviamos um código para o número informado. Responda o código na conversa com o bot para ativar o vínculo.');
+      }
     } catch (err) {
-      setErro(getApiErrorMessage(err));
+      setErro(getApiFieldErrors(err).telefone?.[0] ?? getApiErrorMessage(err));
     } finally {
       setSalvando(false);
+    }
+  };
+
+  const reenviarCodigo = async () => {
+    if (!status?.telefone) return;
+    setReenviando(true);
+    setErro(null);
+    try {
+      const res = await agenteApi.registrarWhatsapp({ telefone: status.telefone });
+      aplicarStatus(res);
+      notify('success', 'Enviamos um novo código para o seu WhatsApp.');
+    } catch (err) {
+      // O backend recusa com 400 um novo código pedido menos de 1 minuto depois do anterior.
+      const mensagemCampo = getApiFieldErrors(err).telefone?.[0];
+      setErro(mensagemCampo ?? (httpStatus(err) === 400 ? MENSAGEM_AGUARDE_NOVO_CODIGO : getApiErrorMessage(err)));
+    } finally {
+      setReenviando(false);
+    }
+  };
+
+  const conferirConfirmacao = async () => {
+    setConferindo(true);
+    setErro(null);
+    try {
+      const { data: atual } = await refetch();
+      if (atual?.status?.ativo) {
+        notify('success', 'WhatsApp confirmado. O vínculo está ativo.');
+      } else if (atual?.statusError) {
+        setErro(atual.statusError);
+      } else {
+        notify('info', 'Ainda não recebemos a sua resposta com o código. Confira a conversa com o bot no WhatsApp.');
+      }
+    } finally {
+      setConferindo(false);
     }
   };
 
@@ -177,10 +292,7 @@ export function WhatsappVinculoPage() {
     setErro(null);
     try {
       await agenteApi.desativarWhatsapp();
-      queryClient.setQueryData(['whatsapp', 'vinculo'], (old: typeof queryData) => ({
-        ...old,
-        status: { telefone: null, ativo: false, verificadoEm: null }
-      }));
+      aplicarStatus({ telefone: null, ativo: false, verificadoEm: null, verificacaoPendente: false });
       form.resetFields();
       notify('success', 'WhatsApp desvinculado.');
     } catch (err) {
@@ -194,7 +306,11 @@ export function WhatsappVinculoPage() {
     setSalvandoAlertas(true);
     try {
       const res = await agenteApi.salvarAlertasWhatsapp(values);
-      queryClient.setQueryData(['whatsapp', 'vinculo'], (old: typeof queryData) => ({ ...old, alertas: res }));
+      queryClient.setQueryData<VinculoQueryData>(['whatsapp', 'vinculo'], (old) => ({
+        status: old?.status ?? null,
+        statusError: old?.statusError ?? null,
+        alertas: res
+      }));
       formAlertas.setFieldsValue(res);
       notify('success', 'Configurações de alertas salvas.');
     } catch (err) {
@@ -215,7 +331,7 @@ export function WhatsappVinculoPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
       {/* ── Conexão do Bridge ─────────────────────────────────────── */}
-      <WhatsappQrSection />
+      {podeParear ? <WhatsappQrSection /> : <SomenteAdministradoresPareiam />}
 
       <Divider className="border-outline-variant" />
 
@@ -242,6 +358,42 @@ export function WhatsappVinculoPage() {
               </div>
             </div>
             <Tag color="success">Ativo</Tag>
+          </div>
+        </Card>
+      )}
+
+      {pendente && (
+        <Card className="bg-surface-container border-outline-variant" size="small">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ClockCircleOutlined className="text-amber-400" />
+                <Text className="text-on-surface font-medium">{status?.telefone}</Text>
+              </div>
+              <Tag color="warning">Aguardando confirmação</Tag>
+            </div>
+            <Paragraph className="text-sm text-on-surface-variant !mb-0">
+              Enviamos um código de 6 dígitos para este número. Responda só com o código na conversa com o bot no
+              WhatsApp para ativar o vínculo.
+            </Paragraph>
+            <Text className="block text-xs text-on-surface-variant">
+              O código vale {VALIDADE_CODIGO_MINUTOS} minutos e aceita até {TENTATIVAS_CODIGO} tentativas. Um novo
+              código pode ser pedido depois de 1 minuto.
+            </Text>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={conferirConfirmacao} loading={conferindo} icon={<CheckCircleOutlined />}>
+                Já confirmei
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={reenviarCodigo}
+                loading={reenviando}
+                icon={<ReloadOutlined />}
+              >
+                Reenviar código
+              </Button>
+            </div>
           </div>
         </Card>
       )}
@@ -274,7 +426,7 @@ export function WhatsappVinculoPage() {
               {status?.ativo ? 'Atualizar número' : 'Vincular WhatsApp'}
             </Button>
 
-            {status?.ativo && (
+            {(status?.ativo || pendente) && (
               <Popconfirm
                 title="Desvincular WhatsApp?"
                 description="O bot não responderá mais mensagens deste número."
@@ -301,7 +453,8 @@ export function WhatsappVinculoPage() {
             <li>Envie uma mensagem para o número da família no WhatsApp.</li>
             <li>O agente responde perguntas financeiras e registra lançamentos.</li>
             <li>Envie foto de comprovante ou áudio — o agente extrai os dados.</li>
-            <li>Somente números cadastrados aqui receberão respostas.</li>
+            <li>Somente números cadastrados e confirmados aqui receberão respostas.</li>
+            <li>O vínculo só é ativado depois que você responde, no WhatsApp, o código enviado ao número.</li>
           </ul>
         }
       />

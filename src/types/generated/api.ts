@@ -3076,6 +3076,7 @@ export interface WhatsappPerfilResponse {
   ativo?: boolean;
   /** @format date-time */
   verificadoEm?: string | null;
+  verificacaoPendente?: boolean;
 }
 
 export interface WhatsappRegistrarRequest {
