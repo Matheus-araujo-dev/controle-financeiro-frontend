@@ -93,7 +93,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** paliativo imediato — prefixar as chaves com `userId:workspaceId` e removê-las em `clearSession`/troca de workspace. Definitivo — trocar o `localStorage` pelo histórico do servidor (`GET /agente/conversas`, já existente; ver API-09).
 
 #### SEG-02 — QR de pareamento do bridge WhatsApp exposto a qualquer usuário autenticado
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** features-c (texto do erro também em telas)
+**Severidade:** ALTO · **Status:** Corrigido no PR #509; depende do backend #261 (o endpoint `qr` passa a exigir Administrador; a tela só mostra o pareamento a administradores, trata 403/429 sem repetir a requisição e usa texto de erro neutro. A rota `agente/whatsapp` segue aberta a todos os papéis, porque o vínculo do próprio número é de cada usuário) · **Origem:** features-c (texto do erro também em telas)
 - **Onde:** `features/agente/WhatsappVinculoPage.tsx:12-23, 57-66, 84-92, 218`; `routes/router.tsx:126-128` (rota sem restrição de papel); `backend:PerfilWhatsappController.cs:94-100` (só `[Authorize]`).
 - **Problema:** a seção "Parear WhatsApp" aparece para todo usuário de qualquer família e faz polling do QR do bridge, que é recurso único da instalação. A mensagem de erro expõe infraestrutura ("Verifique se o serviço está rodando no Railway", linha 60).
 - **Impacto:** com o bridge desconectado, qualquer usuário logado (inclusive convidado "Visualizador" de outra família) escaneia o QR e passa a ser o número do bot, recebendo mensagens, comprovantes e áudios de todas as famílias.

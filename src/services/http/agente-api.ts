@@ -23,6 +23,8 @@ export interface WhatsappStatusResponse {
   telefone: string | null;
   ativo: boolean;
   verificadoEm: string | null;
+  /** true enquanto o código enviado ao número ainda não foi respondido no WhatsApp. */
+  verificacaoPendente?: boolean;
 }
 
 export interface WhatsappRegistrarRequest {
