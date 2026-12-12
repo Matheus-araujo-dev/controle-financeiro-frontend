@@ -43,8 +43,9 @@ import {
 } from './schemas';
 import { applyCpfCnpjMask, type InputMaskKind } from './input-masks';
 import { formatCurrencyBRL } from '../../shared/currency';
-import { filterContaGerencialLancavel, mapContaGerencialSelectOptionsWithData, buildContaGerencialOptionLabel, sortContasGerenciaisByCodigo } from '../../shared/conta-gerencial';
+import { filterContaGerencialLancavel, mapContaGerencialSelectOptionsWithData, buildContaGerencialOptionLabel, collectContaGerencialAncestors, sortContasGerenciaisByCodigo } from '../../shared/conta-gerencial';
 import { isCartaoTipo } from './forma-pagamento';
+import { loadAllItems } from '../../shared/load-all-pages';
 
 export type SelectOption = {
   label: string;
@@ -65,6 +66,8 @@ export type FormFieldConfig<TPayload> = {
   loadOptions?: () => Promise<SelectOption[]>;
   /** Carrega opções dinamicamente com base nos valores atuais do formulário. */
   loadOptionsWith?: (values: Record<string, unknown>) => Promise<SelectOption[]>;
+  /** PERF-03: campos do formulário de que `loadOptionsWith` depende; só eles recarregam as opções. */
+  dependsOn?: string[];
   placeholder?: string;
   min?: number;
   max?: number;
@@ -101,6 +104,22 @@ function confirmarInativacao(record: { nome?: string | null; descricao?: string 
   };
 }
 
+/** ARQ-04: ação Ativar/Inativar de linha, igual em todos os cadastros (antes copiada cinco vezes). */
+export function makeToggleStatusAction<TSummary extends { id: string; ativo: boolean; nome?: string | null; descricao?: string | null }>(api: {
+  ativar: (id: string) => Promise<unknown>;
+  inativar: (id: string) => Promise<unknown>;
+}): RowAction<TSummary> {
+  return {
+    key: 'toggle-status',
+    label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
+    confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
+    icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
+    onClick: async (record) => {
+      await (record.ativo ? api.inativar(record.id) : api.ativar(record.id));
+    }
+  };
+}
+
 export type MasterDataModuleConfig<
   TSummary extends { id: string } = { id: string },
   TDetail = unknown,
@@ -113,8 +132,6 @@ export type MasterDataModuleConfig<
   createLabel?: string;
   routeBase: string;
   emptyMessage: string;
-  listDescription: string;
-  formDescription: string;
   columns: TableColumnsType<TSummary>;
   filters: FilterFieldConfig<TFilters>[];
   fields: FormFieldConfig<TPayload>[];
@@ -175,47 +192,44 @@ function renderCurrency(value: number | null | undefined) {
   return formatCurrencyBRL(value);
 }
 
-async function loadContaBancariaOptions() {
-  const response = await cadastrosApi.contasBancarias.listar({
-    page: 1,
-    pageSize: 500,
-    search: ''
-  });
+const OPTIONS_PAGE_SIZE = 200;
 
-  return response.items.map((item) => ({
+async function loadContaBancariaOptions() {
+  const items = await loadAllItems((page) => cadastrosApi.contasBancarias.listar({
+    page,
+    pageSize: OPTIONS_PAGE_SIZE,
+    search: ''
+  }));
+
+  return items.map((item) => ({
     label: `${item.nome} - ${item.banco}`,
     value: item.id
   }));
 }
 
 async function loadContaGerencialOptions(filters?: Partial<ContaGerencialFilters>) {
-  const response = await cadastrosApi.contasGerenciais.listar({
-    page: 1,
-    pageSize: 500,
+  const items = await loadAllItems((page) => cadastrosApi.contasGerenciais.listar({
+    page,
+    pageSize: OPTIONS_PAGE_SIZE,
     search: '',
     ...filters
-  });
+  }));
 
-  return mapContaGerencialSelectOptionsWithData(response.items);
+  return mapContaGerencialSelectOptionsWithData(items);
 }
 
 async function loadContaGerencialLancavelOptions(tipo: 'Despesa' | 'Receita') {
-  const response = await cadastrosApi.contasGerenciais.listar({
-    page: 1,
-    pageSize: 200,
+  const items = await loadAllItems((page) => cadastrosApi.contasGerenciais.listar({
+    page,
+    pageSize: OPTIONS_PAGE_SIZE,
     search: '',
     tipo
-  });
+  }));
 
-  const allById = new Map(response.items.map((item) => [item.id, item]));
+  const allById = new Map(items.map((item) => [item.id, item]));
 
-  return sortContasGerenciaisByCodigo(filterContaGerencialLancavel(response.items)).map((item) => {
-    const ancestors: string[] = [];
-    let current = item.contaPaiId ? allById.get(item.contaPaiId) : undefined;
-    while (current) {
-      ancestors.push(buildContaGerencialOptionLabel(current));
-      current = current.contaPaiId ? allById.get(current.contaPaiId) : undefined;
-    }
+  return sortContasGerenciaisByCodigo(filterContaGerencialLancavel(items)).map((item) => {
+    const ancestors = collectContaGerencialAncestors(item, allById).map((ancestor) => buildContaGerencialOptionLabel(ancestor));
     return {
       label: buildContaGerencialOptionLabel(item),
       value: item.id,
@@ -231,27 +245,27 @@ async function loadContaGerencialContrariaOptions(values: Record<string, unknown
 }
 
 async function loadPessoaOptions() {
-  const response = await cadastrosApi.pessoas.listar({
-    page: 1,
-    pageSize: 500,
+  const items = await loadAllItems((page) => cadastrosApi.pessoas.listar({
+    page,
+    pageSize: OPTIONS_PAGE_SIZE,
     search: '',
     ativo: true
-  });
+  }));
 
-  return response.items.map((item) => ({
+  return items.map((item) => ({
     label: item.nome,
     value: item.id
   }));
 }
 
 async function loadFormaPagamentoOptions() {
-  const response = await cadastrosApi.formasPagamento.listar({
-    page: 1,
-    pageSize: 500,
+  const items = await loadAllItems((page) => cadastrosApi.formasPagamento.listar({
+    page,
+    pageSize: OPTIONS_PAGE_SIZE,
     search: ''
-  });
+  }));
 
-  return response.items.map((item) => ({
+  return items.map((item) => ({
     label: item.nome,
     value: item.id
   }));
@@ -264,8 +278,6 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
   createLabel: 'Nova pessoa',
   routeBase: '/pessoas',
   emptyMessage: 'Nenhuma pessoa cadastrada.',
-  listDescription: 'Cadastros de pagadores, recebedores e contrapartes.',
-  formDescription: 'Use o cadastro para manter a base de pessoas consistente com o backend, incluindo uma ou mais chaves Pix.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Tipo', dataIndex: 'tipoPessoa', key: 'tipoPessoa', mobileRole: 'subtitle' },
@@ -302,13 +314,15 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
       name: 'contaGerencialDespesaId',
       label: 'Conta gerencial de despesa padrão',
       kind: 'select',
-      loadOptions: () => loadContaGerencialLancavelOptions('Despesa')
+      loadOptions: () => loadContaGerencialLancavelOptions('Despesa'),
+      nullable: true
     },
     {
       name: 'contaGerencialReceitaId',
       label: 'Conta gerencial de receita padrão',
       kind: 'select',
-      loadOptions: () => loadContaGerencialLancavelOptions('Receita')
+      loadOptions: () => loadContaGerencialLancavelOptions('Receita'),
+      nullable: true
     }
   ],
   schema: pessoaSchema,
@@ -355,8 +369,8 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
   }),
   checkDuplicate: async (nome, excludeId) => {
     if (!nome.trim()) return null;
-    const result = await cadastrosApi.pessoas.listar({ page: 1, pageSize: 10, search: nome.trim() });
-    const matches = result.items.filter(
+    const items = await loadAllItems((page) => cadastrosApi.pessoas.listar({ page, pageSize: OPTIONS_PAGE_SIZE, search: nome.trim() }));
+    const matches = items.filter(
       (p) => p.nome.toLowerCase() === nome.trim().toLowerCase() && p.id !== excludeId
     );
     return matches.length > 0 ? matches.map((p) => ({ id: p.id, nome: p.nome })) : null;
@@ -374,20 +388,7 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
       icon: <BarChartOutlined />,
       href: (record) => `/pessoas/${record.id}/resumo-financeiro`
     },
-    {
-      key: 'toggle-status',
-      label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
-      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
-      icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
-      onClick: async (record) => {
-        if (record.ativo) {
-          await cadastrosApi.pessoas.inativar(record.id);
-          return;
-        }
-
-        await cadastrosApi.pessoas.ativar(record.id);
-      }
-    }
+    makeToggleStatusAction(cadastrosApi.pessoas)
   ]
 };
 
@@ -403,8 +404,6 @@ export const formasPagamentoModuleConfig: MasterDataModuleConfig<
   createLabel: 'Nova forma de pagamento',
   routeBase: '/formas-pagamento',
   emptyMessage: 'Nenhuma forma de pagamento cadastrada.',
-  listDescription: 'Cadastros de meios de pagamento para uso operacional.',
-  formDescription: 'Configure cartão, baixa automática e disponibilidade da forma de pagamento.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Tipo', dataIndex: 'tipo', key: 'tipo', mobileRole: 'subtitle' },
@@ -470,20 +469,7 @@ export const formasPagamentoModuleConfig: MasterDataModuleConfig<
       icon: <EditOutlined />,
       href: (record) => `/formas-pagamento/${record.id}`
     },
-    {
-      key: 'toggle-status',
-      label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
-      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
-      icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
-      onClick: async (record) => {
-        if (record.ativo) {
-          await cadastrosApi.formasPagamento.inativar(record.id);
-          return;
-        }
-
-        await cadastrosApi.formasPagamento.ativar(record.id);
-      }
-    }
+    makeToggleStatusAction(cadastrosApi.formasPagamento)
   ]
 };
 
@@ -499,8 +485,6 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
   createLabel: 'Nova conta bancária',
   routeBase: '/contas-bancarias',
   emptyMessage: 'Nenhuma conta bancária cadastrada.',
-  listDescription: 'Base de contas para saldo inicial, baixa automática e pagamentos.',
-  formDescription: 'Cadastre dados bancários e saldo inicial para preparar o fluxo de caixa.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Banco', dataIndex: 'banco', key: 'banco', mobileRole: 'subtitle' },
@@ -598,20 +582,7 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
       icon: <EditOutlined />,
       href: (record) => `/contas-bancarias/${record.id}`
     },
-    {
-      key: 'toggle-status',
-      label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
-      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
-      icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
-      onClick: async (record) => {
-        if (record.ativo) {
-          await cadastrosApi.contasBancarias.inativar(record.id);
-          return;
-        }
-
-        await cadastrosApi.contasBancarias.ativar(record.id);
-      }
-    }
+    makeToggleStatusAction(cadastrosApi.contasBancarias)
   ]
 };
 
@@ -622,8 +593,6 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
   createLabel: 'Novo cartão',
   routeBase: '/cartoes',
   emptyMessage: 'Nenhum cartão cadastrado.',
-  listDescription: 'Cadastre cartões com fechamento, vencimento e conta padrão de pagamento.',
-  formDescription: 'Use os dados do cartão para preparar a fase de compras e faturas.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Bandeira', dataIndex: 'bandeira', key: 'bandeira', mobileRole: 'subtitle' },
@@ -671,7 +640,8 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
       name: 'contaBancariaPagamentoPadraoId',
       label: 'Conta bancária padrão',
       kind: 'select',
-      loadOptions: loadContaBancariaOptions
+      loadOptions: loadContaBancariaOptions,
+      nullable: true
     },
     { name: 'limiteCredito', label: 'Limite individual', kind: 'number', step: 0.01, nullable: true, numberFormat: 'currency' },
     { name: 'ativo', label: 'Ativo', kind: 'switch' },
@@ -758,20 +728,7 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
       icon: <EditOutlined />,
       href: (record) => `/cartoes/${record.id}`
     },
-    {
-      key: 'toggle-status',
-      label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
-      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
-      icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
-      onClick: async (record) => {
-        if (record.ativo) {
-          await cadastrosApi.cartoes.inativar(record.id);
-          return;
-        }
-
-        await cadastrosApi.cartoes.ativar(record.id);
-      }
-    }
+    makeToggleStatusAction(cadastrosApi.cartoes)
   ]
 };
 
@@ -787,8 +744,6 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
   createLabel: 'Nova conta gerencial',
   routeBase: '/contas-gerenciais',
   emptyMessage: 'Nenhuma conta gerencial cadastrada.',
-  listDescription: 'Cadastre a estrutura de receita e despesa para rateio e visão gerencial.',
-  formDescription: 'Contas pai são estruturais; somente contas sem filhos podem receber lançamentos e planejamentos.',
   columns: [
     { title: 'Código', dataIndex: 'codigo', key: 'codigo', mobileRole: 'subtitle', render: (value) => value ?? '-' },
     { title: 'Descrição', dataIndex: 'descricao', key: 'descricao', mobileRole: 'title' },
@@ -821,12 +776,12 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
     { name: 'ativo', label: 'Status', kind: 'multiselect', options: statusOptions }
   ],
   fields: [
-    { name: 'contaPaiId', label: 'Conta pai', kind: 'select', loadOptions: loadContaGerencialOptions },
+    { name: 'contaPaiId', label: 'Conta pai', kind: 'select', loadOptions: loadContaGerencialOptions, nullable: true },
     { name: 'codigo', label: 'Código', kind: 'text' },
     { name: 'descricao', label: 'Descrição', kind: 'text' },
     { name: 'tipo', label: 'Tipo', kind: 'select', options: contaGerencialTipoOptions },
-    { name: 'membroPadraoId', label: 'Membro padrão', kind: 'select', loadOptions: loadPessoaOptions },
-    { name: 'contaGerencialContrariaId', label: 'Conta de reembolso', kind: 'select', loadOptionsWith: loadContaGerencialContrariaOptions },
+    { name: 'membroPadraoId', label: 'Membro padrão', kind: 'select', loadOptions: loadPessoaOptions, nullable: true },
+    { name: 'contaGerencialContrariaId', label: 'Conta de reembolso', kind: 'select', loadOptionsWith: loadContaGerencialContrariaOptions, dependsOn: ['tipo'], nullable: true },
     { name: 'ehPadraoRecebimentoFaturaCartao', label: 'Padrão para recebimento de fatura', kind: 'switch' },
     { name: 'ativo', label: 'Ativo', kind: 'switch' }
   ],
@@ -884,82 +839,6 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
       icon: <EditOutlined />,
       href: (record) => `/contas-gerenciais/${record.id}`
     },
-    {
-      key: 'toggle-status',
-      label: (record) => (record.ativo ? 'Inativar' : 'Ativar'),
-      confirm: (record) => (record.ativo ? confirmarInativacao(record) : null),
-      icon: (record) => (record.ativo ? <PauseCircleOutlined /> : <PlayCircleOutlined />),
-      onClick: async (record) => {
-        if (record.ativo) {
-          await cadastrosApi.contasGerenciais.inativar(record.id);
-          return;
-        }
-
-        await cadastrosApi.contasGerenciais.ativar(record.id);
-      }
-    }
+    makeToggleStatusAction(cadastrosApi.contasGerenciais)
   ]
 };
-
-contasGerenciaisModuleConfig.listDescription = 'Cadastre a estrutura de receita e despesa para rateio e visão gerencial.';
-contasGerenciaisModuleConfig.formDescription =
-  'Contas pai são estruturais; somente contas sem filhos podem receber lançamentos e planejamentos.';
-
-const contaGerencialCodigoColumn = contasGerenciaisModuleConfig.columns.find((column) => column.key === 'codigo');
-if (contaGerencialCodigoColumn) {
-  contaGerencialCodigoColumn.title = 'Código';
-}
-
-const contaGerencialDescricaoColumn = contasGerenciaisModuleConfig.columns.find((column) => column.key === 'descricao');
-if (contaGerencialDescricaoColumn) {
-  contaGerencialDescricaoColumn.title = 'Descrição';
-}
-
-const contaGerencialMembroColumn = contasGerenciaisModuleConfig.columns.find(
-  (column) => column.key === 'membroPadraoNome'
-);
-if (contaGerencialMembroColumn) {
-  contaGerencialMembroColumn.title = 'Membro padrão';
-}
-
-const contaGerencialUsoColumn = contasGerenciaisModuleConfig.columns.find((column) => column.key === 'aceitaLancamentos');
-if (contaGerencialUsoColumn) {
-  contaGerencialUsoColumn.render = (_, record) => renderBooleanTag(record.aceitaLancamentos, 'Lançável', 'Estrutural');
-}
-
-const contaGerencialRecebimentoFaturaColumn = contasGerenciaisModuleConfig.columns.find(
-  (column) => column.key === 'ehPadraoRecebimentoFaturaCartao'
-);
-if (contaGerencialRecebimentoFaturaColumn) {
-  contaGerencialRecebimentoFaturaColumn.render = (_, record) =>
-    renderBooleanTag(record.ehPadraoRecebimentoFaturaCartao, 'Padrão', 'Não');
-}
-
-const contaGerencialSearchFilter = contasGerenciaisModuleConfig.filters.find((filter) => filter.name === 'search');
-if (contaGerencialSearchFilter) {
-  contaGerencialSearchFilter.placeholder = 'Código ou descrição';
-}
-
-const contaGerencialCodigoField = contasGerenciaisModuleConfig.fields.find((field) => field.name === 'codigo');
-if (contaGerencialCodigoField) {
-  contaGerencialCodigoField.label = 'Código';
-}
-
-const contaGerencialDescricaoField = contasGerenciaisModuleConfig.fields.find((field) => field.name === 'descricao');
-if (contaGerencialDescricaoField) {
-  contaGerencialDescricaoField.label = 'Descrição';
-}
-
-const contaGerencialMembroField = contasGerenciaisModuleConfig.fields.find(
-  (field) => field.name === 'membroPadraoId'
-);
-if (contaGerencialMembroField) {
-  contaGerencialMembroField.label = 'Membro padrão';
-}
-
-const contaGerencialPadraoFaturaField = contasGerenciaisModuleConfig.fields.find(
-  (field) => field.name === 'ehPadraoRecebimentoFaturaCartao'
-);
-if (contaGerencialPadraoFaturaField) {
-  contaGerencialPadraoFaturaField.label = 'Padrão para recebimento de fatura';
-}

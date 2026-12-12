@@ -1,4 +1,4 @@
-﻿import { apiClient } from './api-client';
+import { apiClient } from './api-client';
 import { cadastrosApi } from './cadastros-api';
 import type { ConciliacaoResumoResponse, ConciliacaoDetalheResponse } from '../../types/generated/api';
 import type {
@@ -16,15 +16,30 @@ function resumo(dto: ConciliacaoResumoResponse, contaBancariaNome: string): Conc
     periodoInicio: dto.dataInicio!, periodoFim: dto.dataFim!, dataCriacao: dto.criadoEmUtc!, totalItens: dto.totalItens!,
     itensConciliados: dto.itensConciliados!, status: status(dto.status) };
 }
+export const CONTA_REMOVIDA = 'Conta removida';
+
+/**
+ * Nome de cada conta bancária (um GET por id distinto). A API de conciliações ainda não
+ * devolve `contaBancariaNome`; uma conta que falhe (404, sem acesso) vira "Conta removida"
+ * em vez de derrubar a tela.
+ */
+async function nomesDasContas(ids: string[]) {
+  const unicos = [...new Set(ids)];
+  const resultados = await Promise.allSettled(unicos.map(id => cadastrosApi.contasBancarias.obterPorId(id)));
+  return new Map(unicos.map((id, index) => {
+    const resultado = resultados[index];
+    return [id, resultado.status === 'fulfilled' && resultado.value?.nome ? resultado.value.nome : CONTA_REMOVIDA] as const;
+  }));
+}
 async function detalhe(dto: ConciliacaoDetalheResponse): Promise<ConciliacaoDetalhe> {
-  const conta = await cadastrosApi.contasBancarias.obterPorId(dto.contaBancariaId!);
+  const nomes = await nomesDasContas([dto.contaBancariaId!]);
   const itens = (dto.itens ?? []).map(item => ({ id: item.id!, data: item.data!, descricao: item.descricao!, valor: item.valor!,
     tipo: (item.valor! < 0 ? 'Debito' : 'Credito') as 'Debito' | 'Credito',
     status: item.status as ConciliacaoDetalhe['itens'][number]['status'], movimentacaoVinculadaId: item.movimentacaoVinculadaId ?? null,
     movimentacaoVinculadaDescricao: null,
     sugestao: item.sugestaoMovimentacaoId ? { movimentacaoId: item.sugestaoMovimentacaoId, score: item.scoreSugestao ?? 0 } : null
   }));
-  return { id: dto.id!, nomeArquivo: dto.nomeArquivo!, contaBancariaId: dto.contaBancariaId!, contaBancariaNome: conta.nome,
+  return { id: dto.id!, nomeArquivo: dto.nomeArquivo!, contaBancariaId: dto.contaBancariaId!, contaBancariaNome: nomes.get(dto.contaBancariaId!)!,
     periodoInicio: dto.dataInicio!, periodoFim: dto.dataFim!, totalItens: dto.totalItens!, itensConciliados: dto.itensConciliados!,
     itensIgnorados: itens.filter(i => i.status === 'Ignorado').length, itensPendentes: itens.filter(i => i.status === 'Pendente').length,
     status: status(dto.status), itens };
@@ -35,10 +50,8 @@ export const conciliacoesApi = {
     const filtered = data.filter(x => !params.search || x.nomeArquivo?.toLocaleLowerCase().includes(params.search.toLocaleLowerCase()));
     const start = (params.page - 1) * params.pageSize;
     const page = filtered.slice(start, start + params.pageSize);
-    const ids = [...new Set(page.map(x => x.contaBancariaId!))];
-    const contas = await Promise.all(ids.map(async id => [id, (await cadastrosApi.contasBancarias.obterPorId(id)).nome] as const));
-    const nomes = new Map(contas);
-    return { items: page.map(x => resumo(x, nomes.get(x.contaBancariaId!)!)), totalCount: filtered.length, page: params.page, pageSize: params.pageSize };
+    const nomes = await nomesDasContas(page.map(x => x.contaBancariaId!));
+    return { items: page.map(x => resumo(x, nomes.get(x.contaBancariaId!) ?? CONTA_REMOVIDA)), totalCount: filtered.length, page: params.page, pageSize: params.pageSize };
   },
   obterPorId: async (id: string) => detalhe((await apiClient.get<ConciliacaoDetalheResponse>(`/conciliacoes/${id}`)).data),
   criar: async (contaBancariaId: string, arquivo: File) => {

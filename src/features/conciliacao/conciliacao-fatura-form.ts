@@ -95,6 +95,10 @@ function validarRateios(rateios: RascunhoLancamento['rateios'], valor: number) {
       || rateios.reduce((sum, r) => sum + centavos(r.valor), 0) !== centavos(valor))
     throw new Error('Preencha os rateios gerenciais para fechar o valor da linha.');
 }
+/** Estornos (valor ≤ 0) não geram pedido de reembolso: `|valor|` viraria um valor a receber (BUG-45). */
+export function podeGerarReembolso(valorItem: number) {
+  return valorItem > 0;
+}
 export function montarReembolso(draft: RascunhoLancamento): ReembolsoFatura | null {
   if (!draft.gerarReembolso) return null;
   const r = draft.reembolso;
@@ -109,6 +113,7 @@ export function montarCriacao(item: ItemFaturaConciliacao, draft: RascunhoLancam
     throw new Error('Complete descrição, recebedor, pagador e forma de pagamento.');
   validarRateios(draft.rateios, item.valor);
   if (draft.ehRecorrente && (item.quantidadeParcelas !== 1 || item.valor <= 0)) throw new Error('Recorrência não pode ser combinada com parcelamento ou estorno.');
+  if (draft.gerarReembolso && !podeGerarReembolso(item.valor)) throw new Error('Estorno não gera reembolso: desmarque "Gerar reembolso" nesta linha.');
   return { descricao: draft.descricao.trim(), recebedorId: draft.recebedorId, pagadorId: draft.pagadorId,
     formaPagamentoId: draft.formaPagamentoId, pagadoresAdicionaisIds: draft.pagadoresAdicionaisIds.length ? draft.pagadoresAdicionaisIds : undefined,
     valoresPorPagador: draft.pagadoresValores.length ? draft.pagadoresValores : undefined,
@@ -118,7 +123,4 @@ export function montarCriacao(item: ItemFaturaConciliacao, draft: RascunhoLancam
       dataInicio: draft.recorrenciaInicio || item.data, dataFim: draft.recorrenciaFim || null,
       permiteEdicaoOcorrenciaIndividual: draft.permiteEdicao, observacao: draft.recorrenciaObservacao || null } : null,
     reembolso: montarReembolso(draft) };
-}
-export function aplicarCampoEmLote<K extends keyof RascunhoLancamento>(rascunhos: Record<string, RascunhoLancamento>, ids: string[], campo: K, valor: RascunhoLancamento[K]) {
-  return Object.fromEntries(Object.entries(rascunhos).map(([id, row]) => [id, ids.includes(id) ? { ...row, [campo]: structuredClone(valor) } : row]));
 }

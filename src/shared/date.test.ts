@@ -95,3 +95,10 @@ describe('datas no fuso de Brasília (BUG-01)', () => {
     expect(monthRangeIso('2026-12-31', 1)).toEqual({ start: '2027-01-01', end: '2027-01-31' });
   });
 });
+
+describe('formatDateBR com datetime ISO (CC-04)', () => {
+  it('exibe o dia gravado, sem deslocar pelo fuso', () => {
+    expect(formatDateBR('2026-03-10T00:00:00Z')).toBe('10/03/2026');
+    expect(formatDateBR('2026-03-10T23:30:00-03:00')).toBe('10/03/2026');
+  });
+});

@@ -1,5 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
-import { notify, useNotificationCount, useNotificationStore } from './notification-store';
+import { notify, useNotificationStore } from './notification-store';
 
 describe('notification-store', () => {
   afterEach(() => {
@@ -28,17 +27,6 @@ describe('notification-store', () => {
     expect(useNotificationStore.getState().queue).toEqual([]);
   });
 
-  it('exposes the notification count selector hook', () => {
-    const { result } = renderHook(() => useNotificationCount());
-
-    expect(result.current).toBe(0);
-
-    act(() => {
-      notify('info', 'Nova mensagem');
-    });
-
-    expect(result.current).toBe(1);
-  });
 
   it('deduplica notificacoes identicas', () => {
     notify('error', 'Falha', 'Detalhes');

@@ -10,7 +10,7 @@ import {
   FilterInputWrapper,
   filterInputClass,
   ListPageShell,
-  MultiSelectFilter
+  SelectFilter,
 } from '../../components/layout';
 import { importacoesWhatsappApi } from '../../services/http/importacoes-whatsapp-api';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
@@ -139,29 +139,29 @@ export function ImportacoesWhatsappPage() {
               </FilterInputWrapper>
             </FilterField>
             <FilterField label="Origem">
-              <MultiSelectFilter
+              <SelectFilter
                 ariaLabel="Origem"
-                options={origemOptions}
-                value={filters.tipoOrigemCodigo ? [filters.tipoOrigemCodigo] : []}
+                options={[{ label: 'Todas', value: '' }, ...origemOptions]}
+                value={filters.tipoOrigemCodigo ?? ''}
                 onChange={(next) =>
                   setFilters((f) => ({
                     ...f,
                     page: 1,
-                    tipoOrigemCodigo: (next[0] as TipoOrigemImportacaoWhatsappCodigo | undefined) ?? ''
+                    tipoOrigemCodigo: next as TipoOrigemImportacaoWhatsappCodigo | ''
                   }))
                 }
               />
             </FilterField>
             <FilterField label="Status">
-              <MultiSelectFilter
+              <SelectFilter
                 ariaLabel="Status"
-                options={statusOptions}
-                value={filters.statusCodigo ? [filters.statusCodigo] : []}
+                options={[{ label: 'Todos', value: '' }, ...statusOptions]}
+                value={filters.statusCodigo ?? ''}
                 onChange={(next) =>
                   setFilters((f) => ({
                     ...f,
                     page: 1,
-                    statusCodigo: (next[0] as StatusImportacaoWhatsappCodigo | undefined) ?? ''
+                    statusCodigo: next as StatusImportacaoWhatsappCodigo | ''
                   }))
                 }
               />

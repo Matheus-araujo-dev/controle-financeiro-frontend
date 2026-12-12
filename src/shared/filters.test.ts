@@ -149,3 +149,11 @@ describe('normalizeMovimentacaoFilters', () => {
     expect(result.search).toBe('Salário');
   });
 });
+
+describe('normalizeContaFilters — datas vazias (CC-04)', () => {
+  it('converte vencimento vazio em undefined, como na emissão', () => {
+    const result = normalizeContaFilters({ dataInicial: '', dataFinal: '' } as never);
+    expect(result.dataVencimentoInicial).toBeUndefined();
+    expect(result.dataVencimentoFinal).toBeUndefined();
+  });
+});

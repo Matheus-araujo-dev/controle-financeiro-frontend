@@ -4,6 +4,7 @@ import { formFieldClass, formLabelClass, ToggleField } from '../../../components
 import { cadastrosApi } from '../../../services/http/cadastros-api';
 import type { FormaPagamentoTipo } from '../../../types/cadastros';
 import { QuickAddModal } from './QuickAddModal';
+import { firstSchemaError, formaPagamentoSchema } from '../schemas';
 import { isCartaoTipo } from '../forma-pagamento';
 
 type Props = {
@@ -30,8 +31,9 @@ export function QuickAddFormaPagamentoModal({ open, onClose, onSuccess }: Props)
   const [error, setError] = useState<string>();
 
   async function handleSave() {
-    if (!nome.trim()) {
-      setError('Nome é obrigatório.');
+    const invalido = firstSchemaError(formaPagamentoSchema, { nome, tipo });
+    if (invalido) {
+      setError(invalido);
       return;
     }
     setLoading(true);

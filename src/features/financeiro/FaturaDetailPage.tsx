@@ -18,7 +18,7 @@ import { openPrintReport, type PrintColumn } from '../../shared/export/printRepo
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
 import { isPwa } from '../../shared/export/isPwa';
 import { STYLE } from '../../shared/export/workbook';
-import type { FaturaDetalhe, FaturaItem } from '../../types/financeiro';
+import type { FaturaItem } from '../../types/financeiro';
 
 type PaymentValues = {
   dataPagamento: string;
@@ -582,7 +582,6 @@ export function FaturaDetailPage() {
                     label="Detalhar"
                     icon={<EyeOutlined />}
                     href={`/contas-pagar/${record.contaPagarId}`}
-                    type="text"
                   />
                 </div>
               )

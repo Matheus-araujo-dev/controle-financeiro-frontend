@@ -113,3 +113,16 @@ export const contaGerencialSchema = z.object({
   ativo: z.boolean(),
   ehPadraoRecebimentoFaturaCartao: z.boolean()
 });
+
+/**
+ * ARQ-04: os quick-adds validam com o MESMO schema do formulário completo, só nos campos que exibem
+ * (`schema.pick`), em vez de reescrever as regras e as mensagens. Devolve a primeira mensagem, ou `undefined`.
+ */
+export function firstSchemaError<TShape extends z.ZodRawShape, TKeys extends keyof TShape & string>(
+  schema: z.ZodObject<TShape>,
+  values: { [K in TKeys]: unknown }
+): string | undefined {
+  const mask = Object.fromEntries(Object.keys(values).map((key) => [key, true])) as Record<TKeys, true>;
+  const result = schema.pick(mask as never).safeParse(values);
+  return result.success ? undefined : result.error.issues[0]?.message;
+}

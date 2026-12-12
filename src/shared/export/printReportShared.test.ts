@@ -182,3 +182,14 @@ describe('buildPeriodStr', () => {
     expect(result).toContain('Jul/2026');
   });
 });
+
+describe('CC-04', () => {
+  it('esc escapa aspas simples', () => {
+    expect(esc("d'água")).toBe('d&#39;água');
+  });
+
+  it('parseDateGroupHeader aceita datetime e não devolve NaN', () => {
+    expect(parseDateGroupHeader('2026-07-03T00:00:00Z')).toBe('3 jul · Sex');
+    expect(parseDateGroupHeader('sem data')).toBe('sem data');
+  });
+});

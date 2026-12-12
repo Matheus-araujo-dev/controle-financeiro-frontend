@@ -36,7 +36,6 @@ export const financialAccountFormSchema = z
     recorrenciaDataFim: z.string(),
     recorrenciaPermiteEdicaoOcorrenciaIndividual: z.boolean(),
     recorrenciaObservacao: z.string(),
-    recorrenciaGerarAteData: z.string(),
     responsaveisAdicionaisIds: z.array(z.string()),
     responsaveisValores: z.array(z.number())
   })

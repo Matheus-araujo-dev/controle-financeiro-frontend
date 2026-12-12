@@ -1,12 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
-import { useAuthMode, useAuthStore, useCurrentUser, useFamiliaAtual, useIsAuthenticated } from './auth-store';
+import { isLogoutPendente, markLogoutPendente, useAuthMode, useAuthStore, useCurrentUser, useIsAuthenticated, useWorkspaceAtual } from './auth-store';
 
 describe('useAuthStore', () => {
   afterEach(() => {
     useAuthStore.setState({
       currentUser: null,
-      token: null,
-      permissions: []
+      token: null
     });
     window.localStorage.clear();
   });
@@ -106,14 +105,10 @@ describe('useAuthStore', () => {
     });
   });
 
-  it('updates token and permissions independently', () => {
-    useAuthStore.getState().setToken('manual-token');
-    useAuthStore.getState().setPermissions(['familia:editar', 'financeiro:ler']);
+  it('updates the token independently', () => {
+    useAuthStore.setState({ token: 'manual-token' });
 
-    expect(useAuthStore.getState()).toMatchObject({
-      token: 'manual-token',
-      permissions: ['familia:editar', 'financeiro:ler']
-    });
+    expect(useAuthStore.getState()).toMatchObject({ token: 'manual-token' });
   });
 
   it('exposes auth selector hooks', () => {
@@ -123,7 +118,7 @@ describe('useAuthStore', () => {
     const mode = renderHook(() => useAuthMode());
     const currentUser = renderHook(() => useCurrentUser());
     const authenticated = renderHook(() => useIsAuthenticated());
-    const familia = renderHook(() => useFamiliaAtual());
+    const familia = renderHook(() => useWorkspaceAtual());
 
     expect(mode.result.current).toBe('development');
     expect(currentUser.result.current).toBeNull();
@@ -163,4 +158,14 @@ it('supports workspace-only and legacy family-only token responses', () => {
   useAuthStore.getState().applyTokenResponse({ accessToken: 'three', expiresAtUtc: '', usuario });
   expect(useAuthStore.getState().currentUser?.workspace).toBeNull();
   useAuthStore.getState().clearSession();
+});
+
+it('um novo login apaga a marca de logout não confirmado', () => {
+  markLogoutPendente();
+  expect(isLogoutPendente()).toBe(true);
+  useAuthStore.getState().applyTokenResponse({
+    accessToken: 't',
+    usuario: { id: 'u', nome: 'U', email: 'u@x', avatarUrl: null, workspace: null, familia: null }
+  } as never);
+  expect(isLogoutPendente()).toBe(false);
 });

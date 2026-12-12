@@ -1,5 +1,4 @@
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useMemo, useState } from 'react';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -28,6 +27,7 @@ import {
   filterInputClass,
   ListPageShell,
   MultiSelectFilter,
+  SelectFilter,
   SummaryCard
 } from '../../components/layout';
 import { cadastrosApi } from '../../services/http/cadastros-api';
@@ -38,6 +38,8 @@ import { downloadRichExport, type RichColumn } from '../../shared/export/richExp
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
 import { STYLE } from '../../shared/export/workbook';
+import { isPwa } from '../../shared/export/isPwa';
+import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 
 const tipoOptions: Array<{ label: string; value: TipoMovimentacao | '' }> = [
   { label: 'Todos os tipos', value: '' },
@@ -46,13 +48,6 @@ const tipoOptions: Array<{ label: string; value: TipoMovimentacao | '' }> = [
 ];
 
 type FilterOption = { label: string; value: string };
-
-function isPwa(): boolean {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (window.navigator as { standalone?: boolean }).standalone === true
-  );
-}
 
 function tipoTone(value: TipoMovimentacao): StatusTone {
   return value === 'Entrada' ? 'success' : 'neutral';
@@ -123,7 +118,6 @@ function getDefaultMovimentacaoFilters(): MovimentacaoFilters {
 }
 
 export function MovimentacoesPage() {
-  const navigate = useNavigate();
   const urlParams = new URLSearchParams(window.location.search);
   const contaBancariaInicial = urlParams.get('contaBancariaId');
   const dataInicialParam = urlParams.get('dataInicial') ?? undefined;
@@ -140,12 +134,13 @@ export function MovimentacoesPage() {
       }
     : undefined;
 
-  const { filters, setFilters, clearFilters, isModified } = usePersistedFilters(
+  const { filters, setFilters, clearFilters, isModified, activeCount } = usePersistedFilters(
     'filters:movimentacoes',
     defaultFilters,
     urlOverrides
   );
-  const deferredFilters = useDeferredValue(filters);
+  // PERF-02: texto espera a digitação parar; página e selects aplicam na hora.
+  const deferredFilters = useDebouncedFilters(filters);
 
   const { data, isFetching, error, refetch } = useQuery({
     queryKey: ['movimentacoes', 'list', deferredFilters],
@@ -366,7 +361,7 @@ export function MovimentacoesPage() {
     });
   }
 
-  // Kept for CSV fallback used by ExportButton when onExport is not active
+  // Colunas do CSV do ExportButton (o XLSX e o PDF têm exportação própria).
   const exportColumns = [
     { header: 'Data', value: (r: MovimentacaoResumo) => r.dataMovimentacao },
     { header: 'Descrição', value: (r: MovimentacaoResumo) => r.observacao ?? '' },
@@ -417,7 +412,7 @@ export function MovimentacoesPage() {
         </>
       }
       filters={
-      <FilterCard className="space-y-4" onClear={isModified ? clearFilters : undefined}>
+      <FilterCard className="space-y-4" onClear={isModified ? clearFilters : undefined} activeCount={activeCount}>
         {/* Linha 1: Período + Tipo */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <FilterField label="De">
@@ -439,12 +434,12 @@ export function MovimentacoesPage() {
           </FilterField>
 
           <FilterField label="Tipo">
-            <MultiSelectFilter
+            <SelectFilter
               ariaLabel="Tipo"
               icon={<FilterOutlined />}
-              options={tipoOptions}
-              value={filters.tipo ? [filters.tipo] : []}
-              onChange={(next) => setFilters((prev) => ({ ...prev, tipo: next[0] as TipoMovimentacao | undefined, page: 1 }))}
+              options={[{ label: 'Todos', value: '' }, ...tipoOptions]}
+              value={filters.tipo ?? ''}
+              onChange={(next) => setFilters((prev) => ({ ...prev, tipo: (next || undefined) as TipoMovimentacao | undefined, page: 1 }))}
             />
           </FilterField>
 
@@ -629,7 +624,6 @@ export function MovimentacoesPage() {
                     label="Detalhar"
                     icon={<EyeOutlined />}
                     href={`/movimentacoes/${record.id}`}
-                    type="text"
                   />
                 </div>
               )

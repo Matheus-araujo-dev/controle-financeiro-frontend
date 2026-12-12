@@ -208,7 +208,7 @@ it('does not restore a session when a pending refresh finishes after logout', as
 
 it('renews once for concurrent unauthorized requests and retries with the new token', async () => {
   useAuthStore.getState().signIn({ userId: 'renew', displayName: 'Renew' });
-  useAuthStore.getState().setToken('expired');
+  useAuthStore.setState({ token: 'expired' });
   const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { accessToken: 'fresh', usuario: { id: 'renew', nome: 'Renew' } } });
   const client = axios.create({ adapter: async (config) => {
     if (config.headers.Authorization !== 'Bearer fresh') throw new AxiosError('Unauthorized', 'ERR_TEST', config, undefined, { status: 401, statusText: 'Unauthorized', headers: {}, config, data: {} });
@@ -235,7 +235,7 @@ it('discards a successful response issued before changing workspaces', async () 
 
 it('cancels a retry if the session changes before its request interceptors execute', async () => {
   useAuthStore.getState().signIn({ userId: 'original', displayName: 'Original' });
-  useAuthStore.getState().setToken('expired');
+  useAuthStore.setState({ token: 'expired' });
   const refresh = vi.spyOn(axios, 'post').mockResolvedValue({ data: { accessToken: 'renewed', usuario: { id: 'original', nome: 'Original' } } });
   const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
     if (config.headers.Authorization === 'Bearer expired') throw new AxiosError('Unauthorized', 'ERR_TEST', config, undefined, { status: 401, statusText: 'Unauthorized', headers: {}, config, data: {} });
@@ -247,7 +247,7 @@ it('cancels a retry if the session changes before its request interceptors execu
   client.interceptors.request.use((config) => {
     if ((config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
       useAuthStore.getState().signIn({ userId: 'other', displayName: 'Other' });
-      useAuthStore.getState().setToken('other-token');
+      useAuthStore.setState({ token: 'other-token' });
     }
     return config;
   });
@@ -265,7 +265,7 @@ describe('renovação de sessão que falha', () => {
   function expiredSession() {
     useAuthStore.setState({ mode: 'google' });
     useAuthStore.getState().signIn({ userId: 'user', displayName: 'User' });
-    useAuthStore.getState().setToken('expired');
+    useAuthStore.setState({ token: 'expired' });
     useNotificationStore.getState().clear();
   }
 

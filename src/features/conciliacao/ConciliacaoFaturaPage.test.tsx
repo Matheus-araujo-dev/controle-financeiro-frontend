@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ConciliacaoFaturaPage } from './ConciliacaoFaturaPage';
 import { conciliacaoFaturaApi } from '../../services/http/conciliacao-fatura-api';
 
-vi.mock('../../services/http/conciliacao-fatura-api', () => ({ conciliacaoFaturaApi: {
+vi.mock('../../services/http/conciliacao-fatura-api', () => ({ MAX_PDF_FATURA_MB: 20, MAX_PDF_FATURA_BYTES: 20 * 1024 * 1024, conciliacaoFaturaApi: {
   listar: vi.fn().mockResolvedValue([{ id: 's', nomeArquivo: 'fatura.pdf', status: 'EmRevisao' }]),
   obter: vi.fn().mockResolvedValue({ id: 's', faturaId: 'f', nomeArquivo: 'fatura.pdf', status: 'EmRevisao', avisoLeitura: 'Diferença de R$ 0,01. Revise.', totalDocumento: 99.99,
     itens: [{ id: 'i', data: '2026-09-01', descricaoOriginal: 'LOJA', valor: 100, numeroParcela: 1, quantidadeParcelas: 1,
@@ -34,6 +34,28 @@ it('retoma a revisão e salva a edição sem criar conta', async () => {
   expect(conciliacaoFaturaApi.salvarRascunho).toHaveBeenCalledWith('f', 's', 'i', expect.objectContaining({ descricao: 'Compra editada' }), '2026-09-14T00:00:00Z');
 });
 
+it('salva só os itens alterados e não repete o PUT sem nova alteração (PERF-06)', async () => {
+  const item = (id: string, descricao: string) => ({ id, data: '2026-09-01', descricaoOriginal: descricao, valor: 10, numeroParcela: 1, quantidadeParcelas: 1,
+    status: 'Pendente', contaPagarVinculadaId: null, valorAnteriorSistema: null, candidatos: [], atualizadoEmUtc: '2026-09-14T00:00:00Z' });
+  vi.mocked(conciliacaoFaturaApi.obter).mockResolvedValueOnce({ id: 's', faturaId: 'f', nomeArquivo: 'fatura.pdf', status: 'EmRevisao', avisoLeitura: null, totalDocumento: null,
+    itens: [item('a', 'LOJA A'), item('b', 'LOJA B'), item('c', 'LOJA C')], contasSistema: [] } as never);
+  vi.mocked(conciliacaoFaturaApi.salvarRascunho).mockClear();
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={['/faturas/f/conciliar']}><Routes><Route path="/faturas/:id/conciliar" element={<ConciliacaoFaturaPage />} /></Routes></MemoryRouter>
+  </QueryClientProvider>);
+  await userEvent.click(await screen.findByRole('button', { name: /Retomar fatura.pdf/ }));
+  const descricao = await screen.findByRole('textbox', { name: 'Descrição de LOJA A' });
+  await userEvent.clear(descricao);
+  await userEvent.type(descricao, 'Só esta');
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+  expect(await screen.findByText('Rascunho salvo. Nenhuma conta foi criada.')).toBeInTheDocument();
+  expect(conciliacaoFaturaApi.salvarRascunho).toHaveBeenCalledTimes(1);
+  expect(conciliacaoFaturaApi.salvarRascunho).toHaveBeenCalledWith('f', 's', 'a', expect.objectContaining({ descricao: 'Só esta' }), '2026-09-14T00:00:00Z');
+
+  await userEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+  expect(await screen.findByText('Nenhuma alteração para salvar.')).toBeInTheDocument();
+  expect(conciliacaoFaturaApi.salvarRascunho).toHaveBeenCalledTimes(1);
+});
 
 it('oferece botão visível para anexar PDF sem duplicar o título do layout', async () => {
   vi.mocked(conciliacaoFaturaApi.iniciar).mockResolvedValue(await conciliacaoFaturaApi.obter('f', 's'));
@@ -66,4 +88,18 @@ it('envia a senha, limpa após sucesso e mostra aviso persistido', async () => {
   expect(await screen.findByText('Diferença de R$ 0,01. Revise.')).toBeVisible();
   expect(password).toHaveValue('');
   expect(screen.getByText(/Total impresso no PDF:/)).toHaveTextContent('99,99');
+});
+
+it('recusa no cliente PDF acima de 20 MB sem enviar (LMP-12; limite do backend, SEG-20)', async () => {
+  vi.mocked(conciliacaoFaturaApi.iniciar).mockClear();
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={['/faturas/f/conciliar']}><Routes><Route path="/faturas/:id/conciliar" element={<ConciliacaoFaturaPage />} /></Routes></MemoryRouter>
+  </QueryClientProvider>);
+  await screen.findByRole('button', { name: 'Anexar PDF da fatura' });
+  const file = new File(['pdf'], 'grande.pdf', { type: 'application/pdf' });
+  Object.defineProperty(file, 'size', { value: 21 * 1024 * 1024 });
+  await userEvent.upload(screen.getByLabelText('PDF da fatura'), file);
+  expect(conciliacaoFaturaApi.iniciar).not.toHaveBeenCalled();
+  expect(await screen.findByRole('alert')).toHaveTextContent('O PDF passa de 20 MB. Envie um arquivo menor.');
+  expect(screen.getByText(/PDF de até 20 MB e 20 páginas/)).toBeInTheDocument();
 });

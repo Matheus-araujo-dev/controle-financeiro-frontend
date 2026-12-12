@@ -15,6 +15,8 @@ import { filterContaGerencialLancavel, mapContaGerencialSelectOptionsWithData } 
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import type { ImportacaoWhatsappDetalhe, ItemImportadoWhatsapp } from '../../types/importacoes-whatsapp';
+import { loadAllPages } from '../../shared/load-all-pages';
+import { parsePayload } from './suggestion-payload';
 
 type SelectOption = {
   label: string;
@@ -39,24 +41,6 @@ type ImportApprovalDraft = {
   cartaoIds: string[];
 };
 
-type SuggestionPayload = {
-  descricao?: string;
-  valor?: number | null;
-  dataIdentificada?: string | null;
-  tipoMovimentacaoSugerido?: string | null;
-  emissor?: string | null;
-  titular?: string | null;
-  cartaoFinal?: string | null;
-  portador?: string | null;
-  parcela?: string | null;
-  dataVencimento?: string | null;
-  periodoInicio?: string | null;
-  periodoFim?: string | null;
-  ehEstorno?: boolean | null;
-  moedaOrigem?: string | null;
-  valorMoedaOrigem?: number | null;
-  cotacao?: number | null;
-};
 
 type ItemReviewDraft = {
   observacao: string;
@@ -76,13 +60,40 @@ function formatPayload(payload: string) {
   }
 }
 
-function parsePayload(payload: string): SuggestionPayload | null {
-  try {
-    const parsed = JSON.parse(payload);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as SuggestionPayload) : null;
-  } catch {
-    return null;
+type DraftTextInputProps = {
+  value: string;
+  placeholder: string;
+  className?: string;
+  onCommit: (value: string) => void;
+};
+
+/**
+ * Campo de texto do rascunho de revisão com estado local: digitar não re-renderiza a
+ * página nem a tabela inteira; o valor vai para o rascunho ao sair do campo ou com Enter.
+ */
+function DraftTextInput({ value, placeholder, className, onCommit }: DraftTextInputProps) {
+  const [local, setLocal] = useState(value);
+  const [origem, setOrigem] = useState(value);
+  if (origem !== value) {
+    setOrigem(value);
+    setLocal(value);
   }
+
+  function commit() {
+    if (local !== value) onCommit(local);
+  }
+
+  return (
+    <Input
+      size="small"
+      className={className}
+      value={local}
+      placeholder={placeholder}
+      onChange={(event) => setLocal(event.target.value)}
+      onBlur={commit}
+      onPressEnter={commit}
+    />
+  );
 }
 
 function buildInitialDraft(record: ItemImportadoWhatsapp): ItemReviewDraft {
@@ -386,27 +397,27 @@ export function ImportacaoWhatsappDetailPage() {
       try {
         const [importacao, contasGerenciais, responsaveis, cartoes] = await Promise.all([
           importacoesWhatsappApi.obterPorId(importacaoId),
-          cadastrosApi.contasGerenciais.listar({
-            page: 1,
+          loadAllPages((page) => cadastrosApi.contasGerenciais.listar({
+            page,
             pageSize: 200,
             search: '',
             tipo: 'Despesa',
             aceitaLancamentos: true,
             ativo: true
-          }),
-          cadastrosApi.pessoas.listar({
-            page: 1,
+          })),
+          loadAllPages((page) => cadastrosApi.pessoas.listar({
+            page,
             pageSize: 200,
             search: '',
             ativo: true,
             ehPagador: true
-          }),
-          cadastrosApi.cartoes.listar({
-            page: 1,
+          })),
+          loadAllPages((page) => cadastrosApi.cartoes.listar({
+            page,
             pageSize: 200,
             search: '',
             ativo: true
-          })
+          }))
         ]);
 
         const peopleOptions = responsaveis.items.map((item) => ({
@@ -779,7 +790,6 @@ export function ImportacaoWhatsappDetailPage() {
               title: 'Tipo',
               key: 'tipoSugestaoNome',
               width: 64,
-              responsive: ['lg'],
               render: (_value, record) => {
                 const typeMeta = getSuggestionTypeMeta(record);
                 return <Tag color={typeMeta.color}>{typeMeta.label}</Tag>;
@@ -789,7 +799,6 @@ export function ImportacaoWhatsappDetailPage() {
               title: 'Status',
               key: 'status',
               width: 78,
-              responsive: ['lg'],
               render: (_value, record) => <Tag color={getReviewStatusColor(record.statusCodigo)}>{record.statusNome}</Tag>
             },
             {
@@ -859,11 +868,10 @@ export function ImportacaoWhatsappDetailPage() {
                       <div className="review-classification__grid">
                         {record.tipoSugestaoCodigo === 'COMPRA_CARTAO' ? (
                           <>
-                            <Input
-                              size="small"
+                            <DraftTextInput
                               value={draft.descricaoAjustada}
                               placeholder="Nome amigável da compra"
-                              onChange={(event) => updateDraft(record.id, { descricaoAjustada: event.target.value })}
+                              onCommit={(descricaoAjustada) => updateDraft(record.id, { descricaoAjustada })}
                             />
 
                             <Select
@@ -933,12 +941,11 @@ export function ImportacaoWhatsappDetailPage() {
                           </>
                         ) : null}
 
-                        <Input
-                          size="small"
+                        <DraftTextInput
                           className="review-classification__note"
                           placeholder="Adicionar observação interna"
                           value={draft.observacao}
-                          onChange={(event) => updateDraft(record.id, { observacao: event.target.value })}
+                          onCommit={(observacao) => updateDraft(record.id, { observacao })}
                         />
 
                         {(!draft.contaGerencialId || !draft.pagadorId) && record.tipoSugestaoCodigo === 'COMPRA_CARTAO' ? (
@@ -998,7 +1005,6 @@ export function ImportacaoWhatsappDetailPage() {
                     <IconActionButton
                       label="Confirmar"
                       icon={<CheckOutlined />}
-                      type="primary"
                       loading={saving}
                       disabled={
                         missingMandatoryCardClassification ||

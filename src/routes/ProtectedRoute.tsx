@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Spin } from 'antd';
-import { useAuthStore, useAuthMode, useCurrentUser } from '../store/auth-store';
+import { isLogoutPendente, useAuthStore, useAuthMode, useCurrentUser } from '../store/auth-store';
 import { refreshSession } from '../services/http/auth-api';
 import { isSessionRefreshRejected } from '../services/http/api-error';
 import { Button } from '../components/ui/Button';
@@ -40,6 +40,12 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   useEffect(() => {
     if (!requiresBackendSession || token) {
       setStatus('ready');
+      return;
+    }
+
+    // Saída não confirmada pelo servidor: o cookie pode valer, mas a pessoa pediu para sair.
+    if (isLogoutPendente()) {
+      setStatus('denied');
       return;
     }
 

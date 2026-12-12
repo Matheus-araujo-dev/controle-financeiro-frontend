@@ -1,3 +1,4 @@
+import { isPwa } from './isPwa';
 export type WorkbookCell = string | number | boolean | Date | null | undefined;
 
 export type StyledCell = { v: WorkbookCell; s: number };
@@ -42,8 +43,13 @@ export type WorkbookDefinition = {
 const encoder = new TextEncoder();
 let crcTable: Uint32Array | null = null;
 
+// Caracteres de controle proibidos em XML 1.0 (o Excel recusa o arquivo inteiro).
+// eslint-disable-next-line no-control-regex
+const XML_INVALID_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g;
+
 function xml(value: string) {
   return value
+    .replace(XML_INVALID_CHARS, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -378,12 +384,21 @@ export function createXlsxBlob(workbook: WorkbookDefinition) {
   return createZip(entries);
 }
 
+/**
+ * SEG-08: texto que começa com `= + - @`, TAB ou CR é interpretado como fórmula pelo Excel/LibreOffice
+ * (descrições vêm de digitação, OCR e WhatsApp). O apóstrofo força a célula a ser texto.
+ * Só strings: números negativos continuam números.
+ */
+export function neutralizeCsvFormula(value: string) {
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
+
 export function createCsvBlob(rows: WorkbookCell[][]) {
   const csv = rows
     .map((row) =>
       row
         .map((cell) => {
-          const value = cell == null ? '' : cell instanceof Date ? cell.toISOString() : String(cell);
+          const value = cell == null ? '' : cell instanceof Date ? cell.toISOString() : typeof cell === 'string' ? neutralizeCsvFormula(cell) : String(cell);
           return /[",\r\n;]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
         })
         .join(';')
@@ -393,7 +408,15 @@ export function createCsvBlob(rows: WorkbookCell[][]) {
   return new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' });
 }
 
-export function downloadBlob(blob: Blob, filename: string) {
+const REVOKE_DELAY_MS = 30_000;
+
+function isIosStandalone() {
+  if (typeof navigator === 'undefined') return false;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return ios && isPwa();
+}
+
+function downloadWithAnchor(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -402,5 +425,24 @@ export function downloadBlob(blob: Blob, filename: string) {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  // Revogar no mesmo tick pode cancelar o download no Safari/iOS (BUG-49).
+  window.setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
+}
+
+/**
+ * Baixa o arquivo gerado. No PWA instalado do iOS `<a download>` com blob é instável,
+ * então o arquivo vai pela folha de compartilhamento quando o navegador suporta arquivos.
+ */
+export function downloadBlob(blob: Blob, filename: string) {
+  if (isIosStandalone() && typeof File !== 'undefined' && typeof navigator.share === 'function') {
+    const file = new File([blob], filename, { type: blob.type });
+    if (navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file], title: filename }).catch((error: unknown) => {
+        // Cancelar a folha não é erro; qualquer outra falha cai no download tradicional.
+        if (!(error instanceof DOMException && error.name === 'AbortError')) downloadWithAnchor(blob, filename);
+      });
+      return;
+    }
+  }
+  downloadWithAnchor(blob, filename);
 }

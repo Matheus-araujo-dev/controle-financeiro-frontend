@@ -55,9 +55,16 @@ type AgendaItem = {
   pessoaNome: string;
   dataVencimento: string;
   valor: number;
+  /** Quanto ainda falta liquidar (0 para liquidadas). */
+  emAberto: number;
   statusCodigo: string;
   statusNome: string;
 };
+
+function saldoEmAberto(conta: { statusCodigo: string; valorLiquido: number; valorPago?: number | null }) {
+  if (conta.statusCodigo === 'LIQUIDADA') return 0;
+  return Math.max(0, Math.round((conta.valorLiquido - (conta.valorPago ?? 0)) * 100) / 100);
+}
 
 function statusTone(status: string): { bg: string; text: string; border: string } {
   switch (status) {
@@ -146,6 +153,7 @@ export function AgendaPage() {
       pessoaNome: c.recebedorNome,
       dataVencimento: c.dataVencimento,
       valor: c.valorLiquido,
+      emAberto: saldoEmAberto(c),
       statusCodigo: c.statusCodigo,
       statusNome: c.statusNome
     }));
@@ -156,6 +164,7 @@ export function AgendaPage() {
       pessoaNome: c.pagadorNome ?? '',
       dataVencimento: c.dataVencimento,
       valor: c.valorLiquido,
+      emAberto: saldoEmAberto(c),
       statusCodigo: c.statusCodigo,
       statusNome: c.statusNome
     }));
@@ -173,9 +182,14 @@ export function AgendaPage() {
   }, [items]);
 
   const totais = useMemo(() => {
-    const aPagar = items.filter((i) => i.tipo === 'ContaPagar').reduce((s, i) => s + i.valor, 0);
-    const aReceber = items.filter((i) => i.tipo === 'ContaReceber').reduce((s, i) => s + i.valor, 0);
-    return { aPagar, aReceber, saldo: aReceber - aPagar };
+    // "Total do mês" inclui o que já foi liquidado; "em aberto" é só o que ainda falta (BUG-44).
+    const soma = (tipo: AgendaItem['tipo'], campo: 'valor' | 'emAberto') =>
+      items.filter((i) => i.tipo === tipo).reduce((s, i) => s + i[campo], 0);
+    const aPagar = soma('ContaPagar', 'valor');
+    const aReceber = soma('ContaReceber', 'valor');
+    const aPagarEmAberto = soma('ContaPagar', 'emAberto');
+    const aReceberEmAberto = soma('ContaReceber', 'emAberto');
+    return { aPagar, aReceber, saldo: aReceber - aPagar, aPagarEmAberto, aReceberEmAberto, saldoEmAberto: aReceberEmAberto - aPagarEmAberto };
   }, [items]);
 
   const handleMonthChange = useCallback((newMes: string) => {
@@ -299,12 +313,13 @@ export function AgendaPage() {
 
       {/* Totalizadores */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <SummaryCard label="Total a pagar" value={formatCurrencyBRL(totais.aPagar)} accent="error" />
-        <SummaryCard label="Total a receber" value={formatCurrencyBRL(totais.aReceber)} accent="primary" />
+        <SummaryCard label="Total do mês a pagar" value={formatCurrencyBRL(totais.aPagar)} accent="error" footer={`Em aberto: ${formatCurrencyBRL(totais.aPagarEmAberto)}`} />
+        <SummaryCard label="Total do mês a receber" value={formatCurrencyBRL(totais.aReceber)} accent="primary" footer={`Em aberto: ${formatCurrencyBRL(totais.aReceberEmAberto)}`} />
         <SummaryCard
           label="Saldo do mês"
           value={formatCurrencyBRL(totais.saldo)}
           accent={totais.saldo >= 0 ? 'primary' : 'error'}
+          footer={`Em aberto: ${formatCurrencyBRL(totais.saldoEmAberto)}`}
           highlight
         />
       </div>

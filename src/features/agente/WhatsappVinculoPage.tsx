@@ -31,7 +31,7 @@ function SomenteAdministradoresPareiam() {
     <Alert
       type="info"
       showIcon
-      message="Pareamento do bot"
+      title="Pareamento do bot"
       description="Somente administradores podem parear o WhatsApp do bot. Você ainda pode vincular o seu número abaixo."
     />
   );
@@ -78,7 +78,7 @@ function WhatsappQrSection() {
       <Alert
         type="warning"
         showIcon
-        message={erroStatus === 429 ? 'Muitas consultas ao pareamento' : 'WhatsApp indisponível'}
+        title={erroStatus === 429 ? 'Muitas consultas ao pareamento' : 'WhatsApp indisponível'}
         description={
           erroStatus === 429
             ? 'Muitas consultas em pouco tempo. Aguarde um instante antes de tentar de novo.'
@@ -117,7 +117,7 @@ function WhatsappQrSection() {
       <Alert
         type="warning"
         showIcon
-        message="WhatsApp indisponível"
+        title="WhatsApp indisponível"
         description="Não foi possível conectar ao WhatsApp agora. Tente novamente em instantes."
         action={
           <Button size="sm" onClick={() => refetch()} loading={isFetching} icon={<ReloadOutlined />}>
@@ -169,7 +169,7 @@ function WhatsappQrSection() {
         <Alert
           type="info"
           showIcon
-          message="Como parear"
+          title="Como parear"
           description={
             <ol className="list-decimal list-inside text-sm space-y-1 mt-1">
               <li>Abra o WhatsApp no celular.</li>
@@ -398,7 +398,7 @@ export function WhatsappVinculoPage() {
         </Card>
       )}
 
-      {erro && <Alert type="error" message={erro} showIcon />}
+      {erro && <Alert type="error" title={erro} showIcon />}
 
       <Card className="bg-surface-container border-outline-variant">
         <Form form={form} layout="vertical" onFinish={salvar}>
@@ -447,10 +447,10 @@ export function WhatsappVinculoPage() {
       <Alert
         type="info"
         showIcon
-        message="Como funciona"
+        title="Como funciona"
         description={
           <ul className="list-disc list-inside text-sm space-y-1 mt-1">
-            <li>Envie uma mensagem para o número da família no WhatsApp.</li>
+            <li>Envie uma mensagem para o número do assistente no WhatsApp.</li>
             <li>O agente responde perguntas financeiras e registra lançamentos.</li>
             <li>Envie foto de comprovante ou áudio — o agente extrai os dados.</li>
             <li>Somente números cadastrados e confirmados aqui receberão respostas.</li>

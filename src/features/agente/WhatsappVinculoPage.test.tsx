@@ -58,7 +58,18 @@ describe('WhatsappVinculoPage', () => {
   });
 
   afterEach(() => {
-    useAuthStore.setState({ currentUser: null, token: null, permissions: [] });
+    useAuthStore.setState({ currentUser: null, token: null });
+  });
+
+  it('não emite avisos de depreciação do antd (CC-08)', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    renderPage();
+    expect(await screen.findByText('Como funciona')).toBeInTheDocument();
+    const mensagens = [...errorSpy.mock.calls, ...warnSpy.mock.calls].map((args) => args.join(' '));
+    expect(mensagens.filter((m) => /deprecated/i.test(m))).toEqual([]);
+    errorSpy.mockRestore();
+    warnSpy.mockRestore();
   });
 
   describe('vínculo com confirmação por código', () => {

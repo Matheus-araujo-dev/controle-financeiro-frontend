@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AppDataTable, type TableColumnsType } from '../../components/data/AppDataTable';
 import { ExportButton } from '../../components/data/ExportButton';
@@ -28,12 +28,12 @@ import { handleDecimalPaste, keepOnlyDecimalCharacters, preventScientificNotatio
 import { formatDateBR, todayIso } from '../../shared/date';
 import type {
   CompraPlanejadaFilters,
-  CompraPlanejadaListSummary,
   CompraPlanejadaPrioridade,
   CompraPlanejadaResumo,
   CompraPlanejadaStatus
 } from '../../types/compras-planejadas';
 import type { PagedResult } from '../../types/api';
+import { toSafeHttpUrl } from '../../shared/safe-url';
 
 const prioridadeOptions: Array<{ label: string; value: CompraPlanejadaPrioridade }> = [
   { label: 'Baixa', value: 'Baixa' },
@@ -123,7 +123,7 @@ export function ComprasPlanejadasListPage() {
 
   const error = queryError instanceof Error ? queryError.message : queryError ? 'Falha ao carregar compras planejadas.' : undefined;
 
-  const totalEstimado = useMemo(() => data?.summary?.valorTotalEstimado ?? 0, [data]);
+  const totalEstimado = data?.summary?.valorTotalEstimado ?? 0;
 
   const columns: TableColumnsType<CompraPlanejadaResumo> = [
     {
@@ -134,8 +134,8 @@ export function ComprasPlanejadasListPage() {
       render: (value, record) => (
         <div className="flex flex-col gap-0.5">
           <span className="text-sm font-semibold text-white">{String(value)}</span>
-          {record.link ? (
-            <a href={record.link} target="_blank" rel="noreferrer" className="text-xs font-semibold text-primary hover:underline">
+          {toSafeHttpUrl(record.link) ? (
+            <a href={toSafeHttpUrl(record.link)!} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary hover:underline">
               Link de referência
             </a>
           ) : null}
@@ -211,7 +211,6 @@ export function ComprasPlanejadasListPage() {
           {record.status === 'Planejada' && !record.contaPagarGeradaId ? (
             <IconActionButton
               label="Adquirir"
-              type="primary"
               icon={<ShoppingOutlined />}
               href={`/compras-planejadas/${record.id}/realizar`}
             />
@@ -303,8 +302,6 @@ export function ComprasPlanejadasListPage() {
   }
 
   const fetchPageTyped = comprasPlanejadasApi.listar as (f: CompraPlanejadaFilters) => Promise<{ items: CompraPlanejadaResumo[]; totalItems: number; totalPages: number }>;
-
-  const exportColumns = richExportColumns;
 
   return (
     <ListPageShell

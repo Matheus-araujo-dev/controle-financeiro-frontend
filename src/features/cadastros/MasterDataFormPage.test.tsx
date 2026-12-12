@@ -55,8 +55,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [{ name: 'nome', label: 'Nome', kind: 'text' }],
@@ -99,8 +97,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -171,8 +167,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -220,8 +214,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -310,8 +302,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Compra planejada',
                   routeBase: '/compras-planejadas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -365,8 +355,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Compra planejada',
                   routeBase: '/compras-planejadas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -430,8 +418,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Compra planejada',
                   routeBase: '/compras-planejadas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -469,6 +455,106 @@ describe('MasterDataFormPage', () => {
     expect(screen.getByRole('button', { name: 'MOR - Moradia' })).toBeInTheDocument();
   });
 
+  it('campo select nullable oferece "Sem seleção" e usa o placeholder declarado (ARQ-04)', async () => {
+    const update = vi.fn().mockResolvedValue({});
+    render(
+      <MemoryRouter initialEntries={['/cartoes/c1']}>
+        <Routes>
+          <Route
+            path="/cartoes/:id"
+            element={
+              <MasterDataFormPage
+                config={{
+                  key: 'cartoes',
+                  title: 'Cartões',
+                  singularTitle: 'Cartão',
+                  routeBase: '/cartoes',
+                  emptyMessage: 'Vazio',
+                  columns: [],
+                  filters: [],
+                  fields: [
+                    { name: 'recebedorPadraoFaturaId', label: 'Recebedor padrão da fatura', kind: 'select', nullable: true, placeholder: 'Opcional — instituição', options: [{ label: 'Banco X', value: 'p1' }] },
+                    { name: 'obrigatorio', label: 'Obrigatório', kind: 'select', options: [{ label: 'Um', value: '1' }] }
+                  ],
+                  schema: z.object({ recebedorPadraoFaturaId: z.string(), obrigatorio: z.string() }),
+                  defaultFilters: {},
+                  defaultValues: { recebedorPadraoFaturaId: '', obrigatorio: '' },
+                  list: vi.fn(),
+                  detail: vi.fn().mockResolvedValue({ id: 'c1' }),
+                  create: vi.fn(),
+                  update,
+                  toFormValues: vi.fn().mockReturnValue({ recebedorPadraoFaturaId: 'p1', obrigatorio: '1' })
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await selectCombo('Recebedor padrão da fatura', 'Sem seleção');
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Obrigatório' }));
+    expect(screen.queryAllByRole('button', { name: 'Sem seleção' })).toHaveLength(0);
+
+    await submitUpdate();
+    await waitFor(() => expect(update).toHaveBeenCalledWith('c1', expect.objectContaining({ recebedorPadraoFaturaId: '' })));
+  });
+
+  it('recarrega opções dinâmicas só quando muda um campo de dependsOn e ignora resposta antiga (PERF-03)', async () => {
+    const resolvers: Array<(options: Array<{ label: string; value: string }>) => void> = [];
+    const loadOptionsWith = vi.fn().mockImplementation(() => new Promise((resolve) => resolvers.push(resolve)));
+    render(
+      <MemoryRouter initialEntries={['/contas-gerenciais/novo']}>
+        <Routes>
+          <Route
+            path="/contas-gerenciais/novo"
+            element={
+              <MasterDataFormPage
+                config={{
+                  key: 'contas-gerenciais-teste',
+                  title: 'Contas',
+                  singularTitle: 'Conta',
+                  routeBase: '/contas-gerenciais',
+                  emptyMessage: 'Vazio',
+                  columns: [],
+                  filters: [],
+                  fields: [
+                    { name: 'descricao', label: 'Descrição', kind: 'text' },
+                    { name: 'tipo', label: 'Tipo', kind: 'select', options: [{ label: 'Despesa', value: 'Despesa' }, { label: 'Receita', value: 'Receita' }] },
+                    { name: 'contrariaId', label: 'Conta de reembolso', kind: 'select', loadOptionsWith, dependsOn: ['tipo'], nullable: true }
+                  ],
+                  schema: z.object({ descricao: z.string(), tipo: z.string(), contrariaId: z.string() }),
+                  defaultFilters: {},
+                  defaultValues: { descricao: '', tipo: 'Despesa', contrariaId: '' },
+                  list: vi.fn(),
+                  detail: vi.fn(),
+                  create: vi.fn(),
+                  update: vi.fn(),
+                  toFormValues: vi.fn()
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(loadOptionsWith).toHaveBeenCalledTimes(1));
+    await userEvent.type(screen.getAllByRole('textbox')[0], 'Alimentação');
+    expect(loadOptionsWith).toHaveBeenCalledTimes(1);
+
+    await selectCombo('Tipo', 'Receita');
+    await waitFor(() => expect(loadOptionsWith).toHaveBeenCalledTimes(2));
+    expect(loadOptionsWith).toHaveBeenLastCalledWith({ tipo: 'Receita' });
+
+    // A resposta nova chega antes da antiga: a antiga (tipo errado) é descartada.
+    resolvers[1]([{ label: 'Reembolso receita', value: 'r1' }]);
+    resolvers[0]([{ label: 'Reembolso despesa', value: 'd1' }]);
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Conta de reembolso' }));
+    expect(await screen.findByRole('button', { name: 'Reembolso receita' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reembolso despesa' })).not.toBeInTheDocument();
+  });
+
   it('inherits type from the parent account and generates the next child code', async () => {
     const create = vi.fn().mockResolvedValue({});
     const loadOptions = vi.fn().mockResolvedValue([
@@ -502,8 +588,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Conta gerencial',
                   routeBase: '/contas-gerenciais',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -572,6 +656,51 @@ describe('MasterDataFormPage', () => {
     );
   });
 
+  it('uma lista de opções que falha não esvazia as outras e mostra aviso (BUG-41)', async () => {
+    const okOptions = vi.fn().mockResolvedValue([{ label: 'Opção boa', value: 'ok' }]);
+    const failing = vi.fn().mockRejectedValue(new Error('offline'));
+
+    render(
+      <MemoryRouter initialEntries={['/x/novo']}>
+        <Routes>
+          <Route
+            path="/x/novo"
+            element={
+              <MasterDataFormPage
+                config={{
+                  key: 'x',
+                  title: 'X',
+                  singularTitle: 'X',
+                  routeBase: '/x',
+                  emptyMessage: 'Vazio',
+                  columns: [],
+                  filters: [],
+                  fields: [
+                    { name: 'a', label: 'Campo A', kind: 'select', loadOptions: okOptions },
+                    { name: 'b', label: 'Campo B', kind: 'select', loadOptions: failing },
+                    { name: 'nome', label: 'Nome', kind: 'text' }
+                  ],
+                  schema: z.object({ a: z.string(), b: z.string(), nome: z.string() }),
+                  defaultFilters: {},
+                  defaultValues: { a: '', b: '', nome: '' },
+                  list: vi.fn(),
+                  detail: vi.fn(),
+                  create: vi.fn(),
+                  update: vi.fn(),
+                  toFormValues: vi.fn()
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Algumas listas de opções não puderam ser carregadas');
+    await userEvent.click(screen.getByLabelText('Campo A'));
+    expect(await screen.findByRole('button', { name: 'Opção boa' })).toBeInTheDocument();
+  });
+
   it('applies server validation errors to the form', async () => {
     const create = vi.fn().mockRejectedValue(
       new AxiosError('Bad request', '400', undefined, undefined, {
@@ -603,8 +732,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [{ name: 'nome', label: 'Nome', kind: 'text' }],
@@ -659,8 +786,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [{ name: 'nome', label: 'Nome', kind: 'text' }],
@@ -709,8 +834,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Forma de pagamento',
                   routeBase: '/formas-pagamento',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [
@@ -790,8 +913,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [{ name: 'nome', label: 'Nome', kind: 'text' }],
@@ -834,8 +955,6 @@ describe('MasterDataFormPage', () => {
                   singularTitle: 'Pessoa',
                   routeBase: '/pessoas',
                   emptyMessage: 'Vazio',
-                  listDescription: 'Descricao',
-                  formDescription: 'Formulario',
                   columns: [],
                   filters: [],
                   fields: [{ name: 'nome', label: 'Nome', kind: 'text' }],

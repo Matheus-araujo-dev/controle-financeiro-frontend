@@ -231,7 +231,7 @@ describe('ResponsaveisChipsSection', () => {
   });
 
   it('shows error message when errors.responsavelId is set', () => {
-    const { control, setValue, formState: { errors } } = (() => {
+    const { control, setValue } = (() => {
       let captured: ReturnType<typeof useForm<FinanceiroFormValues>> | null = null;
       function Capture() {
         captured = useForm<FinanceiroFormValues>({ defaultValues: { responsavelId: '', responsaveisAdicionaisIds: [] } });

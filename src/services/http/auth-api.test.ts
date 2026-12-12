@@ -46,17 +46,31 @@ describe('auth-api', () => {
     barePostMock.mockResolvedValueOnce({ data: tokenResponse }).mockResolvedValueOnce({ data: tokenResponse });
     apiPostMock.mockResolvedValue(undefined);
 
-    await expect(loginWithGoogle('google-token')).resolves.toEqual(tokenResponse);
+    await expect(loginWithGoogle('google-token', 'nonce-1')).resolves.toEqual(tokenResponse);
     await expect(refreshSession()).resolves.toEqual(tokenResponse);
-    await expect(logoutSession()).resolves.toBeUndefined();
+    await expect(logoutSession()).resolves.toBe(true);
 
     expect(createMock).toHaveBeenCalledTimes(1);
     expect(createMock).toHaveBeenCalledWith({
       baseURL: 'http://localhost:5000/api/v1',
       timeout: 10000
     });
-    expect(barePostMock).toHaveBeenCalledWith('/auth/google', { idToken: 'google-token' }, { withCredentials: true });
+    expect(barePostMock).toHaveBeenCalledWith('/auth/google', { idToken: 'google-token', nonce: 'nonce-1' }, { withCredentials: true });
     expect(barePostMock).toHaveBeenCalledWith('/auth/refresh', {}, { withCredentials: true });
     expect(apiPostMock).toHaveBeenCalledWith('/auth/logout', {}, { withCredentials: true });
+  });
+
+  it('não quebra a saída quando o servidor recusa o logout (403 de origem cruzada) ou não responde', async () => {
+    apiPostMock.mockRejectedValueOnce({ isAxiosError: true, response: { status: 403 } });
+    await expect(logoutSession()).resolves.toBe(false);
+
+    apiPostMock.mockRejectedValueOnce({ isAxiosError: true, code: 'ERR_NETWORK' });
+    await expect(logoutSession()).resolves.toBe(false);
+  });
+
+  it('envia o login sem nonce quando não houver (compatibilidade)', async () => {
+    barePostMock.mockResolvedValueOnce({ data: tokenResponse });
+    await loginWithGoogle('google-token');
+    expect(barePostMock).toHaveBeenCalledWith('/auth/google', { idToken: 'google-token' }, { withCredentials: true });
   });
 });

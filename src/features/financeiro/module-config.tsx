@@ -1,11 +1,10 @@
-import type { TableColumnsType } from '../../components/data/AppDataTable';
 import type { SummaryCardItem } from '../../components/data/ListSummaryCards';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { comprasPlanejadasApi } from '../../services/http/compras-planejadas-api';
 import { checkContaPagarDuplicate, checkContaReceberDuplicate, type DuplicateItemSummary } from './financial-rules';
 import { formatCurrencyBRL, roundCurrency, toCentavos } from '../../shared/currency';
-import { formatDateBR, toMonthInputValue, todayIso } from '../../shared/date';
+import { toMonthInputValue, todayIso } from '../../shared/date';
 import { mapContaGerencialHierarchyData } from '../../shared/conta-gerencial';
 import type { ComboBoxOption } from '../../components/forms/ComboBox';
 import type { ContaGerencialTipo } from '../../types/cadastros';
@@ -83,7 +82,6 @@ export type FinanceiroFormValues = {
   recorrenciaDataFim: string;
   recorrenciaPermiteEdicaoOcorrenciaIndividual: boolean;
   recorrenciaObservacao: string;
-  recorrenciaGerarAteData: string;
   responsaveisAdicionaisIds: string[];
   responsaveisValores: number[];
 };
@@ -107,6 +105,8 @@ export type FinanceiroLiquidacaoFormValues = {
 
 export type FinanceiroModuleConfig<TSummary extends object, TDetail, TFilters> = {
   key: string;
+  /** Discriminante do eixo pagar/receber (CC-01): use-o em vez de comparar `key`/`routeBase`. */
+  tipo: 'pagar' | 'receber';
   title: string;
   singularTitle: string;
   routeBase: string;
@@ -115,12 +115,9 @@ export type FinanceiroModuleConfig<TSummary extends object, TDetail, TFilters> =
   /** Rótulo do campo principal de pessoa no formulário (padrão: `personLabel`). */
   formPersonLabel?: string;
   personRole: 'pagador' | 'recebedor';
-  listDescription: string;
-  formDescription: string;
-  columns: TableColumnsType<TSummary>;
   defaultFilters: TFilters;
   defaultValues: FinanceiroFormValues;
-  list: (filters: TFilters) => Promise<{
+  list(filters: TFilters): Promise<{
     items: TSummary[];
     page: number;
     pageSize: number;
@@ -128,39 +125,35 @@ export type FinanceiroModuleConfig<TSummary extends object, TDetail, TFilters> =
     totalPages: number;
     summary?: unknown;
   }>;
-  detail: (id: string) => Promise<TDetail>;
-  create: (values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }) => Promise<TDetail>;
-  update: (id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }) => Promise<TDetail>;
-  alterarFuturas?: (id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }) => Promise<TDetail>;
-  gerarOcorrencias?: (id: string, values: { ateData: string }) => Promise<TDetail>;
-  pausarRecorrencia?: (id: string) => Promise<TDetail>;
-  encerrarRecorrencia?: (id: string, values: { dataFim: string }) => Promise<TDetail>;
-  liquidar?: (id: string, values: FinanceiroLiquidacaoFormValues) => Promise<TDetail>;
-  estornar?: (id: string) => Promise<TDetail>;
-  cancelar?: (id: string, options?: CancelarContaPagarPayload) => Promise<TDetail>;
-  removerDaFatura?: (id: string) => Promise<void>;
-  toFormValues: (detail: TDetail) => FinanceiroFormValues;
-  loadPessoaOptions: () => Promise<SelectOption[]>;
-  loadResponsavelOptions: () => Promise<SelectOption[]>;
-  loadFormaPagamentoOptions: () => Promise<FormaPagamentoOption[]>;
-  loadContaBancariaOptions: () => Promise<SelectOption[]>;
-  loadCartaoOptions: () => Promise<SelectOption[]>;
-  loadRateioOptions: () => Promise<RateioOption[]>;
-  resolveCreateDefaults?: (searchParams: URLSearchParams) => Promise<Partial<FinanceiroFormValues> | null>;
-  buildSummaryItems?: (summary: FinanceiroResumo) => SummaryCardItem[];
-  checkDuplicate?: (descricao: string, dataVencimento: string, pessoaId?: string, valor?: number) => Promise<DuplicateItemSummary[] | null>;
+  detail(id: string): Promise<TDetail>;
+  create(values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
+  update(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
+  alterarFuturas?(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
+  liquidar?(id: string, values: FinanceiroLiquidacaoFormValues): Promise<TDetail>;
+  estornar?(id: string): Promise<TDetail>;
+  cancelar?(id: string, options?: CancelarContaPagarPayload): Promise<TDetail>;
+  removerDaFatura?(id: string): Promise<void>;
+  toFormValues(detail: TDetail): FinanceiroFormValues;
+  loadPessoaOptions(): Promise<SelectOption[]>;
+  loadResponsavelOptions(): Promise<SelectOption[]>;
+  loadFormaPagamentoOptions(): Promise<FormaPagamentoOption[]>;
+  loadContaBancariaOptions(): Promise<SelectOption[]>;
+  loadCartaoOptions(): Promise<SelectOption[]>;
+  loadRateioOptions(): Promise<RateioOption[]>;
+  resolveCreateDefaults?(searchParams: URLSearchParams): Promise<Partial<FinanceiroFormValues> | null>;
+  buildSummaryItems?(summary: FinanceiroResumo): SummaryCardItem[];
+  checkDuplicate?(descricao: string, dataVencimento: string, pessoaId?: string, valor?: number): Promise<DuplicateItemSummary[] | null>;
 };
 
-const statusOptions: Array<SelectOption & { code?: StatusContaCodigo }> = [
-  { label: 'Todos', value: '' },
-  { label: 'Pendentes', value: 'PENDENTE', code: 'PENDENTE' },
-  { label: 'Parciais', value: 'PARCIAL', code: 'PARCIAL' },
-  { label: 'Liquidadas', value: 'LIQUIDADA', code: 'LIQUIDADA' },
-  { label: 'Canceladas', value: 'CANCELADA', code: 'CANCELADA' },
-  { label: 'Vencidas', value: 'VENCIDA', code: 'VENCIDA' }
-];
-
-const statusFilterOptions = statusOptions.filter((item) => item.value);
+/**
+ * Configuração de qualquer um dos dois módulos. As funções do tipo usam sintaxe de método
+ * (bivariante), então as configs concretas de pagar e de receber são atribuíveis a ela sem `any`.
+ */
+export type AnyFinanceiroModuleConfig = FinanceiroModuleConfig<
+  ContaPagarResumo | ContaReceberResumo,
+  ContaPagarDetalhe | ContaReceberDetalhe,
+  ContaPagarFilters | ContaReceberFilters
+>;
 
 const defaultValues: FinanceiroFormValues = {
   origemCompraPlanejadaId: '',
@@ -190,7 +183,6 @@ const defaultValues: FinanceiroFormValues = {
   recorrenciaDataFim: '',
   recorrenciaPermiteEdicaoOcorrenciaIndividual: true,
   recorrenciaObservacao: '',
-  recorrenciaGerarAteData: '',
   responsaveisAdicionaisIds: [],
   responsaveisValores: []
 };
@@ -566,30 +558,19 @@ function buildToFormValues(detail: {
     recorrenciaDataFim: toMonthInputValue(detail.recorrencia?.dataFim),
     recorrenciaPermiteEdicaoOcorrenciaIndividual: detail.recorrencia?.permiteEdicaoOcorrenciaIndividual ?? true,
     recorrenciaObservacao: detail.recorrencia?.observacao ?? '',
-    recorrenciaGerarAteData: detail.recorrencia?.dataFim ?? '',
     responsaveisAdicionaisIds: [],
     responsaveisValores: []
   };
 }
 
 export const contasPagarModuleConfig: FinanceiroModuleConfig<ContaPagarResumo, ContaPagarDetalhe, ContaPagarFilters> = {
+  tipo: 'pagar',
   key: 'contas-pagar',
   title: 'Contas a pagar',
   singularTitle: 'Conta a pagar',
   routeBase: '/contas-pagar',
   personLabel: 'Recebedor',
   personRole: 'recebedor',
-  listDescription: '',
-  formDescription: 'Cadastre despesas e obrigações financeiras mantendo rateio e parcelamento coerentes com o backend.',
-  columns: [
-    { title: 'Descrição', dataIndex: 'descricao', key: 'descricao' },
-    { title: 'Recebedor', dataIndex: 'recebedorNome', key: 'recebedorNome' },
-    { title: 'Vencimento', dataIndex: 'dataVencimento', key: 'dataVencimento', render: (value) => formatDateBR(String(value)) },
-    { title: 'Forma', dataIndex: 'formaPagamentoNome', key: 'formaPagamentoNome' },
-    { title: 'Valor', dataIndex: 'valorLiquido', key: 'valorLiquido', render: (value) => formatCurrencyBRL(value as number) },
-    { title: 'Status', dataIndex: 'statusCodigo', key: 'statusCodigo' },
-    { title: 'Parcela', key: 'parcela', render: (_value, record) => `${record.numeroParcela}/${record.quantidadeParcelas}` }
-  ],
   defaultFilters: {
     page: 1,
     pageSize: 20,
@@ -611,9 +592,6 @@ export const contasPagarModuleConfig: FinanceiroModuleConfig<ContaPagarResumo, C
   create: (values, opts) => financeiroApi.contasPagar.criar(buildContaPagarPayload(values, opts)),
   update: (id, values, opts) => financeiroApi.contasPagar.atualizar(id, buildContaPagarPayload(values, opts)),
   alterarFuturas: (id, values, opts) => financeiroApi.contasPagar.alterarFuturas(id, buildContaPagarPayload(values, opts)),
-  gerarOcorrencias: (id, values) => financeiroApi.contasPagar.gerarOcorrencias(id, values),
-  pausarRecorrencia: financeiroApi.contasPagar.pausarRecorrencia,
-  encerrarRecorrencia: (id, values) => financeiroApi.contasPagar.encerrarRecorrencia(id, values),
   liquidar: async (id, values) => financeiroApi.contasPagar.liquidar(id, buildLiquidacaoPayload(values)),
   estornar: financeiroApi.contasPagar.estornar,
   cancelar: financeiroApi.contasPagar.cancelar,
@@ -681,6 +659,7 @@ export const contasPagarModuleConfig: FinanceiroModuleConfig<ContaPagarResumo, C
 };
 
 export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResumo, ContaReceberDetalhe, ContaReceberFilters> = {
+  tipo: 'receber',
   key: 'contas-receber',
   title: 'Contas a receber',
   singularTitle: 'Conta a receber',
@@ -689,17 +668,6 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   // No formulário o campo principal é o recebedor; os pagadores ficam nos chips (BUG-12).
   formPersonLabel: 'Recebedor',
   personRole: 'pagador',
-  listDescription: '',
-  formDescription: 'Cadastre receitas mantendo os contratos e a composição de rateio coerentes com o backend.',
-  columns: [
-    { title: 'Descrição', dataIndex: 'descricao', key: 'descricao' },
-    { title: 'Pagador', dataIndex: 'pagadorNome', key: 'pagadorNome' },
-    { title: 'Vencimento', dataIndex: 'dataVencimento', key: 'dataVencimento', render: (value) => formatDateBR(String(value)) },
-    { title: 'Forma', dataIndex: 'formaPagamentoNome', key: 'formaPagamentoNome' },
-    { title: 'Valor', dataIndex: 'valorLiquido', key: 'valorLiquido', render: (value) => formatCurrencyBRL(value as number) },
-    { title: 'Status', dataIndex: 'statusCodigo', key: 'statusCodigo' },
-    { title: 'Parcela', key: 'parcela', render: (_value, record) => `${record.numeroParcela}/${record.quantidadeParcelas}` }
-  ],
   defaultFilters: {
     page: 1,
     pageSize: 20,
@@ -721,9 +689,6 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   create: (values) => financeiroApi.contasReceber.criar(buildContaReceberPayload(values)),
   update: (id, values) => financeiroApi.contasReceber.atualizar(id, buildContaReceberPayload(values)),
   alterarFuturas: (id, values) => financeiroApi.contasReceber.alterarFuturas(id, buildContaReceberPayload(values)),
-  gerarOcorrencias: (id, values) => financeiroApi.contasReceber.gerarOcorrencias(id, values),
-  pausarRecorrencia: financeiroApi.contasReceber.pausarRecorrencia,
-  encerrarRecorrencia: (id, values) => financeiroApi.contasReceber.encerrarRecorrencia(id, values),
   liquidar: async (id, values) => financeiroApi.contasReceber.liquidar(id, buildLiquidacaoPayload(values)),
   estornar: financeiroApi.contasReceber.estornar,
   cancelar: financeiroApi.contasReceber.cancelar,
@@ -753,7 +718,8 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   }),
   loadPessoaOptions: loadRecebedorOptions,
   loadResponsavelOptions,
-  loadFormaPagamentoOptions,
+  // Conta a receber não passa por fatura de cartão (BUG-42): só formas que não são cartão.
+  loadFormaPagamentoOptions: async () => (await loadFormaPagamentoOptions()).filter((item) => !item.ehCartao),
   loadContaBancariaOptions,
   loadCartaoOptions,
   loadRateioOptions: () => loadRateioOptions('Receita'),
@@ -761,4 +727,3 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   checkDuplicate: checkContaReceberDuplicate
 };
 
-export { statusFilterOptions, statusOptions };

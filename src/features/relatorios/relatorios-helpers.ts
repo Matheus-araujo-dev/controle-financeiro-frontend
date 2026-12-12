@@ -89,13 +89,14 @@ export function buildAlertas(data: ReportState): AlertItem[] {
   }
 
   const recorrencias = data.recorrencias?.items ?? [];
-  const recorrenciasAtivas = recorrencias.filter((r) => r.ativa);
+  // Comprometimento é saída: só recorrências de contas a pagar ativas (BUG-44).
+  const recorrenciasAtivas = recorrencias.filter((r) => r.ativa && !r.encerrada && r.contaOrigemTipo === 'ContaPagar');
   const totalRecorrencias = recorrenciasAtivas.reduce((s, r) => s + r.valorLiquido, 0);
   if (totalRecorrencias > 0) {
     alertas.push({
       id: 'recorrencias-ativas',
       severity: 'info',
-      title: `${recorrenciasAtivas.length} recorrência(s) ativa(s)`,
+      title: `${recorrenciasAtivas.length} despesa(s) recorrente(s) ativa(s)`,
       description: `Comprometimento mensal automático de R$ ${totalRecorrencias.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.`,
       icon: 'sync'
     });

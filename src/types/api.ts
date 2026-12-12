@@ -13,3 +13,12 @@ export type PagedResult<T, TSummary = unknown> = {
   totalPages: number;
   summary?: TSummary;
 };
+
+/** Parâmetros comuns de listagem paginada (único lugar — CC-05). */
+export type ListQueryBase = {
+  page: number;
+  pageSize: number;
+  search?: string;
+  sortBy?: string;
+  sortDirection?: 'Asc' | 'Desc';
+};

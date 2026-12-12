@@ -1,4 +1,4 @@
-﻿import type { RouteObject } from 'react-router-dom';
+import type { RouteObject } from 'react-router-dom';
 import { lazyWithRetry as lazy } from './lazy-with-retry';
 import {
   cartoesModuleConfig,
@@ -30,7 +30,6 @@ const PessoaResumoFinanceiroPage = lazy(() => import('../features/cadastros/Pess
 const ConciliacaoListPage = lazy(() => import('../features/conciliacao/ConciliacaoListPage'));
 const ConciliacaoDetailPage = lazy(() => import('../features/conciliacao/ConciliacaoDetailPage'));
 
-export const placeholderRouteObjects: RouteObject[] = [];
 
 export const supportRegistryRouteObjects: RouteObject[] = [
   {

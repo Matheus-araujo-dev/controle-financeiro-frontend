@@ -6,12 +6,12 @@ O mesmo cache React Query e o cache persistente `api-cache` eram compartilhados 
 
 ## Implementação
 
-- `SessionQueryProvider` mantém um QueryClient por identidade/workspace. A mudança cancela consultas, limpa queries/mutações antigas e remonta os componentes para apagar estado local privado. Callbacks tardios de mutações conservam apenas referência ao client aposentado.
+- `SessionQueryProvider` mantém um QueryClient por identidade/workspace (isolamento do cache em memória; o que fica em `localStorage`/`sessionStorage` — filtros, visões salvas, chat do agente — é tratado à parte, ver SEG-01 em `CODE_REVIEW.md`). A mudança cancela consultas, limpa queries/mutações antigas e remonta os componentes para apagar estado local privado. Callbacks tardios de mutações conservam apenas referência ao client aposentado.
 - A revisão de sessão em `auth-store` muda somente na mudança de identidade/workspace. Renovação normal do token preserva cache e estado da tela.
 - Interceptors HTTP descartam respostas emitidas em outra revisão de sessão. Refresh concorrente continua compartilhando uma chamada; refresh antigo não restaura usuário anterior nem encerra a sessão nova.
 - Workbox deixa de ter estratégia de cache para `/api/`. Na ativação, `clear-api-cache.js` exclui o cache legado. Assets estáticos e fontes continuam disponíveis pelo PWA.
 - O worker gerado incorpora `push-handler.js`, preservando o handler de notificações que antes existia somente em `public/sw.js`.
-- A CSP é gerada por ambiente com a origem exata de `VITE_API_BASE_URL`; desenvolvimento mantém conexões locais de Vite. Produção não contém curingas Railway, `unsafe-eval` ou scripts inline. Google OAuth continua permitido. Estilos inline permanecem necessários ao Ant Design e ao tema.
+- A CSP é gerada por ambiente com a origem exata de `VITE_API_BASE_URL`; desenvolvimento mantém conexões locais de Vite. Produção não contém curingas Railway, `unsafe-eval` ou scripts inline. As entradas do Google OAuth devem se limitar ao que o fluxo de redirect realmente usa (ver SEG-06 em `CODE_REVIEW.md`). Estilos inline permanecem necessários ao Ant Design e ao tema.
 
 ## Validação
 
@@ -20,11 +20,10 @@ TDD aplicado: regressões demonstradas antes da implementação para isolamento 
 - 71 testes passaram em 11 arquivos de sessão, HTTP, login, callback, layout, rotas protegidas e CSP.
 - Cobertura focal da implementação: linhas 100%; statements 97,65%; funções 95%; branches 84,21%. Gate mínimo 80% mantido.
 - ESLint dos arquivos alterados e build Vite/PWA passaram. Worker compilado contém os imports de limpeza/push e não contém `NetworkFirst` nem `api-cache`.
-- A cobertura global e os pipelines DEVELOP→main são validados pelo integrador. Esta etapa somente será considerada concluída após ambos verdes, conforme autorização do usuário.
 
 ## Operação e limites
 
-`VITE_API_BASE_URL` continua obrigatório terminar em `/api/v1`; alterar a variável exige rebuild/redeploy para alinhar Axios e CSP. Um build local com `.env.local` apontando localhost permite somente essa origem exata. A implantação deve usar a URL HTTPS de produção documentada.
+`VITE_API_BASE_URL` continua obrigatório terminar em `/api/v1`; alterar a variável exige rebuild/redeploy para alinhar Axios e CSP. Pode ser absoluta (`https://<api>/api/v1`, API em outro site) ou relativa (`/api/v1`, API same-origin pelo rewrite `/api/:path*` → `https://<api>/api/:path*` em `vercel.json`, antes do catch-all — ARQ-01). Na forma relativa o refresh token passa a ser cookie first-party (Safari/iOS e PWA instalado deixam de perder a sessão) e `connect-src` fica em `'self'`; o build de produção recusa `/api/v1` sem esse rewrite. Um build local com `.env.local` apontando localhost permite somente essa origem exata. A implantação deve usar a URL HTTPS de produção documentada.
 
 A limpeza persistente ocorre quando o novo service worker é ativado. Navegadores que ainda não atualizaram o aplicativo executam o código da versão anterior até a atualização. A inspeção do build e os testes unitários não substituem smoke tests OAuth/Push com credenciais reais.
 

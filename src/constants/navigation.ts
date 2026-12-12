@@ -1,8 +1,13 @@
+import { isPendingCenterEnabled } from './feature-flags';
+import { temPapel, type PapelFamilia } from '../security/papel';
+
 export type NavItem = {
   key: string;
   label: string;
   icon?: string;
   aliases?: string[];
+  /** SEG-09: papel mínimo no espaço ativo para ver o item (o backend continua sendo a barreira). */
+  papelMinimo?: PapelFamilia;
 };
 
 export type NavGroup = {
@@ -20,7 +25,7 @@ export const navigationStructure: NavGroup[] = [
       { key: '/orcamento', label: 'Orçamento' },
       { key: '/relatorios', label: 'Relatórios' },
       { key: '/agenda', label: 'Agenda' },
-      ...(import.meta.env.VITE_PRODUCT_PENDING_ENABLED !== 'false' ? [{ key: '/pendencias', label: 'Pendências' }] : []),
+      ...(isPendingCenterEnabled() ? [{ key: '/pendencias', label: 'Pendências' }] : []),
       { key: '/fechamento', label: 'Fechamento' }
     ]
   },
@@ -71,9 +76,17 @@ export const navigationStructure: NavGroup[] = [
       { key: '/seguranca/llm', label: 'Configuração da LLM' },
       { key: '/familia', label: 'Espaços' },
       { key: '/alertas', label: 'Notificações' },
-      { key: '/seguranca/api-keys', label: 'Chaves de API' }
+      // Visualizador só lê: criar e revogar chaves é escrita (PapelEscritaFilter).
+      { key: '/seguranca/api-keys', label: 'Chaves de API', papelMinimo: 'Membro' }
     ]
   }
 ];
 
 export const navigationItems = navigationStructure.flatMap(g => g.items);
+
+/** Menu visível para o papel atual: some o item sem permissão e o grupo que ficar vazio. */
+export function navigationForPapel(papel: string | null | undefined): NavGroup[] {
+  return navigationStructure
+    .map((group) => ({ ...group, items: group.items.filter((item) => !item.papelMinimo || temPapel(papel, item.papelMinimo)) }))
+    .filter((group) => group.items.length > 0);
+}

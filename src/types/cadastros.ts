@@ -1,20 +1,14 @@
 import type * as Api from './generated/api';
 import type { ApiContract } from './api-contract';
 
-import type { PagedResult } from './api';
+import type { ListQueryBase, PagedResult } from './api';
 
 export type PessoaTipo = Api.PessoaTipo;
 export type PessoaChavePixTipo = Api.PessoaChavePixTipo;
 export type FormaPagamentoTipo = Api.FormaPagamentoTipo;
 export type ContaGerencialTipo = Api.ContaGerencialTipo;
 
-export type ListQueryBase = {
-  page: number;
-  pageSize: number;
-  search?: string;
-  sortBy?: string;
-  sortDirection?: 'Asc' | 'Desc';
-};
+export type { ListQueryBase };
 
 export type PessoaResumo = Omit<ApiContract<Api.PessoaResumoResponse, 'cpfCnpj' | 'email' | 'telefone' | 'contaGerencialDespesaId' | 'contaGerencialReceitaId'>, 'tipoPessoa'> & {
   tipoPessoa: PessoaTipo;

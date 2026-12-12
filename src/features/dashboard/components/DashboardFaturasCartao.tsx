@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import type { FaturaResumo } from '../../../types/financeiro';
-import { financeiroApi } from '../../../services/http/financeiro-api';
+import { useFaturasDoMes } from '../hooks/useFaturasDoMes';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR, formatMonthYearBR } from '../../../shared/date';
 
@@ -10,22 +10,15 @@ interface DashboardFaturasCartaoProps {
 }
 
 export function DashboardFaturasCartao({ competencia }: DashboardFaturasCartaoProps) {
-  const { data, isPending } = useQuery({
-    queryKey: ['faturas', 'abertas-dashboard', competencia],
-    queryFn: async () => {
-      const response = await financeiroApi.faturas.listar({
-        page: 1,
-        pageSize: 50,
-        search: '',
-        statusCodigo: 'ABERTA',
-        competencia,
-      });
-      return [...response.items].sort((a, b) => a.dataVencimento.localeCompare(b.dataVencimento));
-    },
-    staleTime: 5 * 60_000
-  });
+  const { data, isPending } = useFaturasDoMes(competencia);
+  const faturas = useMemo(
+    () =>
+      (data?.items ?? [])
+        .filter((fatura) => fatura.statusCodigo === 'ABERTA')
+        .sort((a, b) => a.dataVencimento.localeCompare(b.dataVencimento)),
+    [data]
+  );
 
-  const faturas = data ?? [];
   const visiveis = faturas.slice(0, 4);
 
   return (

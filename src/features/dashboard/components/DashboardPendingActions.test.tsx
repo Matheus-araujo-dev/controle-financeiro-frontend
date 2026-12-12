@@ -1,4 +1,4 @@
-﻿import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { DashboardPendingActions } from './DashboardPendingActions';
 import type { DashboardContaResumo } from '../../../types/dashboard';
@@ -64,19 +64,24 @@ describe('DashboardPendingActions', () => {
     expect(screen.getByText('1 vencida')).toBeInTheDocument();
   });
 
-  it('displays total pendente amount', () => {
+  it('separa os totais a pagar e a receber em vez de somá-los (BUG-44)', () => {
     renderComponent({
       vencidas: [makeItem({ id: 'v1', valor: 1000 })],
-      aVencer: [makeItem({ id: 'a1', valor: 500, dataVencimento: '2099-12-31' })]
+      aVencer: [
+        makeItem({ id: 'a1', valor: 500, dataVencimento: '2099-12-31' }),
+        makeItem({ id: 'r1', valor: 300, dataVencimento: '2099-12-31', tipoLancamento: 'ContaReceber' })
+      ]
     });
-    expect(screen.getByText('Total pendente')).toBeInTheDocument();
+    expect(screen.queryByText('Total pendente')).not.toBeInTheDocument();
+    expect(screen.getByText('Total a pagar').nextElementSibling).toHaveTextContent('1.500,00');
+    expect(screen.getByText('Total a receber').nextElementSibling).toHaveTextContent('300,00');
   });
 
-  it('displays "Em atraso" section when there are vencidas', () => {
+  it('displays "Em atraso a pagar" section when there are vencidas', () => {
     renderComponent({
       vencidas: [makeItem({ id: 'v1', valor: 1500 })]
     });
-    expect(screen.getByText('Em atraso')).toBeInTheDocument();
+    expect(screen.getByText('Em atraso a pagar')).toBeInTheDocument();
   });
 
   it('renders vencidas group header', () => {

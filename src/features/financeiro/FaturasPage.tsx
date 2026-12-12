@@ -1,10 +1,11 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import { useSearchParams } from 'react-router-dom';
 import { AppDataTable } from '../../components/data/AppDataTable';
 import { Button } from '../../components/ui/Button';
+import { StatusBadge } from '../../components/data/StatusBadge';
 import { ExportButton } from '../../components/data/ExportButton';
 import { ImportarFaturaModal } from './ImportarFaturaModal';
 import { IconActionButton } from '../../components/data/IconActionButton';
@@ -29,6 +30,7 @@ import { isPwa } from '../../shared/export/isPwa';
 import { STYLE } from '../../shared/export/workbook';
 import type { CartaoResumo } from '../../types/cadastros';
 import type { FaturaFilters, FaturaResumo, StatusFaturaCodigo } from '../../types/financeiro';
+import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 
 const defaultFilters: FaturaFilters = {
   page: 1,
@@ -64,15 +66,6 @@ function generateCompetenciaOptions() {
 
 const competenciaOptions = generateCompetenciaOptions();
 
-function buildInitialFilters(searchParams: URLSearchParams): FaturaFilters {
-  const competencia = searchParams.get('competencia');
-  return {
-    ...defaultFilters,
-    cartaoId: searchParams.get('cartaoId') || undefined,
-    competencias: competencia ? [competencia] : undefined
-  };
-}
-
 function toArrayFilter<T>(value?: T | T[]) {
   if (!value) {
     return [];
@@ -103,18 +96,9 @@ function getLimitAvailable(cartao?: CartaoResumo) {
   return Math.max(0, limiteBase - cartao.limiteComprometido);
 }
 
-function StatusBadge({ codigo, nome }: { codigo: StatusFaturaCodigo; nome: string }) {
-  const paga = codigo === 'PAGA';
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold ${
-        paga ? 'bg-primary/15 text-primary' : 'bg-amber-400/15 text-amber-400'
-      }`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${paga ? 'bg-primary' : 'bg-amber-400'}`} />
-      {nome}
-    </span>
-  );
+/** Status da fatura no badge compartilhado: paga em verde, demais em alerta (CC-03). */
+function FaturaStatusBadge({ codigo, nome }: { codigo: StatusFaturaCodigo; nome: string }) {
+  return <StatusBadge label={nome} tone={codigo === 'PAGA' ? 'success' : 'warning'} />;
 }
 
 export function FaturasPage() {
@@ -131,12 +115,13 @@ export function FaturasPage() {
       : undefined;
   }, [searchParams]);
 
-  const { filters, setFilters, clearFilters, isModified } = usePersistedFilters(
+  const { filters, setFilters, clearFilters, isModified, activeCount } = usePersistedFilters(
     'filters:faturas',
     defaultFilters,
     urlOverrides
   );
-  const deferredFilters = useDeferredValue(filters);
+  // PERF-02: texto espera a digitação parar; página e selects aplicam na hora.
+  const deferredFilters = useDebouncedFilters(filters);
 
   // Atualiza filtros quando URL muda (deep-link vindo do dashboard)
   useEffect(() => {
@@ -320,7 +305,7 @@ export function FaturasPage() {
         </>
       }
       filters={
-        <FilterCard onClear={isModified ? clearFilters : undefined}>
+        <FilterCard onClear={isModified ? clearFilters : undefined} activeCount={activeCount}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <FilterField label="Busca">
               <FilterInputWrapper icon={<SearchOutlined />}>
@@ -501,7 +486,7 @@ export function FaturasPage() {
               sorter: true,
               mobileRole: 'status',
               render: (_value, record: FaturaResumo) => (
-                <StatusBadge codigo={record.statusCodigo} nome={record.statusNome} />
+                <FaturaStatusBadge codigo={record.statusCodigo} nome={record.statusNome} />
               )
             },
             {
@@ -510,7 +495,7 @@ export function FaturasPage() {
               width: 116,
               align: 'right',
               render: (_value, record: FaturaResumo) => (
-                <IconActionButton label="Detalhar" icon={<EyeOutlined />} href={`/faturas/${record.id}`} type="text" />
+                <IconActionButton label="Detalhar" icon={<EyeOutlined />} href={`/faturas/${record.id}`} />
               )
             }
           ]}

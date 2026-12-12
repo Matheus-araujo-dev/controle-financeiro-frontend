@@ -174,10 +174,28 @@ describe('DashboardPage', () => {
     expect(screen.getByText('A Pagar')).toBeInTheDocument();
     expect(screen.getByText('A Receber')).toBeInTheDocument();
     expect(screen.getByText('Projetado (Fim de Mês)')).toBeInTheDocument();
-    expect(await screen.findByText('R$1.500,00')).toBeInTheDocument();
+    expect((await screen.findAllByText('R$1.500,00')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('R$200,00').length).toBeGreaterThan(0);
     // 1 vencida + 1 conta a pagar a vencer
     expect(screen.getByText('2 contas pendentes')).toBeInTheDocument();
+  });
+
+  it('calcula o mês atual a cada montagem, não no carregamento do módulo (BUG-50)', async () => {
+    mockDashboardBase();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      // 31/03 às 23h em Brasília já é 01/04 em UTC: o mês continua sendo março.
+      vi.setSystemTime(new Date('2026-04-01T02:00:00Z'));
+      const first = renderPage();
+      await waitFor(() => expect(dashboardApi.obterResumo).toHaveBeenCalledWith({ mesReferencia: '2026-03', contaBancariaIds: undefined }));
+      first.unmount();
+
+      vi.setSystemTime(new Date('2026-04-01T12:00:00Z'));
+      renderPage();
+      await waitFor(() => expect(dashboardApi.obterResumo).toHaveBeenCalledWith({ mesReferencia: '2026-04', contaBancariaIds: undefined }));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renders the error state when the summary request fails', async () => {

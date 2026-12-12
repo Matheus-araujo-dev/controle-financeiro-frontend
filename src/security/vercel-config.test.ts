@@ -44,4 +44,13 @@ describe('vercel.json (SEG-05)', () => {
     // A política completa continua no <meta> gerado no build; o header só acrescenta restrições.
     expect(csp).not.toMatch(/script-src|connect-src|img-src/);
   });
+
+  it('um rewrite de proxy da API (ARQ-01), quando existir, vem antes do catch-all e aponta para https', () => {
+    const proxyIndex = config.rewrites.findIndex((rule) => rule.source.startsWith('/api/'));
+    if (proxyIndex < 0) return;
+    const spaIndex = config.rewrites.findIndex((rule) => rule.destination === '/index.html');
+    expect(proxyIndex).toBeLessThan(spaIndex);
+    expect(config.rewrites[proxyIndex].destination).toMatch(/^https:\/\/[^/]+\/api\//);
+  });
 });
+

@@ -1,18 +1,12 @@
 import type * as Api from './generated/api';
 import type { ApiContract } from './api-contract';
 
-import type { PagedResult } from './api';
+import type { ListQueryBase, PagedResult } from './api';
 
 export type CompraPlanejadaPrioridade = 'Baixa' | 'Media' | 'Alta';
 export type CompraPlanejadaStatus = 'Planejada' | 'Comprada' | 'Cancelada';
 
-export type ListQueryBase = {
-  page: number;
-  pageSize: number;
-  search?: string;
-  sortBy?: string;
-  sortDirection?: 'Asc' | 'Desc';
-};
+export type { ListQueryBase };
 
 export type CompraPlanejadaResumo = Omit<ApiContract<Api.CompraPlanejadaResumoResponse, 'dataDesejada' | 'quantidadeParcelasDesejada' | 'link' | 'contaPagarGeradaId' | 'convertidaEmContaPagarEmUtc'>, 'prioridade' | 'status'> & {
   prioridade: CompraPlanejadaPrioridade;

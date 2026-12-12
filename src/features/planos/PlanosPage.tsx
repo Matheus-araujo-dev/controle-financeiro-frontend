@@ -15,6 +15,7 @@ import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { fetchAllRows } from '../../shared/export/exportListing';
 import type { PlanoResumo } from '../../types/planos';
+import { loadAllPages } from '../../shared/load-all-pages';
 
 // ── Modal de criação/edição ──────────────────────────────────────────────────
 
@@ -66,25 +67,25 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
 
   const { data: contasData } = useQuery({
     queryKey: ['contas-bancarias', 'options'],
-    queryFn: () => cadastrosApi.contasBancarias.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
+    queryFn: () => loadAllPages((page) => cadastrosApi.contasBancarias.listar({ page, pageSize: 200, search: '', ativo: true })),
     staleTime: 10 * 60_000
   });
 
   const { data: formasData } = useQuery({
     queryKey: ['formas-pagamento', 'options'],
-    queryFn: () => cadastrosApi.formasPagamento.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
+    queryFn: () => loadAllPages((page) => cadastrosApi.formasPagamento.listar({ page, pageSize: 200, search: '', ativo: true })),
     staleTime: 10 * 60_000
   });
 
   const { data: pessoasData } = useQuery({
     queryKey: ['pessoas', 'options'],
-    queryFn: () => cadastrosApi.pessoas.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
+    queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ page, pageSize: 200, search: '', ativo: true })),
     staleTime: 10 * 60_000
   });
 
   const { data: contasGerenciaisData } = useQuery({
     queryKey: ['contas-gerenciais', 'options'],
-    queryFn: () => cadastrosApi.contasGerenciais.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
+    queryFn: () => loadAllPages((page) => cadastrosApi.contasGerenciais.listar({ page, pageSize: 200, search: '', ativo: true })),
     staleTime: 10 * 60_000
   });
 
@@ -105,7 +106,10 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
         recebedorId: form.recebedorId || undefined,
         contaGerencialId: form.contaGerencialId || undefined
       }),
-    onSuccess: () => { onSaved(); onClose(); },
+    onSuccess: () => {
+      onSaved();
+      onClose();
+    },
     onError: (e: Error) => setError(e.message)
   });
 
@@ -120,17 +124,17 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
         recebedorId: form.recebedorId || undefined,
         contaGerencialId: form.contaGerencialId || undefined
       }),
-    onSuccess: () => { onSaved(); onClose(); },
+    onSuccess: () => {
+      onSaved();
+      onClose();
+    },
     onError: (e: Error) => setError(e.message)
   });
 
   const saving = criarMutation.isPending || atualizarMutation.isPending;
 
   const canSave =
-    form.nome.trim() &&
-    (form.valorMensal ?? 0) > 0 &&
-    Number(form.numParcelas) > 0 &&
-    (!isEditing ? form.contaBancariaCaixaId : true);
+    form.nome.trim() && (form.valorMensal ?? 0) > 0 && Number(form.numParcelas) > 0 && (!isEditing ? form.contaBancariaCaixaId : true);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -146,17 +150,17 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="mx-4 w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-6 shadow-2xl">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="font-headline text-xl font-extrabold text-on-surface">
-            {isEditing ? 'Editar plano' : 'Novo plano de poupança'}
-          </h2>
-          <button type="button" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-xl text-on-surface-variant hover:bg-white/10">
+          <h2 className="font-headline text-xl font-extrabold text-on-surface">{isEditing ? 'Editar plano' : 'Novo plano de poupança'}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="grid h-9 w-9 place-items-center rounded-xl text-on-surface-variant hover:bg-white/10"
+          >
             <span className="material-symbols-outlined text-lg">close</span>
           </button>
         </div>
 
-        {error && (
-          <div className="mb-4 rounded-xl border border-error/20 bg-error/10 p-3 text-sm text-error">{error}</div>
-        )}
+        {error && <div className="mb-4 rounded-xl border border-error/20 bg-error/10 p-3 text-sm text-error">{error}</div>}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -258,12 +262,16 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
             <div className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3">
               <p className="text-xs font-bold text-on-surface-variant">Meta total prevista</p>
               <p className="font-headline text-xl font-extrabold text-primary">{formatCurrencyBRL(totalPrevisto)}</p>
-              <p className="text-xs text-on-surface-variant">{meses} meses × {formatCurrencyBRL(form.valorMensal ?? 0)}</p>
+              <p className="text-xs text-on-surface-variant">
+                {meses} meses × {formatCurrencyBRL(form.valorMensal ?? 0)}
+              </p>
             </div>
           )}
 
           <div className="flex gap-3 pt-2">
-            <Button type="button" variant="ghost" onClick={onClose} disabled={saving} className="flex-1">Cancelar</Button>
+            <Button type="button" variant="ghost" onClick={onClose} disabled={saving} className="flex-1">
+              Cancelar
+            </Button>
             <Button type="submit" variant="primary" disabled={!canSave || saving} className="flex-1">
               {saving ? 'Salvando...' : isEditing ? 'Salvar alterações' : 'Criar plano'}
             </Button>
@@ -288,7 +296,10 @@ function RetiradaModal({ plano, onClose, onSaved }: RetiradaModalProps) {
 
   const mutation = useMutation({
     mutationFn: () => planosApi.retirarDinheiro(plano.id, valor!),
-    onSuccess: () => { onSaved(); onClose(); },
+    onSuccess: () => {
+      onSaved();
+      onClose();
+    },
     onError: (e: Error) => setError(e.message)
   });
 
@@ -307,12 +318,17 @@ function RetiradaModal({ plano, onClose, onSaved }: RetiradaModalProps) {
           className="mb-4 h-10 w-full rounded-xl border border-white/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
         />
         <div className="flex gap-3">
-          <Button type="button" variant="ghost" onClick={onClose} className="flex-1">Cancelar</Button>
+          <Button type="button" variant="ghost" onClick={onClose} className="flex-1">
+            Cancelar
+          </Button>
           <Button
             type="button"
             variant="primary"
             disabled={!valor || valor <= 0 || mutation.isPending}
-            onClick={() => { setError(undefined); mutation.mutate(); }}
+            onClick={() => {
+              setError(undefined);
+              mutation.mutate();
+            }}
             className="flex-1"
           >
             {mutation.isPending ? 'Retirando...' : 'Retirar'}
@@ -343,51 +359,51 @@ function getStatusBadge(plano: PlanoResumo) {
 function PlanoActions({ plano, onEditar, onAdiantar, onRetirar, onCancelar, loading }: PlanoActionsProps) {
   const podeOperar = !plano.cancelado && !plano.concluido;
   return (
-      <div className="flex max-w-[240px] flex-wrap gap-2">
-        {podeOperar && !plano.concluido && (
-          <button
-            type="button"
-            onClick={onAdiantar}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/20 disabled:opacity-40"
-          >
-            <span className="material-symbols-outlined text-sm">add_circle</span>
-            Adiantar parcela
-          </button>
-        )}
-        {podeOperar && plano.totalAcumulado > 0 && (
-          <button
-            type="button"
-            onClick={onRetirar}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-warning/30 bg-warning/10 px-3 py-1.5 text-xs font-bold text-warning transition-colors hover:bg-warning/20 disabled:opacity-40"
-          >
-            <span className="material-symbols-outlined text-sm">output</span>
-            Retirar
-          </button>
-        )}
-        {podeOperar && (
-          <button
-            type="button"
-            onClick={onEditar}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-container px-3 py-1.5 text-xs font-bold text-on-surface-variant transition-colors hover:border-primary/20 hover:text-primary"
-          >
-            <span className="material-symbols-outlined text-sm">edit</span>
-            Editar
-          </button>
-        )}
-        {podeOperar && (
-          <button
-            type="button"
-            onClick={onCancelar}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-error/20 bg-error/5 px-3 py-1.5 text-xs font-bold text-error transition-colors hover:bg-error/15 disabled:opacity-40"
-          >
-            <span className="material-symbols-outlined text-sm">cancel</span>
-            Cancelar
-          </button>
-        )}
-      </div>
+    <div className="flex max-w-[240px] flex-wrap gap-2">
+      {podeOperar && !plano.concluido && (
+        <button
+          type="button"
+          onClick={onAdiantar}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/20 disabled:opacity-40"
+        >
+          <span className="material-symbols-outlined text-sm">add_circle</span>
+          Adiantar parcela
+        </button>
+      )}
+      {podeOperar && plano.totalAcumulado > 0 && (
+        <button
+          type="button"
+          onClick={onRetirar}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-warning/30 bg-warning/10 px-3 py-1.5 text-xs font-bold text-warning transition-colors hover:bg-warning/20 disabled:opacity-40"
+        >
+          <span className="material-symbols-outlined text-sm">output</span>
+          Retirar
+        </button>
+      )}
+      {podeOperar && (
+        <button
+          type="button"
+          onClick={onEditar}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-container px-3 py-1.5 text-xs font-bold text-on-surface-variant transition-colors hover:border-primary/20 hover:text-primary"
+        >
+          <span className="material-symbols-outlined text-sm">edit</span>
+          Editar
+        </button>
+      )}
+      {podeOperar && (
+        <button
+          type="button"
+          onClick={onCancelar}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-error/20 bg-error/5 px-3 py-1.5 text-xs font-bold text-error transition-colors hover:bg-error/15 disabled:opacity-40"
+        >
+          <span className="material-symbols-outlined text-sm">cancel</span>
+          Cancelar
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -453,17 +469,14 @@ export function PlanosPage() {
       {(modalOpen || editando) && (
         <PlanoModal
           plano={editando}
-          onClose={() => { setModalOpen(false); setEditando(undefined); }}
+          onClose={() => {
+            setModalOpen(false);
+            setEditando(undefined);
+          }}
           onSaved={invalidate}
         />
       )}
-      {retirando && (
-        <RetiradaModal
-          plano={retirando}
-          onClose={() => setRetirando(undefined)}
-          onSaved={invalidate}
-        />
-      )}
+      {retirando && <RetiradaModal plano={retirando} onClose={() => setRetirando(undefined)} onSaved={invalidate} />}
 
       <ConfirmDialog
         open={!!adiantando}
@@ -473,17 +486,21 @@ export function PlanosPage() {
         cancelLabel="Voltar"
         loading={adiantarMutation.isPending}
         onClose={() => setAdiantando(undefined)}
-        onConfirm={() => { if (adiantando) adiantarMutation.mutate(adiantando); }}
-        body={adiantando ? (
-          <>
-            Será lançada agora uma parcela de <strong className="text-on-surface">{formatCurrencyBRL(adiantando.valorMensal)}</strong> do
-            plano <strong className="text-on-surface">{adiantando.nome}</strong>, na conta{' '}
-            <strong className="text-on-surface">{adiantando.contaBancariaNome}</strong>
-            {adiantando.formaPagamentoId && adiantando.recebedorId && adiantando.contaGerencialId
-              ? ', e uma conta a pagar será gerada.'
-              : '.'}
-          </>
-        ) : null}
+        onConfirm={() => {
+          if (adiantando) adiantarMutation.mutate(adiantando);
+        }}
+        body={
+          adiantando ? (
+            <>
+              Será lançada agora uma parcela de <strong className="text-on-surface">{formatCurrencyBRL(adiantando.valorMensal)}</strong> do
+              plano <strong className="text-on-surface">{adiantando.nome}</strong>, na conta{' '}
+              <strong className="text-on-surface">{adiantando.contaBancariaNome}</strong>
+              {adiantando.formaPagamentoId && adiantando.recebedorId && adiantando.contaGerencialId
+                ? ', e uma conta a pagar será gerada.'
+                : '.'}
+            </>
+          ) : null
+        }
       />
 
       <ConfirmDialog
@@ -495,8 +512,16 @@ export function PlanosPage() {
         confirmVariant="danger"
         loading={cancelarMutation.isPending}
         onClose={() => setCancelando(undefined)}
-        onConfirm={() => { if (cancelando) cancelarMutation.mutate(cancelando); }}
-        body={cancelando ? <>O plano <strong className="text-on-surface">{cancelando.nome}</strong> será cancelado e deixará de receber parcelas.</> : null}
+        onConfirm={() => {
+          if (cancelando) cancelarMutation.mutate(cancelando);
+        }}
+        body={
+          cancelando ? (
+            <>
+              O plano <strong className="text-on-surface">{cancelando.nome}</strong> será cancelado e deixará de receber parcelas.
+            </>
+          ) : null
+        }
       />
 
       <ListPageShell
@@ -512,11 +537,7 @@ export function PlanosPage() {
         }
         summary={
           <>
-            <SummaryCard
-              label="Planos ativos"
-              value={ativos}
-              icon={<span className="material-symbols-outlined text-base">savings</span>}
-            />
+            <SummaryCard label="Planos ativos" value={ativos} icon={<span className="material-symbols-outlined text-base">savings</span>} />
             <SummaryCard
               label="Concluídos"
               value={concluidos}
@@ -564,30 +585,97 @@ export function PlanosPage() {
             ariaLabel="Planos de poupança"
             rowKey="id"
             dataSource={planos}
-            rowClassName={plano => plano.cancelado ? 'opacity-60' : ''}
+            rowClassName={(plano) => (plano.cancelado ? 'opacity-60' : '')}
             columns={[
-              { key: 'nome', title: 'Plano', mobileRole: 'title', sorter: false, render: (_value, plano) => <div>
-                <h3 className="font-bold">{plano.nome}</h3>
-                {plano.descricao && <p className="text-xs text-on-surface-variant">{plano.descricao}</p>}
-                {plano.formaPagamentoId && plano.recebedorId && plano.contaGerencialId && <span className="text-xs text-primary">Gera conta a pagar</span>}
-              </div> },
+              {
+                key: 'nome',
+                title: 'Plano',
+                mobileRole: 'title',
+                sorter: false,
+                render: (_value, plano) => (
+                  <div>
+                    <h3 className="font-bold">{plano.nome}</h3>
+                    {plano.descricao && <p className="text-xs text-on-surface-variant">{plano.descricao}</p>}
+                    {plano.formaPagamentoId && plano.recebedorId && plano.contaGerencialId && (
+                      <span className="text-xs text-primary">Gera conta a pagar</span>
+                    )}
+                  </div>
+                )
+              },
               { key: 'contaBancariaNome', dataIndex: 'contaBancariaNome', title: 'Conta', mobileRole: 'subtitle', sorter: false },
-              { key: 'totalAcumulado', title: 'Acumulado', layout: 'money', align: 'right', mobileRole: 'value', sorter: false, render: (_value, plano) => <span className="font-bold text-primary">{formatCurrencyBRL(plano.totalAcumulado)}</span> },
-              { key: 'valorTotal', title: 'Meta', layout: 'money', align: 'right', sorter: false, render: (_value, plano) => formatCurrencyBRL(plano.valorTotal) },
-              { key: 'progresso', title: 'Progresso', width: 160, sorter: false, render: (_value, plano) => {
-                const pct = plano.numParcelas > 0 ? (plano.parcelasPagas / plano.numParcelas) * 100 : 0;
-                return <div><span>{plano.parcelasPagas}/{plano.numParcelas}</span> · <span>{pct.toFixed(0)}%</span><div className="mt-1 h-2 overflow-hidden rounded-full bg-white/5"><div className={plano.concluido ? 'h-full bg-primary' : pct >= 80 ? 'h-full bg-warning' : 'h-full bg-primary/60'} style={{ width: `${Math.min(pct, 100)}%` }} /></div></div>;
-              } },
-              { key: 'valorMensal', title: 'Por mês', align: 'right', sorter: false, render: (_value, plano) => formatCurrencyBRL(plano.valorMensal) },
-              { key: 'status', title: 'Status', mobileRole: 'status', sorter: false, render: (_value, plano) => { const status = getStatusBadge(plano); return <span className={`rounded-full px-2 py-1 text-xs font-bold ${status.cls}`}>{status.label}</span>; } },
-              { key: 'actions', title: 'Ações', width: 248, sorter: false, render: (_value, plano) => <PlanoActions
-                plano={plano}
-                loading={adiantarMutation.isPending || cancelarMutation.isPending}
-                onEditar={() => setEditando(plano)}
-                onAdiantar={() => setAdiantando(plano)}
-                onRetirar={() => setRetirando(plano)}
-                onCancelar={() => setCancelando(plano)}
-              /> }
+              {
+                key: 'totalAcumulado',
+                title: 'Acumulado',
+                layout: 'money',
+                align: 'right',
+                mobileRole: 'value',
+                sorter: false,
+                render: (_value, plano) => <span className="font-bold text-primary">{formatCurrencyBRL(plano.totalAcumulado)}</span>
+              },
+              {
+                key: 'valorTotal',
+                title: 'Meta',
+                layout: 'money',
+                align: 'right',
+                sorter: false,
+                render: (_value, plano) => formatCurrencyBRL(plano.valorTotal)
+              },
+              {
+                key: 'progresso',
+                title: 'Progresso',
+                width: 160,
+                sorter: false,
+                render: (_value, plano) => {
+                  const pct = plano.numParcelas > 0 ? (plano.parcelasPagas / plano.numParcelas) * 100 : 0;
+                  return (
+                    <div>
+                      <span>
+                        {plano.parcelasPagas}/{plano.numParcelas}
+                      </span>{' '}
+                      · <span>{pct.toFixed(0)}%</span>
+                      <div className="mt-1 h-2 overflow-hidden rounded-full bg-white/5">
+                        <div
+                          className={plano.concluido ? 'h-full bg-primary' : pct >= 80 ? 'h-full bg-warning' : 'h-full bg-primary/60'}
+                          style={{ width: `${Math.min(pct, 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                }
+              },
+              {
+                key: 'valorMensal',
+                title: 'Por mês',
+                align: 'right',
+                sorter: false,
+                render: (_value, plano) => formatCurrencyBRL(plano.valorMensal)
+              },
+              {
+                key: 'status',
+                title: 'Status',
+                mobileRole: 'status',
+                sorter: false,
+                render: (_value, plano) => {
+                  const status = getStatusBadge(plano);
+                  return <span className={`rounded-full px-2 py-1 text-xs font-bold ${status.cls}`}>{status.label}</span>;
+                }
+              },
+              {
+                key: 'actions',
+                title: 'Ações',
+                width: 248,
+                sorter: false,
+                render: (_value, plano) => (
+                  <PlanoActions
+                    plano={plano}
+                    loading={adiantarMutation.isPending || cancelarMutation.isPending}
+                    onEditar={() => setEditando(plano)}
+                    onAdiantar={() => setAdiantando(plano)}
+                    onRetirar={() => setRetirando(plano)}
+                    onCancelar={() => setCancelando(plano)}
+                  />
+                )
+              }
             ]}
           />
         )}

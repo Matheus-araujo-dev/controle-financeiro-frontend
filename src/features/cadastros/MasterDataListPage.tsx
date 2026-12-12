@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from 'react';
+import { useState } from 'react';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -30,6 +30,7 @@ import type { MasterDataModuleConfig, RowAction, SelectOption } from './module-c
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { getApiErrorMessage } from '../../services/http/api-error';
 import { notify } from '../../store/notification-store';
+import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 
 function asMultiValue(value: unknown) {
   if (Array.isArray(value)) {
@@ -150,15 +151,12 @@ export function MasterDataListPage({
   config: MasterDataModuleConfig<any, any, any, any>;
 }) {
   const navigate = useNavigate();
-  const { filters, setFilters: setFiltersRaw, clearFilters, isModified } = usePersistedFilters(
+  const { filters, setFilters: setFiltersRaw, clearFilters, isModified, activeCount } = usePersistedFilters(
     `filters:${config.key}`,
     config.defaultFilters as Record<string, unknown>
   );
-  const deferredFilters = useDeferredValue(filters);
-
-  function setFiltersState(next: Record<string, unknown>) {
-    setFiltersRaw(next);
-  }
+  // PERF-02: texto espera a digitação parar; página e selects aplicam na hora.
+  const deferredFilters = useDebouncedFilters(filters);
 
   const { data, isFetching, error, refetch } = useQuery({
     queryKey: [config.key, 'list', deferredFilters],
@@ -228,7 +226,7 @@ export function MasterDataListPage({
       }
       filters={
         config.filters.length > 0 ? (
-        <FilterCard onClear={isModified ? clearFilters : undefined}>
+        <FilterCard onClear={isModified ? clearFilters : undefined} activeCount={activeCount}>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {config.filters.map((filter) => (
               <FilterField key={filter.name} label={filter.label}>
@@ -238,7 +236,7 @@ export function MasterDataListPage({
                       placeholder={filter.placeholder ?? filter.label}
                       value={String((filters as Record<string, unknown>)[filter.name] ?? '')}
                       onChange={(event) =>
-                        setFiltersState({ ...filters, page: 1, [filter.name]: event.target.value })
+                        setFiltersRaw({ ...filters, page: 1, [filter.name]: event.target.value })
                       }
                       className={filterInputClass}
                     />
@@ -253,7 +251,7 @@ export function MasterDataListPage({
                     }))}
                     value={asMultiValue((filters as Record<string, unknown>)[filter.name])}
                     onChange={(next) =>
-                      setFiltersState({ ...filters, page: 1, [filter.name]: resolveFilterValue(filter, next) })
+                      setFiltersRaw({ ...filters, page: 1, [filter.name]: resolveFilterValue(filter, next) })
                     }
                   />
                 ) : null}
@@ -277,7 +275,7 @@ export function MasterDataListPage({
           onRetry={reload}
           onTableChange={(pagination, _f, sorter) => {
             const s = Array.isArray(sorter) ? sorter[0] : sorter;
-            setFiltersState({
+            setFiltersRaw({
               ...filters,
               page: pagination.current ?? filters.page,
               pageSize: pagination.pageSize ?? filters.pageSize,

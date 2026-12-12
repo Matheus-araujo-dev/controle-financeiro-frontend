@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AxiosError } from 'axios';
 
-import { applyServerValidationErrors } from '../../../services/forms/applyServerValidationErrors';
+import { applyApiErrorToForm } from '../../../services/forms/applyServerValidationErrors';
+
+const FIELD_ERRORS_ONLY_MESSAGE = 'Revise os campos destacados.';
 import { isFaturaIndisponivelError, getApiErrorMessage } from '../../../services/http/api-error';
-import type { ApiErrorResponse } from '../../../types/api';
 import type {
-  FinanceiroModuleConfig,
+  AnyFinanceiroModuleConfig,
   FinanceiroFormValues,
   FormaPagamentoOption,
   RateioOption,
@@ -19,7 +19,7 @@ import { financialAccountFormSchema } from '../schemas';
 import { formatMonthYearBR, todayIso } from '../../../shared/date';
 import { extractCardInvoicePreview, type CardInvoicePreview } from './card-invoice';
 import { buildPropagatedValues } from './propagation';
-import type { CancelarContaPagarPayload, ContaVinculadaResumo, GrupoReembolsoInfo, GrupoPagadoresInfo } from '../../../types/financeiro';
+import type { CancelarContaPagarPayload, ContaPagarDetalhe, ContaReceberDetalhe, ContaVinculadaResumo, GrupoReembolsoInfo, GrupoPagadoresInfo } from '../../../types/financeiro';
 import type { DuplicateItemSummary } from '../financial-rules';
 import { financeiroApi } from '../../../services/http/financeiro-api';
 import { contasPagarModuleConfig, contasReceberModuleConfig } from '../module-config';
@@ -65,9 +65,12 @@ export function normalizeRecurringFormValues(values: FinanceiroFormValues): Fina
     quantidadeParcelas: 1
   };
 }
+/** Status da fatura do cartão: só existe em contas a pagar. */
+function faturaStatusOf(detail: ContaPagarDetalhe | ContaReceberDetalhe): string | null {
+  return 'statusFaturaCartao' in detail ? detail.statusFaturaCartao : null;
+}
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any, any>) {
+export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -80,6 +83,7 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
   const [contaBancariaOptions, setContaBancariaOptions] = useState<SelectOption[]>([]);
   const [cartaoOptions, setCartaoOptions] = useState<SelectOption[]>([]);
   const [rateioOptions, setRateioOptions] = useState<RateioOption[]>([]);
+  const [optionsLoadError, setOptionsLoadError] = useState<string>();
   const [detailStatus, setDetailStatus] = useState<string>();
   const [detailFaturaStatus, setDetailFaturaStatus] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -146,10 +150,11 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
     () => (watchedRateios.length === 1 ? valorLiquido : watchedRateios.reduce((total, item) => total + (Number(item?.valor) || 0), 0)),
     [valorLiquido, watchedRateios]
   );
-  const formaPagamentoBehavior = useMemo(
-    () => resolveFormaPagamentoBehavior(watchedValues.formaPagamentoId, formaPagamentoOptions),
-    [watchedValues.formaPagamentoId, formaPagamentoOptions]
-  );
+  const formaPagamentoBehavior = useMemo(() => {
+    const behavior = resolveFormaPagamentoBehavior(watchedValues.formaPagamentoId, formaPagamentoOptions);
+    // Conta a receber nunca usa o fluxo de cartão (data da compra, fatura, "próxima fatura") — BUG-42.
+    return config.tipo === 'receber' ? { ...behavior, ehCartao: false } : behavior;
+  }, [config.tipo, watchedValues.formaPagamentoId, formaPagamentoOptions]);
   const origemCompraPlanejadaId = useMemo(
     () => watchedValues.origemCompraPlanejadaId?.trim(),
     [watchedValues.origemCompraPlanejadaId]
@@ -209,23 +214,25 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
   }, [formaPagamentoBehavior.ehCartao, watchedValues.dataCompra, setValue]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    // Cada lista é independente: uma falha não esvazia as demais e vira aviso visível (BUG-41).
+    let isCancelled = false;
     async function loadOptions() {
-      const [pessoas, responsaveis, formas, contas, cartoes, rateios] = await Promise.all([
-        config.loadPessoaOptions(),
-        config.loadResponsavelOptions(),
-        config.loadFormaPagamentoOptions(),
-        config.loadContaBancariaOptions(),
-        config.loadCartaoOptions(),
-        config.loadRateioOptions()
+      const results = await Promise.allSettled([
+        config.loadPessoaOptions().then((items) => !isCancelled && setPessoaOptions(items)),
+        config.loadResponsavelOptions().then((items) => !isCancelled && setMembroOptions(items)),
+        config.loadFormaPagamentoOptions().then((items) => !isCancelled && setFormaPagamentoOptions(items)),
+        config.loadContaBancariaOptions().then((items) => !isCancelled && setContaBancariaOptions(items)),
+        config.loadCartaoOptions().then((items) => !isCancelled && setCartaoOptions(items)),
+        config.loadRateioOptions().then((items) => !isCancelled && setRateioOptions(items))
       ]);
-      setPessoaOptions(pessoas);
-      setMembroOptions(responsaveis);
-      setFormaPagamentoOptions(formas);
-      setContaBancariaOptions(contas);
-      setCartaoOptions(cartoes);
-      setRateioOptions(rateios);
+      if (isCancelled) return;
+      const failed = results.filter((result) => result.status === 'rejected').length;
+      setOptionsLoadError(
+        failed > 0 ? 'Algumas listas de opções não puderam ser carregadas. Recarregue a página para tentar de novo.' : undefined
+      );
     }
     void loadOptions();
+    return () => { isCancelled = true; };
   }, [config]);
 
   useEffect(() => {
@@ -238,37 +245,46 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
       return;
     }
 
+    // Ao trocar de :id, a resposta do registro anterior é descartada (BUG-41).
+    let isCancelled = false;
     async function loadDetail(currentId: string) {
       setLoading(true);
       setIsLoadError(false);
       setErrorMessage(undefined);
       try {
         const detail = await config.detail(currentId);
+        if (isCancelled) return;
         const formValues = normalizeRecurringFormValues(config.toFormValues(detail));
         reset(formValues);
         originalValuesRef.current = formValues;
         setSavedOrigins({ ehRecorrente: Boolean(formValues.ehRecorrente) });
         setDetailStatus(detail.statusCodigo);
-        setDetailFaturaStatus('statusFaturaCartao' in detail ? (detail as Record<string, unknown>).statusFaturaCartao as string | null : null);
+        setDetailFaturaStatus(faturaStatusOf(detail));
         setCardInvoicePreview(extractCardInvoicePreview(detail));
-        setContaVinculada((detail as Record<string, unknown>).contaVinculada as ContaVinculadaResumo | null ?? null);
-        setGrupoReembolsoId((detail as Record<string, unknown>).grupoReembolsoId as string | null ?? null);
-        setGrupoReembolso((detail as Record<string, unknown>).grupoReembolso as GrupoReembolsoInfo | null ?? null);
-        const isPagarConfig = config.key === 'contas-pagar';
-        setGrupoResponsaveisId((detail as Record<string, unknown>)[isPagarConfig ? 'grupoPagadoresId' : 'grupoRecebedoresId'] as string | null ?? null);
-        setGrupoResponsaveis((detail as Record<string, unknown>)[isPagarConfig ? 'grupoPagadores' : 'grupoRecebedores'] as GrupoPagadoresInfo | null ?? null);
-        if ('grupoParcelamentoId' in detail) {
-          setGrupoParcelamentoId((detail as Record<string, unknown>).grupoParcelamentoId as string | null);
-          setNumeroParcela((detail as Record<string, unknown>).numeroParcela as number | undefined);
+        setContaVinculada(detail.contaVinculada ?? null);
+        setGrupoReembolsoId(detail.grupoReembolsoId ?? null);
+        setGrupoReembolso(detail.grupoReembolso ?? null);
+        if (config.tipo === 'pagar') {
+          const pagar = detail as ContaPagarDetalhe;
+          setGrupoResponsaveisId(pagar.grupoPagadoresId ?? null);
+          setGrupoResponsaveis(pagar.grupoPagadores ?? null);
+        } else {
+          const receber = detail as ContaReceberDetalhe;
+          setGrupoResponsaveisId(receber.grupoRecebedoresId ?? null);
+          setGrupoResponsaveis(receber.grupoRecebedores ?? null);
         }
+        setGrupoParcelamentoId(detail.grupoParcelamentoId ?? null);
+        setNumeroParcela(detail.numeroParcela ?? undefined);
       } catch (error) {
+        if (isCancelled) return;
         setIsLoadError(true);
         setErrorMessage(error instanceof Error ? error.message : 'Falha ao carregar o lançamento.');
       } finally {
-        setLoading(false);
+        if (!isCancelled) setLoading(false);
       }
     }
     void loadDetail(entityId);
+    return () => { isCancelled = true; };
   }, [config, id, reset]);
 
   useEffect(() => {
@@ -296,23 +312,34 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
 
   const onCancel = useCallback(() => navigate(config.routeBase), [navigate, config.routeBase]);
 
+  /**
+   * Erro de envio: mensagens de campos exibidos vão para o campo; erro de campo que o formulário
+   * não mostra, erro sem campo e falhas 409/5xx vão para o resumo — nada some em silêncio (BUG-41).
+   */
+  const applySubmitError = useCallback(
+    (error: unknown) => {
+      const result = applyApiErrorToForm(error, setError as never, { fields: Object.keys(config.defaultValues) });
+      if (!result.fieldErrorsApplied || result.message !== FIELD_ERRORS_ONLY_MESSAGE) setErrorMessage(result.message);
+    },
+    [config.defaultValues, setError]
+  );
+
   const doCreate = useCallback(
     async (values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }) => {
       try {
         const created = await config.create(values, opts);
         if (gerarReembolso) {
-          const isPagar = config.key === 'contas-pagar';
-          const detail = created as Record<string, unknown>;
+          const isPagar = config.tipo === 'pagar';
           // O reembolso inverte os papéis nos dois sentidos: quem pagou a conta de origem
           // passa a receber (pessoaId → recebedorId) e quem recebeu passa a pagar (membroId → pagadorId).
           setReembolsoData({
             tipo: isPagar ? 'receber' : 'pagar',
-            pessoaId: detail.pagadorId as string | undefined,
-            membroId: detail.recebedorId as string | undefined,
-            valor: (detail.valorLiquido as number) ?? 0,
-            dataVencimento: (detail.dataVencimento as string) ?? undefined,
-            descricao: `Reembolso: ${(detail.descricao as string) ?? ''}`,
-            contaVinculadaOrigemId: (detail.id as string) ?? undefined
+            pessoaId: created.pagadorId ?? undefined,
+            membroId: created.recebedorId ?? undefined,
+            valor: created.valorLiquido ?? 0,
+            dataVencimento: created.dataVencimento ?? undefined,
+            descricao: `Reembolso: ${created.descricao ?? ''}`,
+            contaVinculadaOrigemId: created.id ?? undefined
           });
           return;
         }
@@ -328,18 +355,10 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
           setFaturaIndisponivelMessage(getApiErrorMessage(error));
           return;
         }
-        const apiError = error as AxiosError<ApiErrorResponse>;
-        const validationErrors = apiError.response?.data?.errors;
-        if (validationErrors) {
-          applyServerValidationErrors(validationErrors, (field, message) =>
-            setError(field as keyof FinanceiroFormValues, { type: 'server', message })
-          );
-          return;
-        }
-        setErrorMessage(error instanceof Error ? error.message : 'Falha ao salvar o lançamento.');
+        applySubmitError(error);
       }
     },
-    [config, gerarReembolso, navigate, setError]
+    [config, gerarReembolso, navigate, applySubmitError]
   );
 
   const clearReembolso = useCallback(() => {
@@ -379,7 +398,7 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
         } else {
           if (config.checkDuplicate) {
             // Contas a receber conferem duplicidade pelo pagador (chips); contas a pagar, pelo recebedor.
-            const pessoaDuplicidade = config.key === 'contas-receber' ? values.responsavelId : values.pessoaId;
+            const pessoaDuplicidade = config.tipo === 'receber' ? values.responsavelId : values.pessoaId;
             const duplicates = await config.checkDuplicate(values.descricao, values.dataVencimento, pessoaDuplicidade, values.valorOriginal);
             if (duplicates) {
               setDuplicateItems(duplicates);
@@ -395,18 +414,10 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
           setFaturaIndisponivelMessage(getApiErrorMessage(error));
           return;
         }
-        const apiError = error as AxiosError<ApiErrorResponse>;
-        const validationErrors = apiError.response?.data?.errors;
-        if (validationErrors) {
-          applyServerValidationErrors(validationErrors, (field, message) =>
-            setError(field as keyof FinanceiroFormValues, { type: 'server', message })
-          );
-          return;
-        }
-        setErrorMessage(error instanceof Error ? error.message : 'Falha ao salvar o lançamento.');
+        applySubmitError(error);
       }
     }),
-    [id, canAlterarFuturas, config, navigate, setError, doCreate, runSaving, contaVinculada]
+    [id, canAlterarFuturas, config, navigate, applySubmitError, doCreate, runSaving, contaVinculada]
   );
 
   const createDespiteDuplicate = useCallback(async () => {
@@ -430,18 +441,10 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
 
   const handleSaveError = useCallback(
     (error: unknown) => {
-      const apiError = error as AxiosError<ApiErrorResponse>;
-      const validationErrors = apiError.response?.data?.errors;
-      if (validationErrors) {
-        applyServerValidationErrors(validationErrors, (field, message) =>
-          setError(field as keyof FinanceiroFormValues, { type: 'server', message })
-        );
-      } else {
-        setErrorMessage(error instanceof Error ? error.message : 'Falha ao salvar o lançamento.');
-      }
+      applySubmitError(error);
       setPendingValues(null);
     },
-    [setError]
+    [applySubmitError]
   );
 
   const confirmarProximaFatura = useCallback(async () => {
@@ -504,10 +507,20 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
       const { cancelarContaVinculada: cancelVinculada, ...cancelOptions } = options ?? {};
       await config.cancelar(id, cancelOptions);
       if (cancelVinculada && contaVinculada) {
-        if (contaVinculada.tipo === 'Pagar') {
-          await financeiroApi.contasPagar.cancelar(contaVinculada.id);
-        } else {
-          await financeiroApi.contasReceber.cancelar(contaVinculada.id);
+        // ARQ-02: duas chamadas sem atomicidade (o backend ainda não cancela a vinculada junto).
+        // Se só a segunda falhar, o estado parcial é dito com todas as letras em vez de "falha ao cancelar".
+        try {
+          if (contaVinculada.tipo === 'Pagar') {
+            await financeiroApi.contasPagar.cancelar(contaVinculada.id);
+          } else {
+            await financeiroApi.contasReceber.cancelar(contaVinculada.id);
+          }
+        } catch (error) {
+          setErrorMessage(
+            `Este lançamento foi cancelado, mas a conta vinculada "${contaVinculada.descricao}" não: ${getApiErrorMessage(error)} ` +
+            'Cancele a conta vinculada pela tela dela.'
+          );
+          return;
         }
       }
       navigate(config.routeBase);
@@ -543,7 +556,7 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
       const detail = await config.detail(id);
       reset(config.toFormValues(detail));
       setDetailStatus(detail.statusCodigo);
-      setDetailFaturaStatus('statusFaturaCartao' in detail ? (detail as Record<string, unknown>).statusFaturaCartao as string | null : null);
+      setDetailFaturaStatus(faturaStatusOf(detail));
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Falha ao estornar o lançamento.');
     } finally {
@@ -626,6 +639,7 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
     valorLiquido,
     totalRateios,
     formaPagamentoBehavior,
+    optionsLoadError,
     origemCompraPlanejadaId,
     exibeRecorrencia,
     canEdit,
@@ -681,7 +695,7 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
     grupoReembolso,
     grupoResponsaveisId,
     grupoResponsaveis,
-    isPagar: config.key === 'contas-pagar',
+    isPagar: config.tipo === 'pagar',
     pendingPropagation,
     propagationError,
     propagarParaVinculada,

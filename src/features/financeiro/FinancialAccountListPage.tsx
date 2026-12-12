@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,8 +34,9 @@ import { openMobilePrintReport } from '../../shared/export/printReportMobile';
 import { isPwa } from '../../shared/export/isPwa';
 import { STYLE } from '../../shared/export/workbook';
 import type { ContaFinanceiraListSummary, StatusContaCodigo } from '../../types/financeiro';
-import type { FinanceiroModuleConfig, FinanceiroLiquidacaoFormValues, FinanceiroResumo } from './module-config';
+import type { AnyFinanceiroModuleConfig, FinanceiroLiquidacaoFormValues, FinanceiroResumo } from './module-config';
 import { resolveStatusTone } from './module-config';
+import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 
 type FinancialRecord = {
   id: string;
@@ -100,12 +101,9 @@ function readStatusLabel(status: StatusContaCodigo) {
 }
 
 export function FinancialAccountListPage({
-  config,
-  embedded = false
+  config
 }: {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  config: FinanceiroModuleConfig<any, any, any>;
-  embedded?: boolean;
+  config: AnyFinanceiroModuleConfig;
 }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -113,7 +111,7 @@ export function FinancialAccountListPage({
   const isInWorkspace = actionsSlot !== undefined;
   const [searchParams] = useSearchParams();
   const statusInicial = searchParams.get('status') as StatusContaCodigo | null;
-  const isPagar = config.routeBase.includes('pagar');
+  const isPagar = config.tipo === 'pagar';
 
   const [pendingLiquidacao, setPendingLiquidacao] = useState<FinancialRecord | null>(null);
   const [pendingEstorno, setPendingEstorno] = useState<FinancialRecord | null>(null);
@@ -130,13 +128,14 @@ export function FinancialAccountListPage({
     sortDirection: undefined
   };
 
-  const { filters, setFilters, clearFilters, isModified } = usePersistedFilters(
+  const { filters, setFilters, clearFilters, isModified, activeCount } = usePersistedFilters(
     `filters:${config.key}`,
     defaultListFilters,
     statusInicial ? { statusCodigo: [statusInicial] } : undefined
   );
 
-  const deferredFilters = useDeferredValue(filters);
+  // PERF-02: texto espera a digitação parar; página e selects aplicam na hora.
+  const deferredFilters = useDebouncedFilters(filters);
   const queryFilters = useMemo(() => resolvePeriodFilters(deferredFilters), [deferredFilters]);
   const periodFilters = resolvePeriodFilters(filters);
   const periodoSelecionado = selectedPeriodPreset(filters);
@@ -620,10 +619,7 @@ export function FinancialAccountListPage({
       {isInWorkspace
         ? actionsSlot ? createPortal(actionButtons, actionsSlot) : null
         : (
-          <div className={`flex flex-col gap-4 md:flex-row md:items-end ${embedded ? 'md:justify-end' : 'md:justify-between'}`}>
-            {!embedded && config.listDescription ? (
-              <p className="text-sm text-on-surface-variant">{config.listDescription}</p>
-            ) : null}
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-end">
             {actionButtons}
           </div>
         )
@@ -631,8 +627,7 @@ export function FinancialAccountListPage({
 
       <ListSummaryCards items={summaryItems} columns={5} />
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 flex-wrap" />
+      <div className="flex items-center justify-end">
         <SavedViewsDropdown
           moduleKey={config.key}
           currentFilters={filters as unknown as Record<string, unknown>}
@@ -640,7 +635,7 @@ export function FinancialAccountListPage({
         />
       </div>
 
-      <FilterCard onClear={isModified ? clearFilters : undefined}>
+      <FilterCard onClear={isModified ? clearFilters : undefined} activeCount={activeCount}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
           <FilterField label="Status">
             <MultiSelectFilter

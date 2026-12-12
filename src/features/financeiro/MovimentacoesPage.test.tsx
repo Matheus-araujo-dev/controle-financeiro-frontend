@@ -605,7 +605,7 @@ describe('MovimentacoesPage', () => {
     );
   }, 20000);
 
-  it('covers onTableChange descend branch: click Data column header twice', async () => {
+  it('ordena por data decrescente no segundo clique do cabeçalho', async () => {
     vi.mocked(financeiroApi.movimentacoes.listar).mockResolvedValue(
       pagedSingle(makeMovimentacao()) as never
     );

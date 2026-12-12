@@ -13,8 +13,8 @@ vi.mock('../../services/http/agente-api', () => ({
 
 vi.mock('../../services/http/financeiro-api', () => ({
   financeiroApi: {
-    contasPagar: { historico: vi.fn().mockResolvedValue([]) },
-    contasReceber: { historico: vi.fn().mockResolvedValue([]) }
+    contasPagar: { historico: vi.fn().mockResolvedValue([]), cancelar: vi.fn() },
+    contasReceber: { historico: vi.fn().mockResolvedValue([]), cancelar: vi.fn() }
   }
 }));
 
@@ -64,7 +64,6 @@ const validValues = {
   recorrenciaDataFim: '2026-08',
   recorrenciaPermiteEdicaoOcorrenciaIndividual: true,
   recorrenciaObservacao: 'Contrato mensal',
-  recorrenciaGerarAteData: '2026-10-20',
   dataCompra: '2026-04-04',
   responsaveisAdicionaisIds: [],
   responsaveisValores: []
@@ -73,13 +72,11 @@ const validValues = {
 function createConfig() {
   return {
     key: 'contas-pagar',
+    tipo: 'pagar' as 'pagar' | 'receber',
     title: 'Contas a pagar',
     singularTitle: 'Conta a pagar',
     routeBase: '/contas-pagar',
     personLabel: 'Recebedor',
-    listDescription: 'Descrição da listagem.',
-    formDescription: 'Descrição do formulário.',
-    columns: [],
     defaultFilters: {},
     defaultValues: validValues,
     list: vi.fn(),
@@ -92,9 +89,6 @@ function createConfig() {
     create: vi.fn().mockResolvedValue({ id: '1' }),
     update: vi.fn().mockResolvedValue({ id: '1' }),
     alterarFuturas: vi.fn().mockResolvedValue({ id: '1' }),
-    gerarOcorrencias: vi.fn().mockResolvedValue({ id: '1' }),
-    pausarRecorrencia: vi.fn().mockResolvedValue({ id: '1' }),
-    encerrarRecorrencia: vi.fn().mockResolvedValue({ id: '1' }),
     liquidar: vi.fn().mockResolvedValue({ id: '1' }),
     cancelar: vi.fn().mockResolvedValue({ id: '1' }),
     resolveCreateDefaults: undefined,
@@ -349,6 +343,36 @@ describe('FinancialAccountFormPage', () => {
     expect(navigateMock).not.toHaveBeenCalled();
   }, 20000);
 
+  it('erro do servidor em campo que o formulário não exibe aparece no resumo (BUG-41)', async () => {
+    const config = createConfig();
+    config.create.mockRejectedValue(
+      new AxiosError('Bad request', '400', undefined, undefined, {
+        data: { code: 'VALIDATION_ERROR', message: 'Erro', errors: { CampoInterno: ['Campo interno inválido.'] }, traceId: 't' },
+        status: 400,
+        statusText: 'Bad Request',
+        headers: {},
+        config: {} as never
+      })
+    );
+
+    renderWithRoute('/contas-pagar/novo', '/contas-pagar/novo', config);
+    expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+
+    await waitFor(() => expect(config.create).toHaveBeenCalled());
+    expect((await screen.findAllByText(/Campo interno inválido\./)).length).toBeGreaterThan(0);
+  }, 20000);
+
+  it('falha em uma lista de opções não esvazia as demais e mostra aviso (BUG-41)', async () => {
+    const config = createConfig();
+    config.loadCartaoOptions = vi.fn().mockRejectedValue(new Error('offline'));
+
+    renderWithRoute('/contas-pagar/novo', '/contas-pagar/novo', config);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Algumas listas de opções não puderam ser carregadas');
+    expect(config.loadFormaPagamentoOptions).toHaveBeenCalled();
+  }, 20000);
+
   it('blocks editing actions and shows warning when fatura is fechada', async () => {
     const config = createConfig();
     config.detail.mockResolvedValue({
@@ -488,6 +512,7 @@ describe('FinancialAccountFormPage', () => {
   it('shows Já recebida? toggle when config key is contas-receber', async () => {
     const config = createConfig();
     (config as never as Record<string, unknown>).key = 'contas-receber';
+    config.tipo = 'receber';
     config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
       { label: 'Pix', value: 'f1', ehCartao: false, baixarAutomaticamente: false }
     ]);
@@ -541,6 +566,31 @@ describe('FinancialAccountFormPage', () => {
     await waitFor(() => expect(screen.queryByText(/IA sugere:/i)).not.toBeInTheDocument());
   }, 20000);
 
+  it('não chama a IA ao abrir um lançamento existente nem quando já há categoria (PERF-01)', async () => {
+    vi.mocked(agenteApi.categorizar).mockClear();
+    const config = createConfig();
+    config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false, descricao: 'Manutenção do servidor', rateios: [{ contaGerencialId: '', valor: 0 }] });
+    renderWithRoute('/contas-pagar/123', '/contas-pagar/:id', config);
+
+    expect(await screen.findByDisplayValue('Manutenção do servidor')).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(agenteApi.categorizar).not.toHaveBeenCalled();
+  }, 20000);
+
+  it('não sugere categoria se o lançamento já tem uma (PERF-01)', async () => {
+    vi.mocked(agenteApi.categorizar).mockClear();
+    const config = createConfig();
+    config.defaultValues = { ...validValues, ehRecorrente: false, rateios: [{ contaGerencialId: 'cg-1', valor: 0 }] };
+    renderWithRoute('/contas-pagar/novo', '/contas-pagar/novo', config);
+    await waitFor(() => expect(config.loadPessoaOptions).toHaveBeenCalled());
+
+    const descricaoInput = screen.getByPlaceholderText(/Aluguel mensal/i);
+    await userEvent.clear(descricaoInput);
+    await userEvent.type(descricaoInput, 'Manutenção do servidor');
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(agenteApi.categorizar).not.toHaveBeenCalled();
+  }, 20000);
+
   it('shows conta vinculada cancel dialog and Não só esta cancels only this entry', async () => {
     const config = createConfig();
     config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false });
@@ -578,7 +628,33 @@ describe('FinancialAccountFormPage', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/contas-pagar'));
   }, 30000);
 
-  it('clicks gerarReembolso toggle to cover onClick handler (line 140)', async () => {
+  it('diz que só a primeira conta foi cancelada quando a vinculada falha (ARQ-02)', async () => {
+    const { financeiroApi } = await import('../../services/http/financeiro-api');
+    vi.mocked(financeiroApi.contasReceber.cancelar).mockRejectedValueOnce(new Error('Conta já liquidada.'));
+    const config = createConfig();
+    config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false });
+    config.detail.mockResolvedValue({
+      statusCodigo: 'PENDENTE',
+      dataLiquidacao: null,
+      dataVencimento: '2026-04-20',
+      contaBancariaId: 'cb1',
+      contaVinculada: { id: 'vinc-1', tipo: 'Receber', descricao: 'Reembolso', valorLiquido: 95, statusCodigo: 'PENDENTE', statusNome: 'Pendente', dataVencimento: '2026-04-20' }
+    });
+
+    renderWithRoute('/contas-pagar/123', '/contas-pagar/:id', config);
+    expect(await screen.findByDisplayValue('Despesa de teste')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar Título' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sim, cancelar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sim, cancelar ambas' }));
+
+    expect((await screen.findAllByText(/foi cancelado, mas a conta vinculada "Reembolso" não: Conta já liquidada\./)).length).toBeGreaterThan(0);
+    expect(config.cancelar).toHaveBeenCalledWith('123', {});
+    expect(financeiroApi.contasReceber.cancelar).toHaveBeenCalledWith('vinc-1');
+    expect(navigateMock).not.toHaveBeenCalledWith('/contas-pagar');
+  }, 30000);
+
+  it('alterna "gerar reembolso" pelo controle do formulário', async () => {
     const config = createConfig();
     config.defaultValues = { ...validValues, ehRecorrente: false, quantidadeParcelas: 1 };
     config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
@@ -598,6 +674,7 @@ describe('FinancialAccountFormPage', () => {
   it('contas a receber: confere duplicidade pelo pagador (chips), não pelo recebedor', async () => {
     const config = createConfig();
     config.key = 'contas-receber';
+    config.tipo = 'receber';
     config.routeBase = '/contas-receber';
     config.defaultValues = { ...validValues, ehRecorrente: false, cartaoId: '' };
     config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
@@ -616,6 +693,7 @@ describe('FinancialAccountFormPage', () => {
   it('"Criar mesmo assim" tocado duas vezes cria um único lançamento (BUG-19)', async () => {
     const config = createConfig();
     config.key = 'contas-receber';
+    config.tipo = 'receber';
     config.routeBase = '/contas-receber';
     config.defaultValues = { ...validValues, ehRecorrente: false, cartaoId: '' };
     config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([

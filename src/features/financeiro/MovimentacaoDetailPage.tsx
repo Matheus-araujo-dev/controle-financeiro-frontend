@@ -3,26 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeftOutlined, CreditCardOutlined, DollarCircleOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import { PageState } from '../../components/states/PageState';
 import { Button } from '../../components/ui/Button';
+import { InfoCard } from '../../components/data/InfoCard';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import type { ContaPagarDetalhe, ContaReceberDetalhe, MovimentacaoDetalhe } from '../../types/financeiro';
-
-function InfoCard({ icon, label, value, accent }: { icon: string; label: string; value: string; accent?: boolean }) {
-  return (
-    <div className="bg-surface-container rounded-2xl p-4 flex items-start gap-3">
-      <div className="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center shrink-0">
-        <span className="material-symbols-outlined text-on-surface-variant" style={{ fontVariationSettings: "'FILL' 1" }}>
-          {icon}
-        </span>
-      </div>
-      <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant mb-1">{label}</p>
-        <p className={`text-sm font-bold truncate ${accent ? 'text-primary' : 'text-on-surface'}`}>{value}</p>
-      </div>
-    </div>
-  );
-}
 
 function naturezaLabel(natureza: string) {
   if (natureza === 'Realizada') return 'Realizada';

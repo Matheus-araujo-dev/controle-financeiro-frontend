@@ -1,4 +1,4 @@
-﻿import { renderHook, act } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import { useSavedViews } from './useSavedViews';
 
 type MockUser = { userId: string; workspace?: { id: string } | null } | null;

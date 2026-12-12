@@ -163,15 +163,14 @@ function MultiPeriodoView({ competencias }: { competencias: string[] }) {
     }))
   });
 
-  const datasets = useMemo(
-    () => queries.map((q) => q.data).filter((d): d is OrcamentoCompetencia => !!d),
-    [queries]
-  );
+  // Sem filtrar: a posição precisa continuar alinhada a `competencias`; mês que falhou fica `undefined` (BUG-47).
+  const datasets = useMemo<(OrcamentoCompetencia | undefined)[]>(() => queries.map((q) => q.data), [queries]);
+  const failedMonths = queries.filter((q) => q.isError).length;
 
   const allCategories = useMemo(() => {
     const map = new Map<string, string>();
     datasets.forEach((d) =>
-      d.itens.forEach((item) => {
+      d?.itens.forEach((item) => {
         if (!map.has(item.contaGerencialId)) map.set(item.contaGerencialId, item.contaGerencialDescricao);
       })
     );
@@ -184,18 +183,28 @@ function MultiPeriodoView({ competencias }: { competencias: string[] }) {
   if (allCategories.length === 0) return <PageState state="empty" title="Sem dados no período" subtitle="Ajuste o mês de referência." />;
 
   const rows = allCategories.map(({ id, desc }) => {
-    const values = datasets.map(d => d.itens.find(i => i.contaGerencialId === id)?.valorRealizado ?? 0);
+    const values = datasets
+      .filter((d): d is OrcamentoCompetencia => !!d)
+      .map(d => d.itens.find(i => i.contaGerencialId === id)?.valorRealizado ?? 0);
     return {
       id, desc,
       months: competencias.map((_, index) => {
-        const item = datasets[index]?.itens.find(i => i.contaGerencialId === id);
+        const dataset = datasets[index];
+        if (!dataset) return { value: null, overBudget: false };
+        const item = dataset.itens.find(i => i.contaGerencialId === id);
         return { value: item?.valorRealizado ?? 0, overBudget: !!item?.valorMeta && (item.valorRealizado / item.valorMeta) > 1 };
       }),
       average: values.reduce((sum, value) => sum + value, 0) / (values.length || 1),
-      maximum: Math.max(...values)
+      maximum: values.length ? Math.max(...values) : 0
     };
   });
-  return <AppDataTable
+  return <>
+  {failedMonths > 0 ? (
+    <p role="status" className="mb-3 text-xs text-on-surface-variant">
+      {failedMonths === 1 ? '1 mês não pôde ser carregado' : `${failedMonths} meses não puderam ser carregados`} (—); média e máximo consideram só os meses carregados.
+    </p>
+  ) : null}
+  <AppDataTable
     ariaLabel="Comparativo de orçamento"
     rowKey="id"
     dataSource={rows}
@@ -204,12 +213,17 @@ function MultiPeriodoView({ competencias }: { competencias: string[] }) {
       ...competencias.map((competencia, index) => ({
         key: competencia, title: new Intl.DateTimeFormat('pt-BR', { month: 'short', year: '2-digit' }).format(new Date(Number(competencia.split('-')[0]), Number(competencia.split('-')[1]) - 1, 1)),
         layout: 'money' as const, align: 'right' as const, sorter: false,
-        render: (_value: unknown, row: typeof rows[number]) => <span className={row.months[index].overBudget ? 'text-error font-bold' : 'text-on-surface'}>{formatCurrencyBRL(row.months[index].value)}</span>
+        render: (_value: unknown, row: typeof rows[number]) => {
+          const month = row.months[index];
+          if (month.value === null) return <span className="text-on-surface-variant" title="Falha ao carregar este mês">—</span>;
+          return <span className={month.overBudget ? 'text-error font-bold' : 'text-on-surface'}>{formatCurrencyBRL(month.value)}</span>;
+        }
       })),
       { key: 'average', title: 'Média', layout: 'money', align: 'right', sorter: false, render: (_value, row) => <span className="font-bold text-primary">{formatCurrencyBRL(row.average)}</span> },
       { key: 'maximum', title: 'Máx', layout: 'money', align: 'right', sorter: false, render: (_value, row) => <span className="font-bold text-on-surface-variant">{formatCurrencyBRL(row.maximum)}</span> }
     ]}
-  />;
+  />
+  </>;
 }
 
 export function OrcamentoPage() {

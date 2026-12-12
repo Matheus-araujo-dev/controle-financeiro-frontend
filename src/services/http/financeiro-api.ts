@@ -1,4 +1,6 @@
 import { apiClient } from './api-client';
+import type * as Api from '../../types/generated/api';
+import type { ApiContract } from '../../types/api-contract';
 import { normalizeContaFilters, normalizeMovimentacaoFilters } from '../../shared/filters';
 import type {
   ContaFinanceiraListSummary,
@@ -28,7 +30,6 @@ import type {
   PagarFaturaPayload,
   RecorrenciaFilters,
   RecorrenciaListItem,
-  RecorrenciaListResponse,
   FaturaItem,
   PagedFinanceiro,
   TransferenciaResumo,
@@ -39,52 +40,22 @@ import type {
 
 // ── Tipos de importação de fatura ────────────────────────────────────────────
 
-export interface ImportacaoFaturaItemPreview {
-  dataTransacao: string;
-  descricao: string;
-  valor: number;
-  jaImportado: boolean;
-  chaveImportacao: string;
-  dataVencimentoFatura?: string | null;
-  numeroParcela?: number;
-  quantidadeParcelas?: number;
-  /** Bate com compra já lançada no cartão (mesma data, valor e parcela): só entra se o usuário insistir. */
-  possivelDuplicata?: boolean;
-  /** Cai em fatura fechada ou paga: o servidor não importa. */
-  faturaFechada?: boolean;
-}
+// API-08: derivados do contrato gerado. Campos com valor padrão no record C# são opcionais no envio.
+export type ImportacaoFaturaItemPreview = ApiContract<Api.ImportacaoFaturaItemPreview, 'dataVencimentoFatura',
+  'dataVencimentoFatura' | 'numeroParcela' | 'quantidadeParcelas' | 'possivelDuplicata' | 'faturaFechada'>;
 
-export interface ImportacaoFaturaPreview {
+export type ImportacaoFaturaPreview = Omit<ApiContract<Api.ImportacaoFaturaPreviewResponse, 'avisoFormato'>, 'itens'> & {
   itens: ImportacaoFaturaItemPreview[];
-  valorTotal: number;
-  totalItens: number;
-  avisoFormato: string | null;
-}
+};
 
-export interface ConfirmarImportacaoPayload {
-  cartaoId: string;
-  recebedorPadraoId: string;
-  itens: Array<{
-    dataTransacao: string;
-    descricao: string;
-    valor: number;
-    chaveImportacao: string;
-    dataVencimentoFatura?: string | null;
-    numeroParcela?: number;
-    quantidadeParcelas?: number;
-    contaGerencialId?: string;
-    importarMesmoSeDuplicata?: boolean;
-  }>;
-  formaPagamentoId?: string;
-  contaGerencialPadraoId?: string;
-}
+type ImportacaoFaturaItemConfirmar = ApiContract<Api.ImportacaoFaturaItemConfirmar, 'dataVencimentoFatura',
+  'contaGerencialId' | 'dataVencimentoFatura' | 'numeroParcela' | 'quantidadeParcelas' | 'importarMesmoSeDuplicata'>;
 
-export interface ConfirmarImportacaoResponse {
-  contasCriadas: number;
-  contasDuplicadas: number;
-  contasPossivelmenteDuplicadas?: number;
-  itensEmFaturaFechada?: number;
-}
+export type ConfirmarImportacaoPayload = Omit<ApiContract<Api.ConfirmarImportacaoFaturaRequest, never, 'formaPagamentoId' | 'contaGerencialPadraoId'>, 'itens'> & {
+  itens: ImportacaoFaturaItemConfirmar[];
+};
+
+export type ConfirmarImportacaoResponse = ApiContract<Api.ConfirmarImportacaoFaturaResponse, never, 'contasPossivelmenteDuplicadas' | 'itensEmFaturaFechada'>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -199,7 +170,6 @@ export const financeiroApi = {
   recorrencias: {
     listar: (params: RecorrenciaFilters) =>
       getPaged<RecorrenciaListItem>('/recorrencias', params),
-    listarAtivas: () => getById<RecorrenciaListResponse>('/recorrencias'),
     obter: (id: string) => getById<RecorrenciaListItem>(`/recorrencias/${id}`),
     pausar: (id: string) => post<RecorrenciaListItem>(`/recorrencias/${id}/pausar`, {}),
     encerrar: (id: string) => post<RecorrenciaListItem>(`/recorrencias/${id}/encerrar`, {}),

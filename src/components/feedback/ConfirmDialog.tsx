@@ -34,6 +34,14 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  // O efeito de foco/scroll-lock depende só de `open`: com `onClose` inline ou troca de
+  // `loading`, re-executá-lo devolveria o foco ao gatilho e o levaria de volta ao 1º botão.
+  const onCloseRef = useRef(onClose);
+  const loadingRef = useRef(loading);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    loadingRef.current = loading;
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -53,8 +61,8 @@ export function ConfirmDialog({
     function handleKeyDown(event: KeyboardEvent) {
       if (!dialogRef.current) return;
 
-      if (event.key === 'Escape' && !loading) {
-        onClose();
+      if (event.key === 'Escape' && !loadingRef.current) {
+        onCloseRef.current();
         return;
       }
 
@@ -86,7 +94,7 @@ export function ConfirmDialog({
       document.removeEventListener('keydown', handleKeyDown);
       previouslyFocused?.focus();
     };
-  }, [open, loading, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -118,7 +126,7 @@ export function ConfirmDialog({
         {children ? <div className="mt-5 space-y-4">{children}</div> : null}
 
         <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" size="lg" className="rounded-2xl font-bold" onClick={onClose}>
+          <Button type="button" variant="secondary" size="lg" className="rounded-2xl font-bold" disabled={loading} onClick={onClose}>
             {cancelLabel}
           </Button>
           <Button

@@ -97,6 +97,26 @@ describe('workbook export helpers', () => {
     );
   });
 
+  it('neutraliza fórmulas em células de texto do CSV, sem mexer em números (SEG-08)', async () => {
+    const blob = createCsvBlob([
+      ['=HYPERLINK("http://x","ok")', '+1+1', '-2+3', '@SUM(A1)', '\tcmd', 'normal'],
+      [-10, 5, 'a=b']
+    ]);
+    const text = (await blobText(blob)).replace(/^\ufeff/, '');
+    const [linha1, linha2] = text.split('\r\n');
+    expect(linha1).toBe(`"'=HYPERLINK(""http://x"",""ok"")";'+1+1;'-2+3;'@SUM(A1);'\tcmd;normal`);
+    expect(linha2).toBe('-10;5;a=b');
+  });
+
+  it('remove caracteres de controle proibidos no XML do XLSX (SEG-08)', async () => {
+    const blob = createXlsxBlob({ sheets: [{ name: 'Dados', rows: [['Mercado\u0001\u0008\u000BOCR\u001F', 'linha\nnova\ttab']] }] });
+    const text = await blobText(blob);
+    expect(text).toContain('MercadoOCR');
+    expect(text).toContain('linha\nnova\ttab');
+    // eslint-disable-next-line no-control-regex
+    expect(/[\u0001\u0008\u000B\u001F]/.test(text.slice(text.indexOf('Mercado') - 5, text.indexOf('Mercado') + 20))).toBe(false);
+  });
+
   it('downloads a blob and revokes the temporary object url', () => {
     const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:export');
     const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
@@ -120,7 +140,33 @@ describe('workbook export helpers', () => {
     expect(click).toHaveBeenCalledTimes(1);
     expect(document.querySelector('a[download="relatorio.csv"]')).not.toBeInTheDocument();
 
+    // Revogar no mesmo tick cancela o download em Safari/iOS (BUG-49).
+    vi.advanceTimersByTime(1000);
+    expect(revokeObjectURL).not.toHaveBeenCalled();
     vi.runOnlyPendingTimers();
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:export');
+  });
+
+  it('no PWA instalado do iOS entrega o arquivo pela folha de compartilhamento (BUG-49)', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    const canShare = vi.fn().mockReturnValue(true);
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL');
+    Object.assign(navigator, { share, canShare, standalone: true });
+    const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)');
+
+    try {
+      downloadBlob(new Blob(['x'], { type: 'text/csv' }), 'relatorio.csv');
+      await vi.runAllTimersAsync();
+
+      expect(share).toHaveBeenCalledTimes(1);
+      const files = share.mock.calls[0][0].files as File[];
+      expect(files[0].name).toBe('relatorio.csv');
+      expect(createObjectURL).not.toHaveBeenCalled();
+    } finally {
+      userAgent.mockRestore();
+      Reflect.deleteProperty(navigator, 'share');
+      Reflect.deleteProperty(navigator, 'canShare');
+      Reflect.deleteProperty(navigator, 'standalone');
+    }
   });
 });

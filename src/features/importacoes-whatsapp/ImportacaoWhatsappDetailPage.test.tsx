@@ -6,6 +6,7 @@ import { ImportacaoWhatsappDetailPage } from './ImportacaoWhatsappDetailPage';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { importacoesWhatsappApi } from '../../services/http/importacoes-whatsapp-api';
 import { selectDateInDateInput } from '../../test/date-input';
+import { emptyPage, makeImportacao, makeItem } from './test-fixtures';
 
 vi.mock('../../services/http/importacoes-whatsapp-api', () => ({
   importacoesWhatsappApi: {
@@ -34,34 +35,55 @@ vi.mock('../../services/http/cadastros-api', () => ({
   }
 }));
 
+function renderPage(importacaoId: string) {
+  return render(
+    <MemoryRouter initialEntries={[`/importacoes-whatsapp/${importacaoId}`]}>
+      <Routes>
+        <Route path="/importacoes-whatsapp/:id" element={<ImportacaoWhatsappDetailPage />} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
 describe('ImportacaoWhatsappDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue({
-      items: [],
-      page: 1,
-      pageSize: 200,
-      totalItems: 0,
-      totalPages: 0
-    } as never);
-    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValue({
-      items: [],
-      page: 1,
-      pageSize: 200,
-      totalItems: 0,
-      totalPages: 0
-    } as never);
-    vi.mocked(cadastrosApi.cartoes.listar).mockResolvedValue({
-      items: [],
-      page: 1,
-      pageSize: 200,
-      totalItems: 0,
-      totalPages: 0
-    } as never);
+    vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue(emptyPage() as never);
+    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValue(emptyPage() as never);
+    vi.mocked(cadastrosApi.cartoes.listar).mockResolvedValue(emptyPage() as never);
+  });
+
+  it('digitar a observação não re-parseia os payloads e o texto vai para a confirmação (PERF-05)', async () => {
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(
+      makeImportacao({
+        itens: Array.from({ length: 5 }, (_, index) =>
+          makeItem({
+            id: `item-${index}`,
+            tipoSugestaoCodigo: 'MOVIMENTACAO',
+            tipoSugestaoNome: 'Movimentação',
+            payloadSugeridoJson: `{"descricao":"Compra ${index}","valor":${index + 1}}`
+          })
+        )
+      })
+    );
+    vi.mocked(importacoesWhatsappApi.confirmarItem).mockResolvedValue(makeImportacao());
+
+    renderPage('iw1');
+    const observacao = (await screen.findAllByPlaceholderText('Adicionar observação interna'))[0]!;
+
+    const parseSpy = vi.spyOn(JSON, 'parse');
+    await userEvent.type(observacao, 'Nota longa');
+    expect(parseSpy).not.toHaveBeenCalled();
+    parseSpy.mockRestore();
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Confirmar' })[0]!);
+    await waitFor(() =>
+      expect(importacoesWhatsappApi.confirmarItem).toHaveBeenCalledWith('item-0', expect.objectContaining({ observacao: 'Nota longa' }))
+    );
   });
 
   it('loads detail, pre-fills prediction, confirms an item, approves and reopens the import', async () => {
-    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue({
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(makeImportacao({
       id: 'iw1',
       tipoOrigemCodigo: 'TEXTO',
       tipoOrigemNome: 'Texto',
@@ -70,36 +92,17 @@ describe('ImportacaoWhatsappDetailPage', () => {
       nomeArquivo: null,
       caminhoArquivo: null,
       mimeType: null,
-      statusCodigo: 'PENDENTE_REVISAO',
-      statusNome: 'Pendente revisão',
       confiancaExtracao: 0.91,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-05T12:00:00Z',
       processadoEmUtc: '2026-04-05T12:01:00Z',
-      confirmadoEmUtc: null,
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item1',
           importacaoWhatsappId: 'iw1',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
             '{"descricao":"Mercado","valor":120.5,"dataIdentificada":"2026-04-05","dataVencimento":"2026-04-13","tipoMovimentacaoSugerido":"Saida","emissor":"NUBANK","cartaoFinal":"4835","portador":"Cliente Exemplo"}',
-          statusCodigo: 'SUGERIDO',
-          statusNome: 'Sugerido',
-          descricaoAjustada: null,
-          marcarComoRecorrente: false,
-          contaGerencialId: null,
-          contaGerencialDescricao: null,
-          pagadorId: null,
-          pagadorNome: null,
-          contaReceberId: null,
           statusPrevisaoCodigo: 'PREVISTO',
           statusPrevisaoNome: 'Previsto',
-          observacao: null,
-          confirmadoEmUtc: null,
-          rejeitadoEmUtc: null,
           predicao: {
             contaGerencialId: 'cg1',
             contaGerencialDescricao: 'Supermercado',
@@ -111,55 +114,28 @@ describe('ImportacaoWhatsappDetailPage', () => {
             quantidadeOcorrencias: 3,
             confiancaHistorico: 0.75
           }
-        },
-        {
+        }),
+        makeItem({
           id: 'item-confirmado',
           importacaoWhatsappId: 'iw1',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
             '{"descricao":"Farmacia","valor":80,"dataIdentificada":"2026-04-06","tipoMovimentacaoSugerido":"Saida"}',
           statusCodigo: 'CONFIRMADO',
           statusNome: 'Confirmado',
-          descricaoAjustada: null,
-          marcarComoRecorrente: false,
-          contaGerencialId: null,
-          contaGerencialDescricao: null,
-          pagadorId: null,
-          pagadorNome: null,
-          contaReceberId: null,
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
-          observacao: null,
-          confirmadoEmUtc: '2026-04-05T12:04:00Z',
-          rejeitadoEmUtc: null,
-          predicao: null
-        },
-        {
+          confirmadoEmUtc: '2026-04-05T12:04:00Z'
+        }),
+        makeItem({
           id: 'item-rejeitado',
           importacaoWhatsappId: 'iw1',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
             '{"descricao":"Duplicado","valor":20,"dataIdentificada":"2026-04-07","tipoMovimentacaoSugerido":"Saida"}',
           statusCodigo: 'REJEITADO',
           statusNome: 'Rejeitado',
-          descricaoAjustada: null,
-          marcarComoRecorrente: false,
-          contaGerencialId: null,
-          contaGerencialDescricao: null,
-          pagadorId: null,
-          pagadorNome: null,
-          contaReceberId: null,
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
           observacao: 'Duplicado',
-          confirmadoEmUtc: null,
-          rejeitadoEmUtc: '2026-04-05T12:03:00Z',
-          predicao: null
-        }
+          rejeitadoEmUtc: '2026-04-05T12:03:00Z'
+        })
       ]
-    });
+    }));
     vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue({
       items: [
         {
@@ -176,7 +152,7 @@ describe('ImportacaoWhatsappDetailPage', () => {
       ],
       page: 1,
       pageSize: 200,
-      totalItems: 2,
+      totalItems: 1,
       totalPages: 1
     } as never);
     vi.mocked(cadastrosApi.cartoes.listar).mockResolvedValue({
@@ -227,10 +203,10 @@ describe('ImportacaoWhatsappDetailPage', () => {
       ],
       page: 1,
       pageSize: 200,
-      totalItems: 1,
+      totalItems: 2,
       totalPages: 1
     } as never);
-    vi.mocked(importacoesWhatsappApi.confirmarItem).mockResolvedValue({
+    vi.mocked(importacoesWhatsappApi.confirmarItem).mockResolvedValue(makeImportacao({
       id: 'iw1',
       tipoOrigemCodigo: 'TEXTO',
       tipoOrigemNome: 'Texto',
@@ -239,20 +215,13 @@ describe('ImportacaoWhatsappDetailPage', () => {
       nomeArquivo: null,
       caminhoArquivo: null,
       mimeType: null,
-      statusCodigo: 'PENDENTE_REVISAO',
-      statusNome: 'Pendente revisão',
       confiancaExtracao: 0.91,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-05T12:00:00Z',
       processadoEmUtc: '2026-04-05T12:01:00Z',
-      confirmadoEmUtc: null,
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item1',
           importacaoWhatsappId: 'iw1',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
             '{"descricao":"Mercado","valor":120.5,"dataIdentificada":"2026-04-05","dataVencimento":"2026-04-13","tipoMovimentacaoSugerido":"Saida","emissor":"NUBANK","cartaoFinal":"4835","portador":"Cliente Exemplo"}',
           statusCodigo: 'CONFIRMADO',
@@ -267,13 +236,11 @@ describe('ImportacaoWhatsappDetailPage', () => {
           statusPrevisaoCodigo: 'PREVISTO',
           statusPrevisaoNome: 'Previsto',
           observacao: 'Compra para terceiro',
-          confirmadoEmUtc: '2026-04-05T12:05:00Z',
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+          confirmadoEmUtc: '2026-04-05T12:05:00Z'
+        })
       ]
-    });
-    vi.mocked(importacoesWhatsappApi.aprovarImportacao).mockResolvedValue({
+    }));
+    vi.mocked(importacoesWhatsappApi.aprovarImportacao).mockResolvedValue(makeImportacao({
       id: 'iw1',
       tipoOrigemCodigo: 'TEXTO',
       tipoOrigemNome: 'Texto',
@@ -285,17 +252,13 @@ describe('ImportacaoWhatsappDetailPage', () => {
       statusCodigo: 'CONFIRMADO',
       statusNome: 'Confirmado',
       confiancaExtracao: 0.91,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-05T12:00:00Z',
       processadoEmUtc: '2026-04-05T12:01:00Z',
       confirmadoEmUtc: '2026-04-05T12:06:00Z',
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item1',
           importacaoWhatsappId: 'iw1',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
             '{"descricao":"Mercado","valor":120.5,"dataIdentificada":"2026-04-05","dataVencimento":"2026-04-13","tipoMovimentacaoSugerido":"Saida","emissor":"NUBANK","cartaoFinal":"4835","portador":"Cliente Exemplo"}',
           statusCodigo: 'CONFIRMADO',
@@ -310,13 +273,11 @@ describe('ImportacaoWhatsappDetailPage', () => {
           statusPrevisaoCodigo: 'PREVISTO',
           statusPrevisaoNome: 'Previsto',
           observacao: 'Compra para terceiro',
-          confirmadoEmUtc: '2026-04-05T12:05:00Z',
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+          confirmadoEmUtc: '2026-04-05T12:05:00Z'
+        })
       ]
-    });
-    vi.mocked(importacoesWhatsappApi.reabrirImportacao).mockResolvedValue({
+    }));
+    vi.mocked(importacoesWhatsappApi.reabrirImportacao).mockResolvedValue(makeImportacao({
       id: 'iw1',
       tipoOrigemCodigo: 'TEXTO',
       tipoOrigemNome: 'Texto',
@@ -325,20 +286,13 @@ describe('ImportacaoWhatsappDetailPage', () => {
       nomeArquivo: null,
       caminhoArquivo: null,
       mimeType: null,
-      statusCodigo: 'PENDENTE_REVISAO',
-      statusNome: 'Pendente revisão',
       confiancaExtracao: 0.91,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-05T12:00:00Z',
       processadoEmUtc: '2026-04-05T12:01:00Z',
-      confirmadoEmUtc: null,
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item1',
           importacaoWhatsappId: 'iw1',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
             '{"descricao":"Mercado","valor":120.5,"dataIdentificada":"2026-04-05","dataVencimento":"2026-04-13","tipoMovimentacaoSugerido":"Saida","emissor":"NUBANK","cartaoFinal":"4835","portador":"Cliente Exemplo"}',
           statusCodigo: 'CONFIRMADO',
@@ -353,13 +307,11 @@ describe('ImportacaoWhatsappDetailPage', () => {
           statusPrevisaoCodigo: 'PREVISTO',
           statusPrevisaoNome: 'Previsto',
           observacao: 'Compra para terceiro',
-          confirmadoEmUtc: '2026-04-05T12:05:00Z',
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+          confirmadoEmUtc: '2026-04-05T12:05:00Z'
+        })
       ]
-    });
-    vi.mocked(importacoesWhatsappApi.reprocessar).mockResolvedValue({
+    }));
+    vi.mocked(importacoesWhatsappApi.reprocessar).mockResolvedValue(makeImportacao({
       id: 'iw1',
       tipoOrigemCodigo: 'TEXTO',
       tipoOrigemNome: 'Texto',
@@ -368,48 +320,22 @@ describe('ImportacaoWhatsappDetailPage', () => {
       nomeArquivo: null,
       caminhoArquivo: null,
       mimeType: null,
-      statusCodigo: 'PENDENTE_REVISAO',
-      statusNome: 'Pendente revisão',
       confiancaExtracao: 0.9,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-05T12:00:00Z',
       processadoEmUtc: '2026-04-05T12:06:00Z',
-      confirmadoEmUtc: null,
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item2',
           importacaoWhatsappId: 'iw1',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
             '{"descricao":"Mercado","valor":120.5,"dataIdentificada":"2026-04-05","dataVencimento":"2026-04-13","tipoMovimentacaoSugerido":"Saida","emissor":"NUBANK","cartaoFinal":"4835","portador":"Cliente Exemplo"}',
-          statusCodigo: 'SUGERIDO',
-          statusNome: 'Sugerido',
-          descricaoAjustada: null,
-          marcarComoRecorrente: false,
-          contaGerencialId: null,
-          contaGerencialDescricao: null,
-          pagadorId: null,
-          pagadorNome: null,
-          contaReceberId: null,
           statusPrevisaoCodigo: 'NAO_PREVISTO',
-          statusPrevisaoNome: 'Não previsto',
-          observacao: null,
-          confirmadoEmUtc: null,
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+          statusPrevisaoNome: 'Não previsto'
+        })
       ]
-    });
+    }));
 
-    render(
-      <MemoryRouter initialEntries={['/importacoes-whatsapp/iw1']}>
-        <Routes>
-          <Route path="/importacoes-whatsapp/:id" element={<ImportacaoWhatsappDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    renderPage('iw1');
 
     expect((await screen.findAllByText((content) => content.includes('5511988887777'))).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Sugerido').length).toBeGreaterThan(0);
@@ -477,45 +403,22 @@ describe('ImportacaoWhatsappDetailPage', () => {
   }, 90000);
 
   it('shows automatic suggestion label when prediction comes from heuristics without history', async () => {
-    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue({
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(makeImportacao({
       id: 'iw-heuristica',
-      tipoOrigemCodigo: 'PDF',
-      tipoOrigemNome: 'PDF',
       remetente: 'nubank-modelo',
-      textoBruto: null,
       nomeArquivo: 'fatura.pdf',
       caminhoArquivo: 'importacoes/fatura.pdf',
-      mimeType: 'application/pdf',
-      statusCodigo: 'PENDENTE_REVISAO',
-      statusNome: 'Pendente revisão',
       confiancaExtracao: 0.94,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-09T12:00:00Z',
       processadoEmUtc: '2026-04-09T12:01:00Z',
-      confirmadoEmUtc: null,
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item-heuristica',
           importacaoWhatsappId: 'iw-heuristica',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
             '{"descricao":"Superkit Supermercado","valor":86.85,"dataIdentificada":"2026-04-03","dataVencimento":"2026-04-13","tipoMovimentacaoSugerido":"Saida"}',
-          statusCodigo: 'SUGERIDO',
-          statusNome: 'Sugerido',
-          descricaoAjustada: null,
-          marcarComoRecorrente: false,
-          contaGerencialId: null,
-          contaGerencialDescricao: null,
-          pagadorId: null,
-          pagadorNome: null,
-          contaReceberId: null,
           statusPrevisaoCodigo: 'NAO_PREVISTO',
           statusPrevisaoNome: 'Não previsto',
-          observacao: null,
-          confirmadoEmUtc: null,
-          rejeitadoEmUtc: null,
           predicao: {
             contaGerencialId: 'cg1',
             contaGerencialDescricao: 'Supermercado',
@@ -527,38 +430,18 @@ describe('ImportacaoWhatsappDetailPage', () => {
             quantidadeOcorrencias: 0,
             confiancaHistorico: 0.67
           }
-        }
+        })
       ]
-    });
-    vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue({
-      items: [],
-      page: 1,
-      pageSize: 200,
-      totalItems: 0,
-      totalPages: 0
-    } as never);
-    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValue({
-      items: [],
-      page: 1,
-      pageSize: 200,
-      totalItems: 0,
-      totalPages: 0
-    } as never);
+    }));
 
-    render(
-      <MemoryRouter initialEntries={['/importacoes-whatsapp/iw-heuristica']}>
-        <Routes>
-          <Route path="/importacoes-whatsapp/:id" element={<ImportacaoWhatsappDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    renderPage('iw-heuristica');
 
     expect(await screen.findByText('Sugestão automática')).toBeInTheDocument();
     expect(screen.getByText(/Confiança 67%/i)).toBeInTheDocument();
   });
 
   it('locks reviewed items after approval and allows editing again after reopen', async () => {
-    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue({
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(makeImportacao({
       id: 'iw2',
       tipoOrigemCodigo: 'TEXTO',
       tipoOrigemNome: 'Texto',
@@ -570,13 +453,11 @@ describe('ImportacaoWhatsappDetailPage', () => {
       statusCodigo: 'CONFIRMADO',
       statusNome: 'Confirmado',
       confiancaExtracao: 0.92,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-05T12:00:00Z',
       processadoEmUtc: '2026-04-05T12:01:00Z',
       confirmadoEmUtc: '2026-04-05T12:05:00Z',
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item-extrato',
           importacaoWhatsappId: 'iw2',
           tipoSugestaoCodigo: 'ITEM_EXTRATO',
@@ -585,37 +466,12 @@ describe('ImportacaoWhatsappDetailPage', () => {
             '{"descricao":"PIX recebido cliente","valor":80,"dataIdentificada":"2026-04-08","tipoMovimentacaoSugerido":"Entrada"}',
           statusCodigo: 'CONFIRMADO',
           statusNome: 'Confirmado',
-          descricaoAjustada: null,
-          marcarComoRecorrente: false,
-          contaGerencialId: null,
-          contaGerencialDescricao: null,
-          pagadorId: null,
-          pagadorNome: null,
-          contaReceberId: null,
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
           observacao: 'Primeira revisão',
-          confirmadoEmUtc: '2026-04-05T12:05:00Z',
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+          confirmadoEmUtc: '2026-04-05T12:05:00Z'
+        })
       ]
-    });
-    vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue({
-      items: [],
-      page: 1,
-      pageSize: 200,
-      totalItems: 0,
-      totalPages: 0
-    } as never);
-    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValue({
-      items: [],
-      page: 1,
-      pageSize: 200,
-      totalItems: 0,
-      totalPages: 0
-    } as never);
-    vi.mocked(importacoesWhatsappApi.reabrirImportacao).mockResolvedValue({
+    }));
+    vi.mocked(importacoesWhatsappApi.reabrirImportacao).mockResolvedValue(makeImportacao({
       id: 'iw2',
       tipoOrigemCodigo: 'TEXTO',
       tipoOrigemNome: 'Texto',
@@ -624,16 +480,11 @@ describe('ImportacaoWhatsappDetailPage', () => {
       nomeArquivo: null,
       caminhoArquivo: null,
       mimeType: null,
-      statusCodigo: 'PENDENTE_REVISAO',
-      statusNome: 'Pendente revisão',
       confiancaExtracao: 0.92,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-05T12:00:00Z',
       processadoEmUtc: '2026-04-05T12:01:00Z',
-      confirmadoEmUtc: null,
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item-extrato',
           importacaoWhatsappId: 'iw2',
           tipoSugestaoCodigo: 'ITEM_EXTRATO',
@@ -642,30 +493,13 @@ describe('ImportacaoWhatsappDetailPage', () => {
             '{"descricao":"PIX recebido cliente","valor":80,"dataIdentificada":"2026-04-08","tipoMovimentacaoSugerido":"Entrada"}',
           statusCodigo: 'CONFIRMADO',
           statusNome: 'Confirmado',
-          descricaoAjustada: null,
-          marcarComoRecorrente: false,
-          contaGerencialId: null,
-          contaGerencialDescricao: null,
-          pagadorId: null,
-          pagadorNome: null,
-          contaReceberId: null,
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
           observacao: 'Primeira revisão',
-          confirmadoEmUtc: '2026-04-05T12:02:00Z',
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+          confirmadoEmUtc: '2026-04-05T12:02:00Z'
+        })
       ]
-    });
+    }));
 
-    render(
-      <MemoryRouter initialEntries={['/importacoes-whatsapp/iw2']}>
-        <Routes>
-          <Route path="/importacoes-whatsapp/:id" element={<ImportacaoWhatsappDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    renderPage('iw2');
 
     expect((await screen.findAllByText('Confirmado')).length).toBeGreaterThan(0);
     expect(screen.queryByPlaceholderText('Adicionar observação interna')).not.toBeInTheDocument();
@@ -680,49 +514,24 @@ describe('ImportacaoWhatsappDetailPage', () => {
   });
 
   it('auto-fills the responsible from the selected managerial account default', async () => {
-    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue({
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(makeImportacao({
       id: 'iw3',
-      tipoOrigemCodigo: 'PDF',
-      tipoOrigemNome: 'PDF',
       remetente: 'bradesco-modelo',
       textoBruto: 'Compra cartao restaurante 89,90',
       nomeArquivo: 'fatura.pdf',
       caminhoArquivo: 'importacoes/fatura.pdf',
-      mimeType: 'application/pdf',
-      statusCodigo: 'PENDENTE_REVISAO',
-      statusNome: 'Pendente revisão',
       confiancaExtracao: 0.94,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-05T12:00:00Z',
       processadoEmUtc: '2026-04-05T12:01:00Z',
-      confirmadoEmUtc: null,
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item-autofill',
           importacaoWhatsappId: 'iw3',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
-            '{"descricao":"Restaurante","valor":89.9,"dataIdentificada":"2026-04-05","tipoMovimentacaoSugerido":"Saida"}',
-          statusCodigo: 'SUGERIDO',
-          statusNome: 'Sugerido',
-          descricaoAjustada: null,
-          marcarComoRecorrente: false,
-          contaGerencialId: null,
-          contaGerencialDescricao: null,
-          pagadorId: null,
-          pagadorNome: null,
-          contaReceberId: null,
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
-          observacao: null,
-          confirmadoEmUtc: null,
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+            '{"descricao":"Restaurante","valor":89.9,"dataIdentificada":"2026-04-05","tipoMovimentacaoSugerido":"Saida"}'
+        })
       ]
-    });
+    }));
     vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue({
       items: [
         {
@@ -770,57 +579,34 @@ describe('ImportacaoWhatsappDetailPage', () => {
       totalItems: 2,
       totalPages: 1
     } as never);
-    vi.mocked(importacoesWhatsappApi.confirmarItem).mockResolvedValue({
+    vi.mocked(importacoesWhatsappApi.confirmarItem).mockResolvedValue(makeImportacao({
       id: 'iw3',
-      tipoOrigemCodigo: 'PDF',
-      tipoOrigemNome: 'PDF',
       remetente: 'bradesco-modelo',
       textoBruto: 'Compra cartao restaurante 89,90',
       nomeArquivo: 'fatura.pdf',
       caminhoArquivo: 'importacoes/fatura.pdf',
-      mimeType: 'application/pdf',
-      statusCodigo: 'PENDENTE_REVISAO',
-      statusNome: 'Pendente revisão',
       confiancaExtracao: 0.94,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-05T12:00:00Z',
       processadoEmUtc: '2026-04-05T12:01:00Z',
-      confirmadoEmUtc: null,
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item-autofill',
           importacaoWhatsappId: 'iw3',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
             '{"descricao":"Restaurante","valor":89.9,"dataIdentificada":"2026-04-05","tipoMovimentacaoSugerido":"Saida"}',
           statusCodigo: 'CONFIRMADO',
           statusNome: 'Confirmado',
           descricaoAjustada: 'Restaurante',
-          marcarComoRecorrente: false,
           contaGerencialId: 'cg-rest',
           contaGerencialDescricao: 'Restaurantes',
           pagadorId: 'p2',
           pagadorNome: 'Michelle',
-          contaReceberId: null,
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
-          observacao: null,
-          confirmadoEmUtc: '2026-04-05T12:02:00Z',
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+          confirmadoEmUtc: '2026-04-05T12:02:00Z'
+        })
       ]
-    });
+    }));
 
-    render(
-      <MemoryRouter initialEntries={['/importacoes-whatsapp/iw3']}>
-        <Routes>
-          <Route path="/importacoes-whatsapp/:id" element={<ImportacaoWhatsappDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    renderPage('iw3');
 
     const contaGerencialSelect = await screen.findByTestId('conta-gerencial-select-item-autofill');
     await userEvent.click(contaGerencialSelect);
@@ -841,49 +627,23 @@ describe('ImportacaoWhatsappDetailPage', () => {
   });
 
   it('requires a manual receivable due date when the invoice payload does not provide one', async () => {
-    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue({
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(makeImportacao({
       id: 'iw4',
-      tipoOrigemCodigo: 'PDF',
-      tipoOrigemNome: 'PDF',
       remetente: 'bradesco-modelo',
-      textoBruto: null,
       nomeArquivo: 'extrato-bradesco.pdf',
       caminhoArquivo: 'importacoes/extrato-bradesco.pdf',
-      mimeType: 'application/pdf',
-      statusCodigo: 'PENDENTE_REVISAO',
-      statusNome: 'Pendente revisão',
       confiancaExtracao: 0.93,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-09T07:00:00Z',
       processadoEmUtc: '2026-04-09T07:01:00Z',
-      confirmadoEmUtc: null,
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item-bradesco',
           importacaoWhatsappId: 'iw4',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
-            '{"descricao":"ZP *STUDIO CO46667 1/10","valor":430,"dataIdentificada":"2026-03-24","tipoMovimentacaoSugerido":"Saida","emissor":"BRADESCO","cartaoFinal":"2892","portador":"MICHELLE R MACEDO"}',
-          statusCodigo: 'SUGERIDO',
-          statusNome: 'Sugerido',
-          descricaoAjustada: null,
-          marcarComoRecorrente: false,
-          contaGerencialId: null,
-          contaGerencialDescricao: null,
-          pagadorId: null,
-          pagadorNome: null,
-          contaReceberId: null,
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
-          observacao: null,
-          confirmadoEmUtc: null,
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+            '{"descricao":"ZP *STUDIO CO46667 1/10","valor":430,"dataIdentificada":"2026-03-24","tipoMovimentacaoSugerido":"Saida","emissor":"BRADESCO","cartaoFinal":"2892","portador":"MICHELLE R MACEDO"}'
+        })
       ]
-    });
+    }));
     vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue({
       items: [
         {
@@ -920,57 +680,34 @@ describe('ImportacaoWhatsappDetailPage', () => {
       totalItems: 1,
       totalPages: 1
     } as never);
-    vi.mocked(importacoesWhatsappApi.confirmarItem).mockResolvedValue({
+    vi.mocked(importacoesWhatsappApi.confirmarItem).mockResolvedValue(makeImportacao({
       id: 'iw4',
-      tipoOrigemCodigo: 'PDF',
-      tipoOrigemNome: 'PDF',
       remetente: 'bradesco-modelo',
-      textoBruto: null,
       nomeArquivo: 'extrato-bradesco.pdf',
       caminhoArquivo: 'importacoes/extrato-bradesco.pdf',
-      mimeType: 'application/pdf',
-      statusCodigo: 'PENDENTE_REVISAO',
-      statusNome: 'Pendente revisão',
       confiancaExtracao: 0.93,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-09T07:00:00Z',
       processadoEmUtc: '2026-04-09T07:01:00Z',
-      confirmadoEmUtc: null,
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item-bradesco',
           importacaoWhatsappId: 'iw4',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
             '{"descricao":"ZP *STUDIO CO46667 1/10","valor":430,"dataIdentificada":"2026-03-24","tipoMovimentacaoSugerido":"Saida","emissor":"BRADESCO","cartaoFinal":"2892","portador":"MICHELLE R MACEDO"}',
           statusCodigo: 'CONFIRMADO',
           statusNome: 'Confirmado',
           descricaoAjustada: 'Mirce - ZP Studio 1/10',
-          marcarComoRecorrente: false,
           contaGerencialId: 'cg-familia',
           contaGerencialDescricao: 'Compras para amigos e família',
           pagadorId: 'p-mirce',
           pagadorNome: 'Mirce',
           contaReceberId: 'cr-manual',
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
-          observacao: null,
-          confirmadoEmUtc: '2026-04-09T07:02:00Z',
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+          confirmadoEmUtc: '2026-04-09T07:02:00Z'
+        })
       ]
-    });
+    }));
 
-    render(
-      <MemoryRouter initialEntries={['/importacoes-whatsapp/iw4']}>
-        <Routes>
-          <Route path="/importacoes-whatsapp/:id" element={<ImportacaoWhatsappDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    renderPage('iw4');
 
     await screen.findByText('ZP *STUDIO CO46667 1/10');
     await userEvent.click(screen.getByTestId('conta-gerencial-select-item-bradesco'));
@@ -1001,49 +738,23 @@ describe('ImportacaoWhatsappDetailPage', () => {
   });
 
   it('shows the backend field validation message when receivable due date is missing', async () => {
-    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue({
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(makeImportacao({
       id: 'iw5',
-      tipoOrigemCodigo: 'PDF',
-      tipoOrigemNome: 'PDF',
       remetente: 'bradesco-modelo',
-      textoBruto: null,
       nomeArquivo: 'extrato-bradesco.pdf',
       caminhoArquivo: 'importacoes/extrato-bradesco.pdf',
-      mimeType: 'application/pdf',
-      statusCodigo: 'PENDENTE_REVISAO',
-      statusNome: 'Pendente revisão',
       confiancaExtracao: 0.93,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-09T07:00:00Z',
       processadoEmUtc: '2026-04-09T07:01:00Z',
-      confirmadoEmUtc: null,
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item-erro',
           importacaoWhatsappId: 'iw5',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
-            '{"descricao":"Compra para terceiro","valor":430,"dataIdentificada":"2026-03-24","tipoMovimentacaoSugerido":"Saida","emissor":"BRADESCO","cartaoFinal":"2892","portador":"MICHELLE R MACEDO"}',
-          statusCodigo: 'SUGERIDO',
-          statusNome: 'Sugerido',
-          descricaoAjustada: null,
-          marcarComoRecorrente: false,
-          contaGerencialId: null,
-          contaGerencialDescricao: null,
-          pagadorId: null,
-          pagadorNome: null,
-          contaReceberId: null,
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
-          observacao: null,
-          confirmadoEmUtc: null,
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+            '{"descricao":"Compra para terceiro","valor":430,"dataIdentificada":"2026-03-24","tipoMovimentacaoSugerido":"Saida","emissor":"BRADESCO","cartaoFinal":"2892","portador":"MICHELLE R MACEDO"}'
+        })
       ]
-    });
+    }));
     vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue({
       items: [
         {
@@ -1097,13 +808,7 @@ describe('ImportacaoWhatsappDetailPage', () => {
       })
     );
 
-    render(
-      <MemoryRouter initialEntries={['/importacoes-whatsapp/iw5']}>
-        <Routes>
-          <Route path="/importacoes-whatsapp/:id" element={<ImportacaoWhatsappDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    renderPage('iw5');
 
     await screen.findByText('Compra para terceiro');
     await userEvent.click(screen.getByTestId('conta-gerencial-select-item-erro'));
@@ -1121,94 +826,31 @@ describe('ImportacaoWhatsappDetailPage', () => {
   });
 
   it('sorts review items by value through the value column', async () => {
-    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue({
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(makeImportacao({
       id: 'iw6',
-      tipoOrigemCodigo: 'PDF',
-      tipoOrigemNome: 'PDF',
       remetente: 'bradesco-modelo',
-      textoBruto: null,
       nomeArquivo: 'extrato-bradesco.pdf',
       caminhoArquivo: 'importacoes/extrato-bradesco.pdf',
-      mimeType: 'application/pdf',
-      statusCodigo: 'PENDENTE_REVISAO',
-      statusNome: 'Pendente revisão',
       confiancaExtracao: 0.93,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-09T07:00:00Z',
       processadoEmUtc: '2026-04-09T07:01:00Z',
-      confirmadoEmUtc: null,
-      rejeitadoEmUtc: null,
       itens: [
-        {
+        makeItem({
           id: 'item-maior',
           importacaoWhatsappId: 'iw6',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
-            '{"descricao":"Compra maior","valor":430,"dataIdentificada":"2026-03-24","tipoMovimentacaoSugerido":"Saida","emissor":"BRADESCO","cartaoFinal":"2892","portador":"MICHELLE R MACEDO"}',
-          statusCodigo: 'SUGERIDO',
-          statusNome: 'Sugerido',
-          descricaoAjustada: null,
-          marcarComoRecorrente: false,
-          contaGerencialId: null,
-          contaGerencialDescricao: null,
-          pagadorId: null,
-          pagadorNome: null,
-          contaReceberId: null,
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
-          observacao: null,
-          confirmadoEmUtc: null,
-          rejeitadoEmUtc: null,
-          predicao: null
-        },
-        {
+            '{"descricao":"Compra maior","valor":430,"dataIdentificada":"2026-03-24","tipoMovimentacaoSugerido":"Saida","emissor":"BRADESCO","cartaoFinal":"2892","portador":"MICHELLE R MACEDO"}'
+        }),
+        makeItem({
           id: 'item-menor',
           importacaoWhatsappId: 'iw6',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
-            '{"descricao":"Compra menor","valor":58.48,"dataIdentificada":"2026-03-28","tipoMovimentacaoSugerido":"Saida","emissor":"BRADESCO","cartaoFinal":"2892","portador":"MICHELLE R MACEDO"}',
-          statusCodigo: 'SUGERIDO',
-          statusNome: 'Sugerido',
-          descricaoAjustada: null,
-          marcarComoRecorrente: false,
-          contaGerencialId: null,
-          contaGerencialDescricao: null,
-          pagadorId: null,
-          pagadorNome: null,
-          contaReceberId: null,
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
-          observacao: null,
-          confirmadoEmUtc: null,
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+            '{"descricao":"Compra menor","valor":58.48,"dataIdentificada":"2026-03-28","tipoMovimentacaoSugerido":"Saida","emissor":"BRADESCO","cartaoFinal":"2892","portador":"MICHELLE R MACEDO"}'
+        })
       ]
-    });
-    vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue({
-      items: [],
-      page: 1,
-      pageSize: 200,
-      totalItems: 0,
-      totalPages: 0
-    } as never);
-    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValue({
-      items: [],
-      page: 1,
-      pageSize: 200,
-      totalItems: 0,
-      totalPages: 0
-    } as never);
+    }));
 
-    render(
-      <MemoryRouter initialEntries={['/importacoes-whatsapp/iw6']}>
-        <Routes>
-          <Route path="/importacoes-whatsapp/:id" element={<ImportacaoWhatsappDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    renderPage('iw6');
 
     await screen.findByText('Compra maior');
     let rows = Array.from(document.querySelectorAll('tbody tr'));
@@ -1231,57 +873,35 @@ describe('ImportacaoWhatsappDetailPage', () => {
   });
 
   it('allows completing invoice closure for a confirmed card import', async () => {
-    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue({
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(makeImportacao({
       id: 'iw7',
-      tipoOrigemCodigo: 'PDF',
-      tipoOrigemNome: 'PDF',
       remetente: 'nubank-modelo',
-      textoBruto: null,
       nomeArquivo: 'Nubank_2026-04-13.pdf',
       caminhoArquivo: 'importacoes/nubank.pdf',
-      mimeType: 'application/pdf',
       statusCodigo: 'CONFIRMADO',
       statusNome: 'Confirmado',
       confiancaExtracao: 0.93,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-09T07:00:00Z',
       processadoEmUtc: '2026-04-09T07:01:00Z',
       confirmadoEmUtc: '2026-04-09T07:10:00Z',
-      rejeitadoEmUtc: null,
       possuiGeracaoFinanceira: false,
       itens: [
-        {
+        makeItem({
           id: 'item-card',
           importacaoWhatsappId: 'iw7',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
             '{"descricao":"Petlove - Parcela 1/3","valor":218.56,"dataIdentificada":"2026-03-25","dataVencimento":"2026-04-13","tipoMovimentacaoSugerido":"Saida","emissor":"NUBANK","cartaoFinal":"8082","portador":"Michelle"}',
           statusCodigo: 'CONFIRMADO',
           statusNome: 'Confirmado',
           descricaoAjustada: 'Petlove - Parcela 1/3',
-          marcarComoRecorrente: false,
           contaGerencialId: 'cg1',
           contaGerencialDescricao: 'Pets',
           pagadorId: 'p1',
           pagadorNome: 'Michelle',
-          contaReceberId: null,
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
-          observacao: null,
-          confirmadoEmUtc: '2026-04-09T07:05:00Z',
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+          confirmadoEmUtc: '2026-04-09T07:05:00Z'
+        })
       ]
-    });
-    vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue({
-      items: [],
-      page: 1,
-      pageSize: 200,
-      totalItems: 0,
-      totalPages: 0
-    } as never);
+    }));
     vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValue({
       items: [
         {
@@ -1331,58 +951,37 @@ describe('ImportacaoWhatsappDetailPage', () => {
       totalItems: 1,
       totalPages: 1
     } as never);
-    vi.mocked(importacoesWhatsappApi.completarFechamentoFatura).mockResolvedValue({
+    vi.mocked(importacoesWhatsappApi.completarFechamentoFatura).mockResolvedValue(makeImportacao({
       id: 'iw7',
-      tipoOrigemCodigo: 'PDF',
-      tipoOrigemNome: 'PDF',
       remetente: 'nubank-modelo',
-      textoBruto: null,
       nomeArquivo: 'Nubank_2026-04-13.pdf',
       caminhoArquivo: 'importacoes/nubank.pdf',
-      mimeType: 'application/pdf',
       statusCodigo: 'CONFIRMADO',
       statusNome: 'Confirmado',
       confiancaExtracao: 0.93,
-      mensagemErro: null,
       recebidoEmUtc: '2026-04-09T07:00:00Z',
       processadoEmUtc: '2026-04-09T07:01:00Z',
       confirmadoEmUtc: '2026-04-09T07:10:00Z',
-      rejeitadoEmUtc: null,
       possuiGeracaoFinanceira: true,
       itens: [
-        {
+        makeItem({
           id: 'item-card',
           importacaoWhatsappId: 'iw7',
-          tipoSugestaoCodigo: 'COMPRA_CARTAO',
-          tipoSugestaoNome: 'Compra em cartão',
           payloadSugeridoJson:
             '{"descricao":"Petlove - Parcela 1/3","valor":218.56,"dataIdentificada":"2026-03-25","dataVencimento":"2026-04-13","tipoMovimentacaoSugerido":"Saida","emissor":"NUBANK","cartaoFinal":"8082","portador":"Michelle"}',
           statusCodigo: 'CONFIRMADO',
           statusNome: 'Confirmado',
           descricaoAjustada: 'Petlove - Parcela 1/3',
-          marcarComoRecorrente: false,
           contaGerencialId: 'cg1',
           contaGerencialDescricao: 'Pets',
           pagadorId: 'p1',
           pagadorNome: 'Michelle',
-          contaReceberId: null,
-          statusPrevisaoCodigo: null,
-          statusPrevisaoNome: null,
-          observacao: null,
-          confirmadoEmUtc: '2026-04-09T07:05:00Z',
-          rejeitadoEmUtc: null,
-          predicao: null
-        }
+          confirmadoEmUtc: '2026-04-09T07:05:00Z'
+        })
       ]
-    });
+    }));
 
-    render(
-      <MemoryRouter initialEntries={['/importacoes-whatsapp/iw7']}>
-        <Routes>
-          <Route path="/importacoes-whatsapp/:id" element={<ImportacaoWhatsappDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    renderPage('iw7');
 
     await screen.findByRole('button', { name: 'Completar fechamento da fatura' });
     await userEvent.click(screen.getByRole('button', { name: 'Completar fechamento da fatura' }));

@@ -7,7 +7,6 @@ interface KpiCardProps {
   icon: string;
   color: 'primary' | 'error' | 'secondary' | 'neutral';
   supportText?: string;
-  progress?: number;
 }
 
 const KpiCard: React.FC<KpiCardProps> = ({ 
@@ -15,8 +14,7 @@ const KpiCard: React.FC<KpiCardProps> = ({
   value, 
   icon, 
   color, 
-  supportText,
-  progress
+  supportText
 }) => {
   const iconColors = {
     primary: 'text-primary',
@@ -47,15 +45,6 @@ const KpiCard: React.FC<KpiCardProps> = ({
           <p className="text-xs sm:text-[13px] text-on-surface-variant mt-1 font-medium">
             {supportText}
           </p>
-        )}
-
-        {progress !== undefined && (
-          <div className="w-full bg-surface-container-highest h-1.5 rounded-full mt-2 overflow-hidden">
-            <div
-              className="bg-primary h-full transition-all duration-500"
-              style={{ width: `${Math.min(progress, 100)}%` }}
-            />
-          </div>
         )}
       </div>
     </div>
@@ -103,7 +92,6 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
         value={saldoProjetado}
         icon="insights"
         color="neutral"
-        progress={saldoAtual > 0 ? (saldoAtual / Math.max(saldoProjetado, 1)) * 100 : 0}
       />
     </div>
   );

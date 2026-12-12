@@ -1,6 +1,8 @@
-﻿import { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSavedViews } from '../../hooks/useSavedViews';
 import type { SavedView } from '../../hooks/useSavedViews';
+
+const PAGINATION_KEYS = new Set(['page', 'pageSize', 'sortBy', 'sortDirection']);
 
 interface SavedViewsDropdownProps {
   moduleKey: string;
@@ -14,12 +16,14 @@ export function SavedViewsDropdown({ moduleKey, currentFilters, onLoadView }: Sa
   const [saving, setSaving] = useState(false);
   const [viewName, setViewName] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
   function handleSave() {
     const name = viewName.trim();
     if (!name) return;
-    const { page, pageSize, sortBy, sortDirection, ...filtersToSave } = currentFilters as Record<string, unknown>;
+    // Paginação e ordenação não fazem parte da visão salva.
+    const filtersToSave = Object.fromEntries(
+      Object.entries(currentFilters).filter(([key]) => !PAGINATION_KEYS.has(key))
+    );
     saveView(name, filtersToSave);
     setViewName('');
     setSaving(false);
@@ -36,7 +40,7 @@ export function SavedViewsDropdown({ moduleKey, currentFilters, onLoadView }: Sa
   }
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative">
       <button
         type="button"
         onClick={() => {

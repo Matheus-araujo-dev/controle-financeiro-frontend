@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { formatCurrencyBRL } from '../../../shared/currency';
-import { financeiroApi } from '../../../services/http/financeiro-api';
+import { useFaturasDoMes } from '../hooks/useFaturasDoMes';
 import { cadastrosApi } from '../../../services/http/cadastros-api';
 
 interface DashboardCartoesBreakdownProps {
@@ -11,11 +11,7 @@ interface DashboardCartoesBreakdownProps {
 
 export function DashboardCartoesBreakdown({ competencia }: DashboardCartoesBreakdownProps) {
 
-  const { data: faturasData, isPending: loadingFaturas } = useQuery({
-    queryKey: ['faturas', 'cartoes-breakdown', competencia],
-    queryFn: () => financeiroApi.faturas.listar({ page: 1, pageSize: 50, search: '', competencia }),
-    staleTime: 5 * 60_000
-  });
+  const { data: faturasData, isPending: loadingFaturas } = useFaturasDoMes(competencia);
 
   const { data: cartoesData } = useQuery({
     queryKey: ['cartoes', 'breakdown'],

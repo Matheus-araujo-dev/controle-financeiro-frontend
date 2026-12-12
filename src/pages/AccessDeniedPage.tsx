@@ -6,7 +6,7 @@ export function AccessDeniedPage() {
     <Result
       status="403"
       title="Acesso negado"
-      subTitle="A proteção de rota já está preparada, mas a autenticação ainda não foi habilitada nesta fase."
+      subTitle="Seu papel neste espaço não permite acessar esta tela. Peça a um administrador do espaço, ou troque de espaço."
       extra={
         <Button type="primary">
           <Link to="/dashboard">Voltar ao dashboard</Link>

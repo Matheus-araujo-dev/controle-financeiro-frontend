@@ -6,8 +6,9 @@
  * - `nonce` vai dentro do id_token assinado; comparar com o valor guardado impede reaproveitar
  *   um id_token capturado (histórico, log, extensão) em outra sessão do navegador.
  *
- * A comparação aqui é feita no cliente, sem verificar a assinatura (isso é papel do backend,
- * que valida o token com as chaves do Google). Ver docs/CODE_REVIEW.md, SEG-03.
+ * A comparação aqui é feita no cliente, sem verificar a assinatura; o nonce também vai ao backend
+ * (`POST /auth/google { idToken, nonce }`), que o confere com a claim assinada e o aceita uma única
+ * vez. Ver docs/CODE_REVIEW.md, SEG-03.
  */
 export const GOOGLE_NONCE_KEY = 'google_nonce';
 export const GOOGLE_STATE_KEY = 'google_state';
@@ -57,7 +58,7 @@ export function decodeJwtPayload(token: string): Record<string, unknown> | null 
 }
 
 export type GoogleCallbackResult =
-  | { ok: true; idToken: string; from: string }
+  | { ok: true; idToken: string; nonce: string; from: string }
   | { ok: false; reason: string; from: string };
 
 const INVALID_RESPONSE =
@@ -92,5 +93,5 @@ export function readGoogleCallback(hash: string, storage: StorageLike = sessionS
     return { ok: false, reason: INVALID_RESPONSE, from };
   }
 
-  return { ok: true, idToken, from };
+  return { ok: true, idToken, nonce: expectedNonce, from };
 }

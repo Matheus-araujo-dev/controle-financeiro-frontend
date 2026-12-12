@@ -30,19 +30,16 @@ const validValues = {
   recorrenciaDataFim: '2026-08',
   recorrenciaPermiteEdicaoOcorrenciaIndividual: true,
   recorrenciaObservacao: 'Contrato mensal',
-  recorrenciaGerarAteData: ''
 };
 
 function createConfig() {
   return {
     key: 'contas-pagar',
+    tipo: 'pagar' as const,
     title: 'Contas a pagar',
     singularTitle: 'Conta a pagar',
     routeBase: '/contas-pagar',
     personLabel: 'Recebedor',
-    listDescription: 'Descrição da listagem.',
-    formDescription: 'Descrição do formulário.',
-    columns: [],
     defaultFilters: {},
     defaultValues: validValues,
     list: vi.fn(),
@@ -50,9 +47,6 @@ function createConfig() {
     create: vi.fn().mockResolvedValue({ id: '1' }),
     update: vi.fn().mockResolvedValue({ id: '1' }),
     alterarFuturas: vi.fn().mockResolvedValue({ id: '1' }),
-    gerarOcorrencias: vi.fn().mockResolvedValue({ id: '1' }),
-    pausarRecorrencia: vi.fn().mockResolvedValue({ id: '1' }),
-    encerrarRecorrencia: vi.fn().mockResolvedValue({ id: '1' }),
     liquidar: vi.fn().mockResolvedValue({ id: '1' }),
     cancelar: vi.fn().mockResolvedValue({ id: '1' }),
     resolveCreateDefaults: undefined,

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useReportUrlState } from './use-report-url-state';
+import { useReportUrlState, useReportUrlTextState } from './use-report-url-state';
 import { useReportData } from './use-report-data';
 import { pickSingleSelection } from './report-data';
 import { useReportSearch } from './use-report-search';
@@ -46,6 +46,11 @@ import type { ReportState } from './relatorios-config';
 import { AlertCard, FilterCombo, FilterInput, MetricCard, ReportTable } from './relatorios-components';
 
 
+// Valor mensal das recorrências vigentes de um tipo; pagar e receber não se somam (BUG-44).
+function somaRecorrencias(items: Array<{ ativa: boolean; encerrada?: boolean; contaOrigemTipo: string; valorLiquido: number }>, tipo: 'ContaPagar' | 'ContaReceber') {
+  return items.filter((item) => item.ativa && !item.encerrada && item.contaOrigemTipo === tipo).reduce((total, item) => total + item.valorLiquido, 0);
+}
+
 export function RelatoriosPage() {
   const [activeReport, setActiveReport] = useReportUrlState<ReportKey>('activeReport', 'geral', value => reportTabs.some(tab => tab.key === value));
   const [referenceMonth, setReferenceMonth] = useReportUrlState<string>('referenceMonth', getCurrentReferenceMonth(), value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value));
@@ -55,11 +60,11 @@ export function RelatoriosPage() {
 
   // Contas gerenciais / análises
   const [contaTipo, setContaTipo] = useReportUrlState<string[]>('contaTipo', []);
-  const [contasGerenciaisSearch, setContasGerenciaisSearch] = useReportUrlState<string>('contasGerenciaisSearch', '');
+  const [contasGerenciaisSearch, setContasGerenciaisSearch] = useReportUrlTextState('contasGerenciaisSearch');
   const deferredContasGerenciaisSearch = useReportSearch(contasGerenciaisSearch);
 
   // Responsáveis
-  const [responsaveisSearch, setResponsaveisSearch] = useReportUrlState<string>('responsaveisSearch', '');
+  const [responsaveisSearch, setResponsaveisSearch] = useReportUrlTextState('responsaveisSearch');
   const deferredResponsaveisSearch = useReportSearch(responsaveisSearch);
 
   // Previsões
@@ -68,23 +73,23 @@ export function RelatoriosPage() {
 
   // Inadimplência
   const [inadimplenciaTipo, setInadimplenciaTipo] = useReportUrlState<string[]>('inadimplenciaTipo', []);
-  const [inadimplenciaSearch, setInadimplenciaSearch] = useReportUrlState<string>('inadimplenciaSearch', '');
+  const [inadimplenciaSearch, setInadimplenciaSearch] = useReportUrlTextState('inadimplenciaSearch');
   const deferredInadimplenciaSearch = useReportSearch(inadimplenciaSearch);
 
   // Faturas
-  const [faturaSearch, setFaturaSearch] = useReportUrlState<string>('faturaSearch', '');
+  const [faturaSearch, setFaturaSearch] = useReportUrlTextState('faturaSearch');
   const [faturaStatus, setFaturaStatus] = useReportUrlState<string[]>('faturaStatus', []);
   const [faturaCartaoId, setFaturaCartaoId] = useReportUrlState<string>('faturaCartaoId', '');
   const deferredFaturaSearch = useReportSearch(faturaSearch);
 
   // Recorrências
-  const [recorrenciaSearch, setRecorrenciaSearch] = useReportUrlState<string>('recorrenciaSearch', '');
+  const [recorrenciaSearch, setRecorrenciaSearch] = useReportUrlTextState('recorrenciaSearch');
   const [recorrenciaTipo, setRecorrenciaTipo] = useReportUrlState<string[]>('recorrenciaTipo', []);
   const [recorrenciaAtiva, setRecorrenciaAtiva] = useReportUrlState<string[]>('recorrenciaAtiva', []);
   const deferredRecorrenciaSearch = useReportSearch(recorrenciaSearch);
 
   // Compras planejadas
-  const [compraSearch, setCompraSearch] = useReportUrlState<string>('compraSearch', '');
+  const [compraSearch, setCompraSearch] = useReportUrlTextState('compraSearch');
   const [compraStatus, setCompraStatus] = useReportUrlState<string[]>('compraStatus', []);
   const [compraPrioridade, setCompraPrioridade] = useReportUrlState<string[]>('compraPrioridade', []);
   const deferredCompraSearch = useReportSearch(compraSearch);
@@ -92,14 +97,15 @@ export function RelatoriosPage() {
   // Comparativo
   const [comparativoMeses, setComparativoMeses] = useReportUrlState<string>('comparativoMeses', '6', value => comparativoMesesOptions.some(option => option.value === value));
 
-  // Responsável (filtro compartilhado: DRE, Contas Gerenciais, Análises, Inadimplência, Compras, Recorrências)
+  // Responsável (filtro compartilhado): o seletor aparece em Contas gerenciais, Inadimplência, Recorrências
+  // e Compras; DRE e Análises usam os mesmos dados de Contas gerenciais, então herdam a pessoa escolhida lá.
   const [responsavelId, setResponsavelId] = useReportUrlState<string>('responsavelId', '');
 
   // Lançamentos (a pagar/receber)
   const [lancamentosTipo, setLancamentosTipo] = useReportUrlState<string[]>('lancamentosTipo', []);
   const [lancamentosStatus, setLancamentosStatus] = useReportUrlState<string[]>('lancamentosStatus', []);
   const [lancamentosResponsavelId, setLancamentosResponsavelId] = useReportUrlState<string>('lancamentosResponsavelId', '');
-  const [lancamentosSearch, setLancamentosSearch] = useReportUrlState<string>('lancamentosSearch', '');
+  const [lancamentosSearch, setLancamentosSearch] = useReportUrlTextState('lancamentosSearch');
   const deferredLancamentosSearch = useReportSearch(lancamentosSearch);
 
   const { data, loading, errors, ready } = useReportData(activeReport, {
@@ -107,8 +113,6 @@ export function RelatoriosPage() {
     fluxoDias,
     contaTipo,
     responsavelId,
-    deferredContasGerenciaisSearch,
-    deferredResponsaveisSearch,
     previsaoOrigem,
     previsaoStatus,
     inadimplenciaTipo,
@@ -134,7 +138,8 @@ export function RelatoriosPage() {
   const contasGerenciais = useMemo(() => data.contasGerenciais?.itens ?? [], [data.contasGerenciais]);
   const fluxoItens = data.fluxoCaixa?.itens ?? [];
   const previsoes = useMemo(() => data.previsoes?.itens ?? [], [data.previsoes]);
-  const inadimplenciaRows = buildInadimplenciaRows(data);
+  const inadimplenciaRows = useMemo(() => buildInadimplenciaRows(data), [data]);
+  const alertas = useMemo(() => buildAlertas(data), [data]);
   const faturas = useMemo(() => data.faturas?.items ?? [], [data.faturas]);
   const recorrencias = useMemo(() => data.recorrencias?.items ?? [], [data.recorrencias]);
   const compras = data.compras?.items ?? [];
@@ -827,8 +832,12 @@ export function RelatoriosPage() {
       {activeReport === 'recorrencias' ? (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <MetricCard label="Recorrências" value={data.recorrencias?.totalItems ?? 0} />
-            <MetricCard label="Valor mensal" value={formatCurrencyBRL(recorrenciasFiltradas.reduce((total, item) => total + item.valorLiquido, 0))} />
+            <MetricCard label="Recorrências" value={recorrenciasFiltradas.length} />
+            <MetricCard
+              label="Despesas mensais"
+              value={formatCurrencyBRL(somaRecorrencias(recorrenciasFiltradas, 'ContaPagar'))}
+              hint={`Receitas: ${formatCurrencyBRL(somaRecorrencias(recorrenciasFiltradas, 'ContaReceber'))}`}
+            />
             <FilterCombo label="Tipo" value={recorrenciaTipo} onChange={setRecorrenciaTipo} options={recorrenciaTipoOptions} ariaLabel="Tipo de recorrência" />
             <FilterCombo label="Situação" value={recorrenciaAtiva} onChange={setRecorrenciaAtiva} options={ativoOptions} ariaLabel="Situação da recorrência" />
             <FilterCombo
@@ -1081,10 +1090,10 @@ export function RelatoriosPage() {
       {/* ── Alertas inteligentes ────────────────────────────────────────────── */}
       {activeReport === 'alertas' ? (
         <div className="space-y-4">
-          {buildAlertas(data).length === 0 ? (
+          {alertas.length === 0 ? (
             <PageState state="empty" title="Nenhum alerta no momento" subtitle="Todos os indicadores estão dentro dos parâmetros normais." />
           ) : (
-            buildAlertas(data).map((alerta) => <AlertCard key={alerta.id} alerta={alerta} />)
+            alertas.map((alerta) => <AlertCard key={alerta.id} alerta={alerta} />)
           )}
         </div>
       ) : null}

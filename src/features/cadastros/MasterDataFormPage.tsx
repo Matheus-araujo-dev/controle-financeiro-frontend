@@ -27,6 +27,8 @@ import { QuickAddContaBancariaModal } from './quick-add/QuickAddContaBancariaMod
 import { BankIconPicker } from './BankIconPicker';
 import { ColorPicker } from './ColorPicker';
 
+const OPTIONS_LOAD_ERROR = 'Algumas listas de opções não puderam ser carregadas. Recarregue a página para tentar de novo.';
+
 function buildFieldOptions(field: FormFieldConfig<Record<string, unknown>>, loadedOptions: Record<string, SelectOption[]>) {
   return [...(field.options ?? []), ...(loadedOptions[field.name] ?? [])];
 }
@@ -116,9 +118,7 @@ function toComboOptions(options: SelectOption[], includeEmpty = false): ComboBox
   return includeEmpty ? [{ label: 'Sem seleção', value: '' }, ...normalized] : normalized;
 }
 
-function isOptionalSelect(fieldName: string) {
-  return ['contaPaiId', 'membroPadraoId', 'contaBancariaPagamentoPadraoId', 'contaGerencialDespesaId', 'contaGerencialReceitaId'].includes(fieldName);
-}
+
 
 function sectionPlanFor(key: string) {
   const sections: Record<string, Array<{ title: string; eyebrow: string; icon: string; fields: string[] }>> = {
@@ -273,6 +273,7 @@ export function MasterDataFormPage({
   const [loading, setLoading] = useState(Boolean(id));
   const [loadError, setLoadError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
+  const [optionsLoadError, setOptionsLoadError] = useState<string>();
   const [loadedOptions, setLoadedOptions] = useState<Record<string, SelectOption[]>>({});
   const [membroModalOpen, setMembroModalOpen] = useState(false);
   const [contaBancariaModalOpen, setContaBancariaModalOpen] = useState(false);
@@ -306,37 +307,44 @@ export function MasterDataFormPage({
     [config.fields]
   );
 
+  // PERF-03: só os campos declarados em `dependsOn` entram na chave (antes o formulário inteiro: uma
+  // consulta de 500 contas a cada tecla em qualquer campo).
   const dynamicOptionsDepsJson = useMemo(() => {
     if (dynamicOptionFields.length === 0) return null;
-    return JSON.stringify(watchedValues);
-  }, [dynamicOptionFields.length, watchedValues]);
+    const deps = dynamicOptionFields.flatMap((f) => f.dependsOn ?? Object.keys(watchedValues));
+    return JSON.stringify(Object.fromEntries([...new Set(deps)].sort().map((key) => [key, watchedValues[key]])));
+  }, [dynamicOptionFields, watchedValues]);
 
   useEffect(() => {
+    // Cada select carrega por conta própria: uma falha não esvazia os demais e vira aviso (BUG-41).
+    let isCancelled = false;
     async function loadOptions() {
-      const optionEntries = await Promise.all(
-        config.fields
-          .filter((field) => field.loadOptions)
-          .map(async (field) => [field.name, await field.loadOptions!()] as const)
-      );
-
-      setLoadedOptions(Object.fromEntries(optionEntries));
+      const fields = config.fields.filter((field) => field.loadOptions);
+      const results = await Promise.allSettled(fields.map((field) => field.loadOptions!()));
+      if (isCancelled) return;
+      const entries = results.flatMap((result, index) => (result.status === 'fulfilled' ? [[fields[index].name, result.value] as const] : []));
+      setLoadedOptions((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+      setOptionsLoadError(entries.length < fields.length ? OPTIONS_LOAD_ERROR : undefined);
     }
 
     void loadOptions();
+    return () => { isCancelled = true; };
   }, [config.fields]);
 
   useEffect(() => {
     if (!dynamicOptionsDepsJson) return;
     const currentValues = JSON.parse(dynamicOptionsDepsJson) as Record<string, unknown>;
+    let isCancelled = false;
     async function loadDynamicOptions() {
-      const entries = await Promise.all(
-        dynamicOptionFields.map(async (f) => [f.name, await f.loadOptionsWith!(currentValues)] as const)
-      );
+      const results = await Promise.allSettled(dynamicOptionFields.map((f) => f.loadOptionsWith!(currentValues)));
+      if (isCancelled) return;
+      const entries = results.flatMap((result, index) => (result.status === 'fulfilled' ? [[dynamicOptionFields[index].name, result.value] as const] : []));
       setLoadedOptions((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+      if (entries.length < dynamicOptionFields.length) setOptionsLoadError(OPTIONS_LOAD_ERROR);
     }
     void loadDynamicOptions();
+    return () => { isCancelled = true; };
   // dynamicOptionsDepsJson is a stable serialized snapshot of the form values
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dynamicOptionFields, dynamicOptionsDepsJson]);
 
   useEffect(() => {
@@ -345,21 +353,26 @@ export function MasterDataFormPage({
       return;
     }
 
-    async function loadDetail() {
+    // Ao trocar de :id, a resposta do cadastro anterior é descartada (BUG-41).
+    let isCancelled = false;
+    async function loadDetail(currentId: string) {
       setLoading(true);
       setLoadError(undefined);
 
       try {
-        const detail = await config.detail(id!);
+        const detail = await config.detail(currentId);
+        if (isCancelled) return;
         reset(config.toFormValues(detail));
       } catch (error) {
+        if (isCancelled) return;
         setLoadError(error instanceof Error ? error.message : 'Falha ao carregar o cadastro.');
       } finally {
-        setLoading(false);
+        if (!isCancelled) setLoading(false);
       }
     }
 
-    void loadDetail();
+    void loadDetail(id);
+    return () => { isCancelled = true; };
   }, [config, id, reset]);
 
   useEffect(() => {
@@ -499,9 +512,10 @@ export function MasterDataFormPage({
                   value={controlledField.value === undefined || controlledField.value === null ? '' : String(controlledField.value)}
                   options={toComboOptions(
                     buildFieldOptions(field as FormFieldConfig<Record<string, unknown>>, loadedOptions),
-                    isOptionalSelect(field.name)
+                    // ARQ-04: o próprio campo declara se é opcional (antes uma lista fixa de nomes).
+                    !!field.nullable
                   )}
-                  placeholder="Selecione..."
+                  placeholder={field.placeholder ?? 'Selecione...'}
                   onChange={(value) => controlledField.onChange(value)}
                   onAddNew={
                     (isContaGerencial && field.name === 'membroPadraoId') ? () => setMembroModalOpen(true) :
@@ -509,9 +523,9 @@ export function MasterDataFormPage({
                     undefined
                   }
                   addNewLabel={
-                    config.key === 'cartoes' && field.name === 'contaBancariaPagamentoPadraoId'
-                      ? 'Nova conta bancária'
-                      : 'Criar membro'
+                    (isContaGerencial && field.name === 'membroPadraoId') ? 'Criar membro' :
+                    (config.key === 'cartoes' && field.name === 'contaBancariaPagamentoPadraoId') ? 'Nova conta bancária' :
+                    undefined
                   }
                 />
               );
@@ -546,9 +560,7 @@ export function MasterDataFormPage({
                   onPaste={handleIntegerPaste}
                   onChange={(event) => controlledField.onChange(parseIntegerInput(event.target.value, field.nullable))}
                   className={formFieldClass}
-                  min={field.min}
-                  max={field.max}
-                  step={field.step}
+                  aria-label={field.label}
                 />
               );
             }
@@ -598,6 +610,11 @@ export function MasterDataFormPage({
   return (
     <>
       <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        {optionsLoadError ? (
+          <div role="alert" className="rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm font-medium text-on-surface">
+            {optionsLoadError}
+          </div>
+        ) : null}
         <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-8 pb-24 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-7">
           {sections.map((section) => {

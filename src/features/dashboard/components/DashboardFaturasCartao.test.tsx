@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { DashboardFaturasCartao } from './DashboardFaturasCartao';
+import { DashboardCartoesBreakdown } from './DashboardCartoesBreakdown';
 import type { FaturaResumo } from '../../../types/financeiro';
 
 const financeiroApiMock = vi.hoisted(() => ({
@@ -12,6 +13,10 @@ const financeiroApiMock = vi.hoisted(() => ({
 
 vi.mock('../../../services/http/financeiro-api', () => ({
   financeiroApi: financeiroApiMock
+}));
+
+vi.mock('../../../services/http/cadastros-api', () => ({
+  cadastrosApi: { cartoes: { listar: vi.fn().mockResolvedValue({ items: [], page: 1, pageSize: 100, totalItems: 0, totalPages: 1 }) } }
 }));
 
 function makeFatura(overrides: Partial<FaturaResumo> = {}): FaturaResumo {
@@ -45,6 +50,38 @@ function renderComponent(competencia = '2026-07') {
 describe('DashboardFaturasCartao', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('mostra só as faturas abertas da consulta do mês (PERF-04)', async () => {
+    financeiroApiMock.faturas.listar.mockResolvedValue({
+      items: [
+        makeFatura({ id: 'f-1', cartaoNome: 'Aberta Um' }),
+        makeFatura({ id: 'f-2', cartaoNome: 'Paga Dois', statusCodigo: 'PAGA', statusNome: 'Paga' })
+      ],
+      page: 1,
+      pageSize: 50,
+      totalItems: 2,
+      totalPages: 1
+    });
+    renderComponent();
+    expect(await screen.findByText('Aberta Um')).toBeInTheDocument();
+    expect(screen.queryByText('Paga Dois')).not.toBeInTheDocument();
+  });
+
+  it('compartilha uma única consulta de faturas com o resumo de cartões (PERF-04)', async () => {
+    financeiroApiMock.faturas.listar.mockResolvedValue({ items: [makeFatura()], page: 1, pageSize: 50, totalItems: 1, totalPages: 1 });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <DashboardFaturasCartao competencia="2026-07" />
+          <DashboardCartoesBreakdown competencia="2026-07" />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    expect((await screen.findAllByText('Nubank')).length).toBeGreaterThan(0);
+    expect(financeiroApiMock.faturas.listar).toHaveBeenCalledTimes(1);
+    expect(financeiroApiMock.faturas.listar).toHaveBeenCalledWith(expect.not.objectContaining({ statusCodigo: expect.anything() }));
   });
 
   it('limits open invoices to the selected dashboard month', async () => {

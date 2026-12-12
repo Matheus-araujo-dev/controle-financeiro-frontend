@@ -1,4 +1,4 @@
-﻿import { createPortal } from 'react-dom';
+import { createPortal } from 'react-dom';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { DateInput } from '../forms/DateInput';
@@ -10,7 +10,7 @@ import { notify } from '../../store/notification-store';
 import { getApiErrorMessage, isFaturaIndisponivelError } from '../../services/http/api-error';
 import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL, parseEditableCurrencyInput, redistributeCurrency, roundCurrency, splitCurrencyEvenly, sumCurrency, toCentavos } from '../../shared/currency';
-import { formFieldClass, formLabelClass } from '../forms/FormPrimitives';
+import { FormField, formFieldClass, formLabelClass } from '../forms/FormPrimitives';
 import { QuickAddPessoaModal } from '../../features/cadastros/quick-add/QuickAddPessoaModal';
 import { QuickAddFormaPagamentoModal } from '../../features/cadastros/quick-add/QuickAddFormaPagamentoModal';
 import { QuickAddContaGerencialModal } from '../../features/cadastros/quick-add/QuickAddContaGerencialModal';
@@ -23,21 +23,15 @@ import { mapContaGerencialHierarchyData } from '../../shared/conta-gerencial';
 import { handleIntegerPaste, keepOnlyDigits, preventScientificNotation } from '../../shared/number-input';
 import type { ComboBoxOption } from '../forms/ComboBox';
 import { todayIso } from '../../shared/date';
+import { loadAllPages } from '../../shared/load-all-pages';
 
+/** Valor por pagador: o `CurrencyInput` comum, confirmando só ao sair do campo (CC-07). */
 function QLValorInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  const [raw, setRaw] = useState('');
-  const [focused, setFocused] = useState(false);
-  const display = focused ? raw : value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   return (
-    <input
-      type="text"
-      inputMode="decimal"
-      value={display}
-      onFocus={() => { setRaw(value.toFixed(2).replace('.', ',')); setFocused(true); }}
-      onChange={(e) => setRaw(e.target.value)}
-      onBlur={() => {
-        setFocused(false);
-        const parsed = parseEditableCurrencyInput(raw);
+    <CurrencyInput
+      value={value}
+      commitOn="blur"
+      onChange={(parsed) => {
         if (parsed !== null && parsed >= 0) onChange(parsed);
       }}
       className="w-28 rounded-xl bg-surface-container ring-1 ring-white/5 px-2 py-1 text-right text-xs font-medium text-on-surface outline-none transition-all focus:ring-2 focus:ring-primary/40"
@@ -120,7 +114,8 @@ export function QuickLaunchButton({
   );
 }
 
-const BASE_QUERY = { page: 1, pageSize: 100, search: '' } as const;
+/** Opções de apoio: todas as páginas, com o mesmo tamanho de página em todas as listas (BUG-43). */
+const BASE_QUERY = { pageSize: 200, search: '' } as const;
 const STALE_5MIN = 5 * 60_000;
 
 export function QuickLaunchModal({
@@ -190,8 +185,12 @@ export function QuickLaunchModal({
 
   const isDirtyRef = useRef(isDirty);
   const confirmCloseRef = useRef(confirmClose);
+  // onClose vem do layout e é recriado a cada render: em ref, o efeito de foco/scroll-lock roda só
+  // na abertura (CC-02).
+  const onCloseRef = useRef(onClose);
   isDirtyRef.current = isDirty;
   confirmCloseRef.current = confirmClose;
+  onCloseRef.current = onClose;
 
   function requestClose() {
     if (isDirtyRef.current) {
@@ -231,15 +230,15 @@ export function QuickLaunchModal({
   // React Query: cache com staleTime alto — re-abrir o modal não refaz chamadas
   const [pessoasResult, recebedoresResult, membrosResult, pagadoresResult, formasResult, cartoesResult, despesaResult, receitaResult, contasBancariasResult] = useQueries({
     queries: [
-      { queryKey: ['ql-pessoas'], queryFn: () => cadastrosApi.pessoas.listar({ ...BASE_QUERY, ativo: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-recebedores'], queryFn: () => cadastrosApi.pessoas.listar({ page: 1, pageSize: 500, search: '', ativo: true, ehRecebedor: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-membros'], queryFn: () => cadastrosApi.pessoas.listar({ page: 1, pageSize: 500, search: '', ativo: true, ehPagador: true, ehRecebedor: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-pagadores'], queryFn: () => cadastrosApi.pessoas.listar({ page: 1, pageSize: 500, search: '', ativo: true, ehPagador: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-formas'], queryFn: () => cadastrosApi.formasPagamento.listar({ ...BASE_QUERY, ativo: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-cartoes'], queryFn: () => cadastrosApi.cartoes.listar({ ...BASE_QUERY, ativo: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-contas-despesa'], queryFn: () => cadastrosApi.contasGerenciais.listar({ page: 1, pageSize: 500, search: '', tipo: 'Despesa', ativo: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-contas-receita'], queryFn: () => cadastrosApi.contasGerenciais.listar({ page: 1, pageSize: 500, search: '', tipo: 'Receita', ativo: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-contas-bancarias'], queryFn: () => cadastrosApi.contasBancarias.listar({ page: 1, pageSize: 200, search: '', ativo: true }), staleTime: STALE_5MIN },
+      { queryKey: ['ql-pessoas'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-recebedores'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true, ehRecebedor: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-membros'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true, ehPagador: true, ehRecebedor: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-pagadores'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true, ehPagador: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-formas'], queryFn: () => loadAllPages((page) => cadastrosApi.formasPagamento.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-cartoes'], queryFn: () => loadAllPages((page) => cadastrosApi.cartoes.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-contas-despesa'], queryFn: () => loadAllPages((page) => cadastrosApi.contasGerenciais.listar({ ...BASE_QUERY, page, tipo: 'Despesa', ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-contas-receita'], queryFn: () => loadAllPages((page) => cadastrosApi.contasGerenciais.listar({ ...BASE_QUERY, page, tipo: 'Receita', ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-contas-bancarias'], queryFn: () => loadAllPages((page) => cadastrosApi.contasBancarias.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
     ],
   });
 
@@ -401,7 +400,7 @@ export function QuickLaunchModal({
       } else if (isDirtyRef.current) {
         setConfirmClose(true);
       } else {
-        onClose();
+        onCloseRef.current();
       }
     }
 
@@ -421,7 +420,7 @@ export function QuickLaunchModal({
       document.removeEventListener('keydown', handleKeyDown);
       previouslyFocused?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   const formaSelecionada = useMemo(() => formas.find((forma) => forma.value === formaPagamentoId), [formas, formaPagamentoId]);
   const exigeCartao = tipo === 'pagar' && Boolean(formaSelecionada?.ehCartao);
@@ -542,23 +541,14 @@ export function QuickLaunchModal({
     }
   }
 
-  async function handleSubmit() {
-    if (!podeSalvar) return;
-
-    if (tipo === 'transferencia') {
-      await performLaunch(async () => {
-        await financeiroApi.transferencias.criar({
-          contaBancariaOrigemId: contaOrigemId,
-          contaBancariaDestinoId: contaDestinoId,
-          valor,
-          dataTransferencia: dataVencimento,
-          descricao: descricao.trim() || undefined
-        });
-        notify('success', 'Transferência registrada');
-      });
-      return;
-    }
-
+  /**
+   * Submit único de pagar/receber (CC-02): "Lançar" e "Salvar e lançar outro" só diferem no
+   * vínculo de origem e no que acontece depois do sucesso.
+   */
+  async function launchConta(
+    contaVinculadaOrigemId: string | null,
+    onSuccess: (id?: string) => Promise<void> | void
+  ) {
     const base = {
       numeroDocumento: null,
       dataEmissao: exigeCartao ? dataVencimento : hojeISO(),
@@ -592,7 +582,7 @@ export function QuickLaunchModal({
             recebedorId: pessoaId,
             dataCompra: exigeCartao ? dataVencimento : null,
             forcarProximaFatura,
-            contaVinculadaOrigemId: initialValues?.contaVinculadaOrigemId ?? null,
+            contaVinculadaOrigemId,
             ...(temMultiplos && { pagadoresAdicionaisIds: allRespIds }),
             ...(temMultiplos && valoresOk && { valoresPorPagador: membrosValores })
           });
@@ -605,7 +595,7 @@ export function QuickLaunchModal({
           ...base,
           recebedorId: pessoaId,
           pagadorId: membroId,
-          contaVinculadaOrigemId: initialValues?.contaVinculadaOrigemId ?? null,
+          contaVinculadaOrigemId,
           ...(temMultiplos && { pagadoresAdicionaisIds: allRespIds }),
           ...(temMultiplos && valoresOk && { valoresPorPagador: membrosValores })
         });
@@ -624,14 +614,34 @@ export function QuickLaunchModal({
         : checkContaReceberDuplicate(base.descricao, base.dataVencimento, membroId, valor));
 
       if (duplicates) {
-        setPendingLaunch({ fn: launchFn, retryFn: launchFnForcado, items: duplicates, onSuccess: buildOnSuccess });
+        setPendingLaunch({ fn: launchFn, retryFn: launchFnForcado, items: duplicates, onSuccess });
         return;
       }
     } finally {
       setSaving(false);
     }
 
-    await performLaunch(launchFn, launchFnForcado, buildOnSuccess);
+    await performLaunch(launchFn, launchFnForcado, onSuccess);
+  }
+
+  async function handleSubmit() {
+    if (!podeSalvar) return;
+
+    if (tipo === 'transferencia') {
+      await performLaunch(async () => {
+        await financeiroApi.transferencias.criar({
+          contaBancariaOrigemId: contaOrigemId,
+          contaBancariaDestinoId: contaDestinoId,
+          valor,
+          dataTransferencia: dataVencimento,
+          descricao: descricao.trim() || undefined
+        });
+        notify('success', 'Transferência registrada');
+      });
+      return;
+    }
+
+    await launchConta(initialValues?.contaVinculadaOrigemId ?? null, buildOnSuccess);
   }
 
   function resetFormForAnother() {
@@ -652,85 +662,7 @@ export function QuickLaunchModal({
 
   async function handleSaveAndLaunchAnother() {
     if (!podeSalvar) return;
-
-    const base = {
-      numeroDocumento: null,
-      dataEmissao: exigeCartao ? dataVencimento : hojeISO(),
-      dataVencimento,
-      formaPagamentoId,
-      cartaoId: exigeCartao ? cartaoId : null,
-      contaBancariaId: jaLiquidada ? contaBancariaLiquidacaoId || null : null,
-      dataLiquidacao: jaLiquidada ? dataLiquidacao : null,
-      valorOriginal: valor,
-      valorDesconto: 0,
-      valorJuros: 0,
-      valorMulta: 0,
-      quantidadeParcelas,
-      descricao: descricao.trim(),
-      observacao: null,
-      rateios: [{ contaGerencialId, valor }],
-      recorrencia: null
-    };
-
-    function buildLaunchFn(forcarProximaFatura: boolean): () => Promise<string> {
-      const allRespIds = [membroId, ...pagadoresAdicionaisIds].filter(Boolean);
-      const temMultiplos = allRespIds.length >= 2;
-      const valoresOk = membrosValores.length === allRespIds.length;
-
-      if (tipo === 'pagar') {
-        return async () => {
-          const result = await financeiroApi.contasPagar.criar({
-            ...base,
-            origemCompraPlanejadaId: null,
-            pagadorId: membroId,
-            recebedorId: pessoaId,
-            dataCompra: exigeCartao ? dataVencimento : null,
-            forcarProximaFatura,
-            contaVinculadaOrigemId: null,
-            ...(temMultiplos && { pagadoresAdicionaisIds: allRespIds }),
-            ...(temMultiplos && valoresOk && { valoresPorPagador: membrosValores })
-          });
-          notify('success', 'Lançamento criado', base.descricao);
-          return result.id;
-        };
-      }
-      return async () => {
-        const result = await financeiroApi.contasReceber.criar({
-          ...base,
-          recebedorId: pessoaId,
-          pagadorId: membroId,
-          contaVinculadaOrigemId: null,
-          ...(temMultiplos && { pagadoresAdicionaisIds: allRespIds }),
-          ...(temMultiplos && valoresOk && { valoresPorPagador: membrosValores })
-        });
-        notify('success', 'Lançamento criado', base.descricao);
-        return result.id;
-      };
-    }
-
-    const launchFn = buildLaunchFn(false);
-    const launchFnForcado = buildLaunchFn(true);
-
-    setSaving(true);
-    try {
-      const duplicates = await (tipo === 'pagar'
-        ? checkContaPagarDuplicate(base.descricao, base.dataVencimento, pessoaId, valor)
-        : checkContaReceberDuplicate(base.descricao, base.dataVencimento, membroId, valor));
-
-      if (duplicates) {
-        setPendingLaunch({
-          fn: launchFn,
-          retryFn: launchFnForcado,
-          items: duplicates,
-          onSuccess: () => resetFormForAnother()
-        });
-        return;
-      }
-    } finally {
-      setSaving(false);
-    }
-
-    await performLaunch(launchFn, launchFnForcado, () => resetFormForAnother());
+    await launchConta(null, () => resetFormForAnother());
   }
 
   function handleTipoChange(nextTipo: QuickLaunchTipo) {
@@ -786,7 +718,6 @@ export function QuickLaunchModal({
   }
 
   const toggleLabel = tipo === 'receber' ? 'Já recebida?' : 'Já liquidada?';
-  const toggleBadgeLabel = tipo === 'receber' ? 'Recebida' : 'Liquidada';
   const dataLiquidacaoLabel = tipo === 'receber' ? 'Data de Recebimento' : 'Data de Liquidação';
   const vencimentoLabel = exigeCartao ? 'Data da compra' : 'Vencimento';
 
@@ -820,6 +751,7 @@ export function QuickLaunchModal({
                 <button
                   key={option.value}
                   type="button"
+                  aria-pressed={tipo === option.value}
                   onClick={() => handleTipoChange(option.value)}
                   className={`flex flex-col items-center justify-center gap-0.5 h-12 sm:h-14 rounded-lg text-sm font-bold transition-colors ${
                     tipo === option.value ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:bg-primary/10 hover:text-primary'
@@ -869,30 +801,38 @@ export function QuickLaunchModal({
                   <DateInput ariaLabel="Data da transferência" value={dataVencimento} onChange={setDataVencimento} />
                 </div>
 
-                <div className="col-span-2 space-y-2">
-                  <label className={formLabelClass}>Descrição (opcional)</label>
-                  <input
-                    className={formFieldClass}
-                    value={descricao}
-                    onChange={(event) => setDescricao(event.target.value)}
-                    placeholder="Ex: Reserva de emergência"
-                    autoFocus
-                  />
-                </div>
+                <FormField label="Descrição (opcional)" className="col-span-2 space-y-2">
+                  {(control) => (
+                    <input
+                      {...control}
+                      className={formFieldClass}
+                      value={descricao}
+                      onChange={(event) => setDescricao(event.target.value)}
+                      placeholder="Ex: Reserva de emergência"
+                      autoComplete="off"
+                      enterKeyHint="next"
+                      autoFocus
+                    />
+                  )}
+                </FormField>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-6">
                 {/* Row 1: Descrição */}
-                <div className="col-span-2 space-y-2">
-                  <label className={formLabelClass}>Descrição</label>
-                  <input
-                    className={formFieldClass}
-                    value={descricao}
-                    onChange={(event) => setDescricao(event.target.value)}
-                    placeholder={tipo === 'pagar' ? 'Ex: Mercado da semana' : 'Ex: Salário'}
-                    autoFocus
-                  />
-                </div>
+                <FormField label="Descrição" className="col-span-2 space-y-2">
+                  {(control) => (
+                    <input
+                      {...control}
+                      className={formFieldClass}
+                      value={descricao}
+                      onChange={(event) => setDescricao(event.target.value)}
+                      placeholder={tipo === 'pagar' ? 'Ex: Mercado da semana' : 'Ex: Salário'}
+                      autoComplete="off"
+                      enterKeyHint="next"
+                      autoFocus
+                    />
+                  )}
+                </FormField>
 
                 {/* Row 2: Recebedor | Conta gerencial | Pagador (só o combobox de adicionar) */}
                 {(() => {
@@ -1066,8 +1006,8 @@ export function QuickLaunchModal({
                     {quantidadeParcelas > 1 && (
                       <span className="text-[10px] text-on-surface-variant/60">
                         {parcelamentoMode === 'total'
-                          ? `= ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor / quantidadeParcelas)}/parcela`
-                          : `= ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor)} total`}
+                          ? `= ${formatCurrencyBRL(valor / quantidadeParcelas)}/parcela`
+                          : `= ${formatCurrencyBRL(valor)} total`}
                       </span>
                     )}
                     {quantidadeParcelas > 1 ? (

@@ -102,7 +102,7 @@ td.neg{color:#dc2626;font-weight:600}
 .dg-total.neg{color:#dc2626}
 @media print{
   .doc-header,.sum-card,thead th,tbody tr:nth-child(even){-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  @page{margin:0;size:A4 landscape}
+  @page{margin:8mm;size:A4 landscape}
   body{font-size:10pt}
 }
 </style>

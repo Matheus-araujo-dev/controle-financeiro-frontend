@@ -38,8 +38,6 @@ describe('MasterDataListPage', () => {
           singularTitle: 'Conta',
           routeBase: '/contas',
           emptyMessage: 'Vazio',
-          listDescription: 'Desc',
-          formDescription: 'Form',
           columns: [{ title: 'Nome', dataIndex: 'nome', key: 'nome' }],
           filters: [],
           fields: [],
@@ -133,8 +131,6 @@ describe('MasterDataListPage', () => {
             singularTitle: 'Pessoa',
             routeBase: '/pessoas',
             emptyMessage: 'Vazio',
-            listDescription: 'Descricao',
-            formDescription: 'Formulario',
             columns: [{ title: 'Nome', dataIndex: 'nome', key: 'nome' }],
             filters: [{ name: 'search', label: 'Busca', kind: 'text', placeholder: 'Buscar' }],
             fields: [],
@@ -163,8 +159,10 @@ describe('MasterDataListPage', () => {
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'cliente' }))
     );
+    // PERF-02: uma requisição para "cliente", não uma por tecla.
+    expect(list.mock.calls.filter(([filters]) => filters.search && filters.search !== 'cliente')).toHaveLength(0);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Alternar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Alternar' }));
 
     await waitFor(() => expect(onToggle).toHaveBeenCalled());
   }, 40000);
@@ -181,8 +179,6 @@ describe('MasterDataListPage', () => {
             singularTitle: 'Forma',
             routeBase: '/formas-pagamento',
             emptyMessage: 'Vazio',
-            listDescription: 'Descricao',
-            formDescription: 'Formulario',
             columns: [{ title: 'Nome', dataIndex: 'nome', key: 'nome' }],
             filters: [{ name: 'ativo', label: 'Status', kind: 'select', options: [{ label: 'Todos', value: '' }] }],
             fields: [],
@@ -228,8 +224,6 @@ describe('MasterDataListPage', () => {
             singularTitle: 'Pessoa',
             routeBase: '/pessoas',
             emptyMessage: 'Vazio',
-            listDescription: 'Descricao',
-            formDescription: 'Formulario',
             columns: [{ title: 'Nome', dataIndex: 'nome', key: 'nome' }],
             filters: [{ name: 'search', label: 'Busca', kind: 'text', placeholder: 'Buscar' }],
             fields: [],
@@ -257,8 +251,6 @@ describe('MasterDataListPage', () => {
             singularTitle: 'Forma de pagamento',
             routeBase: '/formas-pagamento',
             emptyMessage: 'Vazio',
-            listDescription: 'Descricao',
-            formDescription: 'Formulario',
             columns: [{ title: 'Nome', dataIndex: 'nome', key: 'nome' }],
             filters: [{ name: 'search', label: 'Busca', kind: 'text', placeholder: 'Buscar forma' }],
             fields: [],
@@ -305,8 +297,6 @@ describe('MasterDataListPage', () => {
           singularTitle: 'Teste',
           routeBase: '/teste',
           emptyMessage: 'Vazio',
-          listDescription: 'Desc',
-          formDescription: 'Form',
           columns: [{ title: 'Nome', dataIndex: 'nome', key: 'nome' }],
           filters: [],
           fields: [],
@@ -355,8 +345,6 @@ describe('MasterDataListPage', () => {
           singularTitle: 'Filtro',
           routeBase: '/filtros',
           emptyMessage: 'Vazio',
-          listDescription: 'Desc',
-          formDescription: 'Form',
           columns: [{ title: 'Nome', dataIndex: 'nome', key: 'nome' }],
           filters: [
             {
@@ -413,8 +401,6 @@ describe('MasterDataListPage', () => {
           singularTitle: 'Bool',
           routeBase: '/bool',
           emptyMessage: 'Vazio',
-          listDescription: 'Desc',
-          formDescription: 'Form',
           columns: [{ title: 'Nome', dataIndex: 'nome', key: 'nome' }],
           filters: [
             {

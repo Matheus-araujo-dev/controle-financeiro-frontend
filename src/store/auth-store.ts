@@ -9,11 +9,8 @@ type AuthState = {
   readonly mode: AuthMode;
   currentUser: AuthUser | null;
   token: string | null;
-  permissions: string[];
   signIn: (user: AuthUser) => void;
   applyTokenResponse: (response: AuthTokenResponse) => void;
-  setToken: (token: string | null) => void;
-  setPermissions: (permissions: string[]) => void;
   clearSession: () => void;
 };
 
@@ -33,9 +30,9 @@ export const useAuthStore = create<AuthState>()(
       mode: initialMode,
       currentUser: null,
       token: null,
-      permissions: [],
       signIn: (currentUser) => set({ currentUser }),
       applyTokenResponse: (response) => {
+        clearLogoutPendente();
         const workspace = response.usuario.workspace ?? response.usuario.familia ?? null;
         const familia = response.usuario.familia ?? response.usuario.workspace ?? null;
 
@@ -51,14 +48,12 @@ export const useAuthStore = create<AuthState>()(
           }
         });
       },
-      setToken: (token) => set({ token }),
-      setPermissions: (permissions) => set({ permissions }),
       clearSession: () => {
         // Conversa com dados financeiros não pode sobreviver ao logout num navegador compartilhado.
         clearAgenteChatStorage();
         // Filtros e visões salvas carregam IDs e buscas do usuário/espaço (SEG-01).
         clearPersistedFiltersAndViews();
-        set({ currentUser: null, token: null, permissions: [] });
+        set({ currentUser: null, token: null });
       }
     }),
     {
@@ -70,11 +65,29 @@ export const useAuthStore = create<AuthState>()(
   )
 );
 
+/**
+ * Logout que o servidor não confirmou (403 de origem recusada — SEG-37 —, rede, 5xx): o cookie
+ * HttpOnly do refresh token pode seguir válido, e a renovação silenciosa do ProtectedRoute
+ * devolveria a sessão a quem acabou de sair. A marca vale até o próximo login.
+ */
+const LOGOUT_PENDENTE_KEY = 'controle-financeiro-logout-pendente';
+
+export function markLogoutPendente() {
+  try { localStorage.setItem(LOGOUT_PENDENTE_KEY, '1'); } catch { /* armazenamento indisponível */ }
+}
+
+export function clearLogoutPendente() {
+  try { localStorage.removeItem(LOGOUT_PENDENTE_KEY); } catch { /* armazenamento indisponível */ }
+}
+
+export function isLogoutPendente(): boolean {
+  try { return localStorage.getItem(LOGOUT_PENDENTE_KEY) === '1'; } catch { return false; }
+}
+
 export const useAuthMode = () => useAuthStore((state) => state.mode);
 export const useCurrentUser = () => useAuthStore((state) => state.currentUser);
 export const useIsAuthenticated = () => useAuthStore((state) => !!state.currentUser);
 export const useWorkspaceAtual = () => useAuthStore((state) => state.currentUser?.workspace ?? state.currentUser?.familia ?? null);
-export const useFamiliaAtual = () => useAuthStore((state) => state.currentUser?.familia ?? null);
 
 // Changes only at identity/workspace boundaries, never during normal token renewal.
 let sessionRevision = 0;

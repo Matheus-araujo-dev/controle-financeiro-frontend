@@ -1,60 +1,46 @@
 import { apiClient } from '../../services/http/api-client';
 import type { AuthTokenResponse } from '../../types/auth';
+import type * as Api from '../../types/generated/api';
+import type { ApiContract } from '../../types/api-contract';
 
-export type MembroFamiliaResponse = {
-  id: string;
-  usuarioId: string;
-  nome: string;
-  email: string;
-  avatarUrl: string | null;
-  papel: string;
-};
+// API-08: derivados do contrato gerado (antes escritos à mão).
+export type MembroFamiliaResponse = ApiContract<Api.MembroFamiliaResponse, 'avatarUrl'>;
 
-export type ConviteFamiliaResponse = {
-  id: string;
-  emailConvidado: string;
-  papel: string;
-  status: string;
-  expiraEmUtc: string;
-};
+export type ConviteFamiliaResponse = ApiContract<Api.ConviteFamiliaResponse>;
 
-export type FamiliaDetalheResponse = {
-  id: string;
-  nome: string;
-  meuPapel: string;
+export type FamiliaDetalheResponse = Omit<ApiContract<Api.FamiliaDetalheResponse>, 'membros' | 'convitesPendentes'> & {
   membros: MembroFamiliaResponse[];
   convitesPendentes: ConviteFamiliaResponse[];
 };
 
-export type ParticipacaoWorkspaceResponse = {
-  id: string;
-  nome: string;
-  meuPapel: string;
-  ativa: boolean;
-};
+export type ParticipacaoWorkspaceResponse = ApiContract<Api.ParticipacaoFamiliaResponse>;
 
 export type SelecionarWorkspaceResponse = {
   sessao: AuthTokenResponse;
 };
 
-export type CriarWorkspaceRequest = {
-  nome?: string;
-};
+export type CriarWorkspaceRequest = ApiContract<Api.CriarWorkspaceRequest, never, 'nome'>;
 
-export type ConviteCriadoResponse = {
-  id: string;
-  emailConvidado: string;
-  papel: string;
-  expiraEmUtc: string;
-  token: string;
-};
+export type ConviteCriadoResponse = ApiContract<Api.ConviteCriadoResponse>;
 
-export type ConviteDetalhePublicoResponse = {
-  nomeFamilia: string;
-  emailConvidado: string;
-  papel: string;
-  valido: boolean;
-};
+export type ConviteDetalhePublicoResponse = ApiContract<Api.ConviteDetalhePublicoResponse>;
+
+export type ConviteRecebidoResponse = ApiContract<Api.ConviteRecebidoResponse>;
+
+/**
+ * Convites pendentes para o e-mail do usuário logado (SEG-22): o login não os aceita mais
+ * sozinho; a pessoa vê de qual espaço é cada convite e aceita explicitamente.
+ */
+export async function listarConvitesRecebidos(): Promise<ConviteRecebidoResponse[]> {
+  const { data } = await apiClient.get<ConviteRecebidoResponse[]>('/familias/convites-recebidos');
+  return Array.isArray(data) ? data : [];
+}
+
+/** 404 quando o convite expirou, foi revogado ou é de outro e-mail. */
+export async function aceitarConviteRecebido(id: string): Promise<FamiliaDetalheResponse> {
+  const { data } = await apiClient.post<FamiliaDetalheResponse>(`/familias/convites-recebidos/${encodeURIComponent(id)}/aceitar`);
+  return data;
+}
 
 export async function listarMinhasParticipacoes(): Promise<ParticipacaoWorkspaceResponse[]> {
   const { data } = await apiClient.get<ParticipacaoWorkspaceResponse[]>('/familias');
@@ -62,12 +48,14 @@ export async function listarMinhasParticipacoes(): Promise<ParticipacaoWorkspace
 }
 
 export async function selecionarWorkspace(id: string): Promise<SelecionarWorkspaceResponse> {
-  const { data } = await apiClient.post<SelecionarWorkspaceResponse>(`/familias/${id}/selecionar`);
+  // API-12: a resposta grava um refresh token novo em cookie; sem `withCredentials` o navegador o descarta
+  // e o token antigo segue valendo (o novo fica órfão no banco).
+  const { data } = await apiClient.post<SelecionarWorkspaceResponse>(`/familias/${id}/selecionar`, undefined, { withCredentials: true });
   return data;
 }
 
 export async function criarWorkspace(payload: CriarWorkspaceRequest = {}): Promise<SelecionarWorkspaceResponse> {
-  const { data } = await apiClient.post<SelecionarWorkspaceResponse>('/familias', payload);
+  const { data } = await apiClient.post<SelecionarWorkspaceResponse>('/familias', payload, { withCredentials: true });
   return data;
 }
 

@@ -1,8 +1,10 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
+import { PendingCenterRoute } from './PendingCenterRoute';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RouteErrorPage } from './RouteErrorPage';
+import { RequirePapel } from './RequirePapel';
 import { lazyWithRetry as lazy } from './lazy-with-retry';
-import { financialRouteObjects, placeholderRouteObjects, supportRegistryRouteObjects, comprasPlanejadasRouteObjects } from './route-definitions';
+import { financialRouteObjects, supportRegistryRouteObjects, comprasPlanejadasRouteObjects } from './route-definitions';
 
 const DashboardPage = lazy(() => import('../features/dashboard/pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
 const NeonLedgerLayout = lazy(() => import('../layouts/NeonLedgerLayout').then(m => ({ default: m.NeonLedgerLayout })));
@@ -24,7 +26,6 @@ const ApiKeysPage = lazy(() => import('../features/seguranca/ApiKeysPage').then(
 const FechamentoPage = lazy(() => import('../features/fechamento/FechamentoPage').then(m => ({ default: m.FechamentoPage })));
 const SimuladorCompraPage = lazy(() => import('../features/simulador/SimuladorCompraPage').then(m => ({ default: m.SimuladorCompraPage })));
 
-const PendingCenterPage = lazy(() => import('../features/pendencias/PendingCenterPage').then(m => ({ default: m.PendingCenterPage })));
 
 export const appRoutes: RouteObject[] = [
   {
@@ -59,7 +60,7 @@ export const appRoutes: RouteObject[] = [
       },
       {
         path: 'pendencias',
-        element: <PendingCenterPage />,
+        element: <PendingCenterRoute />,
         handle: { title: 'Pendências financeiras' }
       },
       {
@@ -114,7 +115,7 @@ export const appRoutes: RouteObject[] = [
       },
       {
         path: 'seguranca/api-keys',
-        element: <ApiKeysPage />,
+        element: <RequirePapel minimo="Membro"><ApiKeysPage /></RequirePapel>,
         handle: { title: 'Chaves de API' }
       },
       {
@@ -133,8 +134,7 @@ export const appRoutes: RouteObject[] = [
         handle: { title: 'Configuração da LLM' }
       },
       ...supportRegistryRouteObjects,
-      ...financialRouteObjects,
-      ...placeholderRouteObjects
+      ...financialRouteObjects
     ]
   },
   {
