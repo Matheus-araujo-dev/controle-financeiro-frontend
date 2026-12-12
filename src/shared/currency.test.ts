@@ -83,6 +83,28 @@ describe('parseEditableCurrencyInput', () => {
     expect(parseEditableCurrencyInput('1234.56')).toBe(1234.56);
   });
 
+  it('sem vírgula, trata pontos em grupos de 3 dígitos como milhar (BUG-38)', () => {
+    expect(parseEditableCurrencyInput('1.500')).toBe(1500);
+    expect(parseEditableCurrencyInput('1.234.567')).toBe(1234567);
+    expect(parseEditableCurrencyInput('R$ 12.000')).toBe(12000);
+  });
+
+  it('sem vírgula, mantém ponto como decimal quando não é agrupamento de milhar', () => {
+    expect(parseEditableCurrencyInput('12.5')).toBe(12.5);
+    expect(parseEditableCurrencyInput('10.50')).toBe(10.5);
+    expect(parseEditableCurrencyInput('1234.567')).toBe(1234.567);
+  });
+
+  it('com vírgula, ponto é sempre milhar', () => {
+    expect(parseEditableCurrencyInput('1.500,00')).toBe(1500);
+    expect(parseEditableCurrencyInput('1.234.567,89')).toBe(1234567.89);
+  });
+
+  it('formato com mais de um separador decimal é inválido', () => {
+    expect(parseEditableCurrencyInput('1,5,0')).toBeNull();
+    expect(parseEditableCurrencyInput('12.34.5')).toBeNull();
+  });
+
   it('returns null for invalid string', () => {
     expect(parseEditableCurrencyInput('abc')).toBeNull();
   });

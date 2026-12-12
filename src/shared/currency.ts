@@ -55,6 +55,8 @@ export function parseCurrencyInput(value: string | number | null | undefined) {
   return Number.isNaN(parsedValue) ? null : parsedValue;
 }
 
+const THOUSANDS_ONLY_PATTERN = /^-?\d{1,3}(\.\d{3})+$/;
+
 export function parseEditableCurrencyInput(value: string | number | null | undefined) {
   if (value === null || value === undefined || value === '') {
     return null;
@@ -70,9 +72,15 @@ export function parseEditableCurrencyInput(value: string | number | null | undef
     return null;
   }
 
-  const normalizedValue = sanitizedValue.includes(',')
-    ? sanitizedValue.replace(/\./g, '').replace(',', '.')
-    : sanitizedValue;
+  // Com vírgula, ela é o separador decimal e pontos são milhar ("1.500,00").
+  // Sem vírgula, pontos em grupos exatos de 3 dígitos também são milhar
+  // ("1.500", "1.234.567"); caso contrário o ponto é decimal ("12.5", "1234.56").
+  let normalizedValue = sanitizedValue;
+  if (sanitizedValue.includes(',')) {
+    normalizedValue = sanitizedValue.replace(/\./g, '').replace(',', '.');
+  } else if (THOUSANDS_ONLY_PATTERN.test(sanitizedValue)) {
+    normalizedValue = sanitizedValue.replace(/\./g, '');
+  }
 
   const parsedValue = Number(normalizedValue);
   return Number.isNaN(parsedValue) ? null : parsedValue;
