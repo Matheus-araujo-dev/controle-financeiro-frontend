@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DateInput } from './DateInput';
+import { todayIso } from '../../shared/date';
 
 function setup(props: Partial<Parameters<typeof DateInput>[0]> = {}) {
   const onChange = vi.fn();
@@ -15,10 +16,9 @@ function setup(props: Partial<Parameters<typeof DateInput>[0]> = {}) {
   return { ...result, onChange };
 }
 
-// Overflow days share aria-labels with in-month days; pick the non-faded one
+// Cada célula (inclusive dias fora do mês) tem aria-label com a data real, então é única.
 function getInMonthButton(name: string) {
-  const btns = screen.getAllByRole('button', { name });
-  return btns.find((b) => !b.className.includes('opacity-50')) ?? btns[0];
+  return screen.getByRole('button', { name });
 }
 
 describe('DateInput', () => {
@@ -82,9 +82,28 @@ describe('DateInput', () => {
     const { onChange } = setup({ value: '2026-07-15' });
     await userEvent.click(screen.getByLabelText('Data teste'));
     await userEvent.click(screen.getByRole('button', { name: 'Hoje' }));
-    const d = new Date();
-    const localToday = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    expect(onChange).toHaveBeenCalledWith(localToday);
+    expect(onChange).toHaveBeenCalledWith(todayIso());
+  });
+
+  it('descarta o texto parcial ao sair do campo e volta a mostrar o valor do formulário (BUG-39)', async () => {
+    const { onChange } = setup({ value: '2026-12-10' });
+    const input = screen.getByLabelText('Data teste') as HTMLInputElement;
+    await userEvent.click(input);
+    fireEvent.change(input, { target: { value: '10/12/20' } });
+    expect(input.value).toBe('10/12/20');
+    fireEvent.blur(input);
+    expect(input.value).toBe('10/12/2026');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('dias fora do mês têm aria-label com a data real (BUG-39)', async () => {
+    const { onChange } = setup({ value: '2026-07-15' });
+    await userEvent.click(screen.getByLabelText('Data teste'));
+    // Julho/2026 começa numa quarta: a grade abre com 28, 29 e 30 de junho.
+    expect(screen.getAllByRole('button', { name: '2026-06-30' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: '2026-07-01' })).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: '2026-06-30' }));
+    expect(onChange).toHaveBeenCalledWith('2026-06-30');
   });
 
   it('accepts typed date input and calls onChange on complete date', () => {
