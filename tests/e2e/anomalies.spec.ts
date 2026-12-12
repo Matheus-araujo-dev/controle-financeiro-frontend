@@ -21,6 +21,12 @@ test('explica alerta determinístico e abre a conta de origem', async ({ page })
   await page.getByLabel('Usuário técnico').fill('e2e');
   await page.getByLabel('Nome de exibição').fill('Validação E2E');
   await page.getByRole('button', { name: 'Entrar' }).click();
+  // No celular (< md) a seção fica recolhida por padrão; o cabeçalho mostra a contagem de sinais.
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    const toggle = page.getByRole('button', { name: /Alertas de cobranças/ });
+    await expect(toggle).toContainText('1 sinal(is)');
+    await toggle.click();
+  }
   const section = page.getByRole('region', { name: 'Alertas de cobranças' });
   await expect(section.getByText('Duplicidade provável')).toBeVisible();
   await expect(section.getByText(/Confira os registros/)).toBeVisible();

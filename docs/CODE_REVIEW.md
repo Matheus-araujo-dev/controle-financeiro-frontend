@@ -773,7 +773,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** (1) manter só o `@theme`; (2) tokens semânticos que faltam (`--color-info` próprio, `--text-eyebrow`, `--radius-control`, `--radius-card`, `--control-h-*`); (3) `text-primary/text-error` e `text-on-surface` no lugar dos literais; (4) tema claro via `:root[data-theme="light"]` + `prefers-color-scheme`, `color-scheme: dark light`, alternando o algoritmo do antd; (5) duas `<meta name="theme-color">` com `media`. Fazível em fatias (1–3 primeiro).
 
 #### UX-W-04 — CSS fora de layer anula utilities do Tailwind: `.safe-px`/`.safe-pb`, `h1..h6` e `table-layout.css`
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** ui-base (MÉDIO), telas (BAIXO)
+**Severidade:** MÉDIO · **Status:** Parcialmente corrigido no PR #507 (itens a/b: `.safe-px`/`.safe-pb` substituídas por utilities em layer — o `<main>` volta a ter 32 px de gutter a partir de `md`); itens c/d (`h1..h6` e `table-layout.css`) seguem abertos · **Origem:** ui-base (MÉDIO), telas (BAIXO)
 - **Onde:** `styles/theme.css:121-129, 179-182`; `layouts/NeonLedgerLayout.tsx:370-371` (`px-4 md:px-8 … safe-px`), `:512` (`pb-5 … safe-pb safe-px`), `:379`, `:314`, `:453`; `components/data/table-layout.css:5-7,13`.
 - **Problema:** no Tailwind v4 as utilities ficam em `@layer utilities`; regras fora de layer vencem. (a) `.safe-px` mata o `md:px-8` do `<main>` (desktop com 16 px de gutter em vez de 32); (b) `.safe-pb` mata o `pb-5` da bottom nav (sem inset o padding vira 0); (c) `h1..h6{font-weight:600}` anula `font-black/bold` em 64 títulos (e a fonte carregada vai só até 800); (d) `table-layout.css` reescreve `.text-xs`, `.text-sm`, `.text-[10px]` dentro de `.listing-table` (o JSX diz 10 px e renderiza 12 px).
 - **Impacto:** layout diferente do que o código declara; ajustes "não funcionam" e geram `!` em cascata.
@@ -1009,14 +1009,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-contas-pagar-mobile.png`, `a-contas-receber-mobile.png` vs `a-dashboard-mobile.png`, `a-faturas-mobile.png`.
 
 #### UX-M-03 — Dashboard mobile tem ~9 telas de altura e o primeiro número só aparece em y≈650
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** telas
+**Severidade:** ALTO · **Status:** Corrigido no PR #507 para o celular (< 768 px: de ~10 para ~4 telas no mesmo cenário de dados; KPIs em y≈250; controles em uma linha; alertas compactos; seções secundárias recolhidas por padrão). Os pontos de desktop (Pendências órfã, vazio em "Faturas em aberto", scroll interno, badges) seguem abertos · **Origem:** telas
 - **Onde:** `features/dashboard/pages/DashboardPage.tsx` e `features/dashboard/components/`; cabeçalho em `layouts/NeonLedgerLayout.tsx:374-385`.
 - **Problema:** antes do primeiro KPI há header, eyebrow + título, select de conta, seletor de mês, "Exportar PDF" e dois alertas altos; depois, 15 blocos em coluna única (7.478 px com dados; 5.549 px vazio), dois deles em texto corrido sem estrutura de card. No desktop (4.389 px): "Pendências" ocupa sozinho 1/3 de uma linha, "Faturas em aberto" tem ~350 px de vazio, "Lançamentos recentes" corta a lista com scroll interno e badges quebram em duas linhas.
 - **Correção:** PWA — uma linha de controles (mês + ícone de exportar; filtro de conta em sheet), KPIs logo abaixo do título em carrossel ou grade 2x2, alertas colapsados em chip, seções secundárias recolhidas ou em abas. Web — grade de 12 colunas com Pendências ao lado de Cash Pulse/Agenda, altura por conteúdo, `white-space: nowrap` nos badges.
 - **Evidência:** `a-dashboard-mobile.png`, `a-dashboard-mobile-full.png`, `empty-dashboard-mobile-full.png`, `a-dashboard-desktop-full.png`.
 
 #### UX-M-04 — Alvos de toque abaixo de 44 px em ações frequentes
-**Severidade:** ALTO · **Status:** Parcialmente corrigido no PR #500 (`IconActionButton` e hambúrguer com 44 px no mobile; "Sair" só no drawer; demais alvos continuam abertos) · **Origem:** telas (ALTO), ui-base, financeiro
+**Severidade:** ALTO · **Status:** Parcialmente corrigido no PR #500 (`IconActionButton` e hambúrguer com 44 px no mobile; "Sair" só no drawer) e no PR #507 (utility `tap-44` em chips de remover, switches, alternador ÷/× e "×" da busca; `FilterCard`, setas/botões da Agenda e fechar do drawer/sheet com 44 px; links "Ver todas" do dashboard). Seguem abertos: alça de recolher da sidebar (só desktop) e alvos de telas fora do escopo (ImportarFatura, planos, chat) · **Origem:** telas (ALTO), ui-base, financeiro
 - **Onde:** `components/data/IconActionButton.tsx:26` (28×28: Liquidar, Editar, Detalhar, Inativar); `layouts/NeonLedgerLayout.tsx:197` (hambúrguer 36×36), `:259` (Sair 36×36), `:274-281` (alça de recolher com 16 px); `components/layout/FilterCard.tsx:22` (36 px); toggles 44×24 e switches de 20 px (`components/quick-launch/QuickLaunchButton.tsx:1142-1153, 1212-1223`); remover chip/pagador com 14 px (`FAF/ResponsaveisChipsSection.tsx:137`, `QuickLaunchButton.tsx:995`); alternador ÷/× (`FAF/TermsValueSection.tsx:174-190`); "×" de limpar busca (`fin/MovimentacoesPage.tsx:505-510`); setas de mês da Agenda 26×36; links "Ver todas" com 16 px de altura.
 - **Problema:** "Liquidar" e "Editar" têm 28 px e ficam a ~8 px uma da outra; vários alvos abaixo de 24 px (mínimo WCAG 2.2).
 - **Impacto:** liquidar a conta errada, abrir edição por engano, logout acidental.
@@ -1024,21 +1024,21 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-contas-pagar-mobile-full.png`, `sheet-m-06.png`, `sheet-m-08.png`, `_report-a-mobile.json`, `_report-b-mobile.json`.
 
 #### UX-M-05 — Modais que não rolam em telas pequenas (quick-add, plano, `ConfirmDialog`)
-**Severidade:** ALTO · **Status:** Parcialmente corrigido no PR #502 (`QuickAddModal` com `max-h-[calc(100dvh-2rem)]` + `overflow-y-auto`; modal de plano e `ConfirmDialog` seguem abertos) · **Origem:** features-b (ALTO), features-c (MÉDIO), ui-base
+**Severidade:** ALTO · **Status:** Parcialmente corrigido no PR #502 (`QuickAddModal` com `max-h-[calc(100dvh-2rem)]` + `overflow-y-auto`) e no PR #507 (`ConfirmDialog` com `max-h` + rolagem); modal de plano segue aberto · **Origem:** features-b (ALTO), features-c (MÉDIO), ui-base
 - **Onde:** `features/cadastros/quick-add/QuickAddModal.tsx:46-47` (trava scroll do body), `:112-120` (overlay `fixed inset-0 flex items-center` sem `overflow-y-auto`, diálogo sem `max-h`); `features/cadastros/quick-add/QuickAddCartaoModal.tsx:96-155`; `features/planos/PlanosPage.tsx:142-143` (compare com `features/investimentos/InvestimentosPage.tsx:151`); `components/feedback/ConfirmDialog.tsx:95,103` (sem `max-height`/`overflow`); `components/forms/FormPrimitives.tsx:96` (`max-h-[calc(100vh-8rem)]`).
 - **Problema:** o conteúdo do modal de cartão (5 campos + seletor de ícone + seletor de cor + 2 botões) e o do plano (~8 campos + dois cards) passam da altura de um celular, sem área rolável.
 - **Impacto:** "Cancelar/Confirmar" ficam fora da tela e o topo é cortado; não dá para concluir o cadastro (vale também para Conta bancária com teclado aberto). Conclusão a partir das classes CSS; não testado em dispositivo.
 - **Correção:** `overflow-y-auto` no overlay + `max-h-[calc(100dvh-2rem)] overflow-y-auto` no diálogo com rodapé fixo; `max-h-[90dvh] overflow-y-auto` em plano e `ConfirmDialog`; ou migrar os modais caseiros para `QuickAddModal`.
 
 #### UX-M-06 — PWA iOS: header fixo sem `safe-area-inset-top` com status bar translúcida; barra fixa sem safe-area inferior
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** ui-base, financeiro
+**Severidade:** ALTO · **Status:** Corrigido no PR #507 (variáveis `--safe-*` e utilities `pt-safe`/`pb-safe`/`*-safe-N` em `theme.css`; aplicadas no header, `main`, sidebar, drawer, bottom nav, sheet de filtros, barra fixa do formulário, `PwaUpdateBanner` e modais centrais). Não verificado em iPhone com notch nem em PWA instalada · **Origem:** ui-base, financeiro
 - **Onde:** `/index.html:5` (`viewport-fit=cover`), `:13` (`apple-mobile-web-app-status-bar-style: black-translucent`); `layouts/NeonLedgerLayout.tsx:190` (nav `fixed top-0 … py-4`), `:295`, `:371`, drawer `:402-403`; `styles/theme.css:121-129` (só há helpers lateral e inferior); `FAF/SummarySidebar.tsx:473` (barra fixa em `bottom: 72px` sem `env(safe-area-inset-bottom)`); `components/layout/FilterCard.tsx` (rodapé `pb-6` sem safe-area).
 - **Problema:** com `black-translucent` + `viewport-fit=cover` o conteúdo ocupa a área da status bar/notch; header, drawer e modais (`fixed inset-0`) começam em y=0.
 - **Impacto:** em iPhone com notch, relógio/bateria sobrepõem logo, hambúrguer, avatar e Sair (não verificado em dispositivo; consequência direta das metas).
 - **Correção:** `--safe-top: env(safe-area-inset-top, 0px)`; header com `padding-top: calc(1rem + var(--safe-top))`; `--header-h` em sidebar/main/drawer/modais; safe-area inferior na bottom nav, sheets, FAB e barra fixa do formulário.
 
 #### UX-M-07 — Modal de lançamento rápido: botões de ação fora da área visível; `100vh` com teclado
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** telas, ui-base
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #507 (`dvh`; rodapé de ações fixo no modal; no celular, tela cheia com safe-area e grade compacta). Altura dos campos (54 px) e ajuste ao teclado via `visualViewport` não foram feitos · **Origem:** telas, ui-base
 - **Onde:** `components/quick-launch/QuickLaunchButton.tsx:787-796` (`fixed inset-0 … px-4 py-6`, `max-h-[calc(100vh-3rem)]`, rodapé dentro da área rolável).
 - **Problema:** `100vh` no iOS/Android inclui a área atrás das barras e do teclado; outros modais do projeto já usam `dvh` (`fin/LiquidarModal.tsx:138`, `fin/ReembolsoModal.tsx:128`).
 - **Impacto:** o fluxo mais frequente do app exige rolar o modal para achar "Lançar", em notebook 1440x900 e no celular.
@@ -1068,7 +1068,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `b-agente-whatsapp-mobile.png`, `b-familia-mobile.png`.
 
 #### UX-M-11 — Agenda mobile: única tela com overflow horizontal
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** telas, features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #507 (linha com `flex-wrap`, seletor de mês flexível, setas e botões com 44 px no celular) · **Origem:** telas, features-c
 - **Onde:** `features/agenda/AgendaPage.tsx:245-294` (linha `flex items-center gap-2` sem `flex-wrap`: dois botões de 36 px, DateInput de 180 px, "Hoje", "XLSX", "PDF" ≈ 470 px).
 - **Problema:** a linha não quebra (`scrollWidth` 576 em viewport de 390); "Hoje/XLSX/PDF" ficam inacessíveis porque o `overflow-x: hidden` global esconde.
 - **Correção:** `flex-wrap` ou XLSX/PDF em menu "⋯"; setas de mês com 44 px.
@@ -1081,7 +1081,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** PNG 180×180; maskable com padding de ~20% e remoção da entrada SVG maskable; remover `orientation`; `short_name: "Finanças"`; `id: "/"`, `display_override: ["standalone"]`, `categories`, 2 screenshots (um `form_factor: "wide"`), atalho "Lançamento rápido" (`/dashboard?lancar=1`); `scripts/check-pwa-assets.mjs` pode ganhar o teste "maskable ≠ any". (Fontes/ícones offline: PERF-07.)
 
 #### UX-M-13 — `PwaUpdateBanner` cobre a bottom nav e recarrega por timer
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** MÉDIO · **Status:** Parcialmente corrigido no PR #507 (banner acima da bottom nav com safe-area abaixo de `lg`); `z-index`, exibição com modal aberto, reload por timer e intervalo de checagem seguem abertos · **Origem:** ui-base
 - **Onde:** `components/pwa/PwaUpdateBanner.tsx:23` (`fixed bottom-4 … z-[2000]`), `:13` (`setInterval` de 60 s sem cleanup), `:32-35` (`updateServiceWorker(true)` + `setTimeout(reload, 2000)`).
 - **Problema:** banner sobre a barra inferior e o FAB, sem safe-area; `z-[2000]` acima dos modais (`z-[1000]`).
 - **Impacto:** aparece sobre um lançamento em edição e o reload forçado em 2 s descarta o formulário; checagem a cada 60 s é agressiva.
@@ -1188,7 +1188,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 ### 3.11 Limpeza de arquivos / CSS morto
 
 #### LMP-01 — `theme.css`: ~297 de 349 classes não são usadas (≈2.600 de 3.141 linhas)
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** ALTO · **Status:** Parcialmente corrigido no PR #507 (`theme.css` de 3.141 para ~700 linhas: removidas 383 regras cujas classes não têm nenhuma referência em `src`, `tests`, `public`, `scripts` e `index.html`, inclusive por prefixo montado dinamicamente). Seguem abertos: bloco `:root` duplicado, glow global `.ant-btn-primary`, `min-width` conflitante de `.review-table-shell` e mover `review-*`/`agent-markdown`/`login-page*`/`totalizador-card` para junto dos donos · **Origem:** ui-base
 - **Onde:** `styles/theme.css` — `.admin-layout*` (185-283), `.dashboard-*` (311-362, 950-1236, 1776-2012), `.page-state` (365-372), `.entity-form-shell*` e `.master-data-list-page*` (374-436), `.list-summary-card*` (442-480; manter só `.list-summary-cards`), `.faturas-*` (482-645, 1238-1774, 2965-2971), `.fatura-detail-page*` (647-843), `.neon-data-table*` (850-944), `.finance-value--*` (2180-2190), `.movimentacoes-*` (2201-2585), `.compra-planejada-form-page` (2588-2590; a classe existe em 1 arquivo — conferir antes), `.financial-native-field*` (2776-2815, 2973-2976), `.recorrencias-*` (2817-2963) e os trechos nos `@media` (1716-1774, 2633-2774); bloco `:root` duplicado (`:66-100`); `min-width` conflitante para `.review-table-shell .ant-table` (`:946-948` × `:2174-2177`, vale o segundo); glow global `.ant-btn-primary` (`:2192-2199`).
 - **Problema:** verificado com `grep -rF` de cada classe em `src`, `index.html` e `tests`: zero referências (os "hits" de prefixo são `data-testid` e nomes de arquivo exportado). São ~60 KB de CSS morto no bundle crítico, com 196 `!important` e 187 `rgba()` hardcoded que parecem "o design system".
 - **Em uso (não remover):** `safe-px/safe-pb`, `quick-launch-open`, `login-page*` (só `AceitarConvitePage`), `review-*`, `totalizador-card`, `agent-markdown`, `cf-form-control` (uma regra), `data-table-empty/error`, `list-summary-cards`, bloco `@media print`, overrides `.ant-select-dropdown`; componentes `GlassCard`/`NeonBadge` (3 consumidores).

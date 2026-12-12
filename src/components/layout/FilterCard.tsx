@@ -19,7 +19,7 @@ export function FilterCard({ children, className = '', onClear }: FilterCardProp
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex items-center gap-2 h-9 px-4 rounded-xl bg-surface-container-low border border-white/8 text-sm font-semibold text-on-surface-variant hover:text-white transition-colors"
+          className="flex items-center gap-2 h-11 px-4 rounded-xl bg-surface-container-low border border-white/8 text-sm font-semibold text-on-surface-variant hover:text-white transition-colors"
         >
           <span className="material-symbols-outlined" style={{ fontSize: '18px', lineHeight: 1 }}>tune</span>
           Filtros
@@ -28,7 +28,7 @@ export function FilterCard({ children, className = '', onClear }: FilterCardProp
           <button
             type="button"
             onClick={onClear}
-            className="flex items-center gap-1 h-9 px-3 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-white transition-colors"
+            className="flex items-center gap-1 h-11 px-3 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-white transition-colors"
           >
             <span className="material-symbols-outlined" style={{ fontSize: '16px', lineHeight: 1 }}>filter_list_off</span>
             Limpar
@@ -41,7 +41,7 @@ export function FilterCard({ children, className = '', onClear }: FilterCardProp
               className="absolute inset-0 bg-black/60 backdrop-blur-sm"
               onClick={() => setOpen(false)}
             />
-            <div className="absolute bottom-0 left-0 right-0 bg-surface rounded-t-3xl border-t border-white/10 shadow-2xl max-h-[85vh] flex flex-col">
+            <div className="absolute bottom-0 left-0 right-0 bg-surface rounded-t-3xl border-t border-white/10 shadow-2xl max-h-[85dvh] flex flex-col">
               {/* Header fixo */}
               <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-white/5 shrink-0">
                 <h3 className="font-headline font-bold text-base m-0 flex items-center gap-2">
@@ -54,7 +54,8 @@ export function FilterCard({ children, className = '', onClear }: FilterCardProp
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="flex items-center justify-center w-8 h-8 rounded-lg hover:bg-white/5 transition-colors"
+                  aria-label="Fechar filtros"
+                  className="flex items-center justify-center w-11 h-11 -mr-2 rounded-lg hover:bg-white/5 transition-colors"
                 >
                   <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: '20px' }}>close</span>
                 </button>
@@ -64,7 +65,7 @@ export function FilterCard({ children, className = '', onClear }: FilterCardProp
                 {children}
               </div>
               {/* Rodapé fixo */}
-              <div className="px-5 pb-6 pt-3 border-t border-white/5 shrink-0 bg-surface flex gap-3">
+              <div className="px-5 pb-safe-6 pt-3 border-t border-white/5 shrink-0 bg-surface flex gap-3">
                 {onClear && (
                   <Button
                     type="button"

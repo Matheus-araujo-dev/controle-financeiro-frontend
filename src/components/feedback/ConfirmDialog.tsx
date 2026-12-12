@@ -92,7 +92,7 @@ export function ConfirmDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 px-4 py-8 backdrop-blur-sm"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/70 px-safe-4 py-8 backdrop-blur-sm"
       aria-hidden="false"
       onMouseDown={(event) => {
         if (!loading && event.target === event.currentTarget) {
@@ -100,7 +100,7 @@ export function ConfirmDialog({
         }
       }}
     >
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-lg rounded-3xl border border-outline-variant/10 bg-surface-container-low p-7 shadow-2xl">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="max-h-[calc(100dvh-4rem)] w-full max-w-lg overflow-y-auto rounded-3xl border border-outline-variant/10 bg-surface-container-low p-7 shadow-2xl">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/5 bg-surface-container text-primary shadow">
             <span aria-hidden="true" className="material-symbols-outlined text-2xl">

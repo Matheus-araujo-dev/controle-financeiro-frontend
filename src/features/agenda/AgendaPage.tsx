@@ -242,27 +242,28 @@ export function AgendaPage() {
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => handleMonthChange(addMonths(mes, -1))}
-            className="w-9 h-9 flex items-center justify-center rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-on-surface-variant hover:text-white transition-all"
+            className="w-11 h-11 lg:w-9 lg:h-9 shrink-0 flex items-center justify-center rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-on-surface-variant hover:text-white transition-all"
             aria-label="Mês anterior"
           >
             <span className="material-symbols-outlined text-lg">chevron_left</span>
           </button>
 
-          <DateInput
-            compact
-            mode="month"
-            ariaLabel="Mês da agenda"
-            value={mes}
-            onChange={(v) => handleMonthChange(v || getCurrentMonth())}
-            className="w-[180px]"
-          />
+          <div className="min-w-0 flex-1 sm:w-[180px] sm:flex-none">
+            <DateInput
+              compact
+              mode="month"
+              ariaLabel="Mês da agenda"
+              value={mes}
+              onChange={(v) => handleMonthChange(v || getCurrentMonth())}
+            />
+          </div>
 
           <button
             onClick={() => handleMonthChange(addMonths(mes, 1))}
-            className="w-9 h-9 flex items-center justify-center rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-on-surface-variant hover:text-white transition-all"
+            className="w-11 h-11 lg:w-9 lg:h-9 shrink-0 flex items-center justify-center rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-on-surface-variant hover:text-white transition-all"
             aria-label="Próximo mês"
           >
             <span className="material-symbols-outlined text-lg">chevron_right</span>
@@ -270,7 +271,7 @@ export function AgendaPage() {
 
           <button
             onClick={() => handleMonthChange(getCurrentMonth())}
-            className="px-3 h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-bold text-on-surface-variant hover:text-white transition-all uppercase tracking-wider"
+            className="px-3 h-11 lg:h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-bold text-on-surface-variant hover:text-white transition-all uppercase tracking-wider"
           >
             Hoje
           </button>
@@ -279,13 +280,13 @@ export function AgendaPage() {
             <>
               <button
                 onClick={handleXlsxExport}
-                className="px-3 h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-bold text-on-surface-variant hover:text-white transition-all uppercase tracking-wider"
+                className="px-3 h-11 lg:h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-bold text-on-surface-variant hover:text-white transition-all uppercase tracking-wider"
               >
                 XLSX
               </button>
               <button
                 onClick={handlePdfExport}
-                className="px-3 h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-bold text-on-surface-variant hover:text-white transition-all uppercase tracking-wider"
+                className="px-3 h-11 lg:h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-white/5 text-xs font-bold text-on-surface-variant hover:text-white transition-all uppercase tracking-wider"
               >
                 PDF
               </button>

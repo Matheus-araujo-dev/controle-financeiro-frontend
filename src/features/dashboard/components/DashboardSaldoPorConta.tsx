@@ -11,7 +11,7 @@ export function DashboardSaldoPorConta({ contas }: Props) {
   const sorted = [...ativas].sort((a, b) => b.saldoAtual - a.saldoAtual);
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-white/5 bg-surface-container-low p-6">
+    <div className="flex flex-col gap-4 rounded-3xl border border-white/5 bg-surface-container-low p-4 sm:p-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="grid h-10 w-10 place-items-center rounded-xl border border-white/5 bg-surface-container text-primary">
