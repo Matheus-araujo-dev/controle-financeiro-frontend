@@ -306,6 +306,11 @@ describe('PROD-01: Period selector presets', () => {
         })
       )
     );
+
+    // BUG-15: os campos de data aparecem e o select continua em "Personalizado".
+    expect(screen.getAllByLabelText('Data inicial').length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('Data final').length).toBeGreaterThan(0);
+    expect(list).not.toHaveBeenLastCalledWith(expect.objectContaining({ periodoPreset: expect.anything() }));
   }, 30000);
 });
 

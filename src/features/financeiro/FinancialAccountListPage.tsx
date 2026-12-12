@@ -25,7 +25,8 @@ import {
 } from '../../components/layout';
 import { SavedViewsDropdown } from '../../components/filters/SavedViewsDropdown';
 import { formatCurrencyBRL } from '../../shared/currency';
-import { formatDateBR, addDaysIso, monthRangeIso, todayIso } from '../../shared/date';
+import { formatDateBR, todayIso } from '../../shared/date';
+import { periodFromPreset, periodPresetOptions, resolvePeriodFilters, selectedPeriodPreset } from './period-presets';
 import { notify } from '../../store/notification-store';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
@@ -65,6 +66,8 @@ type ListFilters = {
   statusCodigo: StatusContaCodigo[];
   dataInicial?: string;
   dataFinal?: string;
+  /** Preset escolhido no select de período (só estado de tela; não vai para a API). */
+  periodoPreset?: string;
   ehRecorrente?: boolean;
   sortBy?: string;
   sortDirection?: 'Asc' | 'Desc';
@@ -90,58 +93,6 @@ function statusTone(status?: StatusContaCodigo): StatusTone {
   if (tone === 'negative') return 'danger';
   if (tone === 'warning') return 'warning';
   return 'neutral';
-}
-
-const periodPresetOptions = [
-  { value: '', label: 'Todos' },
-  { value: 'hoje', label: 'Hoje' },
-  { value: 'proximos7', label: 'Próximos 7 dias' },
-  { value: 'proximos30', label: 'Próximos 30 dias' },
-  { value: 'esteMes', label: 'Este mês' },
-  { value: 'mesAnterior', label: 'Mês anterior' },
-  { value: 'vencidos', label: 'Vencidos' },
-  { value: 'personalizado', label: 'Personalizado' }
-];
-
-function periodFromPreset(value: string) {
-  const today = todayIso();
-
-  if (value === 'hoje') {
-    return { dataInicial: today, dataFinal: today };
-  }
-
-  if (value === 'proximos7' || value === 'proximos30') {
-    const days = value === 'proximos7' ? 7 : 30;
-    return { dataInicial: today, dataFinal: addDaysIso(today, days) };
-  }
-
-  if (value === 'esteMes') {
-    const { start, end } = monthRangeIso(today);
-    return { dataInicial: start, dataFinal: end };
-  }
-
-  if (value === 'mesAnterior') {
-    const { start, end } = monthRangeIso(today, -1);
-    return { dataInicial: start, dataFinal: end };
-  }
-
-  if (value === 'vencidos') {
-    return { dataInicial: undefined, dataFinal: today };
-  }
-
-  return { dataInicial: undefined, dataFinal: undefined };
-}
-
-/** Detect which preset matches the current date range (recalculating relative presets from today). */
-function detectPeriodPreset(dataInicial?: string, dataFinal?: string): string {
-  if (!dataInicial && !dataFinal) return '';
-  for (const opt of periodPresetOptions) {
-    if (!opt.value || opt.value === 'personalizado') continue;
-    const range = periodFromPreset(opt.value);
-    if (range.dataInicial === dataInicial && range.dataFinal === dataFinal) return opt.value;
-  }
-  if (dataInicial || dataFinal) return 'personalizado';
-  return '';
 }
 
 function readStatusLabel(status: StatusContaCodigo) {
@@ -186,10 +137,13 @@ export function FinancialAccountListPage({
   );
 
   const deferredFilters = useDeferredValue(filters);
+  const queryFilters = useMemo(() => resolvePeriodFilters(deferredFilters), [deferredFilters]);
+  const periodFilters = resolvePeriodFilters(filters);
+  const periodoSelecionado = selectedPeriodPreset(filters);
 
   const { data, isFetching, error } = useQuery({
-    queryKey: [config.key, 'list', deferredFilters],
-    queryFn: () => config.list(deferredFilters),
+    queryKey: [config.key, 'list', queryFilters],
+    queryFn: () => config.list(queryFilters),
     staleTime: 30_000,
     placeholderData: (prev) => prev
   });
@@ -536,9 +490,9 @@ export function FinancialAccountListPage({
 
   function buildExportFilters(): Array<[string, string]> {
     const result: Array<[string, string]> = [];
-    if (filters.dataInicial || filters.dataFinal) {
-      const from = filters.dataInicial ? formatDateBR(filters.dataInicial) : '—';
-      const to = filters.dataFinal ? formatDateBR(filters.dataFinal) : '—';
+    if (periodFilters.dataInicial || periodFilters.dataFinal) {
+      const from = periodFilters.dataInicial ? formatDateBR(periodFilters.dataInicial) : '—';
+      const to = periodFilters.dataFinal ? formatDateBR(periodFilters.dataFinal) : '—';
       result.push(['Período:', `${from} a ${to}`]);
     }
     if (filters.statusCodigo.length) {
@@ -749,20 +703,25 @@ export function FinancialAccountListPage({
             <ComboBox
               compact
               aria-label="Período de vencimento"
-              value={detectPeriodPreset(filters.dataInicial, filters.dataFinal)}
+              value={periodoSelecionado}
               options={periodPresetOptions}
               onChange={(value) => {
                 if (value === 'personalizado') {
-                  // Keep current dates or set today as start
-                  setFilters((current) => ({
-                    ...current,
-                    dataInicial: current.dataInicial || todayIso(),
-                    dataFinal: current.dataFinal || todayIso(),
-                    page: 1
-                  }));
+                  // Parte do intervalo em vigor (ou de hoje) e passa a mostrar os campos de data.
+                  setFilters((current) => {
+                    const atual = resolvePeriodFilters(current);
+                    return {
+                      ...current,
+                      periodoPreset: 'personalizado',
+                      dataInicial: atual.dataInicial || todayIso(),
+                      dataFinal: atual.dataFinal || todayIso(),
+                      page: 1
+                    };
+                  });
                 } else {
                   setFilters((current) => ({
                     ...current,
+                    periodoPreset: value || undefined,
                     ...periodFromPreset(value),
                     page: 1
                   }));
@@ -771,14 +730,14 @@ export function FinancialAccountListPage({
             />
           </FilterField>
 
-          {detectPeriodPreset(filters.dataInicial, filters.dataFinal) === 'personalizado' && (
+          {periodoSelecionado === 'personalizado' && (
             <FilterField label="Intervalo personalizado">
               <div className="flex items-center gap-2">
                 <DateInput
                   ariaLabel="Data inicial"
                   value={filters.dataInicial ?? ''}
                   onChange={(value) =>
-                    setFilters((current) => ({ ...current, dataInicial: value || undefined, page: 1 }))
+                    setFilters((current) => ({ ...current, periodoPreset: 'personalizado', dataInicial: value || undefined, page: 1 }))
                   }
                 />
                 <span className="text-xs text-on-surface-variant">a</span>
@@ -786,7 +745,7 @@ export function FinancialAccountListPage({
                   ariaLabel="Data final"
                   value={filters.dataFinal ?? ''}
                   onChange={(value) =>
-                    setFilters((current) => ({ ...current, dataFinal: value || undefined, page: 1 }))
+                    setFilters((current) => ({ ...current, periodoPreset: 'personalizado', dataFinal: value || undefined, page: 1 }))
                   }
                 />
               </div>
