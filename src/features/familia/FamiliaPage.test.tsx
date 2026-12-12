@@ -1,0 +1,96 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { FamiliaPage } from './FamiliaPage';
+import { criarConvite, listarMinhasParticipacoes, obterMinhaFamilia, selecionarWorkspace } from './familia-api';
+
+const authMocks = vi.hoisted(() => ({ applyTokenResponse: vi.fn() }));
+
+vi.mock('./familia-api', () => ({
+  alterarPapelMembro: vi.fn(),
+  criarConvite: vi.fn(),
+  criarWorkspace: vi.fn(),
+  listarMinhasParticipacoes: vi.fn(),
+  obterMinhaFamilia: vi.fn(),
+  removerMembro: vi.fn(),
+  renomearFamilia: vi.fn(),
+  revogarConvite: vi.fn(),
+  selecionarWorkspace: vi.fn()
+}));
+vi.mock('../../store/notification-store', () => ({ notify: vi.fn() }));
+vi.mock('../../store/auth-store', () => ({
+  useAuthStore: { getState: () => ({ applyTokenResponse: authMocks.applyTokenResponse }) },
+  useCurrentUser: () => ({ userId: 'u-eu' }),
+  useWorkspaceAtual: () => ({ id: 'w1' })
+}));
+
+function familia(meuPapel: string) {
+  return {
+    id: 'w1', nome: 'Casa', meuPapel,
+    membros: [
+      { id: 'm-eu', usuarioId: 'u-eu', nome: 'Eu Mesmo', email: 'eu@exemplo.com', papel: meuPapel, avatarUrl: null },
+      { id: 'm-outro', usuarioId: 'u-outro', nome: 'Outra Pessoa', email: 'outra@exemplo.com', papel: 'Membro', avatarUrl: null }
+    ],
+    convitesPendentes: []
+  };
+}
+
+function renderPage() {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <FamiliaPage />
+    </QueryClientProvider>
+  );
+}
+
+describe('FamiliaPage', () => {
+  const reload = vi.fn();
+  const originalLocation = window.location;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.defineProperty(window, 'location', { configurable: true, value: { ...originalLocation, origin: 'https://app.exemplo.com', reload } });
+    vi.mocked(listarMinhasParticipacoes).mockResolvedValue([
+      { id: 'w1', nome: 'Casa', meuPapel: 'Administrador', ativa: true },
+      { id: 'w2', nome: 'Empresa', meuPapel: 'Membro', ativa: false }
+    ] as never);
+  });
+
+  afterEach(() => {
+    Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+  });
+
+  it('administrador gerencia membros (menos a si mesmo) e gera convite com link', async () => {
+    vi.mocked(obterMinhaFamilia).mockResolvedValue(familia('Administrador') as never);
+    vi.mocked(criarConvite).mockResolvedValue({ token: 'tok-123' } as never);
+    renderPage();
+
+    expect(await screen.findByText('Outra Pessoa')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Remover' })).toHaveLength(1);
+
+    await userEvent.type(screen.getByPlaceholderText('email@exemplo.com'), 'nova@exemplo.com');
+    await userEvent.click(screen.getByRole('button', { name: /Gerar convite/ }));
+    await waitFor(() => expect(criarConvite).toHaveBeenCalledWith('nova@exemplo.com', 'Membro'));
+    expect(await screen.findByText(/https:\/\/app\.exemplo\.com\/convite\/tok-123/)).toBeInTheDocument();
+  });
+
+  it('membro comum não vê convites nem ações de gestão', async () => {
+    vi.mocked(obterMinhaFamilia).mockResolvedValue(familia('Membro') as never);
+    renderPage();
+
+    expect(await screen.findByText('Outra Pessoa')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remover' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Convidar para o espaço')).not.toBeInTheDocument();
+  });
+
+  it('troca de espaço aplicando a nova sessão e recarregando', async () => {
+    vi.mocked(obterMinhaFamilia).mockResolvedValue(familia('Administrador') as never);
+    vi.mocked(selecionarWorkspace).mockResolvedValue({ sessao: { accessToken: 'novo' } } as never);
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Usar este espaço' }));
+    await waitFor(() => expect(selecionarWorkspace).toHaveBeenCalledWith('w2'));
+    expect(authMocks.applyTokenResponse).toHaveBeenCalledWith({ accessToken: 'novo' });
+    expect(reload).toHaveBeenCalled();
+  });
+});
