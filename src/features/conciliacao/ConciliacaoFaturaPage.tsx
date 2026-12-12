@@ -204,7 +204,8 @@ export function ConciliacaoFaturaPage() {
         onEscolha={(itemId, escolha) => update(itemId, escolha)}
         campos={criarCamposGrade(rows, data, update, mostrarReembolsos, { faturaId: id, sessionId: session.id }, acoes)}
         toolbar={(ids, saving) => <ConciliacaoFaturaLote ids={ids} options={data} disabled={saving || busy} onApply={(selected, transform) => {
-          setRows(current => Object.fromEntries(Object.entries(current).map(([key, row]) => [key, selected.includes(key) ? transform(row) : row])));
+          const valorPorItem = new Map(session.itens.map(i => [i.id, i.valor]));
+          setRows(current => Object.fromEntries(Object.entries(current).map(([key, row]) => [key, selected.includes(key) ? transform(row, valorPorItem.get(key) ?? 0) : row])));
           setMessage('Alterações ainda não salvas.');
         }} />}
         renderSummary={itemId => {

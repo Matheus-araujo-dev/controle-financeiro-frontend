@@ -510,7 +510,7 @@ export function FaturasPage() {
               width: 116,
               align: 'right',
               render: (_value, record: FaturaResumo) => (
-                <IconActionButton label="Detalhar" icon={<EyeOutlined />} href={`/faturas/${record.id}`} type="text" />
+                <IconActionButton label="Detalhar" icon={<EyeOutlined />} href={`/faturas/${record.id}`} />
               )
             }
           ]}

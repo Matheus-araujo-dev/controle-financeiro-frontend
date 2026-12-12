@@ -26,17 +26,20 @@ import { dashboardApi } from '../../../services/http/dashboard-api';
 import { orcamentosApi } from '../../../services/http/orcamentos-api';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { printDashboard } from '../../../shared/export/printDashboard';
+import { todayIso } from '../../../shared/date';
 
+// Calculado a cada uso (não no carregamento do módulo): um PWA aberto na virada do mês
+// precisa passar a considerar o mês novo, e no fuso de Brasília (BUG-50).
 function getCurrentReferenceMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return todayIso().slice(0, 7);
 }
 
-const CURRENT_MONTH = getCurrentReferenceMonth();
+// Saldos (KPI e por conta) seguem a mesma política de cache para não divergirem após uma baixa.
+const SALDO_STALE_TIME = 30_000;
 
 export function DashboardPage() {
   const navigate = useNavigate();
-  const [referenceMonth, setReferenceMonth] = useState<string>(CURRENT_MONTH);
+  const [referenceMonth, setReferenceMonth] = useState<string>(getCurrentReferenceMonth);
   const [selectedContasBancarias, setSelectedContasBancarias] = useState<string[]>([]);
 
   const contaBancariaIds = selectedContasBancarias.length > 0 ? selectedContasBancarias : undefined;
@@ -44,13 +47,13 @@ export function DashboardPage() {
   const { data: contasBancariasData } = useQuery({
     queryKey: ['contas-bancarias', 'options-dashboard'],
     queryFn: () => cadastrosApi.contasBancarias.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
-    staleTime: 5 * 60_000
+    staleTime: SALDO_STALE_TIME
   });
 
   const { data: summary, isFetching: loadingSummary, error: summaryError } = useQuery({
     queryKey: ['dashboard', 'resumo', referenceMonth, contaBancariaIds],
     queryFn: () => dashboardApi.obterResumo({ mesReferencia: referenceMonth, contaBancariaIds }),
-    staleTime: 30_000,
+    staleTime: SALDO_STALE_TIME,
     placeholderData: (prev) => prev
   });
 
@@ -157,7 +160,7 @@ export function DashboardPage() {
               mode="month"
               ariaLabel="Mês de referência do dashboard"
               value={referenceMonth}
-              onChange={(value) => setReferenceMonth(value || CURRENT_MONTH)}
+              onChange={(value) => setReferenceMonth(value || getCurrentReferenceMonth())}
             />
           </div>
 
@@ -229,7 +232,11 @@ export function DashboardPage() {
             <DashboardFaturasCartao competencia={referenceMonth} />
           </div>
           <div className="max-md:order-6 md:contents">
-            <DashboardSaldoPorConta contas={contasBancariasData?.items ?? []} />
+            <DashboardSaldoPorConta
+              contas={(contasBancariasData?.items ?? []).filter(
+                (conta) => !contaBancariaIds || contaBancariaIds.includes(conta.id)
+              )}
+            />
           </div>
           <DashboardCollapsibleSection
             title="Lançamentos recentes"

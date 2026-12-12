@@ -193,6 +193,34 @@ describe('OrcamentoPage', () => {
     expect(within(table).getByText('Máx')).toBeInTheDocument();
   });
 
+  it('mantém cada valor na coluna do seu mês quando uma das consultas falha (BUG-47)', async () => {
+    const now = new Date();
+    const competencias = Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    });
+    const falha = competencias[1];
+    vi.mocked(orcamentosApi.obterPorCompetencia).mockImplementation(async (comp: string) => {
+      if (comp === falha) throw new Error('falhou');
+      const index = competencias.indexOf(comp);
+      return { ...baseData, competencia: comp, itens: [makeItem({ valorRealizado: (index + 1) * 100 })] };
+    });
+    renderPage();
+    await screen.findByRole('progressbar', { name: 'Consumo do orçamento de Alimentação' });
+    await userEvent.click(screen.getByRole('button', { name: /Ver comparativo/i }));
+    const table = await screen.findByRole('table', { name: 'Comparativo de orçamento' });
+    const cells = within(within(table).getByText('Alimentação').closest('tr')!).getAllByRole('cell');
+    const mensal = cells.slice(1, 7).map((cell) => cell.textContent);
+    expect(mensal[0]).toMatch(/100,00/);
+    expect(mensal[1]).toBe('—');
+    expect(mensal[2]).toMatch(/300,00/);
+    expect(mensal[5]).toMatch(/600,00/);
+    // Média e máximo só com os meses carregados: (100+300+400+500+600)/5 = 380.
+    expect(cells[7].textContent).toMatch(/380,00/);
+    expect(cells[8].textContent).toMatch(/600,00/);
+    expect(screen.getByText(/1 mês não pôde ser carregado/)).toBeInTheDocument();
+  });
+
   it('shows handleSalvarMeta error when API throws', async () => {
     vi.mocked(orcamentosApi.obterPorCompetencia).mockResolvedValue({
       ...baseData,

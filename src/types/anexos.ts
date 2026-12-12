@@ -1,4 +1,4 @@
-﻿export type TipoEntidadeAnexo = 'contas-pagar' | 'contas-receber' | 'faturas-cartao' | 'compras-planejadas';
+export type TipoEntidadeAnexo = 'contas-pagar' | 'contas-receber' | 'faturas-cartao' | 'compras-planejadas';
 
 export type OrigemAnexo = 'Manual' | 'Whatsapp';
 

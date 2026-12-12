@@ -211,7 +211,6 @@ export function ComprasPlanejadasListPage() {
           {record.status === 'Planejada' && !record.contaPagarGeradaId ? (
             <IconActionButton
               label="Adquirir"
-              type="primary"
               icon={<ShoppingOutlined />}
               href={`/compras-planejadas/${record.id}/realizar`}
             />

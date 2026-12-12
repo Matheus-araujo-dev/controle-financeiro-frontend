@@ -779,7 +779,6 @@ export function ImportacaoWhatsappDetailPage() {
               title: 'Tipo',
               key: 'tipoSugestaoNome',
               width: 64,
-              responsive: ['lg'],
               render: (_value, record) => {
                 const typeMeta = getSuggestionTypeMeta(record);
                 return <Tag color={typeMeta.color}>{typeMeta.label}</Tag>;
@@ -789,7 +788,6 @@ export function ImportacaoWhatsappDetailPage() {
               title: 'Status',
               key: 'status',
               width: 78,
-              responsive: ['lg'],
               render: (_value, record) => <Tag color={getReviewStatusColor(record.statusCodigo)}>{record.statusNome}</Tag>
             },
             {
@@ -998,7 +996,6 @@ export function ImportacaoWhatsappDetailPage() {
                     <IconActionButton
                       label="Confirmar"
                       icon={<CheckOutlined />}
-                      type="primary"
                       loading={saving}
                       disabled={
                         missingMandatoryCardClassification ||

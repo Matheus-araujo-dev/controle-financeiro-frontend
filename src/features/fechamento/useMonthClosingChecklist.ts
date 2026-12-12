@@ -1,4 +1,4 @@
-﻿import { useMemo } from 'react';
+import { useMemo } from 'react';
 import type { DashboardResumo } from '../../types/dashboard';
 import type { DashboardContaGerencialResumo } from '../../types/dashboard';
 import type { OrcamentoCompetencia } from '../../types/orcamento';

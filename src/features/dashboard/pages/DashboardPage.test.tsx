@@ -180,6 +180,24 @@ describe('DashboardPage', () => {
     expect(screen.getByText('2 contas pendentes')).toBeInTheDocument();
   });
 
+  it('calcula o mês atual a cada montagem, não no carregamento do módulo (BUG-50)', async () => {
+    mockDashboardBase();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      // 31/03 às 23h em Brasília já é 01/04 em UTC: o mês continua sendo março.
+      vi.setSystemTime(new Date('2026-04-01T02:00:00Z'));
+      const first = renderPage();
+      await waitFor(() => expect(dashboardApi.obterResumo).toHaveBeenCalledWith({ mesReferencia: '2026-03', contaBancariaIds: undefined }));
+      first.unmount();
+
+      vi.setSystemTime(new Date('2026-04-01T12:00:00Z'));
+      renderPage();
+      await waitFor(() => expect(dashboardApi.obterResumo).toHaveBeenCalledWith({ mesReferencia: '2026-04', contaBancariaIds: undefined }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('renders the error state when the summary request fails', async () => {
     vi.mocked(dashboardApi.obterResumo).mockRejectedValue(new Error('Falha controlada'));
     vi.mocked(dashboardApi.obterFluxoCaixa).mockResolvedValue(fluxoCaixaMock as never);

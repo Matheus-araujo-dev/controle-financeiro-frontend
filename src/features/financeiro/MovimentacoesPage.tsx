@@ -629,7 +629,6 @@ export function MovimentacoesPage() {
                     label="Detalhar"
                     icon={<EyeOutlined />}
                     href={`/movimentacoes/${record.id}`}
-                    type="text"
                   />
                 </div>
               )

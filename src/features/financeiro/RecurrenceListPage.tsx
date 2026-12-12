@@ -307,7 +307,6 @@ export function RecurrenceListPage() {
                 {!record.encerrada && <IconActionButton
                   label={record.ativa ? 'Pausar' : 'Retomar'}
                   icon={record.ativa ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
-                  type="text"
                   disabled={actionLoadingId === record.id || record.encerrada}
                   onClick={() => void handleToggleAtiva(record)}
                 />}
@@ -315,7 +314,6 @@ export function RecurrenceListPage() {
                   label="Detalhar"
                   icon={<EyeOutlined />}
                   href={`/recorrencias/${record.id}`}
-                  type="text"
                 />
               </div>
             )

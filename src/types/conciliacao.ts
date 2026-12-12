@@ -1,4 +1,4 @@
-﻿export type StatusConciliacao = 'Pendente' | 'EmAndamento' | 'Concluida';
+export type StatusConciliacao = 'Pendente' | 'EmAndamento' | 'Concluida';
 export type StatusItemConciliacao = 'Pendente' | 'Conciliado' | 'Ignorado';
 
 export type ConciliacaoResumo = {

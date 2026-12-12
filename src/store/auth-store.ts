@@ -12,7 +12,6 @@ type AuthState = {
   permissions: string[];
   signIn: (user: AuthUser) => void;
   applyTokenResponse: (response: AuthTokenResponse) => void;
-  setToken: (token: string | null) => void;
   setPermissions: (permissions: string[]) => void;
   clearSession: () => void;
 };
@@ -51,7 +50,6 @@ export const useAuthStore = create<AuthState>()(
           }
         });
       },
-      setToken: (token) => set({ token }),
       setPermissions: (permissions) => set({ permissions }),
       clearSession: () => {
         // Conversa com dados financeiros não pode sobreviver ao logout num navegador compartilhado.
@@ -74,7 +72,6 @@ export const useAuthMode = () => useAuthStore((state) => state.mode);
 export const useCurrentUser = () => useAuthStore((state) => state.currentUser);
 export const useIsAuthenticated = () => useAuthStore((state) => !!state.currentUser);
 export const useWorkspaceAtual = () => useAuthStore((state) => state.currentUser?.workspace ?? state.currentUser?.familia ?? null);
-export const useFamiliaAtual = () => useAuthStore((state) => state.currentUser?.familia ?? null);
 
 // Changes only at identity/workspace boundaries, never during normal token renewal.
 let sessionRevision = 0;

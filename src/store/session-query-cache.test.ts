@@ -23,7 +23,7 @@ describe('session query isolation', () => {
     const listener = vi.fn();
     const unsubscribe = cache.subscribe(listener);
     const client = cache.getSnapshot();
-    useAuthStore.getState().setToken('renewed');
+    useAuthStore.setState({ token: 'renewed' });
     expect(cache.getSnapshot()).toBe(client);
     expect(listener).not.toHaveBeenCalled();
     useAuthStore.getState().clearSession();

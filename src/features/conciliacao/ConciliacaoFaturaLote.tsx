@@ -3,11 +3,11 @@ import { ComboBox } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
 import { Button } from '../../components/ui/Button';
 import type { OpcoesConciliacao } from './ConciliacaoFaturaCampos';
-import type { RascunhoLancamento } from './conciliacao-fatura-form';
+import { podeGerarReembolso, type RascunhoLancamento } from './conciliacao-fatura-form';
 
 type Campo = 'pagadorId' | 'recebedorId' | 'formaPagamentoId' | 'categoria' | 'pagador' | 'receita' | 'formaReembolso' | 'vencimentoReembolso' | 'gerarReembolso';
 export function ConciliacaoFaturaLote({ ids, options, disabled, onApply }: { ids: string[]; options: OpcoesConciliacao; disabled: boolean;
-  onApply: (ids: string[], transform: (r: RascunhoLancamento) => RascunhoLancamento) => void }) {
+  onApply: (ids: string[], transform: (r: RascunhoLancamento, valorItem: number) => RascunhoLancamento) => void }) {
   const [campo, setCampo] = useState<Campo>('pagadorId');
   const [valor, setValor] = useState('');
   const choices = campo === 'pagadorId' ? options.pagadores : campo === 'recebedorId' ? options.recebedores
@@ -15,7 +15,9 @@ export function ConciliacaoFaturaLote({ ids, options, disabled, onApply }: { ids
       : campo === 'gerarReembolso' ? [{ value: 'sim', label: 'Sim' }, { value: 'nao', label: 'Não' }]
         : options.formas.filter(f => campo !== 'formaPagamentoId' || f.ehCartao);
   function aplicar() {
-    onApply(ids, r => {
+    onApply(ids, (r, valorItem) => {
+      // Estornos ficam de fora dos campos que ligam o reembolso (BUG-45).
+      if ((campo === 'pagador' || (campo === 'gerarReembolso' && valor === 'sim')) && !podeGerarReembolso(valorItem)) return r;
       if (campo === 'categoria') return { ...r, rateios: [{ contaGerencialId: valor, valor: r.rateios.reduce((s, x) => s + x.valor, 0) }] };
       if (campo === 'pagador') return { ...r, gerarReembolso: true, reembolso: { ...r.reembolso, pagadoresIds: [valor] } };
       if (campo === 'receita') return { ...r, reembolso: { ...r.reembolso, rateios: [{ contaGerencialId: valor, valor: r.reembolso.valorTotal }] } };

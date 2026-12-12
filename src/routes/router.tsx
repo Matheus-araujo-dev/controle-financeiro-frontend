@@ -2,7 +2,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-do
 import { ProtectedRoute } from './ProtectedRoute';
 import { RouteErrorPage } from './RouteErrorPage';
 import { lazyWithRetry as lazy } from './lazy-with-retry';
-import { financialRouteObjects, placeholderRouteObjects, supportRegistryRouteObjects, comprasPlanejadasRouteObjects } from './route-definitions';
+import { financialRouteObjects, supportRegistryRouteObjects, comprasPlanejadasRouteObjects } from './route-definitions';
 
 const DashboardPage = lazy(() => import('../features/dashboard/pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
 const NeonLedgerLayout = lazy(() => import('../layouts/NeonLedgerLayout').then(m => ({ default: m.NeonLedgerLayout })));
@@ -133,8 +133,7 @@ export const appRoutes: RouteObject[] = [
         handle: { title: 'Configuração da LLM' }
       },
       ...supportRegistryRouteObjects,
-      ...financialRouteObjects,
-      ...placeholderRouteObjects
+      ...financialRouteObjects
     ]
   },
   {

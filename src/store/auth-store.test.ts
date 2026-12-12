@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { useAuthMode, useAuthStore, useCurrentUser, useFamiliaAtual, useIsAuthenticated } from './auth-store';
+import { useAuthMode, useAuthStore, useCurrentUser, useIsAuthenticated, useWorkspaceAtual } from './auth-store';
 
 describe('useAuthStore', () => {
   afterEach(() => {
@@ -107,7 +107,7 @@ describe('useAuthStore', () => {
   });
 
   it('updates token and permissions independently', () => {
-    useAuthStore.getState().setToken('manual-token');
+    useAuthStore.setState({ token: 'manual-token' });
     useAuthStore.getState().setPermissions(['familia:editar', 'financeiro:ler']);
 
     expect(useAuthStore.getState()).toMatchObject({
@@ -123,7 +123,7 @@ describe('useAuthStore', () => {
     const mode = renderHook(() => useAuthMode());
     const currentUser = renderHook(() => useCurrentUser());
     const authenticated = renderHook(() => useIsAuthenticated());
-    const familia = renderHook(() => useFamiliaAtual());
+    const familia = renderHook(() => useWorkspaceAtual());
 
     expect(mode.result.current).toBe('development');
     expect(currentUser.result.current).toBeNull();

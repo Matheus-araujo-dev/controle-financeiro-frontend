@@ -582,7 +582,6 @@ export function FaturaDetailPage() {
                     label="Detalhar"
                     icon={<EyeOutlined />}
                     href={`/contas-pagar/${record.contaPagarId}`}
-                    type="text"
                   />
                 </div>
               )
