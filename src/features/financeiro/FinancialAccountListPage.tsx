@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -36,6 +36,7 @@ import { STYLE } from '../../shared/export/workbook';
 import type { ContaFinanceiraListSummary, StatusContaCodigo } from '../../types/financeiro';
 import type { FinanceiroModuleConfig, FinanceiroLiquidacaoFormValues, FinanceiroResumo } from './module-config';
 import { resolveStatusTone } from './module-config';
+import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 
 type FinancialRecord = {
   id: string;
@@ -136,7 +137,8 @@ export function FinancialAccountListPage({
     statusInicial ? { statusCodigo: [statusInicial] } : undefined
   );
 
-  const deferredFilters = useDeferredValue(filters);
+  // PERF-02: texto espera a digitação parar; página e selects aplicam na hora.
+  const deferredFilters = useDebouncedFilters(filters);
   const queryFilters = useMemo(() => resolvePeriodFilters(deferredFilters), [deferredFilters]);
   const periodFilters = resolvePeriodFilters(filters);
   const periodoSelecionado = selectedPeriodPreset(filters);

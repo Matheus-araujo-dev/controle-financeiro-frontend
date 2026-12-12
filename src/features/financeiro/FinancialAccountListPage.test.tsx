@@ -747,7 +747,7 @@ describe('FinancialAccountListPage', () => {
       )
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Vencimento' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Vencimento' }));
 
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
