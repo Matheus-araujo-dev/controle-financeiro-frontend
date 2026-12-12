@@ -62,12 +62,14 @@ export async function listarMinhasParticipacoes(): Promise<ParticipacaoWorkspace
 }
 
 export async function selecionarWorkspace(id: string): Promise<SelecionarWorkspaceResponse> {
-  const { data } = await apiClient.post<SelecionarWorkspaceResponse>(`/familias/${id}/selecionar`);
+  // API-12: a resposta grava um refresh token novo em cookie; sem `withCredentials` o navegador o descarta
+  // e o token antigo segue valendo (o novo fica órfão no banco).
+  const { data } = await apiClient.post<SelecionarWorkspaceResponse>(`/familias/${id}/selecionar`, undefined, { withCredentials: true });
   return data;
 }
 
 export async function criarWorkspace(payload: CriarWorkspaceRequest = {}): Promise<SelecionarWorkspaceResponse> {
-  const { data } = await apiClient.post<SelecionarWorkspaceResponse>('/familias', payload);
+  const { data } = await apiClient.post<SelecionarWorkspaceResponse>('/familias', payload, { withCredentials: true });
   return data;
 }
 

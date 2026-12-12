@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import { buildContentSecurityPolicy } from './src/security/content-security-policy';
@@ -10,7 +11,11 @@ const input = fileURLToPath(new URL('./index.html', import.meta.url));
 
 export default defineConfig(({ command, mode }) => {
   // SEG-05: build de deploy sem URL da API falha aqui, não em produção com HTML no lugar de JSON.
-  if (command === 'build') assertDeployApiBaseUrl({ ...process.env, ...loadEnv(mode, root) });
+  // ARQ-01: `/api/v1` relativa só passa com o rewrite de proxy em vercel.json.
+  if (command === 'build') {
+    const vercel = JSON.parse(readFileSync(fileURLToPath(new URL('./vercel.json', import.meta.url)), 'utf8')) as { rewrites?: { source: string; destination: string }[] };
+    assertDeployApiBaseUrl({ ...process.env, ...loadEnv(mode, root) }, vercel.rewrites);
+  }
   return {
     ...(command === 'build' ? { root } : {}),
     plugins: [
