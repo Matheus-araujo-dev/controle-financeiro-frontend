@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { PageHeaderActionsSlotContext } from '../components/layout/PageHeaderActionsSlot';
 import { Link, Outlet, useLocation, useMatches, useNavigate } from 'react-router-dom';
 import { Select } from 'antd';
-import { navigationItems, navigationStructure } from '../constants/navigation';
+import { navigationForPapel, navigationItems } from '../constants/navigation';
+import { usePapelAtual } from '../security/papel';
 import { bottomNavItems, isBottomNavItemActive } from './bottom-nav';
 import { useAppShellStore } from '../store/app-shell-store';
 import { useAuthStore, useCurrentUser } from '../store/auth-store';
@@ -71,6 +72,8 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const currentUser = useCurrentUser();
+  const papelAtual = usePapelAtual();
+  const navigation = useMemo(() => navigationForPapel(papelAtual), [papelAtual]);
   const { pageTitle, setPageTitle } = useAppShellStore();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readSidebarCollapsed);
@@ -299,7 +302,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
         style={{ backgroundColor: 'var(--color-surface-container)' }}
       >
         <nav className="flex-1">
-          {navigationStructure.map((group) => {
+          {navigation.map((group) => {
             const isGroupCollapsed = collapsedGroups.has(group.key);
 
             return (
@@ -435,7 +438,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
             )}
 
             <nav className="flex-1 py-3 overflow-y-auto">
-              {navigationStructure.map((group) => {
+              {navigation.map((group) => {
                 const isGroupCollapsed = drawerCollapsedGroups.has(group.key);
                 return (
                   <div key={group.key} className="mb-2">

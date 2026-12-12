@@ -29,7 +29,7 @@ describe('AgenteChatPage — histórico por usuário e espaço', () => {
   });
 
   afterEach(() => {
-    useAuthStore.setState({ currentUser: null, token: null, permissions: [] });
+    useAuthStore.setState({ currentUser: null, token: null });
     window.localStorage.clear();
   });
 
@@ -100,7 +100,7 @@ describe('AgenteChatPage — segurança do markdown e confirmação de escrita',
   });
 
   afterEach(() => {
-    useAuthStore.setState({ currentUser: null, token: null, permissions: [] });
+    useAuthStore.setState({ currentUser: null, token: null });
     window.localStorage.clear();
   });
 

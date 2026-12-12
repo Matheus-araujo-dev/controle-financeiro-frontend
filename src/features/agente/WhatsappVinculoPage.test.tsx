@@ -58,7 +58,7 @@ describe('WhatsappVinculoPage', () => {
   });
 
   afterEach(() => {
-    useAuthStore.setState({ currentUser: null, token: null, permissions: [] });
+    useAuthStore.setState({ currentUser: null, token: null });
   });
 
   describe('vínculo com confirmação por código', () => {
