@@ -1,7 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
 import { DashboardAiInsights } from './DashboardAiInsights';
+import { todayIso } from '../../../shared/date';
+
+const MES_ATUAL = todayIso().slice(0, 7);
 
 const agenteApiMock = vi.hoisted(() => ({
   obterInsights: vi.fn()
@@ -11,7 +15,7 @@ vi.mock('../../../services/http/agente-api', () => ({
   agenteApi: agenteApiMock
 }));
 
-function renderComponent(mesReferencia = '2026-07') {
+function renderComponent(mesReferencia = MES_ATUAL) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   return render(
     <QueryClientProvider client={client}>
@@ -34,6 +38,23 @@ function makeInsight(overrides: Partial<{ tipo: string; mensagem: string; valor:
 describe('DashboardAiInsights', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('só pede a análise de outro mês quando o usuário solicita (PERF-04)', async () => {
+    agenteApiMock.obterInsights.mockResolvedValue({ insights: [] });
+    renderComponent('2020-01');
+    expect(agenteApiMock.obterInsights).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Gerar análise deste mês' }));
+    expect(await screen.findByText('Sem alertas para este período.')).toBeInTheDocument();
+    expect(agenteApiMock.obterInsights).toHaveBeenCalledWith('2020-01');
+  });
+
+  it('carrega sozinha a análise do mês atual', async () => {
+    agenteApiMock.obterInsights.mockResolvedValue({ insights: [] });
+    renderComponent();
+    expect(await screen.findByText('Sem alertas para este período.')).toBeInTheDocument();
+    expect(agenteApiMock.obterInsights).toHaveBeenCalledWith(MES_ATUAL);
+    expect(screen.queryByRole('button', { name: 'Gerar análise deste mês' })).not.toBeInTheDocument();
   });
 
   it('shows loading skeleton when pending', () => {
