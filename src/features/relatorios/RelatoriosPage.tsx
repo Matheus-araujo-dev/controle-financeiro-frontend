@@ -3,7 +3,9 @@ import { useReportUrlState, useReportUrlTextState } from './use-report-url-state
 import { useReportData } from './use-report-data';
 import { pickSingleSelection } from './report-data';
 import { useReportSearch } from './use-report-search';
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CHART_COLORS, chartAxisTick, chartTooltipLabelStyle, chartTooltipStyle } from './chart-theme';
+import { formatCompactCurrency, formatSignedPercent } from '../../shared/format';
 import { Button } from '../../components/ui/Button';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
@@ -954,20 +956,27 @@ export function RelatoriosPage() {
             <>
               {/* Gráfico: Receitas vs Despesas */}
               <div className="rounded-2xl border border-on-surface/5 bg-surface-container-low p-5 space-y-3">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Receitas vs Despesas</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Receitas, despesas e saldo</p>
                 <ResponsiveContainer width="100%" height={260}>
-                  <BarChart data={data.comparativo?.itens} margin={{ top: 4, right: 8, left: 8, bottom: 4 }} barGap={4}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                    <XAxis dataKey="competenciaLabel" tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.5)' }} />
-                    <YAxis tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.5)' }} tickFormatter={(v: number) => `R$${(v / 1000).toFixed(0)}k`} />
+                  <BarChart
+                    data={data.comparativo?.itens}
+                    margin={{ top: 4, right: 8, left: 8, bottom: 4 }}
+                    barGap={4}
+                    accessibilityLayer
+                    aria-label="Receitas, despesas e saldo por mês"
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
+                    <XAxis dataKey="competenciaLabel" tick={chartAxisTick} />
+                    <YAxis tick={chartAxisTick} tickFormatter={(v: number) => formatCompactCurrency(v)} width={80} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#1a1f26', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12 }}
-                      labelStyle={{ color: 'rgba(255,255,255,0.8)', fontWeight: 'bold' }}
+                      contentStyle={chartTooltipStyle}
+                      labelStyle={chartTooltipLabelStyle}
                       formatter={(value) => formatCurrencyBRL(value as number)}
                     />
                     <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
-                    <Bar dataKey="receitas" name="Receitas" fill="#2bf58e" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="despesas" name="Despesas" fill="#f0857f" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="receitas" name="Receitas" fill={CHART_COLORS.receitas} radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="despesas" name="Despesas" fill={CHART_COLORS.despesas} radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="saldo" name="Saldo" fill={CHART_COLORS.saldo} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -979,13 +988,13 @@ export function RelatoriosPage() {
                           <span key="cell1" className="text-primary font-bold">{formatCurrencyBRL(item.receitas)}</span>,
                           <span key="cell2" className="text-xs">
                                                   {item.variacaoReceitas !== null ? (<span className={item.variacaoReceitas >= 0 ? 'text-primary' : 'text-error'}>
-                                                      {item.variacaoReceitas >= 0 ? '+' : ''}{item.variacaoReceitas.toFixed(1)}%
+                                                      {formatSignedPercent(item.variacaoReceitas, 1)}
                                                     </span>) : '—'}
                                                 </span>,
                           <span key="cell3" className="text-error font-bold">{formatCurrencyBRL(item.despesas)}</span>,
                           <span key="cell4" className="text-xs">
                                                   {item.variacaoDespesas !== null ? (<span className={item.variacaoDespesas <= 0 ? 'text-primary' : 'text-error'}>
-                                                      {item.variacaoDespesas >= 0 ? '+' : ''}{item.variacaoDespesas.toFixed(1)}%
+                                                      {formatSignedPercent(item.variacaoDespesas, 1)}
                                                     </span>) : '—'}
                                                 </span>,
                           <span key="cell5" className={`font-extrabold ${item.saldo >= 0 ? 'text-primary' : 'text-error'}`}>
@@ -994,30 +1003,6 @@ export function RelatoriosPage() {
                       ]
                   })))}/>
 
-              {/* Gráfico: Receitas / Despesas / Saldo */}
-              <div className="rounded-2xl border border-on-surface/5 bg-surface-container-low p-5 space-y-3">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Balanço mensal — Receitas, Despesas e Saldo</p>
-                <ResponsiveContainer width="100%" height={280}>
-                  <BarChart
-                    data={(data.comparativo?.itens ?? []).map((item) => ({
-                      mes: item.competenciaLabel,
-                      Receitas: item.receitas,
-                      Despesas: item.despesas,
-                      Saldo: item.saldo
-                    }))}
-                    margin={{ top: 8, right: 0, left: 0, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                    <XAxis dataKey="mes" tick={{ fill: 'var(--color-on-surface-variant)', fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis tickFormatter={(v) => formatCurrencyBRL(v)} tick={{ fill: 'var(--color-on-surface-variant)', fontSize: 10 }} axisLine={false} tickLine={false} width={90} />
-                    <Tooltip formatter={(v) => formatCurrencyBRL(Number(v))} contentStyle={{ background: '#1a1f2c', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12 }} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="Receitas" fill="#2bf58e" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Despesas" fill="#ef4444" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Saldo" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
             </>
           )}
         </div>
@@ -1045,7 +1030,7 @@ export function RelatoriosPage() {
 
           <div className="space-y-1 rounded-2xl border border-on-surface/5 bg-surface-container-low overflow-hidden">
             <div className="bg-surface-container px-6 py-3">
-              <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: '#2bf58e' }}>Receitas</span>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-primary">Receitas</span>
             </div>
             {(data.contasGerenciais?.itens.filter((i) => i.tipo === 'Receita') ?? []).map((item) => (
               <div key={item.contaGerencialId} className="flex items-center justify-between px-6 py-3 hover:bg-primary/5">
@@ -1165,12 +1150,18 @@ export function RelatoriosPage() {
                   { name: 'Despesas', valor: data.contasGerenciais?.totalDespesas ?? 0 }
                 ]}
                 margin={{ top: 8, right: 0, left: 0, bottom: 0 }}
+                accessibilityLayer
+                aria-label="Receitas e despesas do período"
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="name" tick={{ fill: 'var(--color-on-surface-variant)', fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis tickFormatter={(v) => formatCurrencyBRL(v)} tick={{ fill: 'var(--color-on-surface-variant)', fontSize: 11 }} axisLine={false} tickLine={false} width={90} />
-                <Tooltip formatter={(v) => formatCurrencyBRL(Number(v))} contentStyle={{ background: '#1a1f2c', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12 }} />
-                <Bar dataKey="valor" radius={[6, 6, 0, 0]} fill="#2bf58e" />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
+                <XAxis dataKey="name" tick={{ ...chartAxisTick, fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={(v: number) => formatCompactCurrency(v)} tick={chartAxisTick} axisLine={false} tickLine={false} width={80} />
+                <Tooltip formatter={(v) => formatCurrencyBRL(Number(v))} contentStyle={chartTooltipStyle} labelStyle={chartTooltipLabelStyle} />
+                {/* Receitas verdes e despesas vermelhas (antes as duas barras eram verdes). */}
+                <Bar dataKey="valor" radius={[6, 6, 0, 0]}>
+                  <Cell fill={CHART_COLORS.receitas} />
+                  <Cell fill={CHART_COLORS.despesas} />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>

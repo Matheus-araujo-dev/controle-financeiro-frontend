@@ -231,6 +231,9 @@
   --sidebar-w: 16rem;
   --sidebar-w-collapsed: 4rem;
   --content-max-w: 1560px;
+  /* Gráficos (UX-W-10): derivados do tema; o @media print troca por tons de papel. */
+  --chart-grid: color-mix(in srgb, var(--color-on-surface) 8%, transparent);
+  --chart-axis: var(--color-on-surface-variant);
 }
 
 @utility pt-safe {
@@ -408,6 +411,16 @@ body.quick-launch-open [data-testid='admin-shell'] {
   .printable-report td {
     border-bottom: 1px solid #e5e7eb !important;
     color: #111827 !important;
+  }
+
+  /* UX-W-10: eixos e grade dos gráficos legíveis no papel. */
+  :root {
+    --chart-grid: #d1d5db;
+    --chart-axis: #374151;
+  }
+
+  .printable-report svg text {
+    fill: #111827 !important;
   }
 
   .printable-report .text-primary,

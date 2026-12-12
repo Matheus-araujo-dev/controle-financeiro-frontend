@@ -701,9 +701,9 @@ describe('RelatoriosPage', () => {
     const dashes = await screen.findAllByText('—');
     expect(dashes.length).toBeGreaterThan(0);
     // positive variation → shows '+40.0%'
-    expect(await screen.findByText('+40.0%')).toBeInTheDocument();
+    expect(await screen.findByText('+40,0%')).toBeInTheDocument();
     // negative despesas variation → shows '-25.0%'
-    expect(screen.getByText('-25.0%')).toBeInTheDocument();
+    expect(screen.getByText('-25,0%')).toBeInTheDocument();
     // negative saldo → table row renders it in error color (text still visible)
     expect(screen.getByText('Jun/26')).toBeInTheDocument();
   });
@@ -791,7 +791,9 @@ describe('RelatoriosPage', () => {
     const dashes = screen.getAllByText('—');
     expect(dashes.length).toBeGreaterThan(0);
     // Balanço section now merged inside comparativo
-    expect(screen.getByText(/Balanço mensal/)).toBeInTheDocument();
+    // UX-W-10: o gráfico duplicado "Balanço mensal" saiu; o único gráfico traz o saldo.
+    expect(screen.queryByText(/Balanço mensal/)).not.toBeInTheDocument();
+    expect(screen.getByText('Receitas, despesas e saldo')).toBeInTheDocument();
   });
 
   it('renders comparativo mensal tab empty state when no comparativo data', async () => {

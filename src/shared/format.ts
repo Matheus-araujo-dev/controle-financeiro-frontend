@@ -18,3 +18,17 @@ export function formatSignedPercent(value: number | null | undefined, fractionDi
   if (value < 0) return `-${formatted}`;
   return formatted;
 }
+
+const compactCurrency = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  notation: 'compact',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 1
+});
+
+/** Eixos de gráfico (UX-W-10): `850` → `R$ 850`, `12500` → `R$ 12,5 mil`, `2e6` → `R$ 2 mi`. */
+export function formatCompactCurrency(value: number): string {
+  if (!Number.isFinite(value)) return '—';
+  return compactCurrency.format(value).replace(/ /g, ' ');
+}
