@@ -516,6 +516,63 @@ describe('MasterDataFormPage', () => {
     await waitFor(() => expect(update).toHaveBeenCalledWith('c1', expect.objectContaining({ recebedorPadraoFaturaId: '' })));
   });
 
+  it('recarrega opções dinâmicas só quando muda um campo de dependsOn e ignora resposta antiga (PERF-03)', async () => {
+    const resolvers: Array<(options: Array<{ label: string; value: string }>) => void> = [];
+    const loadOptionsWith = vi.fn().mockImplementation(() => new Promise((resolve) => resolvers.push(resolve)));
+    render(
+      <MemoryRouter initialEntries={['/contas-gerenciais/novo']}>
+        <Routes>
+          <Route
+            path="/contas-gerenciais/novo"
+            element={
+              <MasterDataFormPage
+                config={{
+                  key: 'contas-gerenciais-teste',
+                  title: 'Contas',
+                  singularTitle: 'Conta',
+                  routeBase: '/contas-gerenciais',
+                  emptyMessage: 'Vazio',
+                  listDescription: 'Descricao',
+                  formDescription: 'Formulario',
+                  columns: [],
+                  filters: [],
+                  fields: [
+                    { name: 'descricao', label: 'Descrição', kind: 'text' },
+                    { name: 'tipo', label: 'Tipo', kind: 'select', options: [{ label: 'Despesa', value: 'Despesa' }, { label: 'Receita', value: 'Receita' }] },
+                    { name: 'contrariaId', label: 'Conta de reembolso', kind: 'select', loadOptionsWith, dependsOn: ['tipo'], nullable: true }
+                  ],
+                  schema: z.object({ descricao: z.string(), tipo: z.string(), contrariaId: z.string() }),
+                  defaultFilters: {},
+                  defaultValues: { descricao: '', tipo: 'Despesa', contrariaId: '' },
+                  list: vi.fn(),
+                  detail: vi.fn(),
+                  create: vi.fn(),
+                  update: vi.fn(),
+                  toFormValues: vi.fn()
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(loadOptionsWith).toHaveBeenCalledTimes(1));
+    await userEvent.type(screen.getAllByRole('textbox')[0], 'Alimentação');
+    expect(loadOptionsWith).toHaveBeenCalledTimes(1);
+
+    await selectCombo('Tipo', 'Receita');
+    await waitFor(() => expect(loadOptionsWith).toHaveBeenCalledTimes(2));
+    expect(loadOptionsWith).toHaveBeenLastCalledWith({ tipo: 'Receita' });
+
+    // A resposta nova chega antes da antiga: a antiga (tipo errado) é descartada.
+    resolvers[1]([{ label: 'Reembolso receita', value: 'r1' }]);
+    resolvers[0]([{ label: 'Reembolso despesa', value: 'd1' }]);
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Conta de reembolso' }));
+    expect(await screen.findByRole('button', { name: 'Reembolso receita' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reembolso despesa' })).not.toBeInTheDocument();
+  });
+
   it('inherits type from the parent account and generates the next child code', async () => {
     const create = vi.fn().mockResolvedValue({});
     const loadOptions = vi.fn().mockResolvedValue([

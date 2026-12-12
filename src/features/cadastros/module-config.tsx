@@ -65,6 +65,8 @@ export type FormFieldConfig<TPayload> = {
   loadOptions?: () => Promise<SelectOption[]>;
   /** Carrega opções dinamicamente com base nos valores atuais do formulário. */
   loadOptionsWith?: (values: Record<string, unknown>) => Promise<SelectOption[]>;
+  /** PERF-03: campos do formulário de que `loadOptionsWith` depende; só eles recarregam as opções. */
+  dependsOn?: string[];
   placeholder?: string;
   min?: number;
   max?: number;
@@ -793,7 +795,7 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
     { name: 'descricao', label: 'Descrição', kind: 'text' },
     { name: 'tipo', label: 'Tipo', kind: 'select', options: contaGerencialTipoOptions },
     { name: 'membroPadraoId', label: 'Membro padrão', kind: 'select', loadOptions: loadPessoaOptions, nullable: true },
-    { name: 'contaGerencialContrariaId', label: 'Conta de reembolso', kind: 'select', loadOptionsWith: loadContaGerencialContrariaOptions, nullable: true },
+    { name: 'contaGerencialContrariaId', label: 'Conta de reembolso', kind: 'select', loadOptionsWith: loadContaGerencialContrariaOptions, dependsOn: ['tipo'], nullable: true },
     { name: 'ehPadraoRecebimentoFaturaCartao', label: 'Padrão para recebimento de fatura', kind: 'switch' },
     { name: 'ativo', label: 'Ativo', kind: 'switch' }
   ],
