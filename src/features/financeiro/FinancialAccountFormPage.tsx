@@ -50,7 +50,7 @@ export function FinancialAccountFormPage({
       <form onSubmit={handleSubmit(onSubmit)}>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
           <div className="lg:col-span-7 space-y-8">
-            <GeneralInfoSection form={form} personLabel={config.personLabel} personRole={config.personRole} />
+            <GeneralInfoSection form={form} personLabel={config.formPersonLabel ?? config.personLabel} personRole={config.personRole} />
             <PaymentSection form={form} />
             <TermsValueSection form={form} moduloLabel={isReceita ? 'receber' : 'pagar'} />
             <RecurrenceSection form={form} />

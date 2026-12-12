@@ -655,6 +655,48 @@ describe('QuickLaunchButton', () => {
     );
   });
 
+  it('gerar reembolso de ContaPagar pré-preenche quem pagou como recebedor e quem recebeu como pagador', async () => {
+    const onGerarReembolso = vi.fn();
+    const user = userEvent.setup();
+
+    render(
+      <QuickLaunchModal
+        onClose={vi.fn()}
+        onGerarReembolso={onGerarReembolso}
+      />,
+      { wrapper: Wrapper }
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: /lan.amento r.pido/i });
+    await waitFor(() => expect(cadastrosApi.pessoas.listar).toHaveBeenCalled());
+
+    await user.type(within(dialog).getByPlaceholderText(/mercado/i), 'Almoco');
+    await user.type(within(dialog).getByLabelText('Valor'), '100');
+    await user.selectOptions(await within(dialog).findByLabelText('Recebedor'), 'p1');
+    await user.selectOptions(within(dialog).getByLabelText(/adicionar pagador/i), 'r1');
+    await user.selectOptions(within(dialog).getByLabelText('Forma de pagamento'), 'f-pix');
+    await user.selectOptions(within(dialog).getByLabelText('Categoria'), 'cd1');
+
+    await user.click(within(dialog).getByRole('switch', { name: /gerar reembolso/i }));
+
+    vi.mocked(financeiroApi.contasPagar.criar).mockResolvedValueOnce({ id: 'cp-789' } as never);
+    await user.click(within(dialog).getByRole('button', { name: /^Lan./i }));
+
+    await waitFor(() => expect(onGerarReembolso).toHaveBeenCalledTimes(1));
+    // Conta a receber do reembolso: quem pagou (r1) recebe de volta; o pagador é a outra parte (p1).
+    expect(onGerarReembolso).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tipo: 'receber',
+        pessoaId: 'r1',
+        pessoaNome: 'Responsavel',
+        membroId: 'p1',
+        membroNome: 'Mercado',
+        pagadoresAdicionaisIds: undefined,
+        contaVinculadaOrigemId: 'cp-789'
+      })
+    );
+  });
+
   it('"Vou receber" + "Salvar e lançar outro" envia recebedor e pagador nos campos certos e confere duplicidade pelo pagador', async () => {
     const user = userEvent.setup();
     render(<QuickLaunchModal onClose={vi.fn()} />, { wrapper: Wrapper });

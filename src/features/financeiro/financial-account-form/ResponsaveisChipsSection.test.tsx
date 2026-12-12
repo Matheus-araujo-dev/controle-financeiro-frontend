@@ -65,6 +65,9 @@ const OPTIONS = [
   { value: 'r3', label: 'Carlos' }
 ];
 
+// Opções do campo principal (recebedor): não devem aparecer nos chips de pagador.
+const PESSOA_OPTIONS = [{ value: 'x1', label: 'Recebedor Externo' }];
+
 function Wrapper({
   defaultValues,
   canEdit = true,
@@ -89,7 +92,7 @@ function Wrapper({
     errors,
     canEdit,
     membroOptions: OPTIONS,
-    pessoaOptions: OPTIONS,
+    pessoaOptions: PESSOA_OPTIONS,
     setValue,
     valorLiquido,
     reloadResponsavelOptions: vi.fn().mockResolvedValue(undefined)
@@ -218,11 +221,13 @@ describe('ResponsaveisChipsSection', () => {
     expect(screen.getByText('Membro')).toBeInTheDocument();
   });
 
-  it('personRole=pagador renders Pagador label, pagador aria-label and uses pessoaOptions', () => {
+  it('personRole=pagador renders Pagador label, pagador aria-label and uses the pagador list (not the recebedor field options)', () => {
     render(<Wrapper personRole="pagador" />);
     expect(screen.getByText('Pagador')).toBeInTheDocument();
     expect(screen.getByLabelText('Adicionar pagador')).toBeInTheDocument();
     expect(screen.queryByLabelText('Adicionar membro')).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Alice' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Recebedor Externo' })).not.toBeInTheDocument();
   });
 
   it('personRole=pagador shows Pagadores label when count > 1', () => {

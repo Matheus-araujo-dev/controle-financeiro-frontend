@@ -250,11 +250,15 @@ describe('financeiro module config', () => {
         dataLiquidacao: null,
         cartaoId: null,
         contaBancariaId: null,
-        pagadorId: 'pessoa-1',
+        recebedorId: 'pessoa-1',
+        pagadorId: 'resp-1',
         recorrencia: null
       })
     );
-    expect(financeiroApi.contasReceber.atualizar).toHaveBeenCalled();
+    expect(financeiroApi.contasReceber.atualizar).toHaveBeenCalledWith(
+      'cr-1',
+      expect.objectContaining({ recebedorId: 'pessoa-1', pagadorId: 'resp-1' })
+    );
   });
 
   it('maps details back to form values for payable and receivable accounts', () => {
@@ -280,9 +284,10 @@ describe('financeiro module config', () => {
     expect(
       contasReceberModuleConfig.toFormValues({
         ...detailBase,
+        recebedorId: 'membro-1',
         pagadorId: 'pessoa-2'
       } as never)
-    ).toEqual(expect.objectContaining({ pessoaId: 'pessoa-2', responsavelId: 'pessoa-2', formaPagamentoId: 'forma-1' }));
+    ).toEqual(expect.objectContaining({ pessoaId: 'membro-1', responsavelId: 'pessoa-2', formaPagamentoId: 'forma-1' }));
   });
 
   it('loads select options and builds summary items', async () => {
@@ -295,7 +300,10 @@ describe('financeiro module config', () => {
     await expect(contasReceberModuleConfig.loadPessoaOptions()).resolves.toEqual([
       expect.objectContaining({ label: 'Pessoa', value: 'p1' })
     ]);
-    expect(cadastrosApi.pessoas.listar).toHaveBeenCalledWith(expect.objectContaining({ ehPagador: true }));
+    // Em contas a receber o campo principal é o Recebedor; os pagadores ficam nos chips.
+    expect(cadastrosApi.pessoas.listar).toHaveBeenCalledWith(expect.objectContaining({ ehRecebedor: true }));
+    expect(contasReceberModuleConfig.formPersonLabel).toBe('Recebedor');
+    expect(contasReceberModuleConfig.personLabel).toBe('Pagador');
 
     await expect(contasPagarModuleConfig.loadFormaPagamentoOptions()).resolves.toEqual([
       { label: 'Pix', value: 'f1', ehCartao: false, baixarAutomaticamente: true }
