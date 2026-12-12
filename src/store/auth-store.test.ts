@@ -47,7 +47,7 @@ describe('useAuthStore', () => {
     expect(Object.keys(window.localStorage).filter((key) => key.startsWith('agente-chat'))).toEqual([]);
   });
 
-  it('apaga filtros persistidos e visões salvas ao encerrar a sessão, preservando o resto', () => {
+  it('apaga filtros persistidos e visões salvas antigas ao encerrar a sessão, mantendo as visões por usuário e espaço', () => {
     useAuthStore.setState({ currentUser: { userId: 'u1', displayName: 'Ana' } });
     window.sessionStorage.setItem('filters:u1:w1:faturas', '{}');
     window.sessionStorage.setItem('filters:faturas', '{}');
@@ -59,7 +59,11 @@ describe('useAuthStore', () => {
     useAuthStore.getState().clearSession();
 
     expect(Object.keys(window.sessionStorage)).toEqual(['google_redirect_from']);
-    expect(Object.keys(window.localStorage).filter((key) => key !== 'controle-financeiro-auth')).toEqual(['sidebar-collapsed']);
+    expect(Object.keys(window.localStorage).filter((key) => key !== 'controle-financeiro-auth').sort()).toEqual([
+      'saved-views:u1:w1:contas-pagar',
+      'sidebar-collapsed',
+    ]);
+    window.localStorage.removeItem('saved-views:u1:w1:contas-pagar');
     window.sessionStorage.clear();
   });
 

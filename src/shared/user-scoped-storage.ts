@@ -26,12 +26,19 @@ export function userScopedStorageKey(
   return scope ? `${prefix}:${scope}:${name}` : null;
 }
 
-/** Remove de `storage` todas as chaves que começam com `{prefixo}:` (inclui as antigas sem escopo). */
-export function removeStorageKeysWithPrefix(getStorage: () => Storage, prefix: string): void {
+/**
+ * Remove de `storage` as chaves que começam com `{prefixo}:` (inclui as antigas sem escopo).
+ * `shouldRemove` restringe quais delas saem.
+ */
+export function removeStorageKeysWithPrefix(
+  getStorage: () => Storage,
+  prefix: string,
+  shouldRemove: (key: string) => boolean = () => true
+): void {
   try {
     const storage = getStorage();
     Object.keys(storage)
-      .filter((key) => key.startsWith(`${prefix}:`))
+      .filter((key) => key.startsWith(`${prefix}:`) && shouldRemove(key))
       .forEach((key) => storage.removeItem(key));
   } catch { /* storage indisponível */ }
 }
@@ -39,8 +46,18 @@ export function removeStorageKeysWithPrefix(getStorage: () => Storage, prefix: s
 export const PERSISTED_FILTERS_PREFIX = 'filters';
 export const SAVED_VIEWS_PREFIX = 'saved-views';
 
-/** Filtros de listagem (sessionStorage) e visões salvas (localStorage) de todos os usuários deste navegador. */
+/** Chave de visão salva no formato antigo `saved-views:{userId}:{módulo}`, sem o espaço. */
+function isLegacySavedViewsKey(key: string): boolean {
+  return key.split(':').length === 3;
+}
+
+/**
+ * No logout: apaga os filtros de listagem (sessionStorage) de todos os usuários e as
+ * visões salvas no formato antigo sem espaço. As visões no formato
+ * `saved-views:{userId}:{espaço}:{módulo}` são preferências do usuário, já isoladas
+ * por usuário e espaço, e continuam disponíveis no próximo login.
+ */
 export function clearPersistedFiltersAndViews(): void {
   removeStorageKeysWithPrefix(() => window.sessionStorage, PERSISTED_FILTERS_PREFIX);
-  removeStorageKeysWithPrefix(() => window.localStorage, SAVED_VIEWS_PREFIX);
+  removeStorageKeysWithPrefix(() => window.localStorage, SAVED_VIEWS_PREFIX, isLegacySavedViewsKey);
 }
