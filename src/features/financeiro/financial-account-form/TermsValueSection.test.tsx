@@ -155,6 +155,19 @@ describe('TermsValueSection', () => {
     expect(screen.getByText('Valor Parcela')).toBeInTheDocument();
   });
 
+  it('valor total vindo da parcela é arredondado em centavos (BUG-14)', async () => {
+    const setValue = vi.fn();
+    render(<TermsWrapper defaultValues={{ quantidadeParcelas: 6, valorOriginal: 300 }} overrides={{ setValue: setValue as never }} />);
+    await userEvent.click(screen.getByTitle(/Parcela × 6x/));
+    const parcela = screen.getByDisplayValue(/R\$\s?50,00/);
+    await userEvent.clear(parcela);
+    await userEvent.type(parcela, '16,67');
+    await userEvent.tab();
+    const totais = setValue.mock.calls.filter(([campo]) => campo === 'valorOriginal').map(([, valor]) => valor);
+    expect(totais.at(-1)).toBe(100.02);
+    expect(totais.every((valor) => Math.round(valor * 100) / 100 === valor)).toBe(true);
+  });
+
   it('shows "Total:" annotation in parcela mode', async () => {
     render(<TermsWrapper defaultValues={{ quantidadeParcelas: 3, valorOriginal: 300 }} />);
     await userEvent.click(screen.getByTitle(/Parcela × 3x/));

@@ -156,6 +156,63 @@ describe('ResponsaveisChipsSection', () => {
     expect(screen.getAllByRole('textbox').some((el) => (el as HTMLInputElement).value.includes('150'))).toBe(true);
   });
 
+  it('divide em centavos com o resto na última parte e fecha o total (BUG-13a/b)', () => {
+    render(
+      <Wrapper
+        defaultValues={{ responsavelId: 'r1', responsaveisAdicionaisIds: ['r2', 'r3'] }}
+        valorLiquido={100}
+      />
+    );
+    expect((screen.getByLabelText('Valor de Alice') as HTMLInputElement).value).toBe('R$33,33');
+    expect((screen.getByLabelText('Valor de Bob') as HTMLInputElement).value).toBe('R$33,33');
+    expect((screen.getByLabelText('Valor de Carlos') as HTMLInputElement).value).toBe('R$33,34');
+    expect(screen.getByText(/R\$\s?100,00 ✓/)).toBeInTheDocument();
+  });
+
+  it('não marca ✓ quando a divisão difere em 1 centavo (BUG-13b)', () => {
+    render(
+      <Wrapper
+        defaultValues={{ responsavelId: 'r1', responsaveisAdicionaisIds: ['r2'], responsaveisValores: [50, 50.01] }}
+        valorLiquido={100}
+      />
+    );
+    expect(screen.queryByText(/✓/)).not.toBeInTheDocument();
+    expect(screen.getByText(/excede/)).toBeInTheDocument();
+  });
+
+  it('"10.50" digitado num membro vale R$ 10,50, não R$ 1.050,00 (BUG-13d)', () => {
+    render(
+      <Wrapper
+        defaultValues={{ responsavelId: 'r1', responsaveisAdicionaisIds: ['r2'] }}
+        valorLiquido={100}
+      />
+    );
+    const alice = screen.getByLabelText('Valor de Alice');
+    fireEvent.focus(alice);
+    fireEvent.change(alice, { target: { value: '10.50' } });
+    fireEvent.blur(alice);
+    expect((screen.getByLabelText('Valor de Alice') as HTMLInputElement).value).toBe('R$10,50');
+    expect((screen.getByLabelText('Valor de Bob') as HTMLInputElement).value).toBe('R$89,50');
+  });
+
+  it('descarta os valores por membro quando o valor líquido muda (BUG-13c)', () => {
+    const { rerender } = render(
+      <Wrapper
+        defaultValues={{ responsavelId: 'r1', responsaveisAdicionaisIds: ['r2'], responsaveisValores: [70, 30] }}
+        valorLiquido={100}
+      />
+    );
+    expect((screen.getByLabelText('Valor de Alice') as HTMLInputElement).value).toBe('R$70,00');
+    rerender(
+      <Wrapper
+        defaultValues={{ responsavelId: 'r1', responsaveisAdicionaisIds: ['r2'], responsaveisValores: [70, 30] }}
+        valorLiquido={200}
+      />
+    );
+    expect((screen.getByLabelText('Valor de Alice') as HTMLInputElement).value).toBe('R$100,00');
+    expect((screen.getByLabelText('Valor de Bob') as HTMLInputElement).value).toBe('R$100,00');
+  });
+
   it('does not show total distribuído when only one membro', () => {
     render(<Wrapper defaultValues={{ responsavelId: 'r1', responsaveisAdicionaisIds: [] }} valorLiquido={300} />);
     expect(screen.queryByText(/total distribuído/i)).not.toBeInTheDocument();

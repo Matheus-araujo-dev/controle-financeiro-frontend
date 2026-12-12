@@ -4,16 +4,13 @@ import { cadastrosApi } from '../../../services/http/cadastros-api';
 import { BankIconPicker } from '../BankIconPicker';
 import { ColorPicker } from '../ColorPicker';
 import { QuickAddModal } from './QuickAddModal';
+import { todayIso } from '../../../shared/date';
 
 type Props = {
   open: boolean;
   onClose: () => void;
   onSuccess: (id: string, label: string) => void;
 };
-
-function todayIso() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 export function QuickAddContaBancariaModal({ open, onClose, onSuccess }: Props) {
   const [nome, setNome] = useState('');

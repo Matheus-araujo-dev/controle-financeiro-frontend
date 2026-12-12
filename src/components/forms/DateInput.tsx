@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { formatDateBR, formatMonthYearBR, toMonthInputValue } from '../../shared/date';
+import { formatDateBR, formatMonthYearBR, toMonthInputValue, todayIso } from '../../shared/date';
 
 export type DateInputMode = 'date' | 'month';
 
@@ -58,19 +58,21 @@ function monthDays(year: number, month: number) {
   const firstDay = first.getDay();
   const daysInMonth = new Date(year, month, 0).getDate();
   const prevMonthDays = new Date(year, month - 1, 0).getDate();
-  const cells: Array<{ day: number; inMonth: boolean }> = [];
+  const prev = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
+  const next = month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
+  const cells: Array<{ year: number; month: number; day: number; inMonth: boolean }> = [];
 
   for (let index = firstDay - 1; index >= 0; index -= 1) {
-    cells.push({ day: prevMonthDays - index, inMonth: false });
+    cells.push({ ...prev, day: prevMonthDays - index, inMonth: false });
   }
 
   for (let day = 1; day <= daysInMonth; day += 1) {
-    cells.push({ day, inMonth: true });
+    cells.push({ year, month, day, inMonth: true });
   }
 
   const nextDays = 42 - cells.length;
   for (let day = 1; day <= nextDays; day += 1) {
-    cells.push({ day, inMonth: false });
+    cells.push({ ...next, day, inMonth: false });
   }
 
   return cells;
@@ -263,40 +265,24 @@ export function DateInput({
               const isSelected =
                 cell.inMonth &&
                 selectedDate &&
-                selectedDate.getFullYear() === viewYear &&
-                selectedDate.getMonth() + 1 === viewMonth &&
+                selectedDate.getFullYear() === cell.year &&
+                selectedDate.getMonth() + 1 === cell.month &&
                 selectedDate.getDate() === cell.day;
 
               return (
                 <button
                   key={`${cell.day}-${index}`}
                   type="button"
-                  aria-label={`${viewYear}-${String(viewMonth).padStart(2, '0')}-${String(cell.day).padStart(2, '0')}`}
+                  aria-label={`${cell.year}-${String(cell.month).padStart(2, '0')}-${String(cell.day).padStart(2, '0')}`}
                   onMouseDown={(e) => e.preventDefault()}
                   className={`h-8 rounded-lg text-sm font-semibold transition-colors ${
                     cell.inMonth
                       ? isSelected
                         ? 'bg-primary/20 text-primary'
                         : 'text-on-surface hover:bg-primary/15 hover:text-primary'
-                      : 'text-on-surface-variant/15 opacity-50'
+                      : 'text-on-surface-variant/70 hover:bg-primary/10 hover:text-primary'
                   }`}
-                  onClick={() => {
-                    const day = cell.day;
-
-                    if (cell.inMonth) {
-                      selectDate(viewYear, viewMonth, day);
-                      return;
-                    }
-
-                    if (index < 7) {
-                      const prev = new Date(viewYear, viewMonth - 2, day);
-                      selectDate(prev.getFullYear(), prev.getMonth() + 1, day);
-                      return;
-                    }
-
-                    const next = new Date(viewYear, viewMonth, day);
-                    selectDate(next.getFullYear(), next.getMonth() + 1, day);
-                  }}
+                  onClick={() => selectDate(cell.year, cell.month, cell.day)}
                 >
                   {cell.day}
                 </button>
@@ -318,8 +304,8 @@ export function DateInput({
               onMouseDown={(e) => e.preventDefault()}
               className="text-sm font-medium text-primary transition-colors hover:text-primary-container"
               onClick={() => {
-                const today = new Date();
-                selectDate(today.getFullYear(), today.getMonth() + 1, today.getDate());
+                const [year, month, day] = todayIso().split('-').map(Number);
+                selectDate(year, month, day);
               }}
             >
               Hoje
@@ -386,8 +372,8 @@ export function DateInput({
               onMouseDown={(e) => e.preventDefault()}
               className="text-sm font-medium text-primary transition-colors hover:text-primary-container"
               onClick={() => {
-                const today = new Date();
-                selectMonth(today.getFullYear(), today.getMonth() + 1);
+                const [year, month] = todayIso().split('-').map(Number);
+                selectMonth(year, month);
               }}
             >
               Este mês
@@ -447,6 +433,8 @@ export function DateInput({
           value={inputDisplayValue}
           onChange={handleTextChange}
           onKeyDown={handleTextKeyDown}
+          // Texto parcial não altera o formulário: ao sair, volta a mostrar o valor real.
+          onBlur={() => setTyped(null)}
           onFocus={() => {
             if (disabled) return;
             if (suppressNextOpen.current) { suppressNextOpen.current = false; return; }

@@ -251,6 +251,13 @@ describe('relatorios helpers', () => {
     vi.restoreAllMocks();
   });
 
+  it('usa o mês de Brasília como referência na virada do mês (BUG-01)', () => {
+    // 31/12 às 23h30 em Brasília já é 01/01 em UTC.
+    vi.setSystemTime(new Date('2027-01-01T02:30:00Z'));
+    expect(getCurrentReferenceMonth()).toBe('2026-12');
+    expect(getMonthRange('2026-12')).toEqual({ start: '2026-12-01', end: '2026-12-31' });
+  });
+
   it('builds date helpers, empty pages and overdue buckets', () => {
     expect(getCurrentReferenceMonth()).toBe('2026-06');
     expect(getMonthRange('2026-02')).toEqual({ start: '2026-02-01', end: '2026-02-28' });

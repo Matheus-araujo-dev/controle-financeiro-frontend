@@ -68,3 +68,48 @@ export function toMonthInputValue(value: string | null | undefined) {
 
   return '';
 }
+
+/** Fuso de referência do produto (o backend também calcula "hoje" em Brasília). */
+export const APP_TIME_ZONE = 'America/Sao_Paulo';
+
+const isoDayFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: APP_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
+
+/**
+ * Data de "hoje" (yyyy-mm-dd) no fuso de Brasília. Nunca use
+ * `new Date().toISOString()` para isso: em UTC, depois das 21h já é amanhã.
+ */
+export function todayIso(now: Date = new Date()): string {
+  const parts = isoDayFormatter.formatToParts(now);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+function parseIsoDay(iso: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!match) throw new Error(`Data inválida: ${iso}`);
+  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+}
+
+function formatUtcDay(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+/** Soma (ou subtrai) dias a uma data pura yyyy-mm-dd, sem depender de fuso. */
+export function addDaysIso(iso: string, days: number): string {
+  const { year, month, day } = parseIsoDay(iso);
+  return formatUtcDay(new Date(Date.UTC(year, month - 1, day + days)));
+}
+
+/** Primeiro e último dia do mês de `iso`, deslocado `monthOffset` meses. */
+export function monthRangeIso(iso: string, monthOffset = 0): { start: string; end: string } {
+  const { year, month } = parseIsoDay(iso);
+  return {
+    start: formatUtcDay(new Date(Date.UTC(year, month - 1 + monthOffset, 1))),
+    end: formatUtcDay(new Date(Date.UTC(year, month + monthOffset, 0)))
+  };
+}

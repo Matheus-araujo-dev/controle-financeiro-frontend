@@ -255,14 +255,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 ### 3.3 Lógica / bugs
 
 #### BUG-01 — "Hoje" calculado em UTC vira amanhã após 21h (BRT)
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** financeiro (ALTO), ui-base (ALTO), features-b (MÉDIO), features-c (MÉDIO)
+**Severidade:** ALTO · **Status:** Corrigido no PR #514 (`todayIso`/`addDaysIso`/`monthRangeIso` em `shared/date.ts` com "hoje" em `America/Sao_Paulo`, aplicados em liquidação, emissão, lançamento rápido, filtros de período, dashboard, agenda, pendências, compras planejadas, conta bancária rápida, nome dos exports, investimentos e mês de referência/intervalo dos relatórios, com teste da virada de mês em UTC) · **Origem:** financeiro (ALTO), ui-base (ALTO), features-b (MÉDIO), features-c (MÉDIO)
 - **Onde:** `fin/LiquidarModal.tsx:27-29, 166`; `FAF/useFinancialAccountForm.ts:181`; `fin/module-config.tsx:418, 465`; `fin/FinancialAccountListPage.tsx:95-97, 120-121`; `components/quick-launch/QuickLaunchButton.tsx:67-69` (usado em `:145, :154, :559, :639, :641, :652`); `shared/export/exportListing.ts:70`, `shared/export/richExport.ts:110` (nome de arquivo); `features/dashboard/components/DashboardPendingActions.tsx:17-18`, `DashboardCashPulse.tsx:19`, `DashboardOperationalAgenda.tsx:32`; `features/cadastros/quick-add/QuickAddContaBancariaModal.tsx:14-16`; `features/relatorios/relatorios-helpers.ts:114-123`; `features/investimentos/InvestimentosPage.tsx:70`; `features/compras-planejadas/RealizarCompraPlanejadaPage.tsx:62-64`; `features/agenda/AgendaPage.tsx:232`; `features/compras-planejadas/ComprasPlanejadasListPage.tsx:288, 298`.
 - **Problema:** `new Date().toISOString().split('T')[0]` devolve a data UTC; não há helper de "hoje local" em `shared/date.ts`.
 - **Impacto:** às 21h30 do dia 30, liquidar grava pagamento no dia 31 (outro mês de competência); compra no cartão na véspera do fechamento pode cair na fatura seguinte; filtro "Hoje", Cash Pulse e Agenda mostram amanhã; em Pendências, conta que vence hoje some da lista mas segue somada em "Total pendente"; saldo inicial de conta rápida nasce com a data de amanhã. Os testes usam a mesma expressão (o de `relatorios-helpers.test.ts:255` só passa em fuso ≤ UTC). `features/compras-planejadas/schemas.ts:24-25` e `features/pendencias/PendingCenterPage.tsx:10-13` já fazem certo.
 - **Correção:** `todayLocalIso()` único em `shared/date.ts` (ano/mês/dia locais), substituir todas as ocorrências e testes; montar o range do mês por string, sem `toISOString`.
 
 #### BUG-02 — Propagar alteração de valor para a conta vinculada sempre falha, sem mensagem
-**Severidade:** ALTO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** ALTO · **Status:** Corrigido no PR #514 (paliativo do front: rateios da vinculada reajustados ao novo líquido — 1 rateio recebe o valor todo, vários mantêm a proporção em centavos — e erro da API exibido no próprio diálogo, que continua aberto; o endpoint transacional único de ARQ-02 segue pendente no backend) · **Origem:** financeiro
 - **Onde:** `FAF/useFinancialAccountForm.ts:547-564`; `FAF/SummarySidebar.tsx:777`; `backend:Common/Validation/ContaPagarValidator.cs:70-79`.
 - **Problema:** `mergedValues` mistura rateios antigos da vinculada com valores novos; a soma deixa de fechar e o validator rejeita. `try/finally` sem `catch`.
 - **Impacto:** conta de R$ 100 com reembolso vinculado editada para R$ 120 → "Sim, propagar" → 400, diálogo continua aberto, origem com 120 e vinculada com 100.
@@ -339,21 +339,21 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-contas-receber-novo-desktop.png`.
 
 #### BUG-13 — Centavos perdidos/sobrando na divisão por membro; valores customizados não validados
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #514 (divisão em centavos com resto na última parte; ✓ só com soma exata e aviso de excesso; `CurrencyInput` por membro; valores descartados quando o líquido muda; `superRefine` valida a soma enviada) · **Origem:** financeiro
 - **Onde:** `FAF/ResponsaveisChipsSection.tsx:38-49, 73-74, 172-207`; `fin/schemas.ts:40`.
 - **Problema:** (a) o resto é dividido e arredondado sem centavo residual (100 com primeiro = 33,33 → soma 100,01); (b) tolerância de "✓" é 0,02; (c) se o líquido muda, `responsaveisValores` fica velho e o schema não valida a soma; (d) `ValorInput` transforma "10.50" em R$ 1.050,00.
 - **Impacto:** contas por membro somando 1 centavo a mais/menos, ou valores 100× maiores.
 - **Correção:** calcular em centavos inteiros com resto na última parte; validar soma no `superRefine`; limpar `responsaveisValores` quando o líquido muda; usar `shared/CurrencyInput`.
 
 #### BUG-14 — Valores monetários enviados sem arredondar (float)
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #514 (`roundCurrency`/`toCentavos` em `shared/currency.ts`; total de "parcela × quantidade" arredondado; liquidação compara em centavos, sem buraco em R$ 0,01) · **Origem:** financeiro
 - **Onde:** `FAF/TermsValueSection.tsx:67, 77-80`; `fin/LiquidarModal.tsx:48, 86, 90-92, 121`; `fin/module-config.tsx:275` (`roundCurrency`).
 - **Problema:** `valorOriginal = parcela * qtd` vai cru (16,67 × 6 = 100.02000000000001); `valorRestante` e a soma das linhas também; os limiares `isIgual/isMaior/isMenor` deixam um buraco em diferença de exatamente 0,01 (passo "opções" sem opção).
 - **Impacto:** na criação o backend arredonda; na liquidação o arredondamento não foi verificado — risco de ficar PARCIAL com fração de centavo.
 - **Correção:** exportar `roundCurrency` (ou mover para `shared/currency`) e aplicar em todo valor calculado; comparar em centavos.
 
 #### BUG-15 — Preset "Personalizado" do período nunca mostra os campos de data
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #514 (`periodoPreset` guardado nos filtros, fora da query; presets relativos recalculados a partir de hoje ao consultar, inclusive vindos do `sessionStorage`/visões salvas; lógica em `fin/period-presets.ts`) · **Origem:** financeiro
 - **Onde:** `fin/FinancialAccountListPage.tsx:150-159, 769-777, 789`; teste que não percebe: `fin/FinancialAccountListPage.period.test.tsx:286-312`.
 - **Problema:** "Personalizado" grava `dataInicial = dataFinal = hoje`; o select é controlado por `detectPeriodPreset`, que reconhece isso como "hoje".
 - **Impacto:** partindo de qualquer preset, o usuário nunca chega aos dois campos de data.
@@ -374,14 +374,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** `dataIndex/key: 'pagadorNome'`; mesmo sinal do `signedValue` no `totalValue`; rótulo para o status.
 
 #### BUG-18 — Fluxo de cancelamento faz só uma pergunta quando a conta tem mais de uma característica
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #514 (as perguntas aplicáveis — compra planejada, recorrência, parcelas — são feitas em sequência e enviadas juntas num único cancelamento; recorrência lida do estado salvo, não do toggle) · **Origem:** financeiro
 - **Onde:** `FAF/SummarySidebar.tsx:440-460, 466`; `fin/module-config.tsx:655`.
 - **Problema:** cadeia de `if … return` (compra planejada → recorrência → parcelas); `hasRecorrenciaOrigin` usa o toggle do form, não o estado salvo.
 - **Impacto:** compra planejada parcelada só pergunta sobre o planejamento (`cancelarParcelasFuturas` nunca é oferecido); ligar "recorrente" sem salvar e cancelar pergunta sobre pausar recorrência inexistente.
 - **Correção:** um único diálogo acumulando as perguntas aplicáveis, com dados do detalhe carregado.
 
 #### BUG-19 — Duplo envio possível e ações sem feedback no formulário de conta
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #514 (`saving` do hook com guarda por ref em submit, "Criar mesmo assim", "Incluir na próxima fatura", "Apenas esta", "Esta e as futuras" e propagar; os modais ficam abertos com loading até terminar; "Cancelar Título"/"Estornar Pagamento" usam `actionLoading`) · **Origem:** financeiro
 - **Onde:** `FAF/useFinancialAccountForm.ts:388-394, 417-432, 439-457`; `FAF/SummarySidebar.tsx:492, 504, 650-666, 686-703, 780-791`; `fin/FinancialAccountFormPage.tsx:171, 179`.
 - **Problema:** `isSubmitting` do RHF só cobre o `handleSubmit`; "Criar mesmo assim", "Incluir na próxima fatura", "Apenas esta", "Esta e as futuras" rodam fora dele; "Cancelar Título" e "Estornar Pagamento" não usam `actionLoading`.
 - **Impacto:** em rede lenta, tocar "Confirmar" de novo cria dois lançamentos.
@@ -423,21 +423,21 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** ao agrupar, somar o valor do grupo e mostrar "10x de R$100" (ou não agrupar e exibir "3/10").
 
 #### BUG-25 — Quick-add de Conta gerencial mantém a conta pai ao trocar a natureza
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #514 (conta pai e opções limpas ao trocar a natureza; erro do cadastro rápido mostra a mensagem da API) · **Origem:** features-b
 - **Onde:** `features/cadastros/quick-add/QuickAddContaGerencialModal.tsx:29-35, 58-59, 97, 104-108`.
 - **Problema:** trocar "Natureza" recarrega as opções mas não limpa `contaPaiId`.
 - **Impacto:** filho Receita sob pai Despesa; se o backend rejeitar, só "Falha ao salvar"; se aceitar, hierarquia inconsistente (validação do backend não verificada).
 - **Correção:** `setContaPaiId('')` ao mudar o tipo.
 
 #### BUG-26 — `ehCartao` diverge entre o formulário e o quick-add de Forma de pagamento
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** MÉDIO · **Status:** Parcial (PR #514: regra única `isCartaoTipo` em `features/cadastros/forma-pagamento.ts` no formulário e no cadastro rápido, sem toggle livre; Débito segue como cartão — retirá-lo é decisão de produto, já que o backend gera fatura para toda forma com `ehCartao`) · **Origem:** features-b
 - **Onde:** `features/cadastros/module-config.tsx:424-431` (derivado de `tipo`); `features/cadastros/quick-add/QuickAddFormaPagamentoModal.tsx:27, 43, 93` (toggle livre).
 - **Problema:** duas regras para o mesmo campo.
 - **Impacto:** quick-add cria "Pix" com `ehCartao = true` ou "Crédito" com `false`; o formulário completo recalcula em silêncio; Débito vira "cartão que gera fatura".
 - **Correção:** função única `isCartao(tipo)` (decidir se Débito entra) nos dois lugares e remover o toggle; depende da regra de fatura no backend.
 
 #### BUG-27 — Ações de linha dos cadastros sem tratamento de erro nem confirmação
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #514 (erro das ações de linha vira toast com a mensagem da API; "Inativar" pede confirmação em pessoas, formas de pagamento, contas bancárias, cartões e contas gerenciais) · **Origem:** features-b
 - **Onde:** `features/cadastros/MasterDataListPage.tsx:133-136`; `features/cadastros/module-config.tsx:362-369` (e equivalentes).
 - **Problema:** `await action.onClick?.(record)` sem `try/catch`; inativar é um clique.
 - **Impacto:** inativar conta bancária/cartão em uso com 4xx → rejeição não tratada, nenhuma mensagem.
@@ -479,14 +479,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** `PageState` de erro, `onError` com `notify` + refetch do checklist, confirmação inline.
 
 #### BUG-33 — Simulador de compra interpreta "1.500,00" como R$ 1,50
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #514 (valor com `CurrencyInput`) · **Origem:** features-c
 - **Onde:** `features/simulador/SimuladorCompraPage.tsx:100`.
 - **Problema:** `valor.replace(/[^\d,.-]/g,'').replace(',', '.')` → "1.500.00" → `parseFloat` = 1.5.
 - **Impacto:** simulação inteira calculada sobre R$ 1,50.
 - **Correção:** usar `shared/CurrencyInput` (atenção a BUG-38).
 
 #### BUG-34 — Simulador trata a compra à vista como despesa mensal e pode recomendar parcelar com juros
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #514 (à vista não soma à despesa mensal; recomenda à vista quando o saldo cobre e preserva um mês de despesas, parcelado só com reserva comprometida ou saldo insuficiente; "meses para recuperar" não se aplica ao parcelado; resultado só com dados carregados e erro com nova tentativa) · **Origem:** features-c
 - **Onde:** `features/simulador/usePurchaseSimulator.ts:56, 67, 96-100`; `features/simulador/SimuladorCompraPage.tsx:96-98`.
 - **Problema:** `comprometimentoAposCompra` à vista soma o valor cheio à despesa do mês; enquanto as queries carregam, saldo/receita são 0 (alertas falsos, sem loading/erro); `mesesParaRecuperar` do parcelado não tem significado.
 - **Impacto:** compra de R$ 5.000 com saldo de R$ 50.000 → "Recomendado: 12x" pagando ~R$ 1.000 de juros.
@@ -514,21 +514,21 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** decidir o modo com `matchMedia('(min-width:1024px)')` (hook de `AppDataTable.tsx:128-155` extraído para `hooks/useMediaQuery`) e renderizar `children` uma vez; aproveitar para mostrar contagem de filtros ativos.
 
 #### BUG-38 — `CurrencyInput`: "1.500" vira R$ 1,50
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #514 (sem vírgula, `^\d{1,3}(\.\d{3})+$` é milhar; testes para `1.500`, `1.234.567`, `12.5`) · **Origem:** ui-base
 - **Onde:** `shared/currency.ts:58-79` (`parseEditableCurrencyInput`), usado por `shared/CurrencyInput.tsx:41,48` em 10 telas; teste `currency.test.ts:82-84`.
 - **Problema:** sem vírgula, o ponto é tratado como decimal; com dois pontos (`'1.234.567'`) retorna `null` e o campo é limpo sem aviso.
 - **Impacto:** usuário digita "1.500" e grava 1,50 se não reparar.
 - **Correção:** sem vírgula, tratar `^\d{1,3}(\.\d{3})+$` como milhar; manter `1234.56` como decimal; testes para `1.500`, `1.234.567`, `12.5`.
 
 #### BUG-39 — `DateInput` mantém texto parcial na tela enquanto o valor do formulário continua o antigo
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #514 (`onBlur` descarta o texto parcial; `aria-label` dos dias fora do mês com a data real e contraste legível) · **Origem:** ui-base
 - **Onde:** `components/forms/DateInput.tsx:401-412, 431, 440-456` (sem `onBlur`); `:274`, `:281`.
 - **Problema:** `typed` só é limpo com data completa, Enter válido ou Esc. Além disso o `aria-label` dos dias fora do mês usa `viewMonth` e o contraste dessas células clicáveis é 1,13:1.
 - **Impacto:** tela mostra "10/12/20" e o formulário envia 2026-12-10.
 - **Correção:** `onBlur` → `setTyped(null)` (opcionalmente sinalizar erro); corrigir `aria-label` e estilo dos dias fora do mês.
 
 #### BUG-40 — Lançamento rápido: divisão entre pagadores pode ser enviada sem fechar com o valor
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #514 (`podeSalvar` exige que a divisão feche; mudar o valor limpa `membrosValores`; divisão em centavos) · **Origem:** ui-base
 - **Onde:** `components/quick-launch/QuickLaunchButton.tsx:445-454, 577-579, 592, 894-908, 1008-1010`.
 - **Problema:** `membrosValores` não é recalculado quando `valor` muda nem validado no submit.
 - **Impacto:** valor 100 dividido `[70,30]`, depois valor 200 → UI mostra "faltam R$ 100,00" mas "Lançar" envia a soma errada (resultado depende da validação do backend).

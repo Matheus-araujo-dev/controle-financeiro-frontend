@@ -8,6 +8,7 @@ import {
   type ReportState
 } from './relatorios-config';
 import type { ReportWorkbookDefinition } from './report-export';
+import { monthRangeIso, todayIso } from '../../shared/date';
 
 export type AlertSeverity = 'danger' | 'warning' | 'info';
 
@@ -107,19 +108,11 @@ export function buildAlertas(data: ReportState): AlertItem[] {
 }
 
 export function getCurrentReferenceMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return todayIso().slice(0, 7);
 }
 
 export function getMonthRange(referenceMonth: string) {
-  const [year, month] = referenceMonth.split('-').map(Number);
-  const start = new Date(year, month - 1, 1);
-  const end = new Date(year, month, 0);
-
-  return {
-    start: start.toISOString().split('T')[0],
-    end: end.toISOString().split('T')[0]
-  };
+  return monthRangeIso(`${referenceMonth}-01`);
 }
 
 export function emptyPaged<T, TSummary = unknown>(summary?: TSummary): PagedFinanceiro<T, TSummary> {

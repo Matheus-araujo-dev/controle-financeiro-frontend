@@ -272,6 +272,7 @@ function ContaVinculadaPropagateDialog({
   open,
   diff,
   loading,
+  error,
   onClose,
   onPropagar,
   onDismiss
@@ -279,6 +280,7 @@ function ContaVinculadaPropagateDialog({
   open: boolean;
   diff: Array<{ key: string; label: string; from: string; to: string }>;
   loading: boolean;
+  error?: string;
   onClose: () => void;
   onPropagar: () => void;
   onDismiss: () => void;
@@ -308,6 +310,11 @@ function ContaVinculadaPropagateDialog({
             </div>
           ))}
         </div>
+        {error ? (
+          <p role="alert" className="mb-4 rounded-xl border border-error/20 bg-error/10 px-4 py-3 text-sm font-semibold text-error">
+            Não foi possível atualizar a conta vinculada: {error}
+          </p>
+        ) : null}
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
           <Button type="button" variant="secondary" onClick={onClose} disabled={loading}>Voltar</Button>
           <Button type="button" variant="secondary" onClick={onDismiss} disabled={loading}>Não propagar</Button>
@@ -377,11 +384,14 @@ function FaturaItemCancelDialog({
   );
 }
 
+type CancelStep = 'compraPlanejada' | 'recorrencia' | 'parcelas';
+
 export function SummarySidebar({ form }: SummarySidebarProps) {
   const navigate = useNavigate();
   const {
     id,
     isSubmitting,
+    saving,
     actionLoading,
     isValid,
     valorLiquido,
@@ -395,7 +405,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
     removerDaFatura,
     estornar,
     origemCompraPlanejadaId,
-    exibeRecorrencia,
+    savedOrigins,
     grupoParcelamentoId,
     numeroParcela,
     totalRateios,
@@ -412,18 +422,21 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
     pessoaOptions,
     formaPagamentoOptions,
     pendingPropagation,
+    propagationError,
     propagarParaVinculada,
     dismissPropagation
   } = form;
-  const showSubmitError = Boolean(errorMessage) && !isSubmitting;
+  const submitBusy = isSubmitting || Boolean(saving);
+  const showSubmitError = Boolean(errorMessage) && !submitBusy;
 
   const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [reembolsoModalOpen, setReembolsoModalOpen] = useState(false);
   const [reembolsoResult, setReembolsoResult] = useState<CriarReembolsoResponse | null>(null);
   const [faturaItemCancelOpen, setFaturaItemCancelOpen] = useState(false);
-  const [plannedPurchaseConfirmOpen, setPlannedPurchaseConfirmOpen] = useState(false);
-  const [recorrenciaConfirmOpen, setRecorrenciaConfirmOpen] = useState(false);
-  const [parcelasConfirmOpen, setParcelasConfirmOpen] = useState(false);
+  // Fluxo de cancelamento: cada característica da conta (compra planejada, recorrência, parcelas)
+  // gera uma pergunta; as respostas se acumulam e o cancelamento só é enviado no fim.
+  const [cancelFlow, setCancelFlow] = useState<{ etapas: CancelStep[]; options: CancelarContaPagarPayload } | null>(null);
+  const etapaCancelamento = cancelFlow?.etapas[0];
   const [scopeSubmitting, setScopeSubmitting] = useState(false);
   const [pendingCancelOptions, setPendingCancelOptions] = useState<CancelarContaPagarPayload | null>(null);
   const [contaVinculadaCancelOpen, setContaVinculadaCancelOpen] = useState(false);
@@ -438,16 +451,12 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
   }
 
   function continuarFluxoCancelamento() {
-    if (hasPlannedPurchaseOrigin) {
-      setPlannedPurchaseConfirmOpen(true);
-      return;
-    }
-    if (hasRecorrenciaOrigin) {
-      setRecorrenciaConfirmOpen(true);
-      return;
-    }
-    if (temParcelasSeguintes) {
-      setParcelasConfirmOpen(true);
+    const etapas: CancelStep[] = [];
+    if (hasPlannedPurchaseOrigin) etapas.push('compraPlanejada');
+    if (hasRecorrenciaOrigin) etapas.push('recorrencia');
+    if (temParcelasSeguintes) etapas.push('parcelas');
+    if (etapas.length > 0) {
+      setCancelFlow({ etapas, options: {} });
       return;
     }
     setConfirm({
@@ -463,7 +472,20 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
   const valorDesconto = Number(watchedValues.valorDesconto) || 0;
   const valorJurosMulta = (Number(watchedValues.valorJuros) || 0) + (Number(watchedValues.valorMulta) || 0);
   const hasPlannedPurchaseOrigin = Boolean(origemCompraPlanejadaId);
-  const hasRecorrenciaOrigin = Boolean(id) && Boolean(exibeRecorrencia);
+  // Estado salvo, não o toggle do formulário: ligar "recorrente" sem salvar não cria recorrência a pausar.
+  const hasRecorrenciaOrigin = Boolean(id) && Boolean(savedOrigins?.ehRecorrente);
+
+  function responderEtapaCancelamento(resposta: CancelarContaPagarPayload) {
+    if (!cancelFlow) return;
+    const options = { ...cancelFlow.options, ...resposta };
+    const [, ...restantes] = cancelFlow.etapas;
+    if (restantes.length > 0) {
+      setCancelFlow({ etapas: restantes, options });
+      return;
+    }
+    setCancelFlow(null);
+    iniciarCancelamento(options);
+  }
   // Parcelado com parcelas seguintes: pergunta se cancela apenas esta ou em cascata (inclusive a parcela 1)
   const totalParcelas = Number(watchedValues.quantidadeParcelas) || 0;
   const temParcelasSeguintes = Boolean(grupoParcelamentoId) && (totalParcelas <= 1 || (numeroParcela ?? 1) < totalParcelas);
@@ -489,8 +511,8 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
             variant="primary"
             size="lg"
             className="shrink-0 rounded-xl"
-            disabled={isSubmitting}
-            loading={isSubmitting}
+            disabled={submitBusy}
+            loading={submitBusy}
           >
             {id && id !== 'novo' ? 'Atualizar' : 'Confirmar'}
           </Button>
@@ -501,8 +523,8 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
         title="Pronto para salvar?"
         eyebrow="Resumo Financeiro"
         submitLabel={id && id !== 'novo' ? 'Atualizar Lançamento' : 'Confirmar Lançamento'}
-        submitDisabled={isSubmitting}
-        submitting={isSubmitting}
+        submitDisabled={submitBusy}
+        submitting={submitBusy}
         error={errorMessage}
         onCancel={onCancel}
         cancelLabel="Descartar Alterações"
@@ -653,6 +675,8 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
                 variant="danger"
                 size="lg"
                 className="w-full rounded-2xl font-bold"
+                disabled={actionLoading}
+                loading={actionLoading}
                 onClick={() => {
                   if (detailStatus === 'EM_FATURA') {
                     setFaturaItemCancelOpen(true);
@@ -689,6 +713,8 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
                 variant="secondary"
                 size="lg"
                 className="w-full rounded-2xl border-warning/30! text-warning! font-bold"
+                disabled={actionLoading}
+                loading={actionLoading}
                 onClick={() =>
                   setConfirm({
                     title: 'Estornar Liquidacao',
@@ -720,42 +746,24 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
         }}
       />
       <RecorrenciaCancelDialog
-        open={recorrenciaConfirmOpen}
-        onClose={() => setRecorrenciaConfirmOpen(false)}
-        onCancelarApenas={() => {
-          setRecorrenciaConfirmOpen(false);
-          iniciarCancelamento({ pausarRecorrenciaRelacionada: false });
-        }}
-        onCancelarEPausar={() => {
-          setRecorrenciaConfirmOpen(false);
-          iniciarCancelamento({ pausarRecorrenciaRelacionada: true });
-        }}
+        open={etapaCancelamento === 'recorrencia'}
+        onClose={() => setCancelFlow(null)}
+        onCancelarApenas={() => responderEtapaCancelamento({ pausarRecorrenciaRelacionada: false })}
+        onCancelarEPausar={() => responderEtapaCancelamento({ pausarRecorrenciaRelacionada: true })}
       />
       <PlannedPurchaseCancelDialog
-        open={plannedPurchaseConfirmOpen}
-        onClose={() => setPlannedPurchaseConfirmOpen(false)}
-        onKeepPlanning={() => {
-          setPlannedPurchaseConfirmOpen(false);
-          iniciarCancelamento({ cancelarPlanejamentoRelacionado: false });
-        }}
-        onCancelPlanning={() => {
-          setPlannedPurchaseConfirmOpen(false);
-          iniciarCancelamento({ cancelarPlanejamentoRelacionado: true });
-        }}
+        open={etapaCancelamento === 'compraPlanejada'}
+        onClose={() => setCancelFlow(null)}
+        onKeepPlanning={() => responderEtapaCancelamento({ cancelarPlanejamentoRelacionado: false })}
+        onCancelPlanning={() => responderEtapaCancelamento({ cancelarPlanejamentoRelacionado: true })}
       />
       <ParcelasCancelDialog
-        open={parcelasConfirmOpen}
+        open={etapaCancelamento === 'parcelas'}
         numeroParcela={numeroParcela}
         totalParcelas={totalParcelas}
-        onClose={() => setParcelasConfirmOpen(false)}
-        onCancelarApenas={() => {
-          setParcelasConfirmOpen(false);
-          iniciarCancelamento({ cancelarParcelasFuturas: false });
-        }}
-        onCancelarFuturas={() => {
-          setParcelasConfirmOpen(false);
-          iniciarCancelamento({ cancelarParcelasFuturas: true });
-        }}
+        onClose={() => setCancelFlow(null)}
+        onCancelarApenas={() => responderEtapaCancelamento({ cancelarParcelasFuturas: false })}
+        onCancelarFuturas={() => responderEtapaCancelamento({ cancelarParcelasFuturas: true })}
       />
       <ContaVinculadaCancelDialog
         open={contaVinculadaCancelOpen}
@@ -773,6 +781,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
         open={pendingPropagation !== null}
         diff={pendingPropagation?.diff ?? []}
         loading={actionLoading}
+        error={propagationError}
         onClose={() => { /* mantém aberto, só fecha com dismiss ou propagar */ }}
         onPropagar={() => void propagarParaVinculada()}
         onDismiss={dismissPropagation}

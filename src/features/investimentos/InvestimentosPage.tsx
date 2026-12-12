@@ -11,7 +11,7 @@ import { cadastrosApi } from '../../services/http/cadastros-api';
 import { investimentosApi } from '../../services/http/investimentos-api';
 import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL } from '../../shared/currency';
-import { formatDateBR } from '../../shared/date';
+import { formatDateBR, todayIso } from '../../shared/date';
 import { ExportButton } from '../../components/data/ExportButton';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
@@ -64,7 +64,7 @@ const emptyForm = (): FormData => ({
   tipo: '1',
   liquidez: '1',
   valorInvestido: null,
-  dataAplicacao: new Date().toISOString().slice(0, 10),
+  dataAplicacao: todayIso(),
   dataVencimento: '',
   taxaAnual: null,
   contaBancariaVinculadaId: ''

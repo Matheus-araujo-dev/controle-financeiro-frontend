@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { todayIso } from '../../shared/date';
 
 const requiredText = (label: string) =>
   z.string().trim().min(1, `${label} é obrigatório.`);
@@ -26,10 +27,7 @@ export const buildCompraPlanejadaSchema = ({ dataDesejadaOriginal }: CompraPlane
   }),
   observacao: z.string().trim()
 }).superRefine((values, context) => {
-  const today = new Date();
-  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-
-  if (values.dataDesejada && values.dataDesejada < todayIso && values.dataDesejada !== dataDesejadaOriginal) {
+  if (values.dataDesejada && values.dataDesejada < todayIso() && values.dataDesejada !== dataDesejadaOriginal) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['dataDesejada'],

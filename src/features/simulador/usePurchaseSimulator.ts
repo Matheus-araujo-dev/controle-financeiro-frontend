@@ -17,7 +17,8 @@ export interface SimulationScenario {
   custoJuros: number;
   impactoMensal: number;
   percentualRenda: number;
-  mesesParaRecuperar: number;
+  /** Meses de sobra mensal para repor o saldo gasto à vista; `null` quando não se aplica (parcelado). */
+  mesesParaRecuperar: number | null;
   comprometimentoAposCompra: number;
 }
 
@@ -25,6 +26,7 @@ export interface SimulationResult {
   aVista: SimulationScenario;
   parcelado: SimulationScenario;
   economia: number;
+  saldoAposCompraAVista: number;
   recomendacao: 'a_vista' | 'parcelado' | 'nenhuma';
   alertas: string[];
 }
@@ -53,7 +55,8 @@ export function simular(input: SimulationInput): SimulationResult {
     impactoMensal: valor,
     percentualRenda: receitaMensal > 0 ? (valor / receitaMensal) * 100 : 0,
     mesesParaRecuperar: disponivel > 0 ? Math.ceil(valor / disponivel) : Infinity,
-    comprometimentoAposCompra: receitaMensal > 0 ? ((despesaMensal + valor) / receitaMensal) * 100 : 0,
+    // À vista sai do saldo, não da renda do mês: o comprometimento mensal não muda.
+    comprometimentoAposCompra: receitaMensal > 0 ? (despesaMensal / receitaMensal) * 100 : 0,
   };
 
   const parcelado: SimulationScenario = {
@@ -64,9 +67,15 @@ export function simular(input: SimulationInput): SimulationResult {
     custoJuros,
     impactoMensal: valorParcelaComJuros,
     percentualRenda: receitaMensal > 0 ? (valorParcelaComJuros / receitaMensal) * 100 : 0,
-    mesesParaRecuperar: disponivel > 0 ? Math.ceil(valorParcelaComJuros / disponivel) : Infinity,
+    mesesParaRecuperar: null,
     comprometimentoAposCompra: receitaMensal > 0 ? ((despesaMensal + valorParcelaComJuros) / receitaMensal) * 100 : 0,
   };
+
+  const saldoAposCompraAVista = saldoAtual - valor;
+  const aVistaViavel = saldoAposCompraAVista >= 0;
+  // Reserva mínima: um mês de despesas deve continuar no saldo após pagar à vista.
+  const reservaComprometida = saldoAposCompraAVista < despesaMensal;
+  const parceladoViavel = parcelado.comprometimentoAposCompra <= 70;
 
   const alertas: string[] = [];
 
@@ -76,6 +85,10 @@ export function simular(input: SimulationInput): SimulationResult {
 
   if (aVista.impactoMensal > saldoAtual) {
     alertas.push('O valor à vista supera o saldo atual.');
+  }
+
+  if (aVistaViavel && reservaComprometida) {
+    alertas.push('Pagar à vista deixa no saldo menos que um mês de despesas.');
   }
 
   if (parcelado.comprometimentoAposCompra > 70) {
@@ -93,13 +106,16 @@ export function simular(input: SimulationInput): SimulationResult {
   let recomendacao: 'a_vista' | 'parcelado' | 'nenhuma' = 'nenhuma';
   if (receitaMensal <= 0) {
     recomendacao = 'nenhuma';
-  } else if (valor <= saldoAtual && aVista.comprometimentoAposCompra <= 70) {
+  } else if (aVistaViavel && !reservaComprometida) {
+    // Saldo cobre a compra e preserva a reserva: parcelar só adicionaria juros.
     recomendacao = 'a_vista';
-  } else if (parcelado.comprometimentoAposCompra <= 70) {
+  } else if (parceladoViavel) {
     recomendacao = 'parcelado';
+  } else if (aVistaViavel) {
+    recomendacao = 'a_vista';
   }
 
-  return { aVista, parcelado, economia: custoJuros, recomendacao, alertas };
+  return { aVista, parcelado, economia: custoJuros, saldoAposCompraAVista, recomendacao, alertas };
 }
 
 export function usePurchaseSimulator(input: SimulationInput | null) {

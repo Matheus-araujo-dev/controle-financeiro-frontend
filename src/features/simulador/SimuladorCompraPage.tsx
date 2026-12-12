@@ -1,7 +1,9 @@
-﻿import { useState, useCallback } from 'react';
+﻿import { useState, useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { SummaryCard, ListPageShell } from '../../components/layout';
 import { formatCurrencyBRL } from '../../shared/currency';
+import { CurrencyInput } from '../../shared/CurrencyInput';
+import { PageState } from '../../components/states/PageState';
 import { dashboardApi } from '../../services/http/dashboard-api';
 import { usePurchaseSimulator, type SimulationInput } from './usePurchaseSimulator';
 import type { SimulationScenario } from './usePurchaseSimulator';
@@ -51,7 +53,9 @@ function ScenarioCard({ scenario, recommended }: { scenario: SimulationScenario;
         <div>
           <dt className="text-on-surface-variant">Meses para recuperar</dt>
           <dd className="mt-0.5 font-semibold text-on-surface">
-            {scenario.mesesParaRecuperar === Infinity ? '\u2014' : `${scenario.mesesParaRecuperar} meses`}
+            {scenario.mesesParaRecuperar === null || scenario.mesesParaRecuperar === Infinity
+              ? '\u2014'
+              : `${scenario.mesesParaRecuperar} ${scenario.mesesParaRecuperar === 1 ? 'mês' : 'meses'}`}
           </dd>
         </div>
       </dl>
@@ -77,46 +81,51 @@ function ImpactBar({ label, value, max, color }: { label: string; value: number;
 const PARCELAS_OPTIONS = [2, 3, 4, 5, 6, 8, 10, 12, 18, 24];
 
 export function SimuladorCompraPage() {
-  const [valor, setValor] = useState('');
+  const [valor, setValor] = useState<number | null>(null);
   const [parcelas, setParcelas] = useState(3);
   const [taxaJuros, setTaxaJuros] = useState('0');
 
-  const { data: summary } = useQuery({
+  const summaryQuery = useQuery({
     queryKey: ['dashboard', 'resumo'],
     queryFn: () => dashboardApi.obterResumo(),
     staleTime: 5 * 60_000,
   });
 
-  const { data: contasGerenciais } = useQuery({
+  const contasGerenciaisQuery = useQuery({
     queryKey: ['dashboard', 'contas-gerenciais'],
     queryFn: () => dashboardApi.obterResumoContasGerenciais(),
     staleTime: 5 * 60_000,
   });
 
+  const summary = summaryQuery.data;
+  const contasGerenciais = contasGerenciaisQuery.data;
+  const dadosCarregando = summaryQuery.isPending || contasGerenciaisQuery.isPending;
+  const dadosComErro = summaryQuery.isError || contasGerenciaisQuery.isError;
+  const dadosProntos = !dadosCarregando && !dadosComErro;
   const saldoAtual = summary?.saldoAtual ?? 0;
   const receitaMensal = contasGerenciais?.totalReceitas ?? 0;
   const despesaMensal = contasGerenciais?.totalDespesas ?? 0;
 
-  const parsedValor = parseFloat(valor.replace(/[^\d,.-]/g, '').replace(',', '.'));
+  const parsedValor = valor ?? 0;
   const parsedTaxa = parseFloat(taxaJuros.replace(',', '.'));
 
-  const input: SimulationInput | null =
-    !isNaN(parsedValor) && parsedValor > 0
-      ? {
-          valor: parsedValor,
-          parcelas,
-          taxaJuros: isNaN(parsedTaxa) ? 0 : parsedTaxa,
-          saldoAtual,
-          receitaMensal,
-          despesaMensal,
-        }
-      : null;
+  // Sem saldo/receita carregados, a simulação usaria zeros e geraria alertas falsos.
+  const input = useMemo<SimulationInput | null>(
+    () =>
+      dadosProntos && parsedValor > 0
+        ? {
+            valor: parsedValor,
+            parcelas,
+            taxaJuros: isNaN(parsedTaxa) ? 0 : parsedTaxa,
+            saldoAtual,
+            receitaMensal,
+            despesaMensal,
+          }
+        : null,
+    [dadosProntos, parsedValor, parcelas, parsedTaxa, saldoAtual, receitaMensal, despesaMensal]
+  );
 
   const result = usePurchaseSimulator(input);
-
-  const handleValorChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setValor(e.target.value);
-  }, []);
 
   const handleTaxaChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setTaxaJuros(e.target.value);
@@ -140,14 +149,12 @@ export function SimuladorCompraPage() {
             <label htmlFor="sim-valor" className="mb-1 block text-sm text-on-surface-variant">
               Valor da compra
             </label>
-            <input
+            <CurrencyInput
               id="sim-valor"
-              type="text"
-              inputMode="decimal"
               className="w-full rounded-lg border border-white/10 bg-surface-container px-3 py-2 text-on-surface outline-none focus:border-primary"
               placeholder="R$ 0,00"
               value={valor}
-              onChange={handleValorChange}
+              onChange={setValor}
               autoFocus
             />
           </div>
@@ -183,6 +190,23 @@ export function SimuladorCompraPage() {
         </div>
       </section>
 
+      {dadosCarregando && parsedValor > 0 && (
+        <PageState state="loading" title="Carregando saldo e receitas para simular..." />
+      )}
+
+      {dadosComErro && (
+        <PageState
+          state="error"
+          title="Não foi possível carregar saldo e receitas"
+          subtitle="A simulação depende desses dados. Tente novamente."
+          actionLabel="Tentar novamente"
+          onAction={() => {
+            void summaryQuery.refetch();
+            void contasGerenciaisQuery.refetch();
+          }}
+        />
+      )}
+
       {result && (
         <>
           <div className="mb-6 grid gap-4 sm:grid-cols-2">
@@ -212,8 +236,8 @@ export function SimuladorCompraPage() {
               color={result.parcelado.comprometimentoAposCompra > 70 ? 'bg-error' : 'bg-success'}
             />
             <ImpactBar
-              label="Saldo restante (à vista)"
-              value={Math.max(saldoAtual - parsedValor, 0)}
+              label={`Saldo restante (à vista): ${formatCurrencyBRL(result.saldoAposCompraAVista)}`}
+              value={Math.max(result.saldoAposCompraAVista, 0)}
               max={saldoAtual}
               color="bg-primary"
             />
@@ -232,13 +256,13 @@ export function SimuladorCompraPage() {
         </>
       )}
 
-      {!result && valor && !isNaN(parsedValor) && parsedValor > 0 && (
+      {!result && dadosProntos && parsedValor > 0 && (
         <div className="rounded-2xl border border-white/6 bg-surface-container-low p-6 text-center text-on-surface-variant">
           Selecione ao menos 2 parcelas para ver a simulação.
         </div>
       )}
 
-      {!valor && (
+      {parsedValor <= 0 && !dadosComErro && (
         <div className="rounded-2xl border border-white/6 bg-surface-container-low p-6 text-center text-on-surface-variant">
           Informe o valor da compra para iniciar a simulação.
         </div>

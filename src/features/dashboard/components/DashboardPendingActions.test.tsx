@@ -2,6 +2,7 @@
 import { MemoryRouter } from 'react-router-dom';
 import { DashboardPendingActions } from './DashboardPendingActions';
 import type { DashboardContaResumo } from '../../../types/dashboard';
+import { addDaysIso, todayIso } from '../../../shared/date';
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
@@ -87,7 +88,7 @@ describe('DashboardPendingActions', () => {
   });
 
   it('renders items that vence today under "Vencem hoje" group', () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayIso();
     renderComponent({
       aVencer: [makeItem({ id: 'a1', descricao: 'Boleto hoje', dataVencimento: today })]
     });
@@ -96,7 +97,7 @@ describe('DashboardPendingActions', () => {
   });
 
   it('renders items within 7 days under "Próximos 7 dias" group', () => {
-    const in3days = new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0];
+    const in3days = addDaysIso(todayIso(), 3);
     renderComponent({
       aVencer: [makeItem({ id: 'a1', descricao: 'Conta semana', dataVencimento: in3days })]
     });
@@ -105,7 +106,7 @@ describe('DashboardPendingActions', () => {
   });
 
   it('renders items beyond 7 days under "Restante do mês" group', () => {
-    const in15days = new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0];
+    const in15days = addDaysIso(todayIso(), 15);
     renderComponent({
       aVencer: [makeItem({ id: 'a1', descricao: 'Conta mês', dataVencimento: in15days })]
     });
@@ -121,7 +122,7 @@ describe('DashboardPendingActions', () => {
   });
 
   it('shows StatusBadge "A pagar" for ContaPagar items a vencer', () => {
-    const in3days = new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0];
+    const in3days = addDaysIso(todayIso(), 3);
     renderComponent({
       aVencer: [makeItem({ id: 'a1', tipoLancamento: 'ContaPagar', dataVencimento: in3days })]
     });
@@ -129,7 +130,7 @@ describe('DashboardPendingActions', () => {
   });
 
   it('shows StatusBadge "A receber" for ContaReceber items a vencer', () => {
-    const in3days = new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0];
+    const in3days = addDaysIso(todayIso(), 3);
     renderComponent({
       aVencer: [makeItem({ id: 'a1', tipoLancamento: 'ContaReceber', dataVencimento: in3days })]
     });

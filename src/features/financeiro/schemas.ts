@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { calculateValorLiquido } from './module-config';
+import { sumCurrency, toCentavos } from '../../shared/currency';
 
 const rateioSchema = z.object({
   contaGerencialId: z.string().min(1, 'Conta gerencial obrigatória'),
@@ -48,6 +49,20 @@ export const financialAccountFormSchema = z
         code: z.ZodIssueCode.custom,
         path: ['rateios'],
         message: 'A soma dos rateios deve fechar exatamente o valor líquido.'
+      });
+    }
+
+    // Divisão por membro só é enviada quando cobre todos os selecionados; aí precisa fechar o líquido.
+    const membrosSelecionados = [values.responsavelId, ...values.responsaveisAdicionaisIds].filter(Boolean).length;
+    if (
+      membrosSelecionados > 1 &&
+      values.responsaveisValores.length === membrosSelecionados &&
+      toCentavos(sumCurrency(values.responsaveisValores)) !== toCentavos(valorLiquido)
+    ) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['responsaveisValores'],
+        message: 'A divisão entre os membros deve somar exatamente o valor líquido.'
       });
     }
 

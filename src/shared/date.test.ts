@@ -1,4 +1,4 @@
-import { formatDateBR, formatMonthYearBR, toMonthInputValue } from './date';
+import { addDaysIso, formatDateBR, formatMonthYearBR, monthRangeIso, toMonthInputValue, todayIso } from './date';
 
 describe('formatDateBR', () => {
   it('formats yyyy-mm-dd values as pt-BR dates', () => {
@@ -57,5 +57,41 @@ describe('toMonthInputValue', () => {
 
   it('returns empty for unknown format', () => {
     expect(toMonthInputValue('07/2026')).toBe('');
+  });
+});
+
+describe('datas no fuso de Brasília (BUG-01)', () => {
+  it('todayIso usa o dia de America/Sao_Paulo, não o de UTC', () => {
+    // 21h30 em Brasília do dia 30 = 00h30 UTC do dia 31.
+    expect(todayIso(new Date('2026-04-01T00:30:00Z'))).toBe('2026-03-31');
+    expect(todayIso(new Date('2026-03-31T02:59:00Z'))).toBe('2026-03-30');
+    expect(todayIso(new Date('2026-03-31T03:00:00Z'))).toBe('2026-03-31');
+    expect(todayIso(new Date('2026-12-31T23:59:00Z'))).toBe('2026-12-31');
+  });
+
+  it('todayIso sem argumento usa o relógio atual', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-07-31T23:45:00Z'));
+      expect(todayIso()).toBe('2026-07-31');
+      vi.setSystemTime(new Date('2026-08-01T02:45:00Z'));
+      expect(todayIso()).toBe('2026-07-31');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('addDaysIso soma dias sobre a data pura, atravessando meses e anos', () => {
+    expect(addDaysIso('2026-01-31', 1)).toBe('2026-02-01');
+    expect(addDaysIso('2026-12-28', 7)).toBe('2027-01-04');
+    expect(addDaysIso('2026-03-01', -1)).toBe('2026-02-28');
+    expect(addDaysIso('2028-02-28', 1)).toBe('2028-02-29');
+  });
+
+  it('monthRangeIso devolve primeiro e último dia do mês (com deslocamento)', () => {
+    expect(monthRangeIso('2026-02-15')).toEqual({ start: '2026-02-01', end: '2026-02-28' });
+    expect(monthRangeIso('2026-01-10', -1)).toEqual({ start: '2025-12-01', end: '2025-12-31' });
+    expect(monthRangeIso('2028-02-01')).toEqual({ start: '2028-02-01', end: '2028-02-29' });
+    expect(monthRangeIso('2026-12-31', 1)).toEqual({ start: '2027-01-01', end: '2027-01-31' });
   });
 });
