@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AuthMode, AuthTokenResponse, AuthUser } from '../types/auth';
+import { clearAgenteChatStorage } from '../shared/agente-chat-storage';
 
 type AuthState = {
   /** Modo de autenticação — imutável após inicialização (definido no build-time). */
@@ -51,7 +52,11 @@ export const useAuthStore = create<AuthState>()(
       },
       setToken: (token) => set({ token }),
       setPermissions: (permissions) => set({ permissions }),
-      clearSession: () => set({ currentUser: null, token: null, permissions: [] })
+      clearSession: () => {
+        // Conversa com dados financeiros não pode sobreviver ao logout num navegador compartilhado.
+        clearAgenteChatStorage();
+        set({ currentUser: null, token: null, permissions: [] });
+      }
     }),
     {
       name: 'controle-financeiro-auth',

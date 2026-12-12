@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AxiosError } from 'axios';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { DateInput } from '../../components/forms/DateInput';
 import { ComboBox, type ComboBoxOption } from '../../components/forms/ComboBox';
 import { PageState } from '../../components/states/PageState';
@@ -18,7 +18,7 @@ import { PlannedPurchasePhotos } from './PlannedPurchasePhotos';
 import { applyServerValidationErrors } from '../../services/forms/applyServerValidationErrors';
 import type { ApiErrorResponse } from '../../types/api';
 import type { CompraPlanejadaPayload } from '../../types/compras-planejadas';
-import { compraPlanejadaSchema } from './schemas';
+import { buildCompraPlanejadaSchema } from './schemas';
 import { handleIntegerPaste, parseIntegerInput, preventScientificNotation } from '../../shared/number-input';
 import { QuickAddContaGerencialModal } from '../cadastros/quick-add/QuickAddContaGerencialModal';
 import { QuickAddPessoaModal } from '../cadastros/quick-add/QuickAddPessoaModal';
@@ -59,6 +59,10 @@ const textAreaClassName = `${fieldClassName} resize-none`;
 
 export function NovaCompraPlanejadaPage() {
   const navigate = useNavigate();
+  const { id: editId } = useParams<{ id: string }>();
+  const isEdit = Boolean(editId);
+  const [dataDesejadaOriginal, setDataDesejadaOriginal] = useState<string | null>(null);
+  const [jaRealizada, setJaRealizada] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
@@ -69,14 +73,20 @@ export function NovaCompraPlanejadaPage() {
   const [contaGerencialModalOpen, setContaGerencialModalOpen] = useState(false);
   const [pagadorModalOpen, setPagadorModalOpen] = useState(false);
 
+  const resolver = useMemo(
+    () => zodResolver(buildCompraPlanejadaSchema({ dataDesejadaOriginal })),
+    [dataDesejadaOriginal]
+  );
+
   const {
     control,
     handleSubmit,
+    reset,
     setError,
     setValue,
     formState: { errors, isSubmitting }
   } = useForm<CompraPlanejadaPayload>({
-    resolver: zodResolver(compraPlanejadaSchema),
+    resolver,
     defaultValues,
     mode: 'onChange'
   });
@@ -114,7 +124,7 @@ export function NovaCompraPlanejadaPage() {
       setLoading(true);
       setLoadError(undefined);
       try {
-        const [contasGerenciais, pagadores] = await Promise.all([
+        const [contasGerenciais, pagadores, compra] = await Promise.all([
           cadastrosApi.contasGerenciais.listar({
             page: 1,
             pageSize: 500,
@@ -127,7 +137,8 @@ export function NovaCompraPlanejadaPage() {
             pageSize: 100,
             search: '',
             ativo: true
-          })
+          }),
+          editId ? comprasPlanejadasApi.obterPorId(editId) : Promise.resolve(null)
         ]);
 
         setContaGerencialOptions(mapContaGerencialHierarchyData(contasGerenciais.items).map(({ value, main, chain }) => ({
@@ -140,7 +151,31 @@ export function NovaCompraPlanejadaPage() {
             </>
           ) : main
         })));
-        setPagadorOptions(pagadores.items.map((item) => ({ label: item.nome, value: item.id })));
+        const pagadorOpts = pagadores.items.map((item) => ({ label: item.nome, value: item.id }));
+        if (compra?.pagadorId && !pagadorOpts.some((option) => option.value === compra.pagadorId)) {
+          // Pagador salvo fora da primeira página (ou inativo): mantém a opção para não perder o vínculo.
+          pagadorOpts.unshift({ label: compra.pagadorNome ?? 'Pagador atual', value: compra.pagadorId });
+        }
+        setPagadorOptions(pagadorOpts);
+
+        if (compra) {
+          setJaRealizada(compra.status === 'Comprada' || Boolean(compra.contaPagarGeradaId));
+          setDataDesejadaOriginal(compra.dataDesejada ?? null);
+          reset({
+            titulo: compra.titulo,
+            descricao: compra.descricao ?? '',
+            valorEstimado: compra.valorEstimado,
+            dataDesejada: compra.dataDesejada ?? '',
+            prioridade: compra.prioridade,
+            status: compra.status,
+            parcelavel: compra.parcelavel,
+            quantidadeParcelasDesejada: compra.quantidadeParcelasDesejada ?? null,
+            contaGerencialId: compra.contaGerencialId,
+            pagadorId: compra.pagadorId,
+            link: compra.link ?? '',
+            observacao: compra.observacao ?? ''
+          });
+        }
       } catch (err) {
         setLoadError(err instanceof Error ? err.message : 'Falha ao carregar dados de apoio.');
       } finally {
@@ -149,11 +184,11 @@ export function NovaCompraPlanejadaPage() {
     }
 
     void loadOptions();
-  }, []);
+  }, [editId, reset]);
 
   const resumo = useMemo(
     () => ({
-      titulo: watchedValues.titulo?.trim() || 'Nova compra planejada',
+      titulo: watchedValues.titulo?.trim() || (isEdit ? 'Compra planejada' : 'Nova compra planejada'),
       valor: watchedValues.valorEstimado ?? 0,
       dataDesejada: watchedValues.dataDesejada ? formatDateBR(watchedValues.dataDesejada) : 'Sem data definida',
       parcelas: watchedValues.parcelavel
@@ -161,6 +196,7 @@ export function NovaCompraPlanejadaPage() {
         : 'Pagamento único'
     }),
     [
+      isEdit,
       watchedValues.dataDesejada,
       watchedValues.parcelavel,
       watchedValues.quantidadeParcelasDesejada,
@@ -174,13 +210,16 @@ export function NovaCompraPlanejadaPage() {
     let savedId = createdId;
     try {
       if (!savedId) {
-        const saved = await comprasPlanejadasApi.criar({
+        const payload = {
           ...values,
           dataDesejada: values.dataDesejada?.trim() || null,
           descricao: values.descricao.trim(),
           link: values.link.trim(),
           observacao: values.observacao.trim()
-        });
+        };
+        const saved = editId
+          ? await comprasPlanejadasApi.atualizar(editId, payload)
+          : await comprasPlanejadasApi.criar(payload);
         savedId = saved.id;
         setCreatedId(saved.id);
       }
@@ -218,6 +257,20 @@ export function NovaCompraPlanejadaPage() {
     return (
       <div className="px-4 py-10">
         <PageState state="error" title="Falha ao carregar" subtitle={loadError} />
+      </div>
+    );
+  }
+
+  if (jaRealizada) {
+    return (
+      <div className="px-4 py-10">
+        <PageState
+          state="error"
+          title="Compra já realizada"
+          subtitle="Esta compra planejada já foi realizada e não pode ser editada."
+          actionLabel="Voltar para compras"
+          onAction={() => navigate('/compras-planejadas')}
+        />
       </div>
     );
   }
@@ -517,7 +570,7 @@ export function NovaCompraPlanejadaPage() {
                   disabled={isSubmitting}
                   className="w-full bg-primary/15 hover:bg-primary/25 text-primary border border-primary/40 font-black py-4 rounded-2xl active:scale-95 transition-all shadow-[0_0_20px_rgba(63,255,139,0.15)] uppercase tracking-tighter text-lg disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isSubmitting ? 'Salvando...' : createdId ? (photos.length ? 'Reenviar fotos pendentes' : 'Concluir') : 'Confirmar Planejamento'}
+                  {isSubmitting ? 'Salvando...' : createdId ? (photos.length ? 'Reenviar fotos pendentes' : 'Concluir') : isEdit ? 'Salvar alterações' : 'Confirmar Planejamento'}
                 </button>
                 <button
                   type="button"

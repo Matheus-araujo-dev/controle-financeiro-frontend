@@ -97,24 +97,43 @@ export function fmtCurrency(n: number): string {
 }
 
 
-export function openInWindow(html: string, preOpenedWin?: Window | null): void {
-  if (preOpenedWin) {
-    preOpenedWin.document.write(html);
-    preOpenedWin.document.close();
-    return;
-  }
-  // Blob URL opens the tab already with content — avoids the about:blank intermediate state.
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const win = window.open(url, '_blank', 'noopener,noreferrer');
-  if (!win) {
-    const a = document.createElement('a');
-    a.href = url;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+const PRINT_FRAME_ATTR = 'data-print-frame';
+const PRINT_FRAME_TIMEOUT_MS = 5 * 60_000;
+
+/**
+ * Imprime o relatório a partir de um iframe oculto da própria página.
+ *
+ * Não usa `window.open`: em PWA instalado e com bloqueador de pop-up a janela não abre (ou abre
+ * em branco). O diálogo de impressão é chamado pelo código da aplicação, porque um `<script>`
+ * inline no HTML do relatório seria barrado pela CSP (`script-src 'self'`).
+ */
+export function openInWindow(html: string): void {
+  document.querySelectorAll(`iframe[${PRINT_FRAME_ATTR}]`).forEach((frame) => frame.remove());
+
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute(PRINT_FRAME_ATTR, '');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.setAttribute('tabindex', '-1');
+  iframe.title = 'Relatório para impressão';
+  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+
+  const remove = () => {
+    window.clearTimeout(timeoutId);
+    iframe.remove();
+  };
+  const timeoutId = window.setTimeout(remove, PRINT_FRAME_TIMEOUT_MS);
+
+  iframe.addEventListener('load', () => {
+    const frameWindow = iframe.contentWindow;
+    if (!frameWindow) {
+      remove();
+      return;
+    }
+    frameWindow.addEventListener('afterprint', remove);
+    frameWindow.focus();
+    frameWindow.print();
+  }, { once: true });
+
+  iframe.srcdoc = html;
+  document.body.appendChild(iframe);
 }

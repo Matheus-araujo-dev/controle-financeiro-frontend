@@ -1,10 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { planosApi } from '../../services/http/planos-api';
 import { cadastrosApi } from '../../services/http/cadastros-api';
+import { notify } from '../../store/notification-store';
 import { PlanosPage } from './PlanosPage';
+
+vi.mock('../../store/notification-store', () => ({ notify: vi.fn() }));
 
 vi.mock('../../services/http/planos-api', () => ({
   planosApi: {
@@ -142,22 +145,76 @@ describe('PlanosPage', () => {
     expect(screen.queryByRole('button', { name: /Retirar/i })).not.toBeInTheDocument();
   });
 
-  it('advances a plan installment when Adiantar parcela is clicked', async () => {
+  it('pede confirmação com valor e conta antes de adiantar a parcela', async () => {
     vi.mocked(planosApi.listar).mockResolvedValue(pagedResponse([basePlano]));
     renderPage();
     await screen.findByText('Reserva Emergência');
     await userEvent.click(screen.getByRole('button', { name: /Adiantar parcela/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /Adiantar parcela/i });
+    expect(planosApi.adiantarParcela).not.toHaveBeenCalled();
+    expect(within(dialog).getByText(/R\$\s?500,00/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Nubank/)).toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Adiantar parcela' }));
     await waitFor(() => expect(planosApi.adiantarParcela).toHaveBeenCalledWith('p1'));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('success', 'Parcela adiantada', expect.stringContaining('Reserva Emergência')));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Adiantar parcela/i })).not.toBeInTheDocument());
   });
 
-  it('cancels a plan when confirm dialog is accepted', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+  it('não adianta a parcela quando a confirmação é dispensada', async () => {
+    vi.mocked(planosApi.listar).mockResolvedValue(pagedResponse([basePlano]));
+    renderPage();
+    await screen.findByText('Reserva Emergência');
+    await userEvent.click(screen.getByRole('button', { name: /Adiantar parcela/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /Adiantar parcela/i });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Voltar' }));
+
+    expect(screen.queryByRole('dialog', { name: /Adiantar parcela/i })).not.toBeInTheDocument();
+    expect(planosApi.adiantarParcela).not.toHaveBeenCalled();
+  });
+
+  it('mostra o motivo quando a API recusa o adiantamento', async () => {
+    vi.mocked(planosApi.listar).mockResolvedValue(pagedResponse([basePlano]));
+    vi.mocked(planosApi.adiantarParcela).mockRejectedValue(new Error('Plano já concluído.'));
+    renderPage();
+    await screen.findByText('Reserva Emergência');
+    await userEvent.click(screen.getByRole('button', { name: /Adiantar parcela/i }));
+    const dialog = await screen.findByRole('dialog', { name: /Adiantar parcela/i });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Adiantar parcela' }));
+
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('error', 'Não foi possível adiantar a parcela', 'Plano já concluído.'));
+    expect(notify).not.toHaveBeenCalledWith('success', expect.anything(), expect.anything());
+  });
+
+  it('cancela o plano só depois da confirmação no diálogo', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm');
     vi.mocked(planosApi.listar).mockResolvedValue(pagedResponse([basePlano]));
     renderPage();
     await screen.findByText('Reserva Emergência');
     await userEvent.click(screen.getByRole('button', { name: /Cancelar/i }));
+
+    const dialog = await screen.findByRole('dialog', { name: /Cancelar plano/i });
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(planosApi.cancelar).not.toHaveBeenCalled();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar plano' }));
     await waitFor(() => expect(planosApi.cancelar).toHaveBeenCalledWith('p1'));
-    vi.restoreAllMocks();
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('success', 'Plano cancelado', expect.stringContaining('Reserva Emergência')));
+    confirmSpy.mockRestore();
+  });
+
+  it('mostra o motivo quando a API recusa o cancelamento', async () => {
+    vi.mocked(planosApi.listar).mockResolvedValue(pagedResponse([basePlano]));
+    vi.mocked(planosApi.cancelar).mockRejectedValue(new Error('Plano com retirada pendente.'));
+    renderPage();
+    await screen.findByText('Reserva Emergência');
+    await userEvent.click(screen.getByRole('button', { name: /Cancelar/i }));
+    const dialog = await screen.findByRole('dialog', { name: /Cancelar plano/i });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar plano' }));
+
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('error', 'Não foi possível cancelar o plano', 'Plano com retirada pendente.'));
   });
 
   it('opens edit modal when Editar is clicked', async () => {

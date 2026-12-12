@@ -374,7 +374,8 @@ describe('QuickLaunchButton', () => {
       expect.objectContaining({
         descricao: 'Servico prestado',
         valorOriginal: 300,
-        pagadorId: 'p-new',
+        recebedorId: 'p-new',
+        pagadorId: 'r1',
         formaPagamentoId: 'f-new',
         cartaoId: null,
         rateios: [{ contaGerencialId: 'cg-new', valor: 300 }]
@@ -652,6 +653,31 @@ describe('QuickLaunchButton', () => {
         contaVinculadaOrigemId: 'cr-456'
       })
     );
+  });
+
+  it('"Vou receber" + "Salvar e lançar outro" envia recebedor e pagador nos campos certos e confere duplicidade pelo pagador', async () => {
+    const user = userEvent.setup();
+    render(<QuickLaunchModal onClose={vi.fn()} />, { wrapper: Wrapper });
+
+    const dialog = await screen.findByRole('dialog', { name: /lan.amento r.pido/i });
+    await waitFor(() => expect(cadastrosApi.pessoas.listar).toHaveBeenCalled());
+
+    await user.click(within(dialog).getByRole('button', { name: /vou receber/i }));
+    await user.type(within(dialog).getByPlaceholderText(/sal.rio/i), 'Vale salario');
+    await user.type(within(dialog).getByLabelText('Valor'), '1000');
+    await user.selectOptions(await within(dialog).findByLabelText('Recebedor'), 'r1');
+    await user.selectOptions(within(dialog).getByLabelText(/adicionar pagador/i), 'r2');
+    await user.selectOptions(within(dialog).getByLabelText('Forma de pagamento'), 'f-pix');
+    await user.selectOptions(within(dialog).getByLabelText('Categoria'), 'cr1');
+
+    vi.mocked(financeiroApi.contasReceber.criar).mockResolvedValueOnce({ id: 'cr-789' } as never);
+    await user.click(within(dialog).getByRole('button', { name: /Salvar e lan.ar outro/i }));
+
+    await waitFor(() => expect(financeiroApi.contasReceber.criar).toHaveBeenCalledTimes(1));
+    expect(financeiroApi.contasReceber.criar).toHaveBeenCalledWith(
+      expect.objectContaining({ recebedorId: 'r1', pagadorId: 'r2' })
+    );
+    expect(financeiroApi.contasReceber.listar).toHaveBeenCalledWith(expect.objectContaining({ pagadorId: 'r2' }));
   });
 
   it('preenche chips com nomes via initialValues.pagadoresAdicionaisIds e membrosNomes', async () => {

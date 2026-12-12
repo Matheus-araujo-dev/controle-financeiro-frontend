@@ -139,6 +139,8 @@ export type ContaReceberDetalhe = Omit<ApiContract<Api.ContaReceberDetalheRespon
 };
 
 export type ContaReceberPayload = Omit<ApiContract<Pick<Api.CriarContaReceberRequest, 'numeroDocumento' | 'dataEmissao' | 'pagadorId' | 'dataVencimento' | 'formaPagamentoId' | 'cartaoId' | 'contaBancariaId' | 'dataLiquidacao' | 'valorOriginal' | 'valorDesconto' | 'valorJuros' | 'valorMulta' | 'quantidadeParcelas' | 'descricao' | 'observacao' | 'rateios' | 'recorrencia' | 'contaVinculadaOrigemId' | 'pagadoresAdicionaisIds'>, 'numeroDocumento' | 'cartaoId' | 'contaBancariaId' | 'dataLiquidacao' | 'observacao' | 'contaVinculadaOrigemId', 'contaVinculadaOrigemId'>, 'rateios' | 'recorrencia' | 'pagadoresAdicionaisIds'> & {
+  /** Quem recebe o valor (opcional no contrato `CriarContaReceberRequest`). */
+  recebedorId?: string | null;
   rateios: RateioPayload[];
   recorrencia: RecorrenciaPayload | null;
   pagadoresAdicionaisIds?: string[];
@@ -163,14 +165,17 @@ export type ContaReceberFilters = ListQueryBase & {
   ehRecorrente?: boolean;
 };
 
+export type MeioPagamentoLiquidacaoPayload = ApiContract<Api.MeioPagamentoLiquidacaoRequest, never, 'formaPagamentoId'>;
+
 export type LiquidacaoPayload = {
   valorLiquidacao: number;
   dataLiquidacao: string;
   contaBancariaId: string;
-  formaPagamentoId: string;
+  formaPagamentoId?: string;
   atualizarValorConta: boolean;
   atualizarRecorrencia: boolean;
   cancelarValorRestante: boolean;
+  meiosPagamento?: MeioPagamentoLiquidacaoPayload[];
 };
 
 export type CancelarContaPagarPayload = ApiContract<Api.CancelarContaPagarRequest, 'cancelarPlanejamentoRelacionado' | 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas', 'cancelarPlanejamentoRelacionado' | 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas'>;

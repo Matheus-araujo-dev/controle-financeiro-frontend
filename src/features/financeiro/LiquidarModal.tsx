@@ -57,6 +57,7 @@ export function LiquidarModal({
   // Tracks which row a QuickAdd modal targets
   const [addContaBancariaRowIdx, setAddContaBancariaRowIdx] = useState<number | null>(null);
   const [addFormaPagamentoRowIdx, setAddFormaPagamentoRowIdx] = useState<number | null>(null);
+  const [meiosError, setMeiosError] = useState<string>();
 
   // opções step 2
   const [atualizarValorConta, setAtualizarValorConta] = useState(true);
@@ -75,6 +76,7 @@ export function LiquidarModal({
       setCancelarValorRestante(false);
       setExtraContasBancarias([]);
       setExtraFormasPagamento([]);
+      setMeiosError(undefined);
     }
   }, [open, valorRestante, defaultContaBancariaId, formaPagamentoId]);
 
@@ -83,7 +85,8 @@ export function LiquidarModal({
 
   if (!open) return null;
 
-  const valorLiq = paymentRows.reduce((sum, r) => sum + r.valor, 0);
+  // Soma em centavos: evita resíduo de ponto flutuante (0,1 + 0,2) que o backend rejeitaria.
+  const valorLiq = paymentRows.reduce((sum, r) => sum + Math.round(r.valor * 100), 0) / 100;
   const primaryRow = paymentRows[0] ?? { contaBancariaId: '', formaPagamentoId: '', valor: 0 };
   const valorFinal = (valorPago ?? 0) + valorLiq;
   const diferenca = valorLiq - valorRestante;
@@ -94,6 +97,7 @@ export function LiquidarModal({
 
   function updateRow(idx: number, patch: Partial<MeioPagamento>) {
     setPaymentRows((prev) => prev.map((r, i) => i === idx ? { ...r, ...patch } : r));
+    setMeiosError(undefined);
   }
 
   function addRow() {
@@ -105,10 +109,15 @@ export function LiquidarModal({
 
   function removeRow(idx: number) {
     setPaymentRows((prev) => prev.filter((_, i) => i !== idx));
+    setMeiosError(undefined);
   }
 
   function avancarOuConfirmar() {
     if (!primaryRow.contaBancariaId || valorLiq <= 0) return;
+    if (multiRow && paymentRows.some((r) => !r.contaBancariaId || Math.round(r.valor * 100) <= 0)) {
+      setMeiosError('Informe a conta bancária e um valor maior que zero em cada meio de pagamento.');
+      return;
+    }
     if (isIgual) {
       submitLiquidacao();
     } else {
@@ -270,6 +279,7 @@ export function LiquidarModal({
               Dividir em mais meios de pagamento
             </button>
 
+            {meiosError ? <p className="text-sm font-medium text-error">{meiosError}</p> : null}
             {error ? <p className="text-sm font-medium text-error">{error}</p> : null}
 
             <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end sm:gap-3">

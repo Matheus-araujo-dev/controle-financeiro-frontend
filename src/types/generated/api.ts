@@ -2277,6 +2277,7 @@ export interface LiquidarContaPagarRequest {
   atualizarValorConta?: boolean;
   atualizarRecorrencia?: boolean;
   cancelarValorRestante?: boolean;
+  meiosPagamento?: MeioPagamentoLiquidacaoRequest[] | null;
 }
 
 export interface LiquidarContaReceberRequest {
@@ -2291,6 +2292,16 @@ export interface LiquidarContaReceberRequest {
   atualizarValorConta?: boolean;
   atualizarRecorrencia?: boolean;
   cancelarValorRestante?: boolean;
+  meiosPagamento?: MeioPagamentoLiquidacaoRequest[] | null;
+}
+
+export interface MeioPagamentoLiquidacaoRequest {
+  /** @format uuid */
+  contaBancariaId?: string;
+  /** @format double */
+  valor?: number;
+  /** @format uuid */
+  formaPagamentoId?: string | null;
 }
 
 export interface MembroFamiliaResponse {
