@@ -35,6 +35,7 @@ const validValues = {
 function createConfig() {
   return {
     key: 'contas-pagar',
+    tipo: 'pagar' as const,
     title: 'Contas a pagar',
     singularTitle: 'Conta a pagar',
     routeBase: '/contas-pagar',

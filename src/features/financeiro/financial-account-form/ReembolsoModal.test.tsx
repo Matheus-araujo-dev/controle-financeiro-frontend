@@ -20,6 +20,7 @@ vi.mock('../module-config', () => ({
 }));
 
 import { financeiroApi } from '../../../services/http/financeiro-api';
+import { contasReceberModuleConfig } from '../module-config';
 import { ReembolsoModal } from './ReembolsoModal';
 
 const onClose = vi.fn();
@@ -63,6 +64,12 @@ async function selectComboOption(user: ReturnType<typeof userEvent.setup>, ariaL
 describe('ReembolsoModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('mostra erro quando as contas gerenciais não carregam (BUG-41)', async () => {
+    vi.mocked(contasReceberModuleConfig.loadRateioOptions).mockRejectedValueOnce(new Error('offline'));
+    renderModal();
+    expect(await screen.findByText(/Não foi possível carregar as contas gerenciais/)).toBeInTheDocument();
   });
 
   it('renders nothing when open=false', () => {

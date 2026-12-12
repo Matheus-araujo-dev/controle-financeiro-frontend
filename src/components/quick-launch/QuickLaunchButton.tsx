@@ -192,8 +192,12 @@ export function QuickLaunchModal({
 
   const isDirtyRef = useRef(isDirty);
   const confirmCloseRef = useRef(confirmClose);
+  // onClose vem do layout e é recriado a cada render: em ref, o efeito de foco/scroll-lock roda só
+  // na abertura (CC-02).
+  const onCloseRef = useRef(onClose);
   isDirtyRef.current = isDirty;
   confirmCloseRef.current = confirmClose;
+  onCloseRef.current = onClose;
 
   function requestClose() {
     if (isDirtyRef.current) {
@@ -403,7 +407,7 @@ export function QuickLaunchModal({
       } else if (isDirtyRef.current) {
         setConfirmClose(true);
       } else {
-        onClose();
+        onCloseRef.current();
       }
     }
 
@@ -423,7 +427,7 @@ export function QuickLaunchModal({
       document.removeEventListener('keydown', handleKeyDown);
       previouslyFocused?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   const formaSelecionada = useMemo(() => formas.find((forma) => forma.value === formaPagamentoId), [formas, formaPagamentoId]);
   const exigeCartao = tipo === 'pagar' && Boolean(formaSelecionada?.ehCartao);
@@ -544,23 +548,14 @@ export function QuickLaunchModal({
     }
   }
 
-  async function handleSubmit() {
-    if (!podeSalvar) return;
-
-    if (tipo === 'transferencia') {
-      await performLaunch(async () => {
-        await financeiroApi.transferencias.criar({
-          contaBancariaOrigemId: contaOrigemId,
-          contaBancariaDestinoId: contaDestinoId,
-          valor,
-          dataTransferencia: dataVencimento,
-          descricao: descricao.trim() || undefined
-        });
-        notify('success', 'Transferência registrada');
-      });
-      return;
-    }
-
+  /**
+   * Submit único de pagar/receber (CC-02): "Lançar" e "Salvar e lançar outro" só diferem no
+   * vínculo de origem e no que acontece depois do sucesso.
+   */
+  async function launchConta(
+    contaVinculadaOrigemId: string | null,
+    onSuccess: (id?: string) => Promise<void> | void
+  ) {
     const base = {
       numeroDocumento: null,
       dataEmissao: exigeCartao ? dataVencimento : hojeISO(),
@@ -594,7 +589,7 @@ export function QuickLaunchModal({
             recebedorId: pessoaId,
             dataCompra: exigeCartao ? dataVencimento : null,
             forcarProximaFatura,
-            contaVinculadaOrigemId: initialValues?.contaVinculadaOrigemId ?? null,
+            contaVinculadaOrigemId,
             ...(temMultiplos && { pagadoresAdicionaisIds: allRespIds }),
             ...(temMultiplos && valoresOk && { valoresPorPagador: membrosValores })
           });
@@ -607,7 +602,7 @@ export function QuickLaunchModal({
           ...base,
           recebedorId: pessoaId,
           pagadorId: membroId,
-          contaVinculadaOrigemId: initialValues?.contaVinculadaOrigemId ?? null,
+          contaVinculadaOrigemId,
           ...(temMultiplos && { pagadoresAdicionaisIds: allRespIds }),
           ...(temMultiplos && valoresOk && { valoresPorPagador: membrosValores })
         });
@@ -626,14 +621,34 @@ export function QuickLaunchModal({
         : checkContaReceberDuplicate(base.descricao, base.dataVencimento, membroId, valor));
 
       if (duplicates) {
-        setPendingLaunch({ fn: launchFn, retryFn: launchFnForcado, items: duplicates, onSuccess: buildOnSuccess });
+        setPendingLaunch({ fn: launchFn, retryFn: launchFnForcado, items: duplicates, onSuccess });
         return;
       }
     } finally {
       setSaving(false);
     }
 
-    await performLaunch(launchFn, launchFnForcado, buildOnSuccess);
+    await performLaunch(launchFn, launchFnForcado, onSuccess);
+  }
+
+  async function handleSubmit() {
+    if (!podeSalvar) return;
+
+    if (tipo === 'transferencia') {
+      await performLaunch(async () => {
+        await financeiroApi.transferencias.criar({
+          contaBancariaOrigemId: contaOrigemId,
+          contaBancariaDestinoId: contaDestinoId,
+          valor,
+          dataTransferencia: dataVencimento,
+          descricao: descricao.trim() || undefined
+        });
+        notify('success', 'Transferência registrada');
+      });
+      return;
+    }
+
+    await launchConta(initialValues?.contaVinculadaOrigemId ?? null, buildOnSuccess);
   }
 
   function resetFormForAnother() {
@@ -654,85 +669,7 @@ export function QuickLaunchModal({
 
   async function handleSaveAndLaunchAnother() {
     if (!podeSalvar) return;
-
-    const base = {
-      numeroDocumento: null,
-      dataEmissao: exigeCartao ? dataVencimento : hojeISO(),
-      dataVencimento,
-      formaPagamentoId,
-      cartaoId: exigeCartao ? cartaoId : null,
-      contaBancariaId: jaLiquidada ? contaBancariaLiquidacaoId || null : null,
-      dataLiquidacao: jaLiquidada ? dataLiquidacao : null,
-      valorOriginal: valor,
-      valorDesconto: 0,
-      valorJuros: 0,
-      valorMulta: 0,
-      quantidadeParcelas,
-      descricao: descricao.trim(),
-      observacao: null,
-      rateios: [{ contaGerencialId, valor }],
-      recorrencia: null
-    };
-
-    function buildLaunchFn(forcarProximaFatura: boolean): () => Promise<string> {
-      const allRespIds = [membroId, ...pagadoresAdicionaisIds].filter(Boolean);
-      const temMultiplos = allRespIds.length >= 2;
-      const valoresOk = membrosValores.length === allRespIds.length;
-
-      if (tipo === 'pagar') {
-        return async () => {
-          const result = await financeiroApi.contasPagar.criar({
-            ...base,
-            origemCompraPlanejadaId: null,
-            pagadorId: membroId,
-            recebedorId: pessoaId,
-            dataCompra: exigeCartao ? dataVencimento : null,
-            forcarProximaFatura,
-            contaVinculadaOrigemId: null,
-            ...(temMultiplos && { pagadoresAdicionaisIds: allRespIds }),
-            ...(temMultiplos && valoresOk && { valoresPorPagador: membrosValores })
-          });
-          notify('success', 'Lançamento criado', base.descricao);
-          return result.id;
-        };
-      }
-      return async () => {
-        const result = await financeiroApi.contasReceber.criar({
-          ...base,
-          recebedorId: pessoaId,
-          pagadorId: membroId,
-          contaVinculadaOrigemId: null,
-          ...(temMultiplos && { pagadoresAdicionaisIds: allRespIds }),
-          ...(temMultiplos && valoresOk && { valoresPorPagador: membrosValores })
-        });
-        notify('success', 'Lançamento criado', base.descricao);
-        return result.id;
-      };
-    }
-
-    const launchFn = buildLaunchFn(false);
-    const launchFnForcado = buildLaunchFn(true);
-
-    setSaving(true);
-    try {
-      const duplicates = await (tipo === 'pagar'
-        ? checkContaPagarDuplicate(base.descricao, base.dataVencimento, pessoaId, valor)
-        : checkContaReceberDuplicate(base.descricao, base.dataVencimento, membroId, valor));
-
-      if (duplicates) {
-        setPendingLaunch({
-          fn: launchFn,
-          retryFn: launchFnForcado,
-          items: duplicates,
-          onSuccess: () => resetFormForAnother()
-        });
-        return;
-      }
-    } finally {
-      setSaving(false);
-    }
-
-    await performLaunch(launchFn, launchFnForcado, () => resetFormForAnother());
+    await launchConta(null, () => resetFormForAnother());
   }
 
   function handleTipoChange(nextTipo: QuickLaunchTipo) {
@@ -821,6 +758,7 @@ export function QuickLaunchModal({
                 <button
                   key={option.value}
                   type="button"
+                  aria-pressed={tipo === option.value}
                   onClick={() => handleTipoChange(option.value)}
                   className={`flex flex-col items-center justify-center gap-0.5 h-12 sm:h-14 rounded-lg text-sm font-bold transition-colors ${
                     tipo === option.value ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:bg-primary/10 hover:text-primary'

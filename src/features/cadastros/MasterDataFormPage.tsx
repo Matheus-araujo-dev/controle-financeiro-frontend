@@ -27,6 +27,8 @@ import { QuickAddContaBancariaModal } from './quick-add/QuickAddContaBancariaMod
 import { BankIconPicker } from './BankIconPicker';
 import { ColorPicker } from './ColorPicker';
 
+const OPTIONS_LOAD_ERROR = 'Algumas listas de opções não puderam ser carregadas. Recarregue a página para tentar de novo.';
+
 function buildFieldOptions(field: FormFieldConfig<Record<string, unknown>>, loadedOptions: Record<string, SelectOption[]>) {
   return [...(field.options ?? []), ...(loadedOptions[field.name] ?? [])];
 }
@@ -273,6 +275,7 @@ export function MasterDataFormPage({
   const [loading, setLoading] = useState(Boolean(id));
   const [loadError, setLoadError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
+  const [optionsLoadError, setOptionsLoadError] = useState<string>();
   const [loadedOptions, setLoadedOptions] = useState<Record<string, SelectOption[]>>({});
   const [membroModalOpen, setMembroModalOpen] = useState(false);
   const [contaBancariaModalOpen, setContaBancariaModalOpen] = useState(false);
@@ -312,29 +315,34 @@ export function MasterDataFormPage({
   }, [dynamicOptionFields.length, watchedValues]);
 
   useEffect(() => {
+    // Cada select carrega por conta própria: uma falha não esvazia os demais e vira aviso (BUG-41).
+    let isCancelled = false;
     async function loadOptions() {
-      const optionEntries = await Promise.all(
-        config.fields
-          .filter((field) => field.loadOptions)
-          .map(async (field) => [field.name, await field.loadOptions!()] as const)
-      );
-
-      setLoadedOptions(Object.fromEntries(optionEntries));
+      const fields = config.fields.filter((field) => field.loadOptions);
+      const results = await Promise.allSettled(fields.map((field) => field.loadOptions!()));
+      if (isCancelled) return;
+      const entries = results.flatMap((result, index) => (result.status === 'fulfilled' ? [[fields[index].name, result.value] as const] : []));
+      setLoadedOptions((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+      setOptionsLoadError(entries.length < fields.length ? OPTIONS_LOAD_ERROR : undefined);
     }
 
     void loadOptions();
+    return () => { isCancelled = true; };
   }, [config.fields]);
 
   useEffect(() => {
     if (!dynamicOptionsDepsJson) return;
     const currentValues = JSON.parse(dynamicOptionsDepsJson) as Record<string, unknown>;
+    let isCancelled = false;
     async function loadDynamicOptions() {
-      const entries = await Promise.all(
-        dynamicOptionFields.map(async (f) => [f.name, await f.loadOptionsWith!(currentValues)] as const)
-      );
+      const results = await Promise.allSettled(dynamicOptionFields.map((f) => f.loadOptionsWith!(currentValues)));
+      if (isCancelled) return;
+      const entries = results.flatMap((result, index) => (result.status === 'fulfilled' ? [[dynamicOptionFields[index].name, result.value] as const] : []));
       setLoadedOptions((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+      if (entries.length < dynamicOptionFields.length) setOptionsLoadError(OPTIONS_LOAD_ERROR);
     }
     void loadDynamicOptions();
+    return () => { isCancelled = true; };
   // dynamicOptionsDepsJson is a stable serialized snapshot of the form values
   }, [dynamicOptionFields, dynamicOptionsDepsJson]);
 
@@ -344,21 +352,26 @@ export function MasterDataFormPage({
       return;
     }
 
-    async function loadDetail() {
+    // Ao trocar de :id, a resposta do cadastro anterior é descartada (BUG-41).
+    let isCancelled = false;
+    async function loadDetail(currentId: string) {
       setLoading(true);
       setLoadError(undefined);
 
       try {
-        const detail = await config.detail(id!);
+        const detail = await config.detail(currentId);
+        if (isCancelled) return;
         reset(config.toFormValues(detail));
       } catch (error) {
+        if (isCancelled) return;
         setLoadError(error instanceof Error ? error.message : 'Falha ao carregar o cadastro.');
       } finally {
-        setLoading(false);
+        if (!isCancelled) setLoading(false);
       }
     }
 
-    void loadDetail();
+    void loadDetail(id);
+    return () => { isCancelled = true; };
   }, [config, id, reset]);
 
   useEffect(() => {
@@ -595,6 +608,11 @@ export function MasterDataFormPage({
   return (
     <>
       <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        {optionsLoadError ? (
+          <div role="alert" className="rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm font-medium text-on-surface">
+            {optionsLoadError}
+          </div>
+        ) : null}
         <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-8 pb-24 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-7">
           {sections.map((section) => {

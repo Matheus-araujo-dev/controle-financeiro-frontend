@@ -3,7 +3,7 @@ import { Controller } from 'react-hook-form';
 import { PageState } from '../../components/states/PageState';
 import { FormSection } from '../../components/layout';
 import { CurrencyInput } from '../../shared/CurrencyInput';
-import type { FinanceiroModuleConfig } from './module-config';
+import type { AnyFinanceiroModuleConfig } from './module-config';
 import { GeneralInfoSection } from './financial-account-form/GeneralInfoSection';
 import { TermsValueSection } from './financial-account-form/TermsValueSection';
 import { PaymentSection } from './financial-account-form/PaymentSection';
@@ -20,17 +20,16 @@ import { HistoricoSection } from './financial-account-form/HistoricoSection';
 export function FinancialAccountFormPage({
   config
 }: {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  config: FinanceiroModuleConfig<any, any, any>;
+  config: AnyFinanceiroModuleConfig;
 }) {
   const form = useFinancialAccountForm(config);
   const {
     id, control, canEdit, loading, errorMessage, isLoadError, isSubmitting, saving, handleSubmit, onSubmit,
     pendingDuplicateValues, duplicateItems, createDespiteDuplicate, cancelDuplicateCheck,
     faturaIndisponivelMessage, confirmarProximaFatura, cancelarFaturaIndisponivel,
-    gerarReembolso, setGerarReembolso, reembolsoData, clearReembolso
+    gerarReembolso, setGerarReembolso, reembolsoData, clearReembolso, optionsLoadError
   } = form;
-  const isReceita = config.key === 'contas-receber';
+  const isReceita = config.tipo === 'receber';
 
   if (loading) return <PageState state="loading" title="Carregando lançamento..." />;
   if (errorMessage && id && !isSubmitting && isLoadError) return <PageState state="error" title="Falha ao carregar lançamento" subtitle={errorMessage} />;
@@ -46,6 +45,12 @@ export function FinancialAccountFormPage({
           {isReceita ? 'Entrada' : 'Saída'}
         </span>
       </div>
+
+      {optionsLoadError ? (
+        <div role="alert" className="rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm font-medium text-on-surface">
+          {optionsLoadError}
+        </div>
+      ) : null}
 
       <form onSubmit={handleSubmit(onSubmit)}>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
@@ -188,7 +193,7 @@ export function FinancialAccountFormPage({
       {id && (
         <HistoricoSection
           id={id}
-          tipoConta={config.key === 'contas-receber' ? 'contasReceber' : 'contasPagar'}
+          tipoConta={config.tipo === 'receber' ? 'contasReceber' : 'contasPagar'}
         />
       )}
     </div>

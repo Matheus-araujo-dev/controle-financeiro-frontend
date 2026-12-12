@@ -318,6 +318,31 @@ describe('QuickLaunchButton', () => {
     expect(screen.getByTestId('admin-shell')).not.toHaveAttribute('inert');
   });
 
+  it('abas de tipo expõem aria-pressed (CC-02)', async () => {
+    const { user, dialog } = await openQuickLaunch();
+    const pagar = within(dialog).getByRole('button', { name: /Vou pagar/ });
+    const receber = within(dialog).getByRole('button', { name: /Vou receber/ });
+    expect(pagar).toHaveAttribute('aria-pressed', 'true');
+    expect(receber).toHaveAttribute('aria-pressed', 'false');
+    await user.click(receber);
+    expect(receber).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('novo onClose do pai não refaz foco nem scroll-lock com o modal aberto (CC-02)', async () => {
+    const onCloseA = vi.fn();
+    const onCloseB = vi.fn();
+    const { rerender } = render(<QuickLaunchModal onClose={onCloseA} />, { wrapper: Wrapper });
+    await screen.findByRole('dialog', { name: /lan.amento r.pido/i });
+    const input = screen.getByPlaceholderText('Ex: Mercado da semana');
+    input.focus();
+    rerender(<QuickLaunchModal onClose={onCloseB} />);
+    expect(document.activeElement).toBe(input);
+    expect(document.body.style.overflow).toBe('hidden');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onCloseB).toHaveBeenCalledTimes(1);
+    expect(onCloseA).not.toHaveBeenCalled();
+  });
+
   it('creates a payable entry and requires card when the payment method is card-based', async () => {
     const { user, dialog } = await openQuickLaunch();
 

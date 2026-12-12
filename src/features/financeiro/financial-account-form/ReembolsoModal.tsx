@@ -64,7 +64,12 @@ export function ReembolsoModal({
     setObservacao('');
     setError(null);
     setTimeout(() => valorInputRef.current?.select(), 50);
-    void contasReceberModuleConfig.loadRateioOptions().then(setRateioOptions);
+    let isCancelled = false;
+    contasReceberModuleConfig
+      .loadRateioOptions()
+      .then((options) => { if (!isCancelled) setRateioOptions(options); })
+      .catch(() => { if (!isCancelled) setError('Não foi possível carregar as contas gerenciais. Feche e abra de novo para tentar outra vez.'); });
+    return () => { isCancelled = true; };
   }, [open, valorLiquido, descricao, dataVencimento]);
 
   if (!open) return null;

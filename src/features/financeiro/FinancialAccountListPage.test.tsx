@@ -1,3 +1,4 @@
+import type { StatusContaCodigo } from '../../types/financeiro';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
@@ -70,6 +71,7 @@ function createConfig() {
     list,
     config: {
       key: 'contas-pagar',
+      tipo: 'pagar' as const,
       title: 'Contas a pagar',
       singularTitle: 'Conta a pagar',
       routeBase: '/contas-pagar',
@@ -79,7 +81,7 @@ function createConfig() {
         page: 1,
         pageSize: 10,
         search: '',
-        statusCodigo: ['PENDENTE', 'VENCIDA']
+        statusCodigo: ['PENDENTE', 'VENCIDA'] as StatusContaCodigo[]
       },
       defaultValues: {} as never,
       list,
@@ -133,7 +135,7 @@ describe('FinancialAccountListPage', () => {
     await waitFor(() =>
       expect(list).toHaveBeenCalledWith(
         expect.objectContaining({
-          statusCodigo: ['PENDENTE', 'VENCIDA']
+          statusCodigo: ['PENDENTE', 'VENCIDA'] as StatusContaCodigo[]
         })
       )
     );
@@ -192,6 +194,7 @@ describe('FinancialAccountListPage', () => {
         <FinancialAccountListPage
           config={{
             key: 'contas-pagar',
+            tipo: 'pagar' as const,
             title: 'Contas a pagar',
             singularTitle: 'Conta a pagar',
             routeBase: '/contas-pagar',
@@ -201,7 +204,7 @@ describe('FinancialAccountListPage', () => {
               page: 1,
               pageSize: 10,
               search: '',
-              statusCodigo: ['PENDENTE', 'VENCIDA']
+              statusCodigo: ['PENDENTE', 'VENCIDA'] as StatusContaCodigo[]
             },
             defaultValues: {} as never,
             list,
@@ -507,7 +510,7 @@ describe('FinancialAccountListPage', () => {
       summary: { totalRegistros: 1, valorTotal: 1000 }
     });
     const { config } = createConfig();
-    render(<MemoryRouter><FinancialAccountListPage config={{ ...config, key: 'contas-receber', routeBase: '/contas-receber', list }} /></MemoryRouter>, { wrapper: TestWrapper });
+    render(<MemoryRouter><FinancialAccountListPage config={{ ...config, key: 'contas-receber', tipo: 'receber' as const, routeBase: '/contas-receber', list }} /></MemoryRouter>, { wrapper: TestWrapper });
 
     expect(await screen.findByText('Recebimento')).toBeInTheDocument();
     expect(screen.getByText('Cliente XYZ')).toBeInTheDocument();
@@ -693,7 +696,7 @@ describe('FinancialAccountListPage', () => {
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          statusCodigo: ['PENDENTE', 'VENCIDA', 'LIQUIDADA']
+          statusCodigo: ['PENDENTE', 'VENCIDA', 'LIQUIDADA'] as StatusContaCodigo[]
         })
       )
     );
@@ -757,7 +760,7 @@ describe('FinancialAccountListPage', () => {
     const personLabel = routeBase === '/contas-receber' ? 'Pagador' : 'Recebedor';
     render(
       <MemoryRouter>
-        <FinancialAccountListPage config={{ ...config, routeBase, personLabel }} />
+        <FinancialAccountListPage config={{ ...config, routeBase, tipo: routeBase === '/contas-receber' ? 'receber' : 'pagar', personLabel }} />
       </MemoryRouter>,
       { wrapper: TestWrapper }
     );

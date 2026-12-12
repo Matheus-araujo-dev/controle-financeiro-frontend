@@ -284,6 +284,21 @@ describe('financeiro module config', () => {
     ).toEqual(expect.objectContaining({ pessoaId: 'membro-1', responsavelId: 'pessoa-2', formaPagamentoId: 'forma-1' }));
   });
 
+  it('contas a receber não oferecem formas de pagamento de cartão (BUG-42)', async () => {
+    vi.mocked(cadastrosApi.formasPagamento.listar).mockResolvedValueOnce({
+      items: [
+        { id: 'f1', nome: 'Pix', ehCartao: false, baixarAutomaticamente: true },
+        { id: 'f2', nome: 'Crédito', ehCartao: true, baixarAutomaticamente: false }
+      ],
+      page: 1, pageSize: 500, totalItems: 2, totalPages: 1
+    } as never);
+    await expect(contasReceberModuleConfig.loadFormaPagamentoOptions()).resolves.toEqual([
+      { label: 'Pix', value: 'f1', ehCartao: false, baixarAutomaticamente: true }
+    ]);
+    expect(contasReceberModuleConfig.tipo).toBe('receber');
+    expect(contasPagarModuleConfig.tipo).toBe('pagar');
+  });
+
   it('loads select options and builds summary items', async () => {
     await expect(contasPagarModuleConfig.loadPessoaOptions()).resolves.toEqual([
       expect.objectContaining({ label: 'Pessoa', value: 'p1' })

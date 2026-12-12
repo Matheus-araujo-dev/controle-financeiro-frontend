@@ -72,6 +72,7 @@ const validValues = {
 function createConfig() {
   return {
     key: 'contas-pagar',
+    tipo: 'pagar' as 'pagar' | 'receber',
     title: 'Contas a pagar',
     singularTitle: 'Conta a pagar',
     routeBase: '/contas-pagar',
@@ -342,6 +343,36 @@ describe('FinancialAccountFormPage', () => {
     expect(navigateMock).not.toHaveBeenCalled();
   }, 20000);
 
+  it('erro do servidor em campo que o formulário não exibe aparece no resumo (BUG-41)', async () => {
+    const config = createConfig();
+    config.create.mockRejectedValue(
+      new AxiosError('Bad request', '400', undefined, undefined, {
+        data: { code: 'VALIDATION_ERROR', message: 'Erro', errors: { CampoInterno: ['Campo interno inválido.'] }, traceId: 't' },
+        status: 400,
+        statusText: 'Bad Request',
+        headers: {},
+        config: {} as never
+      })
+    );
+
+    renderWithRoute('/contas-pagar/novo', '/contas-pagar/novo', config);
+    expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+
+    await waitFor(() => expect(config.create).toHaveBeenCalled());
+    expect((await screen.findAllByText(/Campo interno inválido\./)).length).toBeGreaterThan(0);
+  }, 20000);
+
+  it('falha em uma lista de opções não esvazia as demais e mostra aviso (BUG-41)', async () => {
+    const config = createConfig();
+    config.loadCartaoOptions = vi.fn().mockRejectedValue(new Error('offline'));
+
+    renderWithRoute('/contas-pagar/novo', '/contas-pagar/novo', config);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Algumas listas de opções não puderam ser carregadas');
+    expect(config.loadFormaPagamentoOptions).toHaveBeenCalled();
+  }, 20000);
+
   it('blocks editing actions and shows warning when fatura is fechada', async () => {
     const config = createConfig();
     config.detail.mockResolvedValue({
@@ -481,6 +512,7 @@ describe('FinancialAccountFormPage', () => {
   it('shows Já recebida? toggle when config key is contas-receber', async () => {
     const config = createConfig();
     (config as never as Record<string, unknown>).key = 'contas-receber';
+    config.tipo = 'receber';
     config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
       { label: 'Pix', value: 'f1', ehCartao: false, baixarAutomaticamente: false }
     ]);
@@ -591,6 +623,7 @@ describe('FinancialAccountFormPage', () => {
   it('contas a receber: confere duplicidade pelo pagador (chips), não pelo recebedor', async () => {
     const config = createConfig();
     config.key = 'contas-receber';
+    config.tipo = 'receber';
     config.routeBase = '/contas-receber';
     config.defaultValues = { ...validValues, ehRecorrente: false, cartaoId: '' };
     config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
@@ -609,6 +642,7 @@ describe('FinancialAccountFormPage', () => {
   it('"Criar mesmo assim" tocado duas vezes cria um único lançamento (BUG-19)', async () => {
     const config = createConfig();
     config.key = 'contas-receber';
+    config.tipo = 'receber';
     config.routeBase = '/contas-receber';
     config.defaultValues = { ...validValues, ehRecorrente: false, cartaoId: '' };
     config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([

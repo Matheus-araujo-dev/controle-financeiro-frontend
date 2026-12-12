@@ -1,3 +1,4 @@
+import type { StatusContaCodigo } from '../../types/financeiro';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -76,13 +77,14 @@ const testRows = [
 function buildConfig(listFn: ReturnType<typeof vi.fn>) {
   return {
     key: 'contas-pagar' as const,
+    tipo: 'pagar' as const,
     title: 'Contas a pagar',
     singularTitle: 'Conta a pagar',
     routeBase: '/contas-pagar',
     personLabel: 'Recebedor',
     personRole: 'recebedor' as const,
     defaultFilters: {
-      page: 1, pageSize: 10, search: '', statusCodigo: ['PENDENTE', 'VENCIDA']
+      page: 1, pageSize: 10, search: '', statusCodigo: ['PENDENTE', 'VENCIDA'] as StatusContaCodigo[]
     },
     defaultValues: {} as never,
     list: listFn as never,

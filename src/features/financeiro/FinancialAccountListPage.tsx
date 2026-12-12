@@ -34,7 +34,7 @@ import { openMobilePrintReport } from '../../shared/export/printReportMobile';
 import { isPwa } from '../../shared/export/isPwa';
 import { STYLE } from '../../shared/export/workbook';
 import type { ContaFinanceiraListSummary, StatusContaCodigo } from '../../types/financeiro';
-import type { FinanceiroModuleConfig, FinanceiroLiquidacaoFormValues, FinanceiroResumo } from './module-config';
+import type { AnyFinanceiroModuleConfig, FinanceiroLiquidacaoFormValues, FinanceiroResumo } from './module-config';
 import { resolveStatusTone } from './module-config';
 
 type FinancialRecord = {
@@ -102,8 +102,7 @@ function readStatusLabel(status: StatusContaCodigo) {
 export function FinancialAccountListPage({
   config
 }: {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  config: FinanceiroModuleConfig<any, any, any>;
+  config: AnyFinanceiroModuleConfig;
 }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -111,7 +110,7 @@ export function FinancialAccountListPage({
   const isInWorkspace = actionsSlot !== undefined;
   const [searchParams] = useSearchParams();
   const statusInicial = searchParams.get('status') as StatusContaCodigo | null;
-  const isPagar = config.routeBase.includes('pagar');
+  const isPagar = config.tipo === 'pagar';
 
   const [pendingLiquidacao, setPendingLiquidacao] = useState<FinancialRecord | null>(null);
   const [pendingEstorno, setPendingEstorno] = useState<FinancialRecord | null>(null);

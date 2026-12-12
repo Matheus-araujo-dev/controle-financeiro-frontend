@@ -1,3 +1,4 @@
+import type { StatusContaCodigo } from '../../types/financeiro';
 /**
  * PROD-01: Period selector — preset chips, custom interval, detect preset.
  * PROD-02: Export filter parity — all active filters appear in export headers.
@@ -49,6 +50,7 @@ const listResponse = {
 function buildConfig(listFn: ReturnType<typeof vi.fn>) {
   return {
     key: 'contas-pagar' as const,
+    tipo: 'pagar' as const,
     title: 'Contas a pagar',
     singularTitle: 'Conta a pagar',
     routeBase: '/contas-pagar',
@@ -58,7 +60,7 @@ function buildConfig(listFn: ReturnType<typeof vi.fn>) {
       page: 1,
       pageSize: 10,
       search: '',
-      statusCodigo: ['PENDENTE', 'VENCIDA']
+      statusCodigo: ['PENDENTE', 'VENCIDA'] as StatusContaCodigo[]
     },
     defaultValues: {} as never,
     list: listFn as never,
