@@ -388,7 +388,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** um `saving` próprio do hook, ligado em todos os caminhos de escrita, usado em `submitDisabled` e nos modais.
 
 #### BUG-20 — Resumos e totais calculados só com a página atual
-**Severidade:** MÉDIO · **Status:** Parcial (PR #513: Investimentos, Planos e Agenda buscam todas as páginas; cabeçalho de competência em Faturas usa `summary.porCompetencia`; Recorrências soma só ativas e indica "Nesta página: N de M"; saldo por conta em Movimentações vira "Saldo nesta página". Totais por tipo/situação de recorrência e por conta bancária dependem de `summary` no backend) · **Origem:** financeiro, features-c
+**Severidade:** MÉDIO · **Status:** Parcial (PR #513: Investimentos, Planos e Agenda buscam todas as páginas; cabeçalho de competência em Faturas usa `summary.porCompetencia`; saldo por conta em Movimentações vira "Saldo nesta página". PR #PRNUM: Recorrências busca todas as páginas para os totais (`loadAllPages`) e só mostra "Nesta página" se essa busca falhar. Pendente de backend: `summary` com saldo por conta bancária em Movimentações) · **Origem:** financeiro, features-c
 - **Onde:** `fin/RecurrenceListPage.tsx:83-99, 153-156` (`summary.valorTotal` da API não é usado; pausadas/encerradas entram na soma "mensal"); `fin/MovimentacoesPage.tsx:182-204` ("Saldo" por conta soma só os 50 visíveis); `fin/FaturasPage.tsx:168-172`; `features/investimentos/InvestimentosPage.tsx:423-429, 526-528` (pageSize 50, sem paginação); `features/planos/PlanosPage.tsx:400-405, 426-428`; `features/agenda/AgendaPage.tsx:127, 133` (pageSize 300).
 - **Problema:** cards somam os itens recebidos; `totalItems` é ignorado.
 - **Impacto:** com 30 recorrências os cards mostram o total de 20 e mudam ao trocar de página; o 51º investimento não aparece nem entra no total.
@@ -430,7 +430,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** `setContaPaiId('')` ao mudar o tipo.
 
 #### BUG-26 — `ehCartao` diverge entre o formulário e o quick-add de Forma de pagamento
-**Severidade:** MÉDIO · **Status:** Parcial (PR #514: regra única `isCartaoTipo` em `features/cadastros/forma-pagamento.ts` no formulário e no cadastro rápido, sem toggle livre; Débito segue como cartão — retirá-lo é decisão de produto, já que o backend gera fatura para toda forma com `ehCartao`) · **Origem:** features-b
+**Severidade:** MÉDIO · **Status:** Corrigido (PR #514: regra única `isCartaoTipo` no formulário e no cadastro rápido, sem toggle livre. PR #PRNUM: Débito continua cartão por decisão do dono do produto, documentado em `features/cadastros/forma-pagamento.ts`) · **Origem:** features-b
 - **Onde:** `features/cadastros/module-config.tsx:424-431` (derivado de `tipo`); `features/cadastros/quick-add/QuickAddFormaPagamentoModal.tsx:27, 43, 93` (toggle livre).
 - **Problema:** duas regras para o mesmo campo.
 - **Impacto:** quick-add cria "Pix" com `ehCartao = true` ou "Crédito" com `false`; o formulário completo recalcula em silêncio; Débito vira "cartão que gera fatura".
@@ -507,7 +507,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** ponto único de refresh (promise compartilhada), `navigator.locks.request('cf-refresh', ...)` entre abas e segunda tentativa antes de limpar.
 
 #### BUG-37 — `FilterCard` monta os filhos duas vezes quando o sheet está aberto
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRNUM (`hooks/useMediaQuery`; `FilterCard` renderiza os filhos uma única vez — card no desktop, botão + sheet no compacto —, fecha o sheet ao virar desktop e com Esc, mostra a contagem de filtros ativos via `usePersistedFilters().activeCount`) · **Origem:** ui-base
 - **Onde:** `components/layout/FilterCard.tsx:63-65` (portal) e `:96-97` (card desktop `hidden lg:block`, sempre montado).
 - **Problema:** componentes com estado interno existem em duplicata, `id`s se repetem, listeners em `document` dobram.
 - **Impacto:** render dobrado em toda listagem no celular; `getByLabelText` ambíguo; divergência ao girar o aparelho com o sheet aberto.
@@ -535,70 +535,70 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** incluir `totalFecha` em `podeSalvar` e limpar `membrosValores` quando `valor` mudar.
 
 #### BUG-41 — Carga de opções e de detalhe dos formulários sem tratamento de erro nem cancelamento
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** financeiro, features-b
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (opções carregadas com `allSettled` e aviso visível em contas e cadastros; detalhe descartado ao trocar de `:id`; erro de campo que o formulário não exibe vai para o resumo via `applyApiErrorToForm`; `ReembolsoModal` mostra falha das contas gerenciais) · **Origem:** financeiro, features-b
 - **Onde:** `FAF/useFinancialAccountForm.ts:192-210, 222-252`; `fin/ReembolsoModal.tsx:67`; `features/cadastros/MasterDataFormPage.tsx:316-328, 344-365, 416-421`.
 - **Problema:** `Promise.all` de loaders sem `catch` (um falha → todos os combos vazios, sem mensagem); `loadDetail` sem guarda ao trocar de `:id`; erro de validação do servidor em campo inexistente no form não aparece.
 - **Impacto:** formulário silenciosamente quebrado em falha parcial.
 - **Correção:** migrar opções e detalhe para `useQuery` (a lista já usa as mesmas funções, com cache compartilhado); fallback em `submitError`.
 
 #### BUG-42 — Contas a receber com forma de pagamento "cartão"
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (contas a receber não oferecem formas de cartão e o formulário de receber nunca entra no fluxo de cartão/fatura) · **Origem:** financeiro
 - **Onde:** `fin/module-config.tsx:462-486, 707-709`; `FAF/useFinancialAccountForm.ts:179-190, 417-432`.
 - **Problema:** o form mostra "Data da compra" e força `dataVencimento = dataCompra` também em receber, mas o payload não leva `dataCompra`; "Incluir na próxima fatura" reenvia sem `forcarProximaFatura`.
 - **Impacto:** comportamento incoerente em caso raro.
 - **Correção:** filtrar formas de cartão em receber ou tratar explicitamente.
 
 #### BUG-43 — Listagens auxiliares truncadas em silêncio
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-b (BAIXO), features-c (parte de achado MÉDIO), ui-base
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (`shared/load-all-pages.ts`: opções de cadastros, dashboard, importação do WhatsApp, realizar compra, planos, nova conciliação, lançamento rápido e a checagem de duplicidade buscam todas as páginas) · **Origem:** features-b (BAIXO), features-c (parte de achado MÉDIO), ui-base
 - **Onde:** `features/cadastros/module-config.tsx:165-170, 178-184, 220-226` (500), `:189-195` (200), `:343-349` (duplicidade busca 10 itens); `features/dashboard/components/DashboardInvestimentos.tsx:19` (200), `DashboardPlanos.tsx:29` (50), `DashboardFaturasCartao.tsx:16-22` (50); `features/importacoes-whatsapp/ImportacaoWhatsappDetailPage.tsx:389-409`, `features/compras-planejadas/RealizarCompraPlanejadaPage.tsx:286-289`, `features/planos/PlanosPage.tsx:65-83`, `features/conciliacao/NovaConciliacaoModal.tsx:36` (100/200); `components/quick-launch/QuickLaunchButton.tsx:121, 232` (`ql-pessoas` com 100 enquanto as demais usam 500).
 - **Problema:** `pageSize` fixo sem aviso; acima de 200 contas gerenciais a cadeia de ancestrais e o filtro "lançável" ficam errados.
 - **Impacto:** improvável em uso familiar; a opção simplesmente não existe no select e totais ficam subestimados.
 - **Correção:** reutilizar `loadAllReportPages` para opções/totais; selects de apoio com busca remota.
 
 #### BUG-44 — Totais que misturam naturezas ou incluem itens já liquidados
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-b, features-c (parte do achado de Agenda)
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (Agenda com total a pagar/receber e "em aberto" separados; alerta de recorrências conta só despesas ativas; Relatórios separam despesas e receitas recorrentes; pendências do dashboard separam a pagar/receber e em atraso por natureza; barra de progresso enganosa removida) · **Origem:** features-b, features-c (parte do achado de Agenda)
 - **Onde:** `features/dashboard/components/DashboardPendingActions.tsx:43`; `features/dashboard/pages/DashboardPage.tsx:188-201`; `features/relatorios/relatorios-helpers.ts:90-100`; `features/relatorios/RelatoriosPage.tsx:815-816`; `features/dashboard/components/DashboardKpiGrid.tsx:120`; `features/agenda/AgendaPage.tsx:299-300`.
 - **Problema:** "Total pendente" soma a pagar + a receber; faixa de vencidas soma tudo e leva só a `/contas-pagar?status=VENCIDA`; "Comprometimento mensal" soma recorrências a pagar e a receber; contador sem o filtro de responsável; barra do KPI vira 100% com projetado negativo; "Total a pagar/receber" da Agenda soma contas já liquidadas.
 - **Impacto:** números sem significado claro.
 - **Correção:** separar pagar/receber; revisar ou remover a barra; na Agenda separar "em aberto" de "total do mês" (como `pending-items.ts:20`).
 
 #### BUG-45 — Lote de conciliação de fatura contorna restrições de estorno
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (estorno não gera reembolso: bloqueado na criação e ignorado no preenchimento em lote) · **Origem:** features-c
 - **Onde:** `features/conciliacao/ConciliacaoFaturaLote.tsx:20, 24`; `features/conciliacao/ConciliacaoFaturaCampos.tsx:64`; `features/conciliacao/conciliacao-fatura-form.ts:98-106`.
 - **Problema:** "Gerar reembolso = Sim" em lote liga `gerarReembolso` também em itens negativos; `montarReembolso` usa `|valor|`.
 - **Impacto:** estorno de −R$ 50 gera pedido de reembolso de R$ 50 a receber.
 - **Correção:** no lote, ignorar itens com `valor <= 0`; em `montarCriacao`, recusar reembolso com `item.valor <= 0`.
 
 #### BUG-46 — Prévia de parcelas do cartão pula ou duplica competência em compras no fim do mês
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (`parcelas-cartao.ts`: competência de cada parcela a partir da fatura da 1ª parcela) · **Origem:** features-c
 - **Onde:** `features/compras-planejadas/RealizarCompraPlanejadaPage.tsx:129-150`.
 - **Problema:** `new Date(year, month-1+parcelaIndex, day)` estoura o mês (31/01 + 1 mês = 03/03).
 - **Impacto:** prévia mostra fev, abr, abr (sem março); é só prévia, mas pode divergir do backend.
 - **Correção:** somar meses à competência da 1ª parcela; idealmente obter a prévia do backend (como `PreviaReembolsoCell`).
 
 #### BUG-47 — Comparativo de orçamento desalinha meses quando uma consulta falha
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (mês que falhou aparece como "—" e fica fora de média e máximo, com aviso) · **Origem:** features-c
 - **Onde:** `features/orcamento/pages/OrcamentoPage.tsx:166-169, 187, 191`.
 - **Problema:** `datasets` filtra queries sem dado e depois é indexado pela posição de `competencias`.
 - **Impacto:** valores de abril aparecem na coluna de março; média e máximo errados.
 - **Correção:** `queries.map(q => q.data)` sem filtrar, tratando `undefined` por coluna ("—").
 
 #### BUG-48 — `ConfirmDialog`: efeito depende de `onClose`/`loading`; cancelar habilitado durante loading
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (`onClose`/`loading` em ref, efeito só em `open`, "Cancelar" desabilitado durante o envio) · **Origem:** ui-base
 - **Onde:** `components/feedback/ConfirmDialog.tsx:38-89, 121`.
 - **Problema:** com `onClose` inline, cada re-render do pai e a troca de `loading` remontam o efeito (foco volta ao gatilho e pula para "Cancelar"); "Cancelar" não é desabilitado em loading.
 - **Impacto:** foco instável; cancelamento durante operação em voo.
 - **Correção:** refs para `onClose`/`loading`, depender só de `open`; `disabled={loading}` no cancelar.
 
 #### BUG-49 — `downloadBlob` revoga a URL no mesmo tick
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (URL revogada só após 30 s; no iOS instalado usa o compartilhamento de arquivos) · **Origem:** ui-base
 - **Onde:** `shared/export/workbook.ts:396-406` (`setTimeout(…, 0)`).
 - **Problema:** revogar imediatamente pode cancelar o download em Safari/iOS (não verificado em runtime); em PWA standalone no iOS, `<a download>` com blob é instável.
 - **Impacto:** exportação que não baixa em iOS.
 - **Correção:** revogar após alguns segundos; no iOS standalone, oferecer `navigator.share({files})`.
 
 #### BUG-50 — Dashboard: mês atual fixado no carregamento do módulo e saldos defasados
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-b
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (mês de referência pela data de Brasília, recalculado ao limpar; saldo por conta respeita as contas filtradas; `staleTime` de 30 s) · **Origem:** features-b
 - **Onde:** `features/dashboard/pages/DashboardPage.tsx:34` (`CURRENT_MONTH`), `:43-47` + `:214`.
 - **Problema:** PWA aberto na virada do mês mantém o mês antigo como padrão; "Saldo por conta" vem da lista de opções com `staleTime` de 5 min e ignora filtro de conta/mês, enquanto o KPI "Saldo Atual" tem 30 s.
 - **Impacto:** os dois saldos podem divergir após uma baixa.
@@ -637,48 +637,48 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 ### 3.5 Clean code
 
 #### CC-01 — Tipagem frouxa no eixo pagar/receber
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** financeiro
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (discriminante `tipo: 'pagar' | 'receber'`; `AnyFinanceiroModuleConfig` com funções em sintaxe de método substitui `<any, any, any>`; casts `Record<string, unknown>` do formulário removidos) · **Origem:** financeiro
 - **Onde:** `FinanceiroModuleConfig<any, any, any>` em `fin/FinancialAccountFormPage.tsx:24`, `fin/FinancialAccountListPage.tsx:170`, `FAF/useFinancialAccountForm.ts:69`; casts `(detail as Record<string, unknown>)` em `FAF/useFinancialAccountForm.ts:232-243, 285-293, 509`; `isPagar` por `routeBase.includes('pagar')` (`fin/FinancialAccountListPage.tsx:179`).
 - **Problema/impacto:** foi o que permitiu API-01 e a coluna `responsavelNome` de BUG-17.
 - **Correção:** tipo `ContaDetalheComum` e discriminante `config.tipo: 'pagar' | 'receber'`.
 
 #### CC-02 — `QuickLaunchButton.tsx` com 1.348 linhas e submit duplicado
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: submit único `launchConta` para "Lançar" e "Salvar e lançar outro", `onClose` em ref, `aria-pressed` nas abas de tipo e `QLValorInput` sobre o `CurrencyInput`. A divisão do arquivo em `useQuickLaunchForm`/`QuickLaunchPagadores`/`QuickLaunchTransferForm` fica para a onda de layout do modal, PROD-09) · **Origem:** ui-base
 - **Onde:** `components/quick-launch/QuickLaunchButton.tsx:540-629` vs `:647-727` (mesmo `base` + `buildLaunchFn`); `:25-44` (`QLValorInput` reimplementa parse de moeda); `:378-422` (efeito depende de `onClose`, recriado a cada render do pai em `:106`); `:814-825` (abas de tipo sem `aria-pressed`).
 - **Problema:** duas cópias do submit que diferem em `contaVinculadaOrigemId` e `onSuccess`; re-render do layout com o modal aberto refaz foco/scroll-lock.
 - **Impacto:** correções precisam ser feitas duas vezes (como em API-03).
 - **Correção:** extrair `useQuickLaunchForm` (payload único `buildPayload({forcarProximaFatura, vincular})`), `QuickLaunchPagadores`, `QuickLaunchTransferForm`; `onClose` em ref. Há 1.049 linhas de teste, mas com ComboBox/DateInput/CurrencyInput mockados.
 
 #### CC-03 — API inconsistente entre componentes compartilhados; badges e cards duplicados
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base, financeiro
+**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: `DateInput` aceita `aria-label`/`id`/`name`/`onBlur`; `Button` como link respeita `disabled`/`loading`/`aria-label`/`title`; `StatusBadge` com `info` próprio; `InfoCard` e status de faturas/recorrência no componente comum; `FormField` com `useId`. Pendente: `NeonBadge` e a renomeação de `neon-ledger`/`NeonLedgerLayout`, que mexem no tema e ficam com a onda de layout) · **Origem:** ui-base, financeiro
 - **Onde:** `components/forms/ComboBox.tsx:29-33` (`'aria-label'`, `id`, `name`) × `components/forms/DateInput.tsx:7-17` (`ariaLabel`, sem `id`/`name`/`onBlur`/`min`/`max`); `components/data/IconActionButton.tsx:13,24` (`type` descartado); `components/ui/Button.tsx:39,52-57` (como link ignora `disabled`/`loading`/`aria-label`/`title`); `components/data/StatusBadge.tsx:4,8` (`info` idêntico a `success`); `components/forms/FormPrimitives.tsx:7-11`; `components/layout/FilterField.tsx:120-128`; três `StatusBadge` (`fin/FaturasPage.tsx:106`, `fin/RecurrenceDetailPage.tsx:13`, `components/data/StatusBadge`) + `NeonBadge`; `InfoCard` duplicado (`fin/MovimentacaoDetailPage.tsx:11`, `fin/RecurrenceDetailPage.tsx:41`); pasta `components/neon-ledger`/`NeonLedgerLayout` enquanto o tema se declara "Carbon — sem neon/glow" (`styles/theme.css:6,67`; glow em `layouts/NeonLedgerLayout.tsx:216,342,392`).
 - **Problema:** convenções diferentes para o mesmo papel.
 - **Correção:** padronizar em `aria-label` + `id`; `FilterField`/`FormField` gerando `id` com `useId`; unificar badges em `StatusBadge` (com `info` próprio); renomear para `AppLayout`/`components/ui`.
 
 #### CC-04 — Pequenos pontos em `shared/`
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (datetime ISO formatado pela data; `parseDateGroupHeader` sem "NaN"; `esc` escapa `'`; laço de conta pai com visitados; vencimento vazio → `undefined`; `@page` com margem de 8 mm) · **Origem:** ui-base
 - **Onde:** `shared/date.ts:13-19` (`formatDateBR` com datetime ISO pode exibir o dia anterior); `shared/export/printReportShared.ts:89-93` (`parseDateGroupHeader` devolve "NaN …" com datetime), `:7-13` (`esc` não escapa `'`; hoje sem impacto); `shared/conta-gerencial.ts:68-73` (`while` sem proteção contra ciclo em `contaPaiId`); `shared/filters.ts:47-50` (`dataVencimentoInicial/Final` passam `''` enquanto emissão usa `|| undefined`); `shared/export/printReport.ts:105` e `printReportMobile.ts:122` (`@page{margin:0}` corta conteúdo em impressoras sem borda zero).
 - **Correção:** `value.slice(0,10)` antes de formatar; `Set` de visitados no laço; normalizar `''` → `undefined`.
 
 #### CC-05 — Duplicações e sobras pequenas no core
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** core
+**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: `ListQueryBase` único em `types/api.ts`; `tsconfig` inclui `tests/e2e` e configs; `.claude/launch.json` aponta para `../controle-financeiro-backend`; 404 sem `<a>` dentro de `<button>`. Os helpers `getPaged/getById/post/put` dos serviços HTTP ficam com a onda de API/arquitetura) · **Origem:** core
 - **Onde:** `ListQueryBase` definido três vezes (`types/cadastros.ts:11`, `types/compras-planejadas.ts:9`, `types/financeiro.ts:42`); helpers `getPaged/getById/post/put` reimplementados em `services/http/cadastros-api.ts`, `compras-planejadas-api.ts`, `financeiro-api.ts`, `importacoes-whatsapp-api.ts`; `/tsconfig.json:20` não inclui `tests/e2e`, `playwright.config.ts`, `vitest.config.ts` (sem typecheck); `/.claude/launch.json:14` aponta `cwd: ../backend/...`, caminho inexistente; `routes/NotFoundPage.tsx:11-13` (`<Link>` dentro de `<Button>`).
 - **Correção:** limpeza oportunista. (Textos sem acento do mesmo achado estão em UX-W-27; BOMs em LMP-10; `error.message` cru em UX-W-30.)
 
 #### CC-06 — Arquivos com JSX comprimido em linhas de 500–2.000 caracteres
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (commit só de formatação com Prettier nos arquivos listados) · **Origem:** features-c
 - **Onde:** `features/fechamento/FechamentoPage.tsx:13-17, 31-39`; `features/pendencias/PendingCenterPage.tsx:28-41`; `features/conciliacao/ConciliacaoFaturaGrid.tsx`, `ConciliacaoFaturaCampos.tsx`, `ConciliacaoFaturaLote.tsx`, `RateiosCell.tsx`; `features/investimentos/InvestimentosPage.tsx:654-670`; `features/planos/PlanosPage.tsx:517-538`.
 - **Problema/impacto:** componentes inteiros em uma linha; diffs e revisão inviáveis.
 - **Correção:** rodar o Prettier nesses arquivos em commit só de formatação.
 
 #### CC-07 — Campo monetário implementado de três jeitos; filtros de escolha única com `MultiSelectFilter`
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** financeiro, features-c, ui-base
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (`CurrencyInput` com `commitOn="blur"` no lugar do `QLValorInput`; `ReembolsoModal` com `CurrencyInput` e `DateInput`; `formatCurrencyBRL` no lugar de `Intl`/`toLocaleString` avulsos; `SelectFilter` nos filtros de escolha única) · **Origem:** financeiro, features-c, ui-base
 - **Onde:** `CurrencyInput` × `<input type="number">` (`fin/ReembolsoModal.tsx:165-174`) × `ValorInput` caseiro (`FAF/ResponsaveisChipsSection.tsx:172-207`) × `QLValorInput` (`components/quick-launch/QuickLaunchButton.tsx:25-44`); data nativa em `fin/ReembolsoModal.tsx:269`; `Intl.NumberFormat`/`toLocaleString` avulsos (`FAF/TermsValueSection.tsx:207-208`, `FAF/ResponsaveisChipsSection.tsx:151-154, 186`) em vez de `formatCurrencyBRL`; `MultiSelectFilter` com `next[0]` em `fin/MovimentacoesPage.tsx:441-447`, `fin/RecurrenceListPage.tsx:175-183`, `features/importacoes-whatsapp/ImportacoesWhatsappPage.tsx:142-167`.
 - **Problema:** cada reimplementação tem seu próprio bug de parse (BUG-13d, BUG-33, BUG-38); a UI sugere multi-seleção onde só um valor vale.
 - **Correção:** um único `CurrencyInput` e `formatCurrencyBRL`; `SelectFilter` para escolha única.
 
 #### CC-08 — Avisos de depreciação do antd no console (Família/WhatsApp/Convite)
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** telas, features-c
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (`Alert title`, `Space orientation`, `List` trocado por lista simples; teste garante ausência de aviso de depreciação) · **Origem:** telas, features-c
 - **Onde:** `features/familia/AceitarConvitePage.tsx:76` e `features/familia/FamiliaPage.tsx:310` (`<Space direction="vertical" orientation="vertical">`, as duas props juntas); `features/agente/WhatsappVinculoPage.tsx` (`Alert message`, `List` deprecated, `Form.Item` com mais de um filho).
 - **Problema:** o `Form.Item` com mais de um filho pode não estar controlando o campo.
 - **Correção:** `message`→`title`, só `orientation`; corrigir o `Form.Item`.
@@ -1195,54 +1195,54 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** reduzir a `@theme`, base, safe-area, `quick-launch-open`, overrides antd ainda válidos e `@media print`; mover `review-*`, `agent-markdown`, `login-page*`, `totalizador-card` para CSS ao lado dos donos. Risco baixo — validar com capturas/E2E.
 
 #### LMP-02 — `public/sw.js` é um worker legado que só roda em dev e aponta para ícone inexistente
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** core, features-c, telas
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (`public/sw.js` só importa `push-handler.js`; `check-pwa-assets` valida isso) · **Origem:** core, features-c, telas
 - **Onde:** `/public/sw.js:13-14` (`/logo192.png` não existe; `scripts/check-pwa-assets.mjs:29` proíbe essa referência em `push-handler.js`); `features/alertas/AlertasConfigPage.tsx:23, 193, 251` (registra `/sw.js`); `/eslint.config.js:83-90`.
 - **Problema:** quase idêntico a `public/push-handler.js`; no build é sobrescrito pelo `sw.js` do Workbox (confirmado no `dist/` pelo relatório `core`), então em dev o push usa um arquivo duplicado e divergente.
 - **Correção:** reduzir a `importScripts('/push-handler.js')` ou remover e ligar `devOptions.enabled` para testar push.
 
 #### LMP-03 — Dependências sem uso e desatualizadas
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** core
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (removidas `@tanstack/react-virtual`, `date-fns`, `@tailwindcss/container-queries`, `@tailwindcss/forms` e `autoprefixer`; PostCSS só com `@tailwindcss/postcss`) · **Origem:** core
 - **Onde:** `/package.json:30,33` (`@tanstack/react-virtual`, `date-fns`: zero imports), `:50-51` (`@tailwindcss/container-queries`, `@tailwindcss/forms`: sem `@plugin`), `:62` (`autoprefixer`, redundante com `@tailwindcss/postcss` v4, referenciado em `/postcss.config.js:4`).
 - **Estado:** `npm audit --omit=dev`: 0 vulnerabilidades; `npm outdated`: tudo em minor/patch atrás (axios, antd, react, vite, react-router); majors disponíveis sem urgência (vitest 5, vite-plugin-pwa 2, typescript 7, jsdom 31, @hookform/resolvers 7).
 - **Correção:** remover as quatro primeiras; testar a remoção do autoprefixer.
 
 #### LMP-04 — Código morto em `features/financeiro`
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** financeiro (sem severidade na origem)
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM · **Origem:** financeiro (sem severidade na origem)
 - **Onde:** `fin/FaturasPage.tsx:67-74` (`buildInitialFilters`); `fin/RecurrenceListPage.tsx:141` (`exportColumns`), `:92-93` (`resumo.total`/`valorTotal` não exibidos); `fin/MovimentacoesPage.tsx:50-55` (`isPwa` local — também apontado por ui-base e core), `:368-377` (`exportColumns` "para fallback CSV"); `fin/module-config.tsx`: `columns` (`:563-571, :680-688`), `formDescription`, `listDescription` (sempre `''`), `gerarOcorrencias`, `pausarRecorrencia`, `encerrarRecorrencia` (só testes), `statusOptions`/`statusFilterOptions` (`:150-159, 759`), campo `recorrenciaGerarAteData`, `loadResponsavelOptions` (`:334-344`, mesma consulta de `loadPagadorOptions`), `buildResponsaveisPayload` (duplicata após API-01); `FAF/field-classes.ts:8` (`nativeFieldClass`; `nativeFieldWithPaddingClass` é alias idêntico); `fin/FinancialAccountListPage.tsx:167, 171` (prop `embedded`), `:695-696` (div vazia); `FAF/SummarySidebar.tsx:495, 503, 636, 792` (checagens `id !== 'novo'` mortas), `:386` (`isValid` sem uso); `FAF/TermsValueSection.tsx:69-71` (`handleParcelaModeToggle` é só repasse); uma entre `fin/ImportarFaturaPage.tsx` e `fin/ImportarFaturaModal.tsx` (BUG-04).
 - **Correção:** remover.
 
 #### LMP-05 — Código morto em cadastros, dashboard e relatórios
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-b (sem severidade na origem)
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (o `BankIconPicker` virou seletor de símbolos acessível) · **Origem:** features-b (sem severidade na origem)
 - **Onde:** `features/cadastros/module-config.tsx:880-941` (62 linhas que reatribuem os mesmos valores), `:103-104` (`listDescription`/`formDescription` não renderizados); `features/cadastros/MasterDataListPage.tsx:159-161` (`setFiltersState` é só repasse); `features/cadastros/BankIconPicker.tsx:20-22, 30, 75-82` (`BANK_LOGOS` vazio e ramo `hasLogos` inalcançável); `features/cadastros/MasterDataFormPage.tsx:557-559` (`min`/`max`/`step` em input de texto), `:519-523` (`addNewLabel` sem `onAddNew`); `features/dashboard/components/DashboardKpiGrid.tsx:10-13, 51-58` (`trend`); `DashboardPendingActions.tsx:11` (`onLiquidar`); `DashboardTransactionList.tsx:82-92`; `DashboardOperationalAgenda.tsx:25-27`; `features/relatorios/use-report-data.ts:29-30` (`deferredContasGerenciaisSearch`/`deferredResponsaveisSearch`); `features/cadastros/PessoaResumoFinanceiroPage.tsx` (página sem link de entrada — BUG-16).
 - **Correção:** remover.
 
 #### LMP-06 — Código morto nas demais features
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-c (sem severidade na origem)
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (o `sortBy` de Importações do WhatsApp foi mantido: o backend aceita `SortBy`) · **Origem:** features-c (sem severidade na origem)
 - **Onde:** `features/fechamento/useMonthClosingChecklist.ts` (137 linhas) + teste (189 linhas): nenhum import fora do próprio teste; aponta rotas (`/agenda?status=VENCIDA`) que a Agenda não suporta; `features/conciliacao/conciliacao-fatura-form.ts:122-124` (`aplicarCampoEmLote`, só testes); `features/investimentos/InvestimentosPage.tsx:476-477, 487` (`totalAplicado`/`totalAtual` descartados com `void`); `features/compras-planejadas/ComprasPlanejadasListPage.tsx:307` (`exportColumns`), `:126` (`useMemo` trivial), `:32, 36` (imports de tipo sem uso); `features/simulador/SimuladorCompraPage.tsx:235-239` (ramo inalcançável); `features/importacoes-whatsapp/ImportacoesWhatsappPage.tsx:253-254` (`sortBy`/`sortDirection` sem coluna ordenável); `features/seguranca/ApiKeysPage.tsx:40-44` e `ConfiguracaoLlmPage.tsx:74-78` (`setState` no cleanup de unmount não tem efeito).
 - **Correção:** remover. (`comprasPlanejadasApi.atualizar` passa a ser usado com BUG-05.)
 
 #### LMP-07 — Código morto na base de UI
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base (sem severidade na origem)
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (ícones de filtro compartilhados; `size` da tabela passa a controlar a densidade; `children` do `ConfirmDialog` mantido para ARQ-03) · **Origem:** ui-base (sem severidade na origem)
 - **Onde:** `components/data/AppDataTable.tsx`: `size` (`:76`), `responsive`/`ellipsis` (`:47-48`) declarados e ignorados, ramo duplicado em `renderSortIcon` (`:216-232`), `style` duplicado no `<th>` (`:631` e `:638`), `role="table"` redundante (`:619`), `DropdownChevron` (`:235-241`) duplicando `CheckIcon`/`ChevronIcon` de `SelectFilter.tsx`/`MultiSelectFilter.tsx`; `components/data/IconActionButton.tsx:13,24` (prop `type`); `components/filters/SavedViewsDropdown.tsx:17` (`dropdownRef`), `:22` (desestrutura só para descartar); `components/feedback/ConfirmDialog.tsx:10,118` (prop `children` sem consumidores); `layouts/NeonLedgerLayout.tsx:20-47` (chaves órfãs de `navIcons`); `constants/navigation.ts` (`NavItem.icon` nunca lido).
 - **Correção:** remover.
 
 #### LMP-08 — Código morto no core
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** core (sem severidade na origem)
+**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: removidos `setToken`, `useFamiliaAtual`, estado morto do app-shell, `useNotificationCount`, rotas placeholder e `recorrencias.listarAtivas`. `permissions/setPermissions` ficam para SEG-09, na onda de segurança) · **Origem:** core (sem severidade na origem)
 - **Onde:** `store/auth-store.ts`: `permissions`, `setPermissions`, `setToken` (só em teste), `useFamiliaAtual`; `store/app-shell-store.ts`: `collapsed`, `setCollapsed`, `useSidebarCollapsed` (o layout usa estado próprio em `localStorage`, `layouts/NeonLedgerLayout.tsx:53,140`); `store/notification-store.ts:30` (`useNotificationCount`); `routes/route-definitions.tsx:33` (`placeholderRouteObjects` vazio) e o spread em `routes/router.tsx:137`; `services/http/financeiro-api.ts:195` (`recorrencias.listarAtivas`); `test/query-helpers.tsx:1` (`import React`).
 - **Correção:** remover (ou preencher `permissions` ao resolver SEG-09).
 
 #### LMP-09 — Arquivos soltos na raiz e script quebrado
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** core, ui-base, telas (sem severidade na origem)
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM · **Origem:** core, ui-base, telas (sem severidade na origem)
 - **Onde:** `/coverage_stderr.txt` (log de 5 testes falhando, commitado em 26/08; nenhuma referência); `/.branch-sync` (conteúdo `synced`; nenhuma referência); `/scripts/security-check.sh` (não referenciado em `package.json` nem no CI; quebrado: `echo "Audit passed" -ForegroundColor Green` é resto de PowerShell, `if [ $? -ne 0 ]` inalcançável com `set -e`, `npm outdated` encerra com erro).
 - **Correção:** remover os dois arquivos; remover ou reescrever o script.
 
 #### LMP-10 — BOM UTF-8 no início de arquivos
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** features-b, features-c, ui-base, core (sem severidade na origem)
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM · **Origem:** features-b, features-c, ui-base, core (sem severidade na origem)
 - **Onde:** `styles/theme.css` (antes do `@import`), `components/data/ExportButton.tsx`, `components/ui/Button.tsx`, `components/filters/SavedViewsDropdown.tsx`, `components/quick-launch/QuickLaunchButton.tsx`, `features/cadastros/PessoaResumoFinanceiroPage.tsx`, `features/dashboard/components/DashboardPendingActions.tsx` e `.test.tsx`, `features/conciliacao/NovaConciliacaoModal.tsx`, `features/conciliacao/ConciliacaoListPage.tsx`, `features/simulador/SimuladorCompraPage.tsx`, `features/simulador/usePurchaseSimulator.ts`, `features/fechamento/useMonthClosingChecklist.ts`, `routes/route-definitions.tsx`, `services/http/conciliacoes-api.ts`, `services/http/pessoas-api.ts`, `types/anexos.ts`, `types/conciliacao.ts` (o relatório `core` estima ~15 arquivos além dos seus).
 - **Correção:** remover os BOMs em commit único.
 
 #### LMP-11 — Documentação desatualizada
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** core, ui-base, telas (sem severidade na origem)
+**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (README e AGENTS reescritos, `.env.example` atualizado, documentos históricos em `docs/historico/`, Central de pendências atrás de `VITE_PRODUCT_PENDING_ENABLED` também na rota) · **Origem:** core, ui-base, telas (sem severidade na origem)
 - **Onde:**
   - `/README.md:3-4` (badges apontam para outro repositório e para `frontend-ci.yml`; o workflow é `ci.yml`), `:6-17, 61-72` (stack sem TanStack Query, Tailwind, PWA/Workbox, Playwright, recharts; 10 das ~35 rotas; sem `pwa:check`, `test:e2e`, `contracts:check`, `typecheck`), `:12` e `/docs/00_BOOTSTRAP_FRONTEND.md:10` (UI descrita como "Ant Design"), `:76` ("70% branches"; `vitest.config.ts:26` exige 80), `:77` ("SonarQube integrado"; o scan é pulado).
   - `/AGENTS.md:24` (regra de `src/types/` diverge da prática `ApiContract<Api.X>`; a fonte é `contracts/openapi.json`, não o Swagger vivo).
@@ -1256,7 +1256,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** manter README (corrigido), AGENTS, `API_CONTRACT_IMPLEMENTATION`, `SECURITY_IMPLEMENTATION`, `REPORTS_IMPLEMENTATION` e `SHARED_TABLE_STANDARD` como referência viva; mover o resto para `docs/historico/` ou apagar.
 
 #### LMP-12 — Comentários e textos internos que divergem do código
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** financeiro, features-b, features-c, ui-base (sem severidade na origem)
+**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: comentários e textos corrigidos; conciliação valida o tamanho do PDF no cliente. O comentário de `theme.css` fica com a onda de layout, junto de LMP-01) · **Origem:** financeiro, features-b, features-c, ui-base (sem severidade na origem)
 - **Onde:** `fin/module-config.tsx:562, 679` (`formDescription` "rateio e parcelamento coerentes com o backend", nunca exibido); `fin/FinancialAccountFormPage.tsx:133` (toggle de reembolso só na criação, enquanto a edição usa `ReembolsoModal`/`reembolsos.criar` — dois caminhos com regras diferentes: conta vinculada 1:1 × grupo); `fin/MovimentacoesPage.tsx:367` ("Kept for CSV fallback"); `features/cadastros/module-config.tsx:255`; `features/relatorios/RelatoriosPage.tsx:91` (lista o filtro de responsável como compartilhado por 6 abas); `features/seguranca/ApiKeysPage.tsx:21-22, 39` e `ConfiguracaoLlmPage.tsx:73` (afirmam que a chave "some da memória" por um cleanup inócuo); `features/agente/WhatsappVinculoPage.tsx:223-225, 301` ("número da família" para um bridge único e global); `features/conciliacao/ConciliacaoFaturaPage.tsx:168` ("PDF de até 128 MB e 20 páginas" não validado no cliente); `components/quick-launch/QuickLaunchButton.tsx:486-489` (mapeamento pessoa/membro diferente do payload); `styles/theme.css:6,67` ("sem neon/glow") e `/index.html:19` ("NeonLedger Design System").
 - **Correção:** corrigir ou remover junto com os itens relacionados.
 
@@ -1265,60 +1265,60 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 Os itens PROD-02 a PROD-11 são as "Propostas de layout" do relatório `ui-base`; não tinham severidade na origem e vários dependem de achados acima (indicados em cada um).
 
 #### PROD-01 — Realizar compra planejada não permite informar o valor real pago
-**Severidade:** MÉDIO · **Status:** Aberto · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Aberto (depende do backend: `RealizarCompraPlanejadaRequest` não tem campo de valor; o front só pode enviar o valor real depois que o contrato aceitar) · **Origem:** features-c
 - **Onde:** `features/compras-planejadas/RealizarCompraPlanejadaPage.tsx:331-342, 621`; `backend:ComprasPlanejadasContracts.cs:60-70` (request sem campo de valor).
 - **Problema:** a conta a pagar é gerada sempre com o `valorEstimado`.
 - **Impacto:** planejou R$ 4.000, comprou por R$ 3.650 → lançamento sai com R$ 4.000 e precisa ser corrigido depois (ou na fatura, parcela por parcela).
 - **Correção:** campo "Valor da compra" pré-preenchido com a estimativa, enviado no request (front + back); a prévia de parcelas passa a usar esse valor.
 
 #### PROD-02 — Shell com variáveis de layout e largura máxima
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: `main` com largura máxima de 1560 px centralizada. Variáveis `--header-h`/`--sidebar-w` em `:root` ficam com a onda de layout, que é dona de `theme.css`) · **Origem:** ui-base
 - **Onde:** `layouts/NeonLedgerLayout.tsx`; `styles/theme.css`.
 - **Problema/impacto:** alturas e larguras presumidas (UX-W-13); em monitores largos o conteúdo estica até a borda.
 - **Correção:** `--header-h`, `--sidebar-w`, `--safe-top/bottom` em `:root`; header com altura fixa; `main` com `max-width` (ex.: 1560 px, valor já validado em `/docs/LAYOUT_LISTAS_ROLLBACK_2026_10_15.md`) centralizado.
 
 #### PROD-03 — Header mais limpo com menu do avatar
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Aberto (reorganização do header e menu do avatar fica com a onda de layout, junto de UX-W-13/UX-W-33/UX-M-17) · **Origem:** ui-base
 - **Onde:** `layouts/NeonLedgerLayout.tsx:190-266`.
 - **Correção:** logo + breadcrumb à esquerda; à direita "Lançar", sino de notificações (hoje só no menu "Conta") e menu do avatar com nome, espaço ativo, Espaços e Sair; remove o `Select` solto e o botão Sair vermelho permanente (UX-W-13, UX-W-33, UX-M-17).
 
 #### PROD-04 — Sidebar com hierarquia, favoritos e menos itens
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: `aria-current` nos itens ativos, `aria-expanded` nos grupos e rótulo acessível nos ícones da sidebar recolhida. Favoritos/recentes e a nova hierarquia ficam com a onda de layout) · **Origem:** ui-base
 - **Onde:** `layouts/NeonLedgerLayout.tsx`; `constants/navigation.ts`.
 - **Correção:** títulos de grupo neutros; "Favoritos/Recentes" no topo; "Conta" (LLM, API keys) no menu do avatar; `aria-current`, `aria-expanded`, rótulos nos ícones quando recolhida (UX-W-16).
 
 #### PROD-05 — Listagens: chips de filtros ativos, cabeçalho sticky, densidade e skeleton
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: contagem de filtros ativos no botão de filtros e `size` da tabela controlando a densidade. Chips de filtros, cabeçalho sticky e skeleton ficam com a onda de layout, junto de UX-W-11/14/18) · **Origem:** ui-base
 - **Onde:** `components/data/AppDataTable.tsx`; `components/layout/FilterCard.tsx`.
 - **Correção:** chips dos filtros ativos + "Limpar"; cabeçalho da tabela `sticky`; densidade configurável (o `size` já existe na assinatura); skeleton na primeira carga e overlay nas seguintes; estado vazio com ação (UX-W-11, UX-W-14, UX-W-18).
 
 #### PROD-06 — `FormField` único e alturas de controle padronizadas
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: `FormField` com `id` automático, dica e erro associados, já usado no lançamento rápido. A migração dos demais formulários e a padronização de alturas acompanham A11Y-02 na onda de layout) · **Origem:** ui-base
 - **Onde:** `components/forms/FormPrimitives.tsx`.
 - **Correção:** `FormField` (label + controle + erro + hint, com `id` automático) no lugar dos `<div className="space-y-2"><label>` repetidos; uma altura por contexto (44 px filtros, 52 px formulários) (A11Y-02).
 
 #### PROD-07 — Tema claro/escuro/sistema com alternância no menu do avatar
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Aberto (depende de UX-W-03, tema claro, na onda de layout) · **Origem:** ui-base
 - **Onde:** `styles/theme.css`; `app/AppProviders.tsx:11`.
 - **Correção:** depende de UX-W-03.
 
 #### PROD-08 — Bottom nav de 5 posições com ação central
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base, telas
+**Severidade:** BAIXO · **Status:** Aberto (bottom nav de 5 posições fica com a onda de layout, junto de UX-M-01/UX-M-02) · **Origem:** ui-base, telas
 - **Onde:** `layouts/NeonLedgerLayout.tsx:391, 512-537`.
 - **Correção:** Início · Lançamentos (Movimentações, com abas Pagar/Receber) · **＋ Lançar** (central, substitui o FAB) · Faturas · **Mais** (abre o drawer); rótulos em 11–12 px sem maiúsculas, `aria-current`, alvo ≥ 48 px; elimina o hambúrguer duplicado (UX-M-01, UX-M-02). O relatório `telas` sugere variante Home · Pagar · + Lançar · Receber/Cartões · Mais.
 
 #### PROD-09 — Modais como sheets no mobile
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: filtros em sheet único com contador, ver BUG-37. Lançamento rápido em tela cheia com ações acima do teclado fica com a onda de layout, UX-M-07) · **Origem:** ui-base
 - **Onde:** `components/quick-launch/QuickLaunchButton.tsx`; `components/layout/FilterCard.tsx`.
 - **Correção:** lançamento rápido em tela cheia com `dvh`, ações fixas acima do teclado (`visualViewport`), tipo (pagar/receber/transferir) como segmented control fixo; filtros em sheet com opções inline e contador no botão (UX-M-07, BUG-37, A11Y-04).
 
 #### PROD-10 — Campos pensados para toque
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: `enterKeyHint`/`autoComplete` na descrição do lançamento rápido; `DateInput` aceita `id`/`name`/`onBlur`. Data nativa em `pointer: coarse` e `ComboBox` em sheet ficam com a onda de layout) · **Origem:** ui-base
 - **Onde:** `components/forms/DateInput.tsx` (`inputMode="none"`); `components/forms/ComboBox.tsx`.
 - **Correção:** considerar `<input type="date">` nativo em `pointer: coarse`; `ComboBox` com lista em sheet no mobile; `enterKeyHint`/`autoComplete` adequados (`inputMode="decimal"` já está correto em `CurrencyInput`).
 
 #### PROD-11 — Cards de listagem no mobile: ordenar, menu de ações e "carregar mais"; offline e movimento reduzido
-**Severidade:** BAIXO · **Status:** Aberto · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: aviso "Sem conexão" no shell. "Ordenar por", menu de ações e "carregar mais" nos cards, `overscroll-behavior` e `prefers-reduced-motion` em `theme.css` ficam com a onda de layout) · **Origem:** ui-base
 - **Onde:** `components/data/AppDataTable.tsx:478-615`; `components/layout/ListPageShell.tsx:41`; `styles/theme.css:168-172`.
 - **Correção:** "Ordenar por"; ações por swipe ou menu "⋯" em vez de 3–4 ícones de 28 px; "Carregar mais"/scroll infinito no lugar de Anterior/Próxima + seletor de tamanho; indicador "sem conexão" no shell; `overscroll-behavior-y: contain` no `body`; respeitar `prefers-reduced-motion` nas animações `animate-in` e no `blur` do fundo.
 
