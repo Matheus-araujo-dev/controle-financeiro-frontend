@@ -113,6 +113,8 @@ describe('FinancialAccountListPage — export column lambdas (real richExport/pr
   }
 
   beforeEach(() => {
+    // Os testes interagem com todos os filtros: abre "Mais filtros" (PROD-05).
+    localStorage.setItem('filter-card-expanded', '1');
     queryClient = createTestQueryClient();
     sessionStorage.clear();
     clearPrintFrames();

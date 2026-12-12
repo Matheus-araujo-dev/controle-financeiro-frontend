@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { Button } from '../ui/Button';
@@ -10,6 +10,53 @@ interface FilterCardProps {
   onClear?: () => void;
   /** Quantidade de filtros ativos, exibida no botão do mobile (PROD-05/PROD-09). */
   activeCount?: number;
+  /**
+   * Filtro principal (normalmente a busca), sempre visível — inclusive no celular, fora do sheet.
+   * Quando informado, os demais filtros ficam recolhidos em "Mais filtros" no desktop (PROD-05).
+   */
+  primary?: ReactNode;
+  /** Filtros ativos em forma de chips removíveis (PROD-05/UX-W-14). */
+  chips?: FilterChip[];
+}
+
+export interface FilterChip {
+  key: string;
+  label: string;
+  onRemove: () => void;
+}
+
+/** Lembra se o usuário deixa "Mais filtros" aberto (preferência de quem filtra muito). */
+export const EXPANDED_STORAGE_KEY = 'filter-card-expanded';
+
+function readExpandedPreference() {
+  try {
+    return localStorage.getItem(EXPANDED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function FilterChips({ chips }: { chips: FilterChip[] }) {
+  if (chips.length === 0) return null;
+  return (
+    <ul aria-label="Filtros ativos" className="m-0 flex list-none flex-wrap gap-2 p-0">
+      {chips.map((chip) => (
+        <li key={chip.key}>
+          <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-primary/20 bg-primary/10 pl-3 text-xs font-semibold text-primary">
+            <span className="truncate" title={chip.label}>{chip.label}</span>
+            <button
+              type="button"
+              onClick={chip.onRemove}
+              aria-label={`Remover filtro ${chip.label}`}
+              className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: '16px', lineHeight: 1 }}>close</span>
+            </button>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /**
@@ -17,9 +64,21 @@ interface FilterCardProps {
  * são montados uma única vez, no modo vigente (BUG-37): antes ficavam duplicados (card oculto
  * + sheet), com `id`s repetidos e listeners em dobro.
  */
-export function FilterCard({ children, className = '', onClear, activeCount = 0 }: FilterCardProps) {
+export function FilterCard({ children, className = '', onClear, activeCount = 0, primary, chips = [] }: FilterCardProps) {
   const compact = useMediaQuery(COMPACT_VIEWPORT_QUERY);
   const [open, setOpen] = useState(false);
+  const [expanded, setExpandedState] = useState(readExpandedPreference);
+  const collapsible = primary !== undefined;
+  const moreId = useId();
+
+  function setExpanded(value: boolean) {
+    setExpandedState(value);
+    try {
+      localStorage.setItem(EXPANDED_STORAGE_KEY, value ? '1' : '0');
+    } catch {
+      // Sem storage (modo privado): a preferência vale só nesta tela.
+    }
+  }
   const sheetOpen = compact && open;
 
   // Ao girar o aparelho/alargar a janela com o sheet aberto, ele fecha em vez de reaparecer depois.
@@ -38,10 +97,32 @@ export function FilterCard({ children, className = '', onClear, activeCount = 0 
 
   if (!compact) {
     return (
-      <div className={`bg-surface-container-low rounded-3xl border border-on-surface/5 p-5 ${className}`}>
-        {children}
+      <div className={`bg-surface-container-low rounded-3xl border border-on-surface/5 p-5 space-y-4 ${className}`}>
+        {collapsible ? (
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-0 flex-1">{primary}</div>
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={moreId}
+              onClick={() => setExpanded(!expanded)}
+              className="flex h-11 items-center gap-2 rounded-xl border border-on-surface/8 px-4 text-sm font-semibold text-on-surface-variant transition-colors hover:text-on-surface"
+            >
+              <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: '18px', lineHeight: 1 }}>tune</span>
+              Mais filtros
+              {activeCount > 0 ? (
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary/20 px-1.5 text-[11px] font-bold text-primary">
+                  {activeCount}
+                </span>
+              ) : null}
+              <span aria-hidden="true" className={`material-symbols-outlined transition-transform ${expanded ? 'rotate-180' : ''}`} style={{ fontSize: '18px', lineHeight: 1 }}>expand_more</span>
+            </button>
+          </div>
+        ) : null}
+        {!collapsible || expanded ? <div id={collapsible ? moreId : undefined}>{children}</div> : null}
+        <FilterChips chips={chips} />
         {onClear && (
-          <div className="flex justify-end mt-3 pt-3 border-t border-on-surface/5">
+          <div className="flex justify-end pt-3 border-t border-on-surface/5">
             <button
               type="button"
               onClick={onClear}
@@ -57,6 +138,8 @@ export function FilterCard({ children, className = '', onClear, activeCount = 0 
   }
 
   return (
+    <div className={`space-y-3 ${className}`}>
+    {primary ? <div>{primary}</div> : null}
     <div className="flex items-center gap-2">
       <button
         type="button"
@@ -142,6 +225,8 @@ export function FilterCard({ children, className = '', onClear, activeCount = 0 
         </div>,
         document.body
       )}
+    </div>
+    <FilterChips chips={chips} />
     </div>
   );
 }
