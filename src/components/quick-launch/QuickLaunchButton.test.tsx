@@ -49,11 +49,18 @@ vi.mock('../forms/ComboBox', () => ({
   )
 }));
 
-vi.mock('../../shared/CurrencyInput', () => ({
-  CurrencyInput: ({ value, onChange }: { value: number; onChange: (value: number | null) => void }) => (
-    <input aria-label="Valor" value={value || ''} onChange={(event) => onChange(Number(event.target.value) || null)} />
-  )
-}));
+vi.mock('../../shared/CurrencyInput', async () => {
+  // O valor principal é simplificado; os valores por pagador (commitOn="blur") usam o componente real.
+  const actual = await vi.importActual<typeof import('../../shared/CurrencyInput')>('../../shared/CurrencyInput');
+  return {
+    CurrencyInput: (props: { value: number; onChange: (value: number | null) => void; commitOn?: 'change' | 'blur' }) =>
+      props.commitOn === 'blur' ? (
+        <actual.CurrencyInput {...props} />
+      ) : (
+        <input aria-label="Valor" value={props.value || ''} onChange={(event) => props.onChange(Number(event.target.value) || null)} />
+      )
+  };
+});
 
 vi.mock('../../features/cadastros/quick-add/QuickAddPessoaModal', () => ({
   QuickAddPessoaModal: ({
@@ -595,7 +602,8 @@ describe('QuickLaunchButton', () => {
 
     // Focus no primeiro chip → mostra raw (focused branch)
     fireEvent.focus(valorInputs[0]);
-    const rawInput = within(dialog).getAllByDisplayValue(/100[,.]00/)[0];
+    const rawInput = valorInputs[0];
+    expect(rawInput).toHaveValue('100');
     fireEvent.change(rawInput, { target: { value: '150,00' } });
     fireEvent.blur(rawInput);
 
@@ -655,7 +663,8 @@ describe('QuickLaunchButton', () => {
 
     const [primeiro] = within(dialog).getAllByDisplayValue(/R\$/);
     fireEvent.focus(primeiro);
-    const raw = within(dialog).getAllByDisplayValue(/50[,.]00/)[0];
+    const raw = primeiro;
+    expect(raw).toHaveValue('50');
     fireEvent.change(raw, { target: { value: '70,00' } });
     fireEvent.blur(raw);
     await waitFor(() => expect(within(dialog).getByDisplayValue(/R\$\s?30,00/)).toBeInTheDocument());

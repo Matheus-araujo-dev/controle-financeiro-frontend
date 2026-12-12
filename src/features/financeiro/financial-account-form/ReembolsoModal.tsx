@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { ComboBox } from '../../../components/forms/ComboBox';
+import { DateInput } from '../../../components/forms/DateInput';
+import { CurrencyInput } from '../../../shared/CurrencyInput';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR } from '../../../shared/date';
 import { financeiroApi } from '../../../services/http/financeiro-api';
@@ -36,7 +38,7 @@ export function ReembolsoModal({
   onClose,
   onSuccess
 }: ReembolsoModalProps) {
-  const [valorTotal, setValorTotal] = useState('');
+  const [valorTotal, setValorTotal] = useState<number | null>(null);
   const [parcelarIgual, setParcelarIgual] = useState(false);
   const [pagadores, setPagadores] = useState<PagadorEntry[]>([]);
   const [addPagadorId, setAddPagadorId] = useState('');
@@ -53,7 +55,7 @@ export function ReembolsoModal({
   // Reset form when modal opens
   useEffect(() => {
     if (!open) return;
-    setValorTotal(String(valorLiquido));
+    setValorTotal(valorLiquido);
     setParcelarIgual(false);
     setPagadores([]);
     setAddPagadorId('');
@@ -94,8 +96,8 @@ export function ReembolsoModal({
     e.preventDefault();
     setError(null);
 
-    const valor = parseFloat(valorTotal.replace(',', '.'));
-    if (isNaN(valor) || valor <= 0) { setError('Informe um valor válido.'); return; }
+    const valor = valorTotal ?? NaN;
+    if (Number.isNaN(valor) || valor <= 0) { setError('Informe um valor válido.'); return; }
     if (pagadores.length === 0) { setError('Adicione ao menos um pagador.'); return; }
     if (!formaPagamentoId) { setError('Selecione a forma de pagamento.'); return; }
     if (!dataVenc) { setError('Informe a data de vencimento.'); return; }
@@ -166,14 +168,12 @@ export function ReembolsoModal({
 
           {/* Valor total */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Valor Total do Reembolso</label>
-            <input
+            <label htmlFor="reembolso-valor" className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Valor Total do Reembolso</label>
+            <CurrencyInput
+              id="reembolso-valor"
               ref={valorInputRef}
-              type="number"
-              min="0.01"
-              step="0.01"
               value={valorTotal}
-              onChange={(e) => setValorTotal(e.target.value)}
+              onChange={setValorTotal}
               className="w-full rounded-xl border border-white/12 bg-surface-container px-3 py-2.5 text-sm font-mono text-on-surface outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/30"
               placeholder="0,00"
             />
@@ -251,7 +251,7 @@ export function ReembolsoModal({
             )}
             {pagadores.length > 1 && (
               <p className="text-xs text-on-surface-variant">
-                Valor dividido igualmente: {formatCurrencyBRL((parseFloat(valorTotal) || 0) / pagadores.length)} por pagador
+                Valor dividido igualmente: {formatCurrencyBRL((valorTotal ?? 0) / pagadores.length)} por pagador
               </p>
             )}
           </div>
@@ -270,13 +270,8 @@ export function ReembolsoModal({
 
           {/* Data de vencimento */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Data de Vencimento</label>
-            <input
-              type="date"
-              value={dataVenc}
-              onChange={(e) => setDataVenc(e.target.value)}
-              className="w-full rounded-xl border border-white/12 bg-surface-container px-3 py-2.5 text-sm text-on-surface outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/30"
-            />
+            <label htmlFor="reembolso-vencimento" className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Data de Vencimento</label>
+            <DateInput id="reembolso-vencimento" aria-label="Data de Vencimento" value={dataVenc} onChange={setDataVenc} compact />
           </div>
 
           {/* Descrição */}

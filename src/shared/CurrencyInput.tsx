@@ -5,6 +5,12 @@ import { handleDecimalPaste, keepOnlyDecimalCharacters, preventScientificNotatio
 type CurrencyInputProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
   value?: number | null;
   onChange?: (value: number | null) => void;
+  /**
+   * `change` (padrão): avisa a cada digitação. `blur`: só ao sair do campo — para valores que
+   * disparam redistribuição (divisão entre pagadores), evitando recalcular a cada tecla.
+   */
+  commitOn?: 'change' | 'blur';
+  ref?: React.Ref<HTMLInputElement>;
 };
 
 function formatDisplayValue(value: number | null | undefined) {
@@ -15,7 +21,7 @@ function formatDisplayValue(value: number | null | undefined) {
   return formatCurrencyBRL(value);
 }
 
-export function CurrencyInput({ value, onChange, onBlur, onFocus, ...props }: CurrencyInputProps) {
+export function CurrencyInput({ value, onChange, onBlur, onFocus, commitOn = 'change', ...props }: CurrencyInputProps) {
   const [isFocused, setIsFocused] = useState(false);
   const [displayValue, setDisplayValue] = useState(() => formatDisplayValue(value));
 
@@ -38,9 +44,9 @@ export function CurrencyInput({ value, onChange, onBlur, onFocus, ...props }: Cu
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const nextDisplayValue = keepOnlyDecimalCharacters(event.target.value);
       setDisplayValue(nextDisplayValue);
-      onChange?.(parseEditableCurrencyInput(nextDisplayValue));
+      if (commitOn === 'change') onChange?.(parseEditableCurrencyInput(nextDisplayValue));
     },
-    [onChange]
+    [commitOn, onChange]
   );
 
   const handleBlur = useCallback(

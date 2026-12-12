@@ -27,6 +27,7 @@ import {
   filterInputClass,
   ListPageShell,
   MultiSelectFilter,
+  SelectFilter,
   SummaryCard
 } from '../../components/layout';
 import { cadastrosApi } from '../../services/http/cadastros-api';
@@ -431,12 +432,12 @@ export function MovimentacoesPage() {
           </FilterField>
 
           <FilterField label="Tipo">
-            <MultiSelectFilter
+            <SelectFilter
               ariaLabel="Tipo"
               icon={<FilterOutlined />}
-              options={tipoOptions}
-              value={filters.tipo ? [filters.tipo] : []}
-              onChange={(next) => setFilters((prev) => ({ ...prev, tipo: next[0] as TipoMovimentacao | undefined, page: 1 }))}
+              options={[{ label: 'Todos', value: '' }, ...tipoOptions]}
+              value={filters.tipo ?? ''}
+              onChange={(next) => setFilters((prev) => ({ ...prev, tipo: (next || undefined) as TipoMovimentacao | undefined, page: 1 }))}
             />
           </FilterField>
 

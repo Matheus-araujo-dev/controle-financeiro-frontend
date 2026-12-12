@@ -12,7 +12,7 @@ import {
   FilterInputWrapper,
   filterInputClass,
   ListPageShell,
-  MultiSelectFilter,
+  SelectFilter,
   SummaryCard
 } from '../../components/layout';
 import { financeiroApi } from '../../services/http/financeiro-api';
@@ -186,25 +186,27 @@ export function RecurrenceListPage() {
               </FilterInputWrapper>
             </FilterField>
             <FilterField label="Tipo">
-              <MultiSelectFilter
+              <SelectFilter
                 ariaLabel="Tipo"
                 options={[
+                  { label: 'Todos', value: '' },
                   { label: 'Receita', value: 'Receber' },
                   { label: 'Despesa', value: 'Pagar' }
                 ]}
-                value={filters.tipo ? [filters.tipo] : []}
-                onChange={(next) => setFilters((f) => ({ ...f, page: 1, tipo: (next[0] || undefined) as RecorrenciaFilters['tipo'] }))}
+                value={filters.tipo ?? ''}
+                onChange={(next) => setFilters((f) => ({ ...f, page: 1, tipo: (next || undefined) as RecorrenciaFilters['tipo'] }))}
               />
             </FilterField>
             <FilterField label="Status">
-              <MultiSelectFilter
+              <SelectFilter
                 ariaLabel="Status"
                 options={[
+                  { label: 'Todos', value: '' },
                   { label: 'Ativa', value: 'true' },
                   { label: 'Inativa (pausada ou encerrada)', value: 'false' }
                 ]}
-                value={filters.ativa === undefined ? [] : [String(filters.ativa)]}
-                onChange={(next) => setFilters((f) => ({ ...f, page: 1, ativa: next.length === 1 ? next[0] === 'true' : undefined }))}
+                value={filters.ativa === undefined ? '' : String(filters.ativa)}
+                onChange={(next) => setFilters((f) => ({ ...f, page: 1, ativa: next === '' ? undefined : next === 'true' }))}
               />
             </FilterField>
             <FilterField label="Início de">

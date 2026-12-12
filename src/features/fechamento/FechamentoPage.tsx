@@ -7,9 +7,10 @@ import { fechamentosApi } from '../../services/http/fechamentos-api';
 import { getApiErrorMessage } from '../../services/http/api-error';
 import { notify } from '../../store/notification-store';
 import type { FechamentoMensalItem } from '../../types/fechamento';
+import { formatCurrencyBRL } from '../../shared/currency';
 
 function getCurrentMonth() { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`; }
-const money = (value: number) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const money = formatCurrencyBRL;
 
 function ChecklistRow({ item }: { item: FechamentoMensalItem }) {
   const ok = item.quantidade === 0;

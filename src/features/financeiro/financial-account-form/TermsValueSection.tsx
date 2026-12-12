@@ -7,7 +7,7 @@ import { FormSection } from '../../../components/layout';
 import { errorTextClass, fieldLabelClass, nativeCompactFieldClass, nativeFieldWithPaddingClass } from './field-classes';
 import type { FinancialAccountFormApi } from './useFinancialAccountForm';
 import { handleIntegerPaste, parseIntegerInput, preventScientificNotation } from '../../../shared/number-input';
-import { roundCurrency } from '../../../shared/currency';
+import { formatCurrencyBRL, roundCurrency } from '../../../shared/currency';
 
 type TermsValueSectionProps = {
   form: FinancialAccountFormApi;
@@ -202,8 +202,8 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
           {qtdParcelas > 1 ? (
             <p className="text-[11px] text-on-surface-variant/70">
               {parcelamentoMode === 'total'
-                ? `Parcela: ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorParcela)}`
-                : `Total: ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valorOriginal)}`}
+                ? `Parcela: ${formatCurrencyBRL(valorParcela)}`
+                : `Total: ${formatCurrencyBRL(valorOriginal)}`}
             </p>
           ) : null}
         </div>

@@ -25,20 +25,13 @@ import type { ComboBoxOption } from '../forms/ComboBox';
 import { todayIso } from '../../shared/date';
 import { loadAllPages } from '../../shared/load-all-pages';
 
+/** Valor por pagador: o `CurrencyInput` comum, confirmando só ao sair do campo (CC-07). */
 function QLValorInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  const [raw, setRaw] = useState('');
-  const [focused, setFocused] = useState(false);
-  const display = focused ? raw : value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   return (
-    <input
-      type="text"
-      inputMode="decimal"
-      value={display}
-      onFocus={() => { setRaw(value.toFixed(2).replace('.', ',')); setFocused(true); }}
-      onChange={(e) => setRaw(e.target.value)}
-      onBlur={() => {
-        setFocused(false);
-        const parsed = parseEditableCurrencyInput(raw);
+    <CurrencyInput
+      value={value}
+      commitOn="blur"
+      onChange={(parsed) => {
         if (parsed !== null && parsed >= 0) onChange(parsed);
       }}
       className="w-28 rounded-xl bg-surface-container ring-1 ring-white/5 px-2 py-1 text-right text-xs font-medium text-on-surface outline-none transition-all focus:ring-2 focus:ring-primary/40"
@@ -1013,8 +1006,8 @@ export function QuickLaunchModal({
                     {quantidadeParcelas > 1 && (
                       <span className="text-[10px] text-on-surface-variant/60">
                         {parcelamentoMode === 'total'
-                          ? `= ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor / quantidadeParcelas)}/parcela`
-                          : `= ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor)} total`}
+                          ? `= ${formatCurrencyBRL(valor / quantidadeParcelas)}/parcela`
+                          : `= ${formatCurrencyBRL(valor)} total`}
                       </span>
                     )}
                     {quantidadeParcelas > 1 ? (
