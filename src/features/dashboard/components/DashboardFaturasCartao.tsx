@@ -4,13 +4,14 @@ import type { FaturaResumo } from '../../../types/financeiro';
 import { useFaturasDoMes } from '../hooks/useFaturasDoMes';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR, formatMonthYearBR } from '../../../shared/date';
+import { InlineError } from '../../../components/states/InlineError';
 
 interface DashboardFaturasCartaoProps {
   competencia: string;
 }
 
 export function DashboardFaturasCartao({ competencia }: DashboardFaturasCartaoProps) {
-  const { data, isPending } = useFaturasDoMes(competencia);
+  const { data, isPending, isError, refetch } = useFaturasDoMes(competencia);
   const faturas = useMemo(
     () =>
       (data?.items ?? [])
@@ -33,10 +34,12 @@ export function DashboardFaturasCartao({ competencia }: DashboardFaturasCartaoPr
         </Link>
       </div>
 
-      {isPending ? (
+      {isError ? (
+        <InlineError message="Não foi possível carregar as faturas." onRetry={() => void refetch()} />
+      ) : isPending ? (
         <p className="text-sm text-on-surface-variant animate-pulse">Carregando faturas...</p>
       ) : visiveis.length === 0 ? (
-        <p className="text-sm text-on-surface-variant">Nenhuma fatura em aberto. 🎉</p>
+        <p className="text-sm text-on-surface-variant">Nenhuma fatura em aberto.</p>
       ) : (
         <div className="space-y-3">
           {visiveis.map((fatura: FaturaResumo) => (

@@ -132,7 +132,9 @@ export function RelatoriosPage() {
     deferredLancamentosSearch
   });
   const searchPending = contasGerenciaisSearch !== deferredContasGerenciaisSearch || responsaveisSearch !== deferredResponsaveisSearch || inadimplenciaSearch !== deferredInadimplenciaSearch || faturaSearch !== deferredFaturaSearch || recorrenciaSearch !== deferredRecorrenciaSearch || compraSearch !== deferredCompraSearch || lancamentosSearch !== deferredLancamentosSearch;
-  const errorMessage = errors.length ? errors.map(error => error instanceof Error ? error.message : 'Falha ao carregar relatórios.').join("; ") : undefined;
+  // UX-W-05: uma única mensagem em português; o detalhe técnico das fontes não ajuda o usuário.
+  const errorMessage = errors.length ? 'Não foi possível carregar todas as fontes deste relatório.' : undefined;
+  const money = (value: number | undefined) => (data.resumo ? formatCurrencyBRL(value ?? 0) : '—');
 
   const responsaveis = useMemo(() => data.responsaveis?.itens ?? [], [data.responsaveis]);
   const contasGerenciais = useMemo(() => data.contasGerenciais?.itens ?? [], [data.contasGerenciais]);
@@ -343,16 +345,19 @@ export function RelatoriosPage() {
       </div>
 
       {errorMessage ? (
-        <div className="rounded-2xl border border-error/30 bg-error/10 p-4 text-sm font-bold text-error">{errorMessage}<p>Dados incompletos: a exportação ficará disponível após atualizar todas as fontes deste relatório.</p></div>
+        <div role="alert" className="rounded-2xl border border-error/30 bg-error/10 p-4 text-sm font-bold text-error">
+          <p className="m-0">{errorMessage}</p>
+          <p className="m-0 mt-1 font-medium">Dados incompletos: a exportação ficará disponível após atualizar todas as fontes deste relatório.</p>
+        </div>
       ) : null}
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <MetricCard label="Saldo atual" value={formatCurrencyBRL(data.resumo?.saldoAtual ?? 0)} tone="success" />
-        <MetricCard label="A pagar" value={formatCurrencyBRL(data.resumo?.totalAPagar ?? 0)} tone="danger" />
-        <MetricCard label="A receber" value={formatCurrencyBRL(data.resumo?.totalAReceber ?? 0)} tone="success" />
+        <MetricCard label="Saldo atual" value={money(data.resumo?.saldoAtual)} tone={(data.resumo?.saldoAtual ?? 0) < 0 ? 'danger' : 'success'} />
+        <MetricCard label="A pagar" value={money(data.resumo?.totalAPagar)} tone="danger" />
+        <MetricCard label="A receber" value={money(data.resumo?.totalAReceber)} tone="success" />
         <MetricCard
           label="Saldo projetado"
-          value={formatCurrencyBRL(data.resumo?.saldoProjetado ?? 0)}
+          value={money(data.resumo?.saldoProjetado)}
           tone={data.resumo?.riscoSaldoNegativo ? 'danger' : 'neutral'}
           hint={data.resumo?.riscoSaldoNegativo ? 'Há risco de saldo negativo.' : undefined}
         />
@@ -374,7 +379,7 @@ export function RelatoriosPage() {
                   onClick={() => setActiveReport(tab.key)}
                   className={`inline-flex flex-col items-start gap-0.5 rounded-xl px-3 py-2.5 text-left transition-colors ${
                     activeReport === tab.key
-                      ? 'bg-primary/20 text-primary shadow-[0_0_18px_rgba(43,245,142,0.12)]'
+                      ? 'bg-primary/20 text-primary'
                       : 'text-on-surface-variant hover:bg-primary/10 hover:text-primary'
                   }`}
                 >

@@ -52,6 +52,13 @@ describe('DashboardFaturasCartao', () => {
     vi.clearAllMocks();
   });
 
+  it('em falha mostra erro em vez de "Nenhuma fatura em aberto" (UX-W-05)', async () => {
+    financeiroApiMock.faturas.listar.mockRejectedValue(new Error('offline'));
+    renderComponent();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar as faturas.');
+    expect(screen.queryByText(/Nenhuma fatura em aberto/)).not.toBeInTheDocument();
+  });
+
   it('mostra só as faturas abertas da consulta do mês (PERF-04)', async () => {
     financeiroApiMock.faturas.listar.mockResolvedValue({
       items: [

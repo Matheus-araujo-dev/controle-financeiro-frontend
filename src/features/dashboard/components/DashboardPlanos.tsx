@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { planosApi } from '../../../services/http/planos-api';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { loadAllItems } from '../../../shared/load-all-pages';
+import { InlineError } from '../../../components/states/InlineError';
 
 function ProgressRing({ percent, color = '#2bf58e', size = 64 }: { percent: number; color?: string; size?: number }) {
   const r = (size - 8) / 2;
@@ -25,7 +26,7 @@ function ProgressRing({ percent, color = '#2bf58e', size = 64 }: { percent: numb
 }
 
 export function DashboardPlanos() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['planos', 'dashboard'],
     queryFn: () => loadAllItems((page) => planosApi.listar({ page, pageSize: 100, cancelado: false })),
     staleTime: 60_000
@@ -69,13 +70,15 @@ export function DashboardPlanos() {
         </div>
       </div>
 
+      {isError && <InlineError message="Não foi possível carregar os planos." onRetry={() => void refetch()} />}
+
       {isLoading && (
         <div className="flex items-center justify-center py-6 text-on-surface-variant text-sm">
           Carregando planos…
         </div>
       )}
 
-      {!isLoading && ativos.length === 0 && (
+      {!isLoading && !isError && ativos.length === 0 && (
         <div className="flex flex-col items-center justify-center gap-2 py-6 text-center">
           <span className="material-symbols-outlined text-3xl text-on-surface-variant">savings</span>
           <p className="text-sm text-on-surface-variant">Nenhum plano ativo.</p>
@@ -83,7 +86,7 @@ export function DashboardPlanos() {
         </div>
       )}
 
-      {!isLoading && ativos.length > 0 && (
+      {!isLoading && !isError && ativos.length > 0 && (
         <ul className="space-y-3">
           {ativos.slice(0, 4).map((plano) => {
             const progresso = plano.numParcelas > 0 ? plano.parcelasPagas / plano.numParcelas : 0;
@@ -112,7 +115,7 @@ export function DashboardPlanos() {
         </ul>
       )}
 
-      {!isLoading && ativos.length > 0 && (
+      {!isLoading && !isError && ativos.length > 0 && (
         <div className="mt-1 rounded-xl border border-on-surface/5 bg-surface-container p-3">
           <div className="flex items-center justify-between text-xs">
             <span className="text-on-surface-variant">Total acumulado (ativos)</span>

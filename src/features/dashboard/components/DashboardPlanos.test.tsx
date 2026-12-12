@@ -57,6 +57,13 @@ describe('DashboardPlanos', () => {
     expect(screen.getByText('Carregando planos…')).toBeInTheDocument();
   });
 
+  it('em falha mostra erro com nova tentativa, não "Nenhum plano ativo" (UX-W-05)', async () => {
+    planosApiMock.listar.mockRejectedValue(new Error('offline'));
+    renderComponent();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar os planos.');
+    expect(screen.queryByText('Nenhum plano ativo.')).not.toBeInTheDocument();
+  });
+
   it('shows empty state when no active plans', async () => {
     planosApiMock.listar.mockResolvedValue({ items: [], page: 1, pageSize: 50, totalItems: 0, totalPages: 0 });
     renderComponent();

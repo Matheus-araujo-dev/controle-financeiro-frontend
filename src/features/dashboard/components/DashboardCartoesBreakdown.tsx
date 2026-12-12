@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { useFaturasDoMes } from '../hooks/useFaturasDoMes';
 import { cadastrosApi } from '../../../services/http/cadastros-api';
+import { InlineError } from '../../../components/states/InlineError';
 
 interface DashboardCartoesBreakdownProps {
   competencia: string;
@@ -11,7 +12,7 @@ interface DashboardCartoesBreakdownProps {
 
 export function DashboardCartoesBreakdown({ competencia }: DashboardCartoesBreakdownProps) {
 
-  const { data: faturasData, isPending: loadingFaturas } = useFaturasDoMes(competencia);
+  const { data: faturasData, isPending: loadingFaturas, isError, refetch } = useFaturasDoMes(competencia);
 
   const { data: cartoesData } = useQuery({
     queryKey: ['cartoes', 'breakdown'],
@@ -60,7 +61,9 @@ export function DashboardCartoesBreakdown({ competencia }: DashboardCartoesBreak
         </Link>
       </div>
 
-      {loadingFaturas ? (
+      {isError ? (
+        <InlineError message="Não foi possível carregar as faturas do mês." onRetry={() => void refetch()} />
+      ) : loadingFaturas ? (
         <p className="text-sm text-on-surface-variant animate-pulse">Carregando...</p>
       ) : grouped.length === 0 ? (
         <p className="py-4 text-center text-sm text-on-surface-variant">Nenhuma fatura no mês.</p>

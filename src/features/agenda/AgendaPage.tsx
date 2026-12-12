@@ -39,7 +39,9 @@ function monthToRange(mes: string): { dataInicial: string; dataFinal: string } {
 function formatMonthLabel(mes: string) {
   const [year, month] = mes.split('-').map(Number);
   if (!year || !month) return mes;
-  return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1));
+  // "dezembro de 2026" → "Dezembro de 2026" (o `capitalize` do CSS gerava "Dezembro De 2026").
+  const label = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1));
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 function addMonths(mes: string, delta: number): string {
@@ -130,20 +132,23 @@ export function AgendaPage() {
 
   const { dataInicial, dataFinal } = useMemo(() => monthToRange(mes), [mes]);
 
-  const { data: contasPagarData, isLoading: loadingPagar } = useQuery({
+  const { data: contasPagarData, isLoading: loadingPagar, isError: erroPagar, refetch: refetchPagar } = useQuery({
     queryKey: ['agenda', 'contas-pagar', dataInicial, dataFinal],
     // Todas as páginas do mês: os totais e o calendário não podem parar nas primeiras 300 contas.
     queryFn: async () => ({ items: await fetchAllRows(financeiroApi.contasPagar.listar, { page: 1, pageSize: 200, search: '', dataInicial, dataFinal }) }),
     staleTime: 60_000
   });
 
-  const { data: contasReceberData, isLoading: loadingReceber } = useQuery({
+  const { data: contasReceberData, isLoading: loadingReceber, isError: erroReceber, refetch: refetchReceber } = useQuery({
     queryKey: ['agenda', 'contas-receber', dataInicial, dataFinal],
     queryFn: async () => ({ items: await fetchAllRows(financeiroApi.contasReceber.listar, { page: 1, pageSize: 200, search: '', dataInicial, dataFinal }) }),
     staleTime: 60_000
   });
 
   const isLoading = loadingPagar || loadingReceber;
+  // UX-W-05: com uma das fontes fora, totais e "nenhum lançamento" seriam falsos.
+  const hasError = erroPagar || erroReceber;
+  const money = (value: number) => (hasError ? '—' : formatCurrencyBRL(value));
 
   const items = useMemo<AgendaItem[]>(() => {
     const pagar: AgendaItem[] = (contasPagarData?.items ?? []).filter((c: ContaPagarResumo) => c.statusCodigo !== 'CANCELADA').map((c: ContaPagarResumo) => ({
@@ -252,8 +257,7 @@ export function AgendaPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Agenda financeira</p>
-          <h2 className="text-2xl font-headline font-extrabold text-on-surface capitalize">
+          <h2 className="text-2xl font-headline font-extrabold text-on-surface">
             {formatMonthLabel(mes)}
           </h2>
         </div>
@@ -313,19 +317,30 @@ export function AgendaPage() {
 
       {/* Totalizadores */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <SummaryCard label="Total do mês a pagar" value={formatCurrencyBRL(totais.aPagar)} accent="error" footer={`Em aberto: ${formatCurrencyBRL(totais.aPagarEmAberto)}`} />
-        <SummaryCard label="Total do mês a receber" value={formatCurrencyBRL(totais.aReceber)} accent="primary" footer={`Em aberto: ${formatCurrencyBRL(totais.aReceberEmAberto)}`} />
+        <SummaryCard label="Total do mês a pagar" value={money(totais.aPagar)} accent="error" footer={`Em aberto: ${money(totais.aPagarEmAberto)}`} />
+        <SummaryCard label="Total do mês a receber" value={money(totais.aReceber)} accent="primary" footer={`Em aberto: ${money(totais.aReceberEmAberto)}`} />
         <SummaryCard
           label="Saldo do mês"
-          value={formatCurrencyBRL(totais.saldo)}
-          accent={totais.saldo >= 0 ? 'primary' : 'error'}
-          footer={`Em aberto: ${formatCurrencyBRL(totais.saldoEmAberto)}`}
+          value={money(totais.saldo)}
+          accent={hasError ? 'muted' : totais.saldo >= 0 ? 'primary' : 'error'}
+          footer={`Em aberto: ${money(totais.saldoEmAberto)}`}
           highlight
         />
       </div>
 
       {/* Agenda / Timeline */}
-      {isLoading && !items.length ? (
+      {hasError ? (
+        <PageState
+          state="error"
+          title="Não foi possível carregar a agenda"
+          subtitle="Verifique a conexão e tente de novo. Os totais acima ficam indisponíveis até lá."
+          actionLabel="Tentar novamente"
+          onAction={() => {
+            if (erroPagar) void refetchPagar();
+            if (erroReceber) void refetchReceber();
+          }}
+        />
+      ) : isLoading && !items.length ? (
         <PageState state="loading" title="Carregando agenda" />
       ) : items.length === 0 ? (
         <PageState

@@ -204,7 +204,11 @@ describe('DashboardPage', () => {
 
     renderPage();
 
-    expect(await screen.findByText('Falha controlada')).toBeInTheDocument();
+    // UX-W-05: mensagem amigável, KPIs com "—" (nunca R$ 0,00) e nova tentativa.
+    expect(await screen.findByText(/Não foi possível carregar o resumo do mês/)).toBeInTheDocument();
+    expect(screen.queryByText('Falha controlada')).not.toBeInTheDocument();
+    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(4);
+    expect(screen.getAllByRole('button', { name: 'Tentar novamente' }).length).toBeGreaterThan(0);
   });
 
   it('reloads the dashboard when the reference month changes', async () => {

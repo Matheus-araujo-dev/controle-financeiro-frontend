@@ -5,6 +5,7 @@ import { investimentosApi } from '../../../services/http/investimentos-api';
 import { TipoInvestimentoLabels } from '../../../types/investimentos';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { loadAllItems } from '../../../shared/load-all-pages';
+import { InlineError } from '../../../components/states/InlineError';
 
 const TIPO_COLORS: Record<number, string> = {
   1: '#2bf58e',
@@ -15,7 +16,7 @@ const TIPO_COLORS: Record<number, string> = {
 };
 
 export function DashboardInvestimentos() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['investimentos', 'dashboard'],
     queryFn: () => loadAllItems((page) => investimentosApi.listar({ page, pageSize: 200, encerrado: false })),
     staleTime: 60_000
@@ -75,13 +76,15 @@ export function DashboardInvestimentos() {
         </div>
       </div>
 
+      {isError && <InlineError message="Não foi possível carregar a carteira." onRetry={() => void refetch()} />}
+
       {isLoading && (
         <div className="flex items-center justify-center py-6 text-sm text-on-surface-variant">
           Carregando carteira…
         </div>
       )}
 
-      {!isLoading && ativos.length === 0 && (
+      {!isLoading && !isError && ativos.length === 0 && (
         <div className="flex flex-col items-center justify-center gap-2 py-6 text-center">
           <span className="material-symbols-outlined text-3xl text-on-surface-variant">show_chart</span>
           <p className="text-sm text-on-surface-variant">Nenhum investimento ativo.</p>
@@ -90,7 +93,7 @@ export function DashboardInvestimentos() {
       )}
 
       {/* Composição por tipo */}
-      {!isLoading && porTipo.length > 0 && (
+      {!isLoading && !isError && porTipo.length > 0 && (
         <div className="space-y-2">
           <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Composição</p>
           {porTipo.map(({ tipo, valor, label }) => {
@@ -112,7 +115,7 @@ export function DashboardInvestimentos() {
       )}
 
       {/* Top 5 */}
-      {!isLoading && top5.length > 0 && (
+      {!isLoading && !isError && top5.length > 0 && (
         <div>
           <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Maiores posições</p>
           <ul className="space-y-2">
