@@ -353,7 +353,7 @@ describe('NovaCompraPlanejadaPage', () => {
 
     it('mostra as fotos já salvas da compra e permite baixá-las', async () => {
       vi.mocked(anexosApi.listar).mockResolvedValue([
-        { id: 'a-1', nomeArquivoOriginal: 'frente.jpg', mimeType: 'image/jpeg', tamanhoBytes: 2048, hashSha256: 'h', origem: 'Manual', createdAtUtc: '2026-04-17T12:00:00Z' }
+        { id: 'a-1', nomeArquivo: 'frente.jpg', mimeType: 'image/jpeg', tamanhoBytes: 2048, origem: 'Manual', criadoEmUtc: '2026-04-17T12:00:00Z', urlConteudo: '/api/v1/anexos/a-1/conteudo' }
       ]);
       renderPage('/compras-planejadas/cp-9');
 

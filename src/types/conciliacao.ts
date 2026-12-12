@@ -1,4 +1,12 @@
-﻿export type StatusConciliacao = 'Pendente' | 'EmAndamento' | 'Concluida';
+import type * as Api from './generated/api';
+import type { ApiContract } from './api-contract';
+
+/*
+ * API-08: modelos de TELA, não contratos. `services/http/conciliacoes-api.ts` os monta a partir de
+ * `Api.ConciliacaoResumoResponse`/`Api.ConciliacaoDetalheResponse` (gerados), então renomear um campo
+ * no backend quebra a compilação do mapeamento em vez de chegar vazio na tela.
+ */
+export type StatusConciliacao = 'Pendente' | 'EmAndamento' | 'Concluida';
 export type StatusItemConciliacao = 'Pendente' | 'Conciliado' | 'Ignorado';
 
 export type ConciliacaoResumo = {
@@ -46,9 +54,7 @@ export type ConciliacaoDetalhe = {
   itens: ItemConciliacao[];
 };
 
-export type ConciliarItemPayload = {
-  movimentacaoId: string | null;
-};
+export type ConciliarItemPayload = ApiContract<Api.ConciliarItemRequest, 'movimentacaoId'>;
 
 export type PagedConciliacoes = {
   items: ConciliacaoResumo[];

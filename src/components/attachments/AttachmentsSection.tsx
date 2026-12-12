@@ -92,7 +92,7 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
   });
 
   function handleDownload(anexo: AnexoResumo) {
-    anexosApi.baixar(anexo.id, anexo.nomeArquivoOriginal).catch(() => {
+    anexosApi.baixar(anexo.id, anexo.nomeArquivo).catch(() => {
       push({ level: 'error', title: 'Erro ao baixar anexo' });
     });
   }
@@ -192,11 +192,11 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
               <span className="text-lg">{getFileIcon(anexo.mimeType)}</span>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-on-surface" title={anexo.nomeArquivoOriginal}>
-                  {anexo.nomeArquivoOriginal}
+                <p className="truncate text-sm font-medium text-on-surface" title={anexo.nomeArquivo}>
+                  {anexo.nomeArquivo}
                 </p>
                 <p className="text-xs text-on-surface-variant">
-                  {formatFileSize(anexo.tamanhoBytes)} &middot; {formatDate(anexo.createdAtUtc)}
+                  {formatFileSize(anexo.tamanhoBytes)} &middot; {formatDate(anexo.criadoEmUtc)}
                   {anexo.origem === 'Whatsapp' && (
                     <span className="ml-1 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">
                       WhatsApp
@@ -211,7 +211,7 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
                   size="sm"
                   icon={<DownloadOutlined />}
                   title="Baixar"
-                  aria-label={`Baixar ${anexo.nomeArquivoOriginal}`}
+                  aria-label={`Baixar ${anexo.nomeArquivo}`}
                   onClick={() => handleDownload(anexo)}
                 />
                 <Button
@@ -219,7 +219,7 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
                   size="sm"
                   icon={<DeleteOutlined />}
                   title="Excluir"
-                  aria-label={`Excluir ${anexo.nomeArquivoOriginal}`}
+                  aria-label={`Excluir ${anexo.nomeArquivo}`}
                   onClick={() => handleDelete(anexo.id)}
                   loading={deleteMutation.isPending && deletingId === anexo.id}
                 />

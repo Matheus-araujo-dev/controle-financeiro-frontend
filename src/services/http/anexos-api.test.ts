@@ -12,12 +12,12 @@ vi.mock('./api-client', () => ({
 
 const mockAnexo: AnexoResumo = {
   id: 'anexo-1',
-  nomeArquivoOriginal: 'comprovante.pdf',
+  nomeArquivo: 'comprovante.pdf',
   mimeType: 'application/pdf',
   tamanhoBytes: 204800,
-  hashSha256: 'abc123hash',
   origem: 'Manual',
-  createdAtUtc: '2026-09-10T14:30:00Z'
+  criadoEmUtc: '2026-09-10T14:30:00Z',
+  urlConteudo: '/api/v1/anexos/a1/conteudo'
 };
 
 describe('anexosApi', () => {

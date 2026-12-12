@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Button, Input, Spin, Typography } from 'antd';
+import { Button, Dropdown, Input, Spin, Typography } from 'antd';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
-import { SendOutlined, RobotOutlined, UserOutlined, ClearOutlined, FileOutlined, DownloadOutlined, PaperClipOutlined, CloseCircleOutlined } from '@ant-design/icons';
+import { SendOutlined, RobotOutlined, UserOutlined, ClearOutlined, FileOutlined, DownloadOutlined, PaperClipOutlined, CloseCircleOutlined, StopOutlined, ReloadOutlined, HistoryOutlined } from '@ant-design/icons';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { agenteApi, type AgentePerguntarResponse, type AgentFileOutputDto } from '../../services/http/agente-api';
+import { agenteApi, isAbortError, type AgenteStreamEvent, type AgentFileOutputDto, type ConversaResumo } from '../../services/http/agente-api';
 import { apiClient } from '../../services/http/api-client';
 import { API_ERROR_FALLBACK_MESSAGE, getApiErrorMessage, isLlmUnavailableError, LLM_INDISPONIVEL_MESSAGE } from '../../services/http/api-error';
 import { resolveApiUrl, resolveSafeImageSrc } from './markdown-safety';
@@ -32,8 +32,22 @@ interface Mensagem {
   papel: 'user' | 'assistant';
   conteudo: string;
   tokensUsados?: number;
-  arquivos?: AgentFileOutputDto[];
+  arquivos?: AgentFileOutputDto[] | null;
   nomeArquivoEnviado?: string;
+}
+
+/** Pergunta que falhou ou foi interrompida: o anexo fica guardado para reenviar (API-09). */
+interface Pendente {
+  texto: string;
+  arquivo: File | null;
+}
+
+const RESPOSTA_INTERROMPIDA = 'Resposta interrompida. Você pode tentar novamente.';
+
+function progressoDoEvento(evento: AgenteStreamEvent): string | null {
+  if (evento.tipo === 'processando') return evento.dados || 'Processando...';
+  if (evento.tipo === 'ferramenta') return `Consultando: ${evento.dados.replace(/_/g, ' ')}`;
+  return null;
 }
 
 export function AgenteChatPage() {
@@ -60,9 +74,18 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
   const [conversaId, setConversaId] = useState<string | undefined>(() => loadFromStorage(storageKeys?.conversaId, undefined));
   const [erro, setErro] = useState<string | null>(null);
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [progresso, setProgresso] = useState<string | null>(null);
+  const [parcial, setParcial] = useState<string | null>(null);
+  const [pendente, setPendente] = useState<Pendente | null>(null);
+  const [conversas, setConversas] = useState<ConversaResumo[] | null>(null);
+  const [carregandoConversas, setCarregandoConversas] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<TextAreaRef>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Sair da tela cancela a resposta em andamento.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
     if (!storageKeys) return;
@@ -75,37 +98,96 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
-  }, [mensagens, enviando]);
+  }, [mensagens, enviando, parcial]);
 
-  const enviar = useCallback(async (textoRapido?: string) => {
-    const texto = (textoRapido ?? entrada).trim();
+  /**
+   * API-09: resposta por SSE (progresso, texto parcial, "Parar"). Em erro ou interrupção o texto e o anexo
+   * ficam em `pendente` para "Tentar novamente", sem repetir a mensagem do usuário na conversa.
+   */
+  const enviar = useCallback(async (textoRapido?: string, reenvio?: Pendente) => {
+    const texto = (reenvio?.texto ?? textoRapido ?? entrada).trim();
     if (!texto || enviando) return;
 
-    const arquivoAtual = textoRapido ? null : arquivo;
-    if (!textoRapido) setEntrada('');
-    setArquivo(null);
+    const arquivoAtual = reenvio ? reenvio.arquivo : textoRapido ? null : arquivo;
+    if (!textoRapido && !reenvio) {
+      setEntrada('');
+      setArquivo(null);
+    }
     setErro(null);
-    setMensagens((prev) => [...prev, { papel: 'user', conteudo: texto, nomeArquivoEnviado: arquivoAtual?.name }]);
+    setPendente(null);
+    setProgresso(null);
+    setParcial(null);
+    if (!reenvio) {
+      setMensagens((prev) => [...prev, { papel: 'user', conteudo: texto, nomeArquivoEnviado: arquivoAtual?.name }]);
+    }
     setEnviando(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
-      const res: AgentePerguntarResponse = arquivoAtual
-        ? await agenteApi.perguntarComArquivo(texto, arquivoAtual, conversaId)
-        : await agenteApi.perguntar({ mensagem: texto, conversaId });
+      const res = await agenteApi.perguntarStream(
+        { mensagem: texto, conversaId, arquivo: arquivoAtual },
+        {
+          signal: controller.signal,
+          onEvent: (evento) => {
+            const etapa = progressoDoEvento(evento);
+            if (etapa) setProgresso(etapa);
+            if (evento.tipo === 'texto') setParcial(evento.dados);
+          },
+        }
+      );
       setConversaId(res.conversaId);
       setMensagens((prev) => [
         ...prev,
         { papel: 'assistant', conteudo: res.resposta, tokensUsados: res.tokensUsados, arquivos: res.arquivos },
       ]);
     } catch (err) {
-      // 503 LLM_UNAVAILABLE traz a orientação do backend (ex.: trocar a chave); o texto fixo é só reserva.
-      const mensagem = getApiErrorMessage(err);
-      setErro(isLlmUnavailableError(err) && mensagem === API_ERROR_FALLBACK_MESSAGE ? LLM_INDISPONIVEL_MESSAGE : mensagem);
+      setPendente({ texto, arquivo: arquivoAtual });
+      if (isAbortError(err) || controller.signal.aborted) {
+        setErro(RESPOSTA_INTERROMPIDA);
+      } else {
+        // 503 LLM_UNAVAILABLE traz a orientação do backend (ex.: trocar a chave); o texto fixo é só reserva.
+        const mensagem = getApiErrorMessage(err);
+        setErro(isLlmUnavailableError(err) && mensagem === API_ERROR_FALLBACK_MESSAGE ? LLM_INDISPONIVEL_MESSAGE : mensagem);
+      }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setEnviando(false);
+      setProgresso(null);
+      setParcial(null);
       setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [entrada, enviando, conversaId, arquivo]);
+
+  const parar = () => abortRef.current?.abort();
+
+  const carregarConversas = async () => {
+    setCarregandoConversas(true);
+    try {
+      setConversas(await agenteApi.listarConversas());
+    } catch (err) {
+      setErro(getApiErrorMessage(err));
+    } finally {
+      setCarregandoConversas(false);
+    }
+  };
+
+  /** Abre uma conversa salva no servidor (de outro aparelho ou anterior à limpeza local). */
+  const abrirConversa = async (id: string) => {
+    try {
+      const detalhe = await agenteApi.obterConversa(id);
+      setMensagens(
+        detalhe.mensagens
+          .filter((m) => (m.papel === 'user' || m.papel === 'assistant') && m.conteudo.trim())
+          .map((m) => ({ papel: m.papel as Mensagem['papel'], conteudo: m.conteudo }))
+      );
+      setConversaId(detalhe.id);
+      setErro(null);
+      setPendente(null);
+    } catch (err) {
+      setErro(getApiErrorMessage(err));
+    }
+  };
 
   const apiBaseUrl = apiClient.defaults.baseURL;
   const ultima = mensagens[mensagens.length - 1];
@@ -115,6 +197,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
     setMensagens([]);
     setConversaId(undefined);
     setErro(null);
+    setPendente(null);
     setEntrada('');
     setArquivo(null);
     if (storageKeys) {
@@ -145,17 +228,43 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
             </span>
           )}
         </div>
-        {mensagens.length > 0 && (
-          <Button
-            type="text"
-            size="small"
-            icon={<ClearOutlined />}
-            onClick={limpar}
-            className="text-on-surface-variant hover:text-on-surface"
+        <div className="flex items-center gap-1">
+          <Dropdown
+            trigger={['click']}
+            onOpenChange={(aberto) => { if (aberto) void carregarConversas(); }}
+            menu={{
+              items: conversas && conversas.length > 0
+                ? conversas.map((c) => ({
+                    key: c.id,
+                    label: `${new Date(c.ultimaMensagemUtc ?? c.criadaEmUtc).toLocaleDateString('pt-BR')} · ${c.ultimaMensagemResumo ?? 'Conversa'}`,
+                  }))
+                : [{ key: 'vazio', label: carregandoConversas ? 'Carregando...' : 'Nenhuma conversa salva', disabled: true }],
+              onClick: ({ key }) => { if (key !== 'vazio') void abrirConversa(key); },
+            }}
           >
-            Nova conversa
-          </Button>
-        )}
+            <Button
+              type="text"
+              size="small"
+              icon={<HistoryOutlined />}
+              disabled={enviando}
+              className="text-on-surface-variant hover:text-on-surface"
+            >
+              Conversas
+            </Button>
+          </Dropdown>
+          {mensagens.length > 0 && (
+            <Button
+              type="text"
+              size="small"
+              icon={<ClearOutlined />}
+              onClick={limpar}
+              disabled={enviando}
+              className="text-on-surface-variant hover:text-on-surface"
+            >
+              Nova conversa
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Lista de mensagens */}
@@ -309,8 +418,15 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
             <div className="shrink-0 w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center text-sm">
               <RobotOutlined />
             </div>
-            <div className="px-4 py-3 bg-surface-container rounded-2xl rounded-tl-sm">
-              <Spin size="small" />
+            <div className="max-w-[75%] px-4 py-3 bg-surface-container rounded-2xl rounded-tl-sm text-sm" aria-live="polite">
+              {parcial ? (
+                <div className="agent-markdown whitespace-pre-wrap">{parcial}</div>
+              ) : (
+                <div className="flex items-center gap-2 text-on-surface-variant">
+                  <Spin size="small" />
+                  {progresso && <span className="text-xs">{progresso}</span>}
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -327,8 +443,13 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
         )}
 
         {erro && (
-          <div role="alert" className="px-4 py-2.5 bg-error-container text-on-error-container rounded-xl text-sm">
-            {erro}
+          <div role="alert" className="flex flex-wrap items-center gap-2 px-4 py-2.5 bg-error-container text-on-error-container rounded-xl text-sm">
+            <span className="flex-1 min-w-0">{erro}</span>
+            {pendente && (
+              <Button size="small" icon={<ReloadOutlined />} onClick={() => void enviar(undefined, pendente)}>
+                Tentar novamente{pendente.arquivo ? ' (com o anexo)' : ''}
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -340,6 +461,8 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
             <PaperClipOutlined className="text-primary" />
             <span className="truncate max-w-[200px]">{arquivo.name}</span>
             <button
+              type="button"
+              aria-label={`Remover anexo ${arquivo.name}`}
               onClick={() => setArquivo(null)}
               className="text-on-surface-variant hover:text-error transition-colors"
             >
@@ -365,6 +488,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
             onClick={() => fileInputRef.current?.click()}
             disabled={enviando}
             title="Anexar arquivo"
+            aria-label="Anexar arquivo"
             className="text-on-surface-variant hover:text-primary shrink-0"
           />
           <Input.TextArea
@@ -378,15 +502,20 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
             className="flex-1"
             style={{ resize: 'none' }}
           />
-          <Button
-            type="primary"
-            icon={<SendOutlined />}
-            onClick={() => enviar()}
-            loading={enviando}
-            disabled={!entrada.trim()}
-          >
-            Enviar
-          </Button>
+          {enviando ? (
+            <Button danger icon={<StopOutlined />} onClick={parar}>
+              Parar
+            </Button>
+          ) : (
+            <Button
+              type="primary"
+              icon={<SendOutlined />}
+              onClick={() => enviar()}
+              disabled={!entrada.trim()}
+            >
+              Enviar
+            </Button>
+          )}
         </div>
         <Text className="text-xs text-on-surface-variant mt-1 block">
           O agente só responde perguntas sobre as finanças da família.

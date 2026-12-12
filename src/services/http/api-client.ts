@@ -29,7 +29,17 @@ export function resolveApiBaseUrl(envBaseUrl?: string, browserLocation: BrowserL
   return `${protocol}//${hostname}${portSegment}/api/v1`;
 }
 
-type RetriableRequestConfig = InternalAxiosRequestConfig & { _retried?: boolean; _silentError?: boolean; _sessionRevision?: number };
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /**
+     * API-11: a chamada trata a própria falha (ex.: card que mostra "indisponível"): o interceptor
+     * continua renovando a sessão no 401, mas não exibe o toast global de erro.
+     */
+    _silentError?: boolean;
+  }
+}
+
+type RetriableRequestConfig = InternalAxiosRequestConfig & { _retried?: boolean; _sessionRevision?: number };
 
 /** Tempo limite padrão por tipo de requisição (API-07); um `timeout` explícito na chamada prevalece. */
 export const REQUEST_TIMEOUTS = {
@@ -69,6 +79,28 @@ async function tryRefreshSession(baseURL: string): Promise<RefreshResult> {
   } catch (error) {
     return isSessionRefreshRejected(error) ? null : REFRESH_UNAVAILABLE;
   }
+}
+
+/**
+ * Renovação para quem não passa pelo Axios (streaming com `fetch`, API-09): mesma regra do interceptor.
+ * `renewed` traz o token novo; `rejected` já encerrou a sessão; `unavailable` mantém a sessão.
+ */
+export async function renewSessionForFetch(): Promise<{ status: 'renewed'; token: string } | { status: 'rejected' | 'unavailable' }> {
+  const result = await tryRefreshSession(apiClient.defaults.baseURL ?? '');
+  if (result === REFRESH_UNAVAILABLE) return { status: 'unavailable' };
+  if (result) return { status: 'renewed', token: result.accessToken };
+  const { mode, clearSession } = useAuthStore.getState();
+  clearSession();
+  if (mode !== 'disabled') notify('warning', 'Sessão expirada', 'Faça login novamente.');
+  return { status: 'rejected' };
+}
+
+/** Cabeçalhos de identidade que o interceptor aplicaria (token, ou usuário simulado no modo local). */
+export function authHeadersForFetch(): Record<string, string> {
+  const { mode, currentUser, token } = useAuthStore.getState();
+  if (token) return { Authorization: `Bearer ${token}` };
+  if (mode === 'development' && currentUser?.userId) return { [developmentUserHeader]: currentUser.userId };
+  return {};
 }
 
 function isHtmlResponse(response: AxiosResponse) {
