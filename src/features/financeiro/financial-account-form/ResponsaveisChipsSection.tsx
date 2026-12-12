@@ -12,9 +12,11 @@ type ResponsaveisChipsSectionProps = {
 };
 
 export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: ResponsaveisChipsSectionProps) {
-  const { control, errors, canEdit, membroOptions, pessoaOptions, setValue, reloadResponsavelOptions } = form;
+  const { control, errors, canEdit, membroOptions, setValue, reloadResponsavelOptions } = form;
   const isPagador = personRole === 'pagador';
-  const chipOptions = isPagador ? pessoaOptions : membroOptions;
+  // Os chips são sempre quem paga (pagadorId + pagadoresAdicionaisIds): membros em contas a pagar,
+  // pagadores em contas a receber. As duas listas vêm de `loadResponsavelOptions` (ehPagador).
+  const chipOptions = membroOptions;
 
   const [quickAddOpen, setQuickAddOpen] = useState(false);
 
@@ -163,7 +165,7 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
         open={quickAddOpen}
         onClose={() => setQuickAddOpen(false)}
         onSuccess={handleQuickAddSuccess}
-        defaultRole="membro"
+        defaultRole={isPagador ? 'pagador' : 'membro'}
       />
     </div>
   );

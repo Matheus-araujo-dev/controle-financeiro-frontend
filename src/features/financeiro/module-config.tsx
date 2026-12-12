@@ -110,7 +110,10 @@ export type FinanceiroModuleConfig<TSummary extends object, TDetail, TFilters> =
   title: string;
   singularTitle: string;
   routeBase: string;
+  /** Rótulo da pessoa nas listagens, filtros e exportações. */
   personLabel: string;
+  /** Rótulo do campo principal de pessoa no formulário (padrão: `personLabel`). */
+  formPersonLabel?: string;
   personRole: 'pagador' | 'recebedor';
   listDescription: string;
   formDescription: string;
@@ -347,23 +350,6 @@ export function resolveStatusTone(statusCodigo: StatusContaCodigo) {
   return 'warning';
 }
 
-async function loadPagadorOptions() {
-  const response = await cadastrosApi.pessoas.listar({
-    page: 1,
-    pageSize: 500,
-    search: '',
-    ativo: true,
-    ehPagador: true
-  });
-
-  return response.items.map((item) => ({
-    label: item.nome,
-    value: item.id,
-    contaGerencialDespesaId: item.contaGerencialDespesaId,
-    contaGerencialReceitaId: item.contaGerencialReceitaId
-  }));
-}
-
 async function loadRecebedorOptions() {
   const response = await cadastrosApi.pessoas.listar({
     page: 1,
@@ -504,7 +490,9 @@ function buildContaReceberPayload(values: FinanceiroFormValues): ContaReceberPay
   return {
     numeroDocumento: normalizeNullableText(values.numeroDocumento),
     dataEmissao: values.dataEmissao || new Date().toISOString().split('T')[0],
-    pagadorId: values.pessoaId || '',
+    // Mesmo mapeamento do lançamento rápido: campo principal = recebedor; chips = pagador(es).
+    recebedorId: normalizeNullableId(values.pessoaId),
+    pagadorId: values.responsavelId || '',
     dataVencimento: values.dataVencimento,
     formaPagamentoId: values.formaPagamentoId,
     cartaoId: normalizeNullableId(values.cartaoId),
@@ -706,6 +694,8 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   singularTitle: 'Conta a receber',
   routeBase: '/contas-receber',
   personLabel: 'Pagador',
+  // No formulário o campo principal é o recebedor; os pagadores ficam nos chips (BUG-12).
+  formPersonLabel: 'Recebedor',
   personRole: 'pagador',
   listDescription: '',
   formDescription: 'Cadastre receitas mantendo os contratos e a composição de rateio coerentes com o backend.',
@@ -762,14 +752,14 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
       dataLiquidacao: detail.dataLiquidacao,
       dataCompra: null,
       rateios: detail.rateios,
-      pessoaId: detail.pagadorId ?? '',
+      pessoaId: detail.recebedorId ?? '',
       responsavelId: detail.pagadorId,
       ehRecorrente: detail.ehRecorrente,
       recorrencia: detail.recorrencia
     }),
     formaPagamentoId: detail.formaPagamentoId
   }),
-  loadPessoaOptions: loadPagadorOptions,
+  loadPessoaOptions: loadRecebedorOptions,
   loadResponsavelOptions,
   loadFormaPagamentoOptions,
   loadContaBancariaOptions,

@@ -18,6 +18,12 @@ vi.mock('../../services/http/financeiro-api', () => ({
   }
 }));
 
+vi.mock('../../components/quick-launch/QuickLaunchButton', () => ({
+  QuickLaunchModal: ({ initialValues }: { initialValues: unknown }) => (
+    <div data-testid="reembolso-quick-launch">{JSON.stringify(initialValues)}</div>
+  )
+}));
+
 import { agenteApi } from '../../services/http/agente-api';
 
 const navigateMock = vi.fn();
@@ -588,6 +594,48 @@ describe('FinancialAccountFormPage', () => {
     fireEvent.click(reembolsoToggle);
     expect(reembolsoToggle).toHaveAttribute('aria-checked', 'true');
   }, 20000);
+
+  it('contas a receber: confere duplicidade pelo pagador (chips), não pelo recebedor', async () => {
+    const config = createConfig();
+    config.key = 'contas-receber';
+    config.routeBase = '/contas-receber';
+    config.defaultValues = { ...validValues, ehRecorrente: false, cartaoId: '' };
+    config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
+      { label: 'Boleto', value: 'f1', ehCartao: false, baixarAutomaticamente: false }
+    ]);
+    config.checkDuplicate = vi.fn().mockResolvedValue(null);
+    renderWithRoute('/contas-receber/novo', '/contas-receber/novo', config);
+
+    expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+
+    await waitFor(() => expect(config.checkDuplicate).toHaveBeenCalled());
+    expect(config.checkDuplicate).toHaveBeenCalledWith('Despesa de teste', '2026-04-20', 'p2', 100);
+  }, 20000);
+
+  it('reembolso de conta a pagar: quem pagou vira recebedor e quem recebeu vira pagador', async () => {
+    const config = createConfig();
+    config.defaultValues = { ...validValues, ehRecorrente: false, quantidadeParcelas: 1, cartaoId: '' };
+    config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
+      { label: 'Boleto', value: 'f1', ehCartao: false, baixarAutomaticamente: false }
+    ]);
+    config.create.mockResolvedValue({
+      id: 'cp-1',
+      recebedorId: 'p1',
+      pagadorId: 'p2',
+      valorLiquido: 95,
+      dataVencimento: '2026-04-20',
+      descricao: 'Despesa de teste'
+    });
+    renderWithRoute('/contas-pagar/novo', '/contas-pagar/novo', config);
+
+    await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('switch', { name: /reembolso/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+
+    const modal = await screen.findByTestId('reembolso-quick-launch');
+    expect(JSON.parse(modal.textContent ?? '{}')).toEqual(
+      expect.objectContaining({ tipo: 'receber', pessoaId: 'p2', membroId: 'p1', contaVinculadaOrigemId: 'cp-1' })
+    );
+  }, 20000);
 });
-
-

@@ -8,7 +8,7 @@ import { selectDateInDateInput } from '../../test/date-input';
 import { anexosApi } from '../../services/http/anexos-api';
 
 const navigateMock = vi.fn();
-vi.mock('../../services/http/anexos-api', () => ({ anexosApi: { enviar: vi.fn() } }));
+vi.mock('../../services/http/anexos-api', () => ({ anexosApi: { enviar: vi.fn(), listar: vi.fn(), baixar: vi.fn() } }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
@@ -56,6 +56,8 @@ describe('NovaCompraPlanejadaPage', () => {
     navigateMock.mockReset();
     vi.clearAllMocks();
     vi.mocked(anexosApi.enviar).mockReset().mockResolvedValue({ id: 'photo-1' } as never);
+    vi.mocked(anexosApi.listar).mockReset().mockResolvedValue([]);
+    vi.mocked(anexosApi.baixar).mockReset().mockResolvedValue(undefined);
     tomorrow.setDate(new Date().getDate() + 1);
 
     vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue({
@@ -127,6 +129,12 @@ describe('NovaCompraPlanejadaPage', () => {
     await userEvent.click(screen.getByLabelText('Pagador'));
     await userEvent.click(screen.getByRole('button', { name: 'Michelle' }));
   }
+
+  it('não consulta fotos salvas ao criar uma compra nova', async () => {
+    renderPage();
+    await screen.findByLabelText('Título da Compra');
+    expect(anexosApi.listar).not.toHaveBeenCalled();
+  });
 
   it('salva sem data desejada enviando null', async () => {
     renderPage(); await fillRequired();
@@ -320,6 +328,27 @@ describe('NovaCompraPlanejadaPage', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
       await waitFor(() => expect(anexosApi.enviar).toHaveBeenCalledWith('compras-planejadas', 'cp-9', photo));
+    });
+
+    it('mostra as fotos já salvas da compra e permite baixá-las', async () => {
+      vi.mocked(anexosApi.listar).mockResolvedValue([
+        { id: 'a-1', nomeArquivoOriginal: 'frente.jpg', mimeType: 'image/jpeg', tamanhoBytes: 2048, hashSha256: 'h', origem: 'Manual', createdAtUtc: '2026-04-17T12:00:00Z' }
+      ]);
+      renderPage('/compras-planejadas/cp-9');
+
+      expect(await screen.findByText('frente.jpg')).toBeInTheDocument();
+      expect(anexosApi.listar).toHaveBeenCalledWith('compras-planejadas', 'cp-9');
+      expect(screen.getByText(/Fotos já salvas/i)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Baixar foto frente.jpg' }));
+      expect(anexosApi.baixar).toHaveBeenCalledWith('a-1', 'frente.jpg');
+    });
+
+    it('não bloqueia a edição quando as fotos salvas não carregam', async () => {
+      vi.mocked(anexosApi.listar).mockRejectedValue(new Error('falha'));
+      renderPage('/compras-planejadas/cp-9');
+
+      expect(await screen.findByDisplayValue('Geladeira')).toBeInTheDocument();
+      expect(await screen.findByText(/Não foi possível carregar as fotos já salvas/i)).toBeInTheDocument();
     });
 
     it('mostra erro e não abre formulário em branco quando a compra não carrega', async () => {

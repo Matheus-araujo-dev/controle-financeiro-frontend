@@ -4,6 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { FinancialAccountListPage } from './FinancialAccountListPage';
+import { useAuthStore } from '../../store/auth-store';
 
 vi.mock('../../shared/export/richExport', async () => {
   const actual = await vi.importActual<typeof import('../../shared/export/richExport')>('../../shared/export/richExport');
@@ -89,6 +90,12 @@ describe('PROD-03: Saved views', () => {
     queryClient = createTestQueryClient();
     sessionStorage.clear();
     localStorage.clear();
+    // Visões salvas são escopadas por usuário e espaço (SEG-01).
+    useAuthStore.setState({ currentUser: { userId: 'u1', displayName: 'Ana' } });
+  });
+
+  afterEach(() => {
+    useAuthStore.setState({ currentUser: null });
   });
 
   it('renders the saved views button', async () => {
@@ -162,7 +169,7 @@ describe('PROD-03: Saved views', () => {
       },
       createdAt: '2026-09-13T00:00:00Z'
     }];
-    localStorage.setItem('saved-views:anonymous:contas-pagar', JSON.stringify(viewData));
+    localStorage.setItem('saved-views:u1:sem-espaco:contas-pagar', JSON.stringify(viewData));
 
     render(
       <MemoryRouter>

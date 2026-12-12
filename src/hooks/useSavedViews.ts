@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useAuthStore } from '../store/auth-store';
+import { SAVED_VIEWS_PREFIX, userScopedStorageKey } from '../shared/user-scoped-storage';
 
 export type SavedView = {
   id: string;
@@ -10,11 +11,8 @@ export type SavedView = {
 
 const MAX_VIEWS = 20;
 
-function storageKey(userId: string, moduleKey: string): string {
-  return `saved-views:${userId}:${moduleKey}`;
-}
-
-function readViews(key: string): SavedView[] {
+function readViews(key: string | null): SavedView[] {
+  if (!key) return [];
   try {
     const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as SavedView[]) : [];
@@ -23,7 +21,8 @@ function readViews(key: string): SavedView[] {
   }
 }
 
-function writeViews(key: string, views: SavedView[]): void {
+function writeViews(key: string | null, views: SavedView[]): void {
+  if (!key) return;
   try {
     localStorage.setItem(key, JSON.stringify(views));
   } catch {
@@ -49,8 +48,8 @@ function getSnapshot() {
 }
 
 export function useSavedViews(moduleKey: string) {
-  const userId = useAuthStore((s) => s.currentUser?.userId ?? 'anonymous');
-  const key = storageKey(userId, moduleKey);
+  // Chave `saved-views:{userId}:{espaço}:{módulo}` (SEG-01): visões guardam IDs do espaço em que foram criadas.
+  const key = useAuthStore((s) => userScopedStorageKey(SAVED_VIEWS_PREFIX, s.currentUser, moduleKey));
 
   const tick = useSyncExternalStore(subscribe, getSnapshot);
 

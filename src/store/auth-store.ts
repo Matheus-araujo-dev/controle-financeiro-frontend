@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AuthMode, AuthTokenResponse, AuthUser } from '../types/auth';
 import { clearAgenteChatStorage } from '../shared/agente-chat-storage';
+import { clearPersistedFiltersAndViews } from '../shared/user-scoped-storage';
 
 type AuthState = {
   /** Modo de autenticação — imutável após inicialização (definido no build-time). */
@@ -55,6 +56,8 @@ export const useAuthStore = create<AuthState>()(
       clearSession: () => {
         // Conversa com dados financeiros não pode sobreviver ao logout num navegador compartilhado.
         clearAgenteChatStorage();
+        // Filtros e visões salvas carregam IDs e buscas do usuário/espaço (SEG-01).
+        clearPersistedFiltersAndViews();
         set({ currentUser: null, token: null, permissions: [] });
       }
     }),

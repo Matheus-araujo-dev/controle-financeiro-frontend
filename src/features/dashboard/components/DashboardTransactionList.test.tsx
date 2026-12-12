@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { DashboardTransactionList } from './DashboardTransactionList';
 
@@ -44,5 +44,24 @@ describe('DashboardTransactionList', () => {
   it('renders empty state when no movimentacoes', () => {
     wrap(<DashboardTransactionList movimentacoes={[]} />);
     expect(screen.getByText('Ver histórico completo')).toBeInTheDocument();
+  });
+
+  const lista = [
+    { id: 'm1', dataMovimentacao: '2026-07-15', tipo: 'Entrada' as const, natureza: 'Realizada' as const, valor: 500, observacaoResumida: 'Salário', contaPagarId: null, contaReceberId: 'cr1', faturaCartaoId: null },
+    { id: 'm2', dataMovimentacao: '2026-07-16', tipo: 'Saida' as const, natureza: 'Realizada' as const, valor: 200, observacaoResumida: 'Aluguel', contaPagarId: 'cp1', contaReceberId: null, faturaCartaoId: null }
+  ];
+
+  it('filtra os lançamentos pelo campo "Filtrar..." (UX-W-26)', () => {
+    wrap(<DashboardTransactionList movimentacoes={lista} />);
+    fireEvent.change(screen.getByLabelText('Filtrar lançamentos recentes'), { target: { value: 'alug' } });
+    expect(screen.getByText('Aluguel')).toBeInTheDocument();
+    expect(screen.queryByText('Salário')).not.toBeInTheDocument();
+  });
+
+  it('"Detalhar" abre a movimentação da linha e não há coluna de status fixa', () => {
+    wrap(<DashboardTransactionList movimentacoes={lista} />);
+    const links = screen.getAllByRole('link', { name: 'Detalhar' });
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/movimentacoes/m1', '/movimentacoes/m2']);
+    expect(screen.queryByText('Confirmado')).not.toBeInTheDocument();
   });
 });

@@ -36,6 +36,11 @@ describe('DashboardOperationalAgenda', () => {
     vi.clearAllMocks();
   });
 
+  it('não exibe o botão "…" sem ação (UX-W-26)', () => {
+    renderComponent({ items: [makeItem()] });
+    expect(screen.queryByText('more_horiz')).not.toBeInTheDocument();
+  });
+
   it('shows empty state when no items', () => {
     renderComponent({ items: [] });
     expect(screen.getByText('Sem compromissos para o período.')).toBeInTheDocument();

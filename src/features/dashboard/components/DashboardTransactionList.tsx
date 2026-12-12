@@ -1,5 +1,5 @@
 import { EyeOutlined } from '@ant-design/icons';
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { AppDataTable, type TableColumnsType } from '../../../components/data/AppDataTable';
 import { Button } from '../../../components/ui/Button';
 import { IconActionButton } from '../../../components/data/IconActionButton';
@@ -16,6 +16,19 @@ export const DashboardTransactionList: React.FC<DashboardTransactionListProps> =
   movimentacoes,
   onViewAll
 }) => {
+  const [filtro, setFiltro] = useState('');
+  const termo = filtro.trim().toLocaleLowerCase('pt-BR');
+  const visiveis = useMemo(
+    () =>
+      termo
+        ? movimentacoes.filter((m) =>
+            [m.observacaoResumida ?? 'Movimentação financeira', m.natureza, m.tipo]
+              .some((texto) => String(texto).toLocaleLowerCase('pt-BR').includes(termo))
+          )
+        : movimentacoes,
+    [movimentacoes, termo]
+  );
+
   const columns: TableColumnsType<DashboardMovimentacaoResumo> = [
     {
       title: 'Data',
@@ -43,17 +56,6 @@ export const DashboardTransactionList: React.FC<DashboardTransactionListProps> =
       )
     },
     {
-      title: 'Status',
-      key: 'status',
-      mobileRole: 'hidden',
-      render: () => (
-        <div className="flex items-center gap-2">
-          <div className="h-1.5 w-1.5 rounded-full bg-primary ring-2 ring-primary/20" />
-          <span className="text-[11px] text-on-surface">Confirmado</span>
-        </div>
-      )
-    },
-    {
       title: 'Valor',
       dataIndex: 'valor',
       key: 'valor',
@@ -70,7 +72,9 @@ export const DashboardTransactionList: React.FC<DashboardTransactionListProps> =
       key: 'acoes',
       align: 'right',
       width: 100,
-      render: () => <IconActionButton label="Detalhar" icon={<EyeOutlined />} href="/movimentacoes" />
+      render: (_value, record) => (
+        <IconActionButton label="Detalhar" icon={<EyeOutlined />} href={`/movimentacoes/${record.id}`} />
+      )
     }
   ];
 
@@ -84,6 +88,9 @@ export const DashboardTransactionList: React.FC<DashboardTransactionListProps> =
               search
             </span>
             <input
+              aria-label="Filtrar lançamentos recentes"
+              value={filtro}
+              onChange={(e) => setFiltro(e.target.value)}
               className="bg-surface-container-low border-none text-xs rounded-lg pl-9 pr-4 py-2 w-48 focus:ring-1 focus:ring-primary/40 outline-none transition-all"
               placeholder="Filtrar..."
               type="text"
@@ -94,9 +101,9 @@ export const DashboardTransactionList: React.FC<DashboardTransactionListProps> =
 
       <div className="max-h-[480px] overflow-auto">
       <AppDataTable
-        rowKey={(record) => `${record.dataMovimentacao}-${record.observacaoResumida ?? ''}-${record.valor}`}
+        rowKey="id"
         columns={columns}
-        dataSource={movimentacoes}
+        dataSource={visiveis}
         pagination={false}
       />
       </div>
