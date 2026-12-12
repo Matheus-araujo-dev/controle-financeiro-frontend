@@ -2,28 +2,12 @@ import { Alert, Button, Form, Input } from 'antd';
 import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore, useAuthMode, useCurrentUser } from '../store/auth-store';
+import { buildGoogleOAuthUrl, GOOGLE_REDIRECT_FROM_KEY } from '../services/auth/google-oauth';
 
 type LoginFormValues = {
   userId: string;
   displayName: string;
 };
-
-function buildGoogleOAuthUrl(googleClientId: string): string {
-  const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), b =>
-    b.toString(16).padStart(2, '0')
-  ).join('');
-  sessionStorage.setItem('google_nonce', nonce);
-
-  const params = new URLSearchParams({
-    client_id: googleClientId,
-    redirect_uri: `${window.location.origin}/auth/callback`,
-    response_type: 'id_token',
-    scope: 'openid email profile',
-    nonce,
-  });
-
-  return `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
-}
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -40,7 +24,7 @@ export function LoginPage() {
 
   const handleGoogleLogin = () => {
     if (!googleClientId) return;
-    sessionStorage.setItem('google_redirect_from', from);
+    sessionStorage.setItem(GOOGLE_REDIRECT_FROM_KEY, from);
     window.location.href = buildGoogleOAuthUrl(googleClientId);
   };
 

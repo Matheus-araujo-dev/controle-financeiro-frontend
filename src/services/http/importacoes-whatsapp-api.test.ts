@@ -54,7 +54,7 @@ describe('importacoesWhatsappApi', () => {
       }
     });
     expect(apiClient.get).toHaveBeenCalledWith('/importacoes-whatsapp/iw1');
-    expect(apiClient.post).toHaveBeenCalledWith('/importacoes-whatsapp/iw1/reprocessar', undefined);
+    expect(apiClient.post).toHaveBeenCalledWith('/importacoes-whatsapp/iw1/reprocessar', undefined, { timeout: 120_000 });
     expect(apiClient.post).toHaveBeenCalledWith('/importacoes-whatsapp/iw1/confirmar', {
       recebedorFaturaId: 'p2',
       pagadorFaturaId: 'p1',
