@@ -7,6 +7,7 @@ import { FormSection } from '../../../components/layout';
 import { errorTextClass, fieldLabelClass, nativeCompactFieldClass, nativeFieldWithPaddingClass } from './field-classes';
 import type { FinancialAccountFormApi } from './useFinancialAccountForm';
 import { handleIntegerPaste, parseIntegerInput, preventScientificNotation } from '../../../shared/number-input';
+import { roundCurrency } from '../../../shared/currency';
 
 type TermsValueSectionProps = {
   form: FinancialAccountFormApi;
@@ -76,7 +77,8 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
 
   function handleValorParcelaChange(val: number | null) {
     const parcela = val ?? 0;
-    setValue('valorOriginal', parcela * qtdParcelas);
+    // 16,67 × 6 = 100.02000000000001 em float: o total vai arredondado em centavos.
+    setValue('valorOriginal', roundCurrency(parcela * qtdParcelas));
   }
 
   return (

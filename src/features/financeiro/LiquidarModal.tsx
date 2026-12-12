@@ -3,7 +3,7 @@ import { Button } from '../../components/ui/Button';
 import { CurrencyInput } from '../../shared/CurrencyInput';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
-import { formatCurrencyBRL } from '../../shared/currency';
+import { formatCurrencyBRL, roundCurrency, toCentavos } from '../../shared/currency';
 import { QuickAddContaBancariaModal } from '../cadastros/quick-add/QuickAddContaBancariaModal';
 import { QuickAddFormaPagamentoModal } from '../cadastros/quick-add/QuickAddFormaPagamentoModal';
 import type { FinanceiroLiquidacaoFormValues, MeioPagamento, SelectOption } from './module-config';
@@ -42,7 +42,7 @@ export function LiquidarModal({
   onClose,
   onConfirmar
 }: Props) {
-  const valorRestante = valorPago != null ? valorLiquido - valorPago : valorLiquido;
+  const valorRestante = roundCurrency(valorPago != null ? valorLiquido - valorPago : valorLiquido);
 
   const [step, setStep] = useState<Step>('form');
   const [data, setData] = useState(todayIso());
@@ -83,13 +83,15 @@ export function LiquidarModal({
   if (!open) return null;
 
   // Soma em centavos: evita resíduo de ponto flutuante (0,1 + 0,2) que o backend rejeitaria.
-  const valorLiq = paymentRows.reduce((sum, r) => sum + Math.round(r.valor * 100), 0) / 100;
+  const valorLiq = paymentRows.reduce((sum, r) => sum + toCentavos(r.valor), 0) / 100;
   const primaryRow = paymentRows[0] ?? { contaBancariaId: '', formaPagamentoId: '', valor: 0 };
-  const valorFinal = (valorPago ?? 0) + valorLiq;
-  const diferenca = valorLiq - valorRestante;
-  const isIgual = Math.abs(diferenca) < 0.01;
-  const isMaior = diferenca > 0.01;
-  const isMenor = diferenca < -0.01;
+  const valorFinal = roundCurrency((valorPago ?? 0) + valorLiq);
+  // Comparação em centavos inteiros: diferença de exatamente R$ 0,01 é "maior"/"menor", nunca um buraco.
+  const diferencaCentavos = toCentavos(valorLiq) - toCentavos(valorRestante);
+  const diferenca = diferencaCentavos / 100;
+  const isIgual = diferencaCentavos === 0;
+  const isMaior = diferencaCentavos > 0;
+  const isMenor = diferencaCentavos < 0;
   const multiRow = paymentRows.length > 1;
 
   function updateRow(idx: number, patch: Partial<MeioPagamento>) {
@@ -111,7 +113,7 @@ export function LiquidarModal({
 
   function avancarOuConfirmar() {
     if (!primaryRow.contaBancariaId || valorLiq <= 0) return;
-    if (multiRow && paymentRows.some((r) => !r.contaBancariaId || Math.round(r.valor * 100) <= 0)) {
+    if (multiRow && paymentRows.some((r) => !r.contaBancariaId || toCentavos(r.valor) <= 0)) {
       setMeiosError('Informe a conta bancária e um valor maior que zero em cada meio de pagamento.');
       return;
     }

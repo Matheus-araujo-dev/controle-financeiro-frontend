@@ -1,4 +1,9 @@
 import {
+  redistributeCurrency,
+  roundCurrency,
+  splitCurrencyEvenly,
+  sumCurrency,
+  toCentavos,
   formatCurrencyBRL,
   formatCurrencyEditable,
   formatCurrencyInput,
@@ -164,5 +169,28 @@ describe('parseCurrencyInputNumber', () => {
     expect(parseCurrencyInputNumber('abc')).toBeNaN();
     expect(parseCurrencyInputNumber(null)).toBeNaN();
     expect(parseCurrencyInputNumber(undefined)).toBeNaN();
+  });
+});
+
+describe('helpers de centavos (BUG-13, BUG-14, BUG-40)', () => {
+  it('roundCurrency e toCentavos corrigem float', () => {
+    expect(roundCurrency(16.67 * 6)).toBe(100.02);
+    expect(roundCurrency(1.005)).toBe(1.01);
+    expect(toCentavos(0.1 + 0.2)).toBe(30);
+  });
+
+  it('splitCurrencyEvenly fecha exatamente com o resto na última parte', () => {
+    expect(splitCurrencyEvenly(100, 3)).toEqual([33.33, 33.33, 33.34]);
+    expect(splitCurrencyEvenly(10, 4)).toEqual([2.5, 2.5, 2.5, 2.5]);
+    expect(splitCurrencyEvenly(0.05, 2)).toEqual([0.02, 0.03]);
+    expect(splitCurrencyEvenly(100, 0)).toEqual([]);
+    expect(sumCurrency(splitCurrencyEvenly(1234.57, 7))).toBe(1234.57);
+  });
+
+  it('redistributeCurrency fixa uma parte e divide o resto entre as demais', () => {
+    expect(redistributeCurrency(100, 3, 0, 33.33)).toEqual([33.33, 33.33, 33.34]);
+    expect(redistributeCurrency(100, 3, 1, 50)).toEqual([25, 50, 25]);
+    expect(redistributeCurrency(100, 2, 0, 150)).toEqual([150, 0]);
+    expect(sumCurrency(redistributeCurrency(99.99, 4, 2, 10.01))).toBe(99.99);
   });
 });

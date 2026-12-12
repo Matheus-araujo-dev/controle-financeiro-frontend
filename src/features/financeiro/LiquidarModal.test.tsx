@@ -167,6 +167,25 @@ describe('LiquidarModal', () => {
     expect(screen.getByText(/Cancelar o restante/i)).toBeInTheDocument();
   });
 
+  it('diferença de exatamente 1 centavo a mais vai para as opções (BUG-14)', async () => {
+    const { onConfirmar } = renderModal({ valorLiquido: 2 });
+    const valorInput = screen.getByDisplayValue(/R\$\s?2,00/);
+    await userEvent.click(valorInput);
+    await userEvent.clear(valorInput);
+    await userEvent.type(valorInput, '2,01');
+    await userEvent.tab();
+    expect(screen.getByText(/acima do valor original/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Próximo/i }));
+    expect(screen.getByText(/maior que o original/i)).toBeInTheDocument();
+    expect(onConfirmar).not.toHaveBeenCalled();
+  });
+
+  it('restante calculado sem resíduo de float (BUG-14)', async () => {
+    const { onConfirmar } = renderModal({ valorLiquido: 0.3, valorPago: 0.1 });
+    await userEvent.click(screen.getByRole('button', { name: /Confirmar$/i }));
+    expect(onConfirmar).toHaveBeenCalledWith(expect.objectContaining({ valorLiquidacao: 0.2 }));
+  });
+
   it('goes back from step opcoes to form on Voltar click', async () => {
     renderModal();
     const valorInput = screen.getByDisplayValue(/1\.000/);

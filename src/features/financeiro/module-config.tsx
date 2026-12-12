@@ -4,7 +4,7 @@ import { cadastrosApi } from '../../services/http/cadastros-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { comprasPlanejadasApi } from '../../services/http/compras-planejadas-api';
 import { checkContaPagarDuplicate, checkContaReceberDuplicate, type DuplicateItemSummary } from './financial-rules';
-import { formatCurrencyBRL } from '../../shared/currency';
+import { formatCurrencyBRL, roundCurrency, toCentavos } from '../../shared/currency';
 import { formatDateBR, toMonthInputValue, todayIso } from '../../shared/date';
 import { mapContaGerencialHierarchyData } from '../../shared/conta-gerencial';
 import type { ComboBoxOption } from '../../components/forms/ComboBox';
@@ -274,14 +274,6 @@ function buildRecorrenciaPayload(values: FinanceiroFormValues): RecorrenciaPaylo
     permiteEdicaoOcorrenciaIndividual: values.recorrenciaPermiteEdicaoOcorrenciaIndividual,
     observacao: normalizeNullableText(values.recorrenciaObservacao)
   };
-}
-
-function roundCurrency(value: number) {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
-}
-
-function toCentavos(value: number) {
-  return Math.round(roundCurrency(value) * 100);
 }
 
 /**
