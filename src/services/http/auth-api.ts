@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance } from 'axios';
 import { apiClient } from './api-client';
+import { refreshSessionOnce } from './session-refresh';
 import type { AuthTokenResponse } from '../../types/auth';
 
 // Cliente sem interceptors: evita loop de refresh dentro do próprio fluxo de auth.
@@ -19,10 +20,13 @@ export async function loginWithGoogle(idToken: string): Promise<AuthTokenRespons
   return data;
 }
 
-export async function refreshSession(): Promise<AuthTokenResponse> {
-  // Refresh token é enviado automaticamente via HttpOnly Cookie.
-  const { data } = await getBareClient().post<AuthTokenResponse>('/auth/refresh', {}, { withCredentials: true });
-  return data;
+export function refreshSession(): Promise<AuthTokenResponse> {
+  // Refresh token é enviado automaticamente via HttpOnly Cookie. Mesmo ponto único de
+  // renovação do interceptor (BUG-36): nunca dois refresh simultâneos com o mesmo cookie.
+  return refreshSessionOnce(async () => {
+    const { data } = await getBareClient().post<AuthTokenResponse>('/auth/refresh', {}, { withCredentials: true });
+    return data;
+  });
 }
 
 export async function logoutSession(): Promise<void> {
