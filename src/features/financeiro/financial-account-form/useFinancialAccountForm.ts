@@ -406,7 +406,7 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
         setErrorMessage(error instanceof Error ? error.message : 'Falha ao salvar o lançamento.');
       }
     }),
-    [id, canAlterarFuturas, config, navigate, setError, doCreate, runSaving]
+    [id, canAlterarFuturas, config, navigate, setError, doCreate, runSaving, contaVinculada]
   );
 
   const createDespiteDuplicate = useCallback(async () => {
