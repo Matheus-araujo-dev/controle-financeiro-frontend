@@ -32,7 +32,7 @@ export type AgenteInsightsResponse = Omit<ApiContract<Api.AgenteInsightsResponse
 
 export type AgenteCategorizacaoItem = ApiContract<Api.AgenteCategorizacaoItem, 'contaGerencialId' | 'contaGerencialDescricao'>;
 
-export type AgenteCategorizarResponse = { itens: AgenteCategorizacaoItem[] };
+export type AgenteCategorizarResponse = Omit<ApiContract<Api.AgenteCategorizarResponse>, 'itens'> & { itens: AgenteCategorizacaoItem[] };
 
 export type ConversaResumo = ApiContract<Api.ConversaResumoResponse, 'ultimaMensagemUtc' | 'ultimaMensagemResumo'>;
 

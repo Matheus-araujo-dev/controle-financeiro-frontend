@@ -1,60 +1,29 @@
 import { apiClient } from '../../services/http/api-client';
 import type { AuthTokenResponse } from '../../types/auth';
+import type * as Api from '../../types/generated/api';
+import type { ApiContract } from '../../types/api-contract';
 
-export type MembroFamiliaResponse = {
-  id: string;
-  usuarioId: string;
-  nome: string;
-  email: string;
-  avatarUrl: string | null;
-  papel: string;
-};
+// API-08: derivados do contrato gerado (antes escritos à mão).
+export type MembroFamiliaResponse = ApiContract<Api.MembroFamiliaResponse, 'avatarUrl'>;
 
-export type ConviteFamiliaResponse = {
-  id: string;
-  emailConvidado: string;
-  papel: string;
-  status: string;
-  expiraEmUtc: string;
-};
+export type ConviteFamiliaResponse = ApiContract<Api.ConviteFamiliaResponse>;
 
-export type FamiliaDetalheResponse = {
-  id: string;
-  nome: string;
-  meuPapel: string;
+export type FamiliaDetalheResponse = Omit<ApiContract<Api.FamiliaDetalheResponse>, 'membros' | 'convitesPendentes'> & {
   membros: MembroFamiliaResponse[];
   convitesPendentes: ConviteFamiliaResponse[];
 };
 
-export type ParticipacaoWorkspaceResponse = {
-  id: string;
-  nome: string;
-  meuPapel: string;
-  ativa: boolean;
-};
+export type ParticipacaoWorkspaceResponse = ApiContract<Api.ParticipacaoFamiliaResponse>;
 
 export type SelecionarWorkspaceResponse = {
   sessao: AuthTokenResponse;
 };
 
-export type CriarWorkspaceRequest = {
-  nome?: string;
-};
+export type CriarWorkspaceRequest = ApiContract<Api.CriarWorkspaceRequest, never, 'nome'>;
 
-export type ConviteCriadoResponse = {
-  id: string;
-  emailConvidado: string;
-  papel: string;
-  expiraEmUtc: string;
-  token: string;
-};
+export type ConviteCriadoResponse = ApiContract<Api.ConviteCriadoResponse>;
 
-export type ConviteDetalhePublicoResponse = {
-  nomeFamilia: string;
-  emailConvidado: string;
-  papel: string;
-  valido: boolean;
-};
+export type ConviteDetalhePublicoResponse = ApiContract<Api.ConviteDetalhePublicoResponse>;
 
 export async function listarMinhasParticipacoes(): Promise<ParticipacaoWorkspaceResponse[]> {
   const { data } = await apiClient.get<ParticipacaoWorkspaceResponse[]>('/familias');
