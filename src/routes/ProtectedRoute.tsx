@@ -3,6 +3,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { Spin } from 'antd';
 import { useAuthStore, useAuthMode, useCurrentUser } from '../store/auth-store';
 import { refreshSession } from '../services/http/auth-api';
+import { isSessionRefreshRejected } from '../services/http/api-error';
+import { Button } from '../components/ui/Button';
 import type { AuthMode } from '../types/auth';
 
 type ProtectedRouteProps = {
@@ -14,7 +16,7 @@ type ProtectedRouteProps = {
 // Em build de produção o modo é sempre coagido para 'google' (ver auth-store).
 const backendVerifiedModes = new Set<AuthMode>(['google', 'jwt']);
 
-type VerificationStatus = 'checking' | 'ready' | 'denied';
+type VerificationStatus = 'checking' | 'ready' | 'denied' | 'unavailable';
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const location = useLocation();
@@ -33,6 +35,8 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     !requiresBackendSession || token ? 'ready' : 'checking'
   );
 
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     if (!requiresBackendSession || token) {
       setStatus('ready');
@@ -48,8 +52,14 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
         applyTokenResponse(tokens);
         setStatus('ready');
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!active) return;
+        // Só encerra a sessão quando o servidor recusa a renovação; sem resposta
+        // (offline, timeout, 5xx) o cookie pode continuar válido.
+        if (!isSessionRefreshRejected(error)) {
+          setStatus('unavailable');
+          return;
+        }
         clearSession();
         setStatus('denied');
       });
@@ -57,7 +67,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return () => {
       active = false;
     };
-  }, [requiresBackendSession, token, applyTokenResponse, clearSession]);
+  }, [requiresBackendSession, token, applyTokenResponse, clearSession, attempt]);
 
   // Modos locais (development/disabled): gate simples pelo currentUser em memória.
   if (!requiresBackendSession) {
@@ -72,6 +82,16 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return (
       <div className="min-h-screen bg-surface flex items-center justify-center">
         <Spin size="large" />
+      </div>
+    );
+  }
+
+  if (status === 'unavailable' && !token) {
+    return (
+      <div role="alert" className="min-h-screen bg-surface flex flex-col items-center justify-center gap-4 px-4 text-center">
+        <p className="text-base font-bold text-on-surface">Sem conexão com o servidor</p>
+        <p className="text-sm text-on-surface-variant">Não foi possível confirmar sua sessão. Verifique a conexão e tente novamente.</p>
+        <Button type="button" onClick={() => setAttempt((value) => value + 1)}>Tentar novamente</Button>
       </div>
     );
   }

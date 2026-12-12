@@ -416,3 +416,71 @@ it('switches a shared table to cards when its panel narrows and restores the tab
   expect(disconnect).toHaveBeenCalled();
   Object.defineProperty(globalThis, 'ResizeObserver', { value: originalObserver });
 });
+
+describe('AppDataTable — ordenação client-side (sem onTableChange)', () => {
+  type Valor = { id: string; nome: string; valor: number; data: string | null };
+  const linhas: Valor[] = [
+    { id: 'a', nome: 'Dez', valor: 10, data: '2026-03-10' },
+    { id: 'b', nome: 'Nove', valor: 9, data: '2025-12-01' },
+    { id: 'c', nome: 'Cem', valor: 100, data: null }
+  ];
+  const colunas: TableColumnsType<Valor> = [
+    { key: 'nome', dataIndex: 'nome', title: 'Nome' },
+    { key: 'valor', dataIndex: 'valor', title: 'Valor' },
+    { key: 'data', dataIndex: 'data', title: 'Data' },
+    { key: 'tamanho', title: 'Tamanho', sorter: (left, right) => left.nome.length - right.nome.length, render: (_v, row) => row.nome.length },
+    { key: 'livre', title: 'Livre', render: (_v, row) => row.nome }
+  ];
+
+  function nomes() {
+    return screen.getAllByRole('row').slice(1).map((row) => row.querySelector('td')?.textContent);
+  }
+
+  it('ordena números pelo valor numérico, não como texto, e volta à ordem original no terceiro clique', async () => {
+    const user = userEvent.setup();
+    render(<AppDataTable<Valor> columns={colunas} dataSource={linhas} rowKey="id" />);
+
+    expect(nomes()).toEqual(['Dez', 'Nove', 'Cem']);
+    await user.click(screen.getByText('Valor'));
+    expect(nomes()).toEqual(['Nove', 'Dez', 'Cem']);
+    await user.click(screen.getByText('Valor'));
+    expect(nomes()).toEqual(['Cem', 'Dez', 'Nove']);
+    await user.click(screen.getByText('Valor'));
+    expect(nomes()).toEqual(['Dez', 'Nove', 'Cem']);
+  });
+
+  it('ordena datas ISO e mantém valores vazios no fim', async () => {
+    const user = userEvent.setup();
+    render(<AppDataTable<Valor> columns={colunas} dataSource={linhas} rowKey="id" />);
+
+    await user.click(screen.getByText('Data'));
+    expect(nomes()).toEqual(['Nove', 'Dez', 'Cem']);
+    await user.click(screen.getByText('Data'));
+    expect(nomes()).toEqual(['Dez', 'Nove', 'Cem']);
+  });
+
+  it('usa a função sorter da coluna', async () => {
+    const user = userEvent.setup();
+    render(<AppDataTable<Valor> columns={colunas} dataSource={linhas} rowKey="id" />);
+
+    await user.click(screen.getByText('Tamanho'));
+    expect(nomes()).toEqual(['Dez', 'Cem', 'Nove']);
+  });
+
+  it('não oferece ordenação em coluna sem dataIndex nem função sorter', () => {
+    render(<AppDataTable<Valor> columns={colunas} dataSource={linhas} rowKey="id" />);
+
+    expect(screen.getByText('Livre').closest('th')?.querySelector('button')).toBeNull();
+    expect(screen.getByText('Valor').closest('th')?.querySelector('button')).not.toBeNull();
+  });
+
+  it('não reordena localmente quando a ordenação é do servidor (onTableChange)', async () => {
+    const user = userEvent.setup();
+    const onTableChange = vi.fn();
+    render(<AppDataTable<Valor> columns={colunas} dataSource={linhas} rowKey="id" onTableChange={onTableChange} />);
+
+    await user.click(screen.getByText('Valor'));
+    expect(onTableChange).toHaveBeenCalled();
+    expect(nomes()).toEqual(['Dez', 'Nove', 'Cem']);
+  });
+});

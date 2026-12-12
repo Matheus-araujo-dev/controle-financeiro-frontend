@@ -84,9 +84,37 @@ const alignClass = {
   right: 'text-right'
 };
 
-function isSortableColumn<T extends object>(column: AppDataColumn<T>) {
+// Com `onTableChange` a ordenação é do servidor (o clique só emite a intenção). Sem ele a
+// tabela ordena as próprias linhas, o que exige um `sorter` em função ou um `dataIndex`.
+function isSortableColumn<T extends object>(column: AppDataColumn<T>, serverSide = true) {
   const key = String(column.key ?? column.dataIndex ?? '');
-  return column.sorter !== false && key !== 'acoes' && key !== 'actions';
+  if (column.sorter === false || key === 'acoes' || key === 'actions') {
+    return false;
+  }
+
+  return serverSide || typeof column.sorter === 'function' || column.dataIndex !== undefined;
+}
+
+const textCollator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+
+function isEmptySortValue(value: unknown) {
+  return value === null || value === undefined || value === '';
+}
+
+function compareSortValues(left: unknown, right: unknown) {
+  if (typeof left === 'number' && typeof right === 'number') {
+    return left - right;
+  }
+
+  if (typeof left === 'boolean' && typeof right === 'boolean') {
+    return Number(left) - Number(right);
+  }
+
+  if (left instanceof Date && right instanceof Date) {
+    return left.getTime() - right.getTime();
+  }
+
+  return textCollator.compare(String(left), String(right));
 }
 
 function readColumnValue<T extends object>(record: T, dataIndex: DataIndexKey | DataIndexPath | undefined) {
@@ -382,7 +410,7 @@ function PaginationControls({
 export function AppDataTable<T extends object>({
   columns,
   ariaLabel,
-  dataSource,
+  dataSource: rawDataSource,
   rowKey,
   pagination = false,
   loading = false,
@@ -399,6 +427,28 @@ export function AppDataTable<T extends object>({
   const [tableElement, setTableElement] = useState<HTMLDivElement | null>(null);
   const compactLayout = useCompactTableLayout(tableElement);
   const [sortState, setSortState] = useState<{ columnKey?: string; order?: SortOrder }>({});
+
+  const serverSideSort = Boolean(onTableChange);
+
+  const sortedData = useMemo(() => {
+    if (serverSideSort || !sortState.order) return rawDataSource;
+    const column = flatColumns.find((item) => getColumnKey(item) === sortState.columnKey);
+    if (!column || !isSortableColumn(column, false)) return rawDataSource;
+
+    const direction = sortState.order === 'descend' ? -1 : 1;
+    const sorter = column.sorter;
+    return [...rawDataSource].sort((left, right) => {
+      if (typeof sorter === 'function') return direction * sorter(left, right);
+      const leftValue = readColumnValue(left, column.dataIndex);
+      const rightValue = readColumnValue(right, column.dataIndex);
+      // Vazios ficam sempre no fim, em qualquer direção.
+      if (isEmptySortValue(leftValue) || isEmptySortValue(rightValue)) {
+        return Number(isEmptySortValue(leftValue)) - Number(isEmptySortValue(rightValue));
+      }
+      return direction * compareSortValues(leftValue, rightValue);
+    });
+  }, [rawDataSource, flatColumns, serverSideSort, sortState]);
+  const dataSource = sortedData;
 
   const groups = useMemo(() => {
     if (!groupBy) return null;
@@ -444,7 +494,7 @@ export function AppDataTable<T extends object>({
   }
 
   function handleSort(column: AppDataColumn<T>) {
-    if (!isSortableColumn(column)) {
+    if (!isSortableColumn(column, serverSideSort)) {
       return;
     }
 
@@ -617,7 +667,7 @@ export function AppDataTable<T extends object>({
               <tr>
                 {flatColumns.map((column) => {
                   const columnKey = getColumnKey(column);
-                  const sortable = isSortableColumn(column);
+                  const sortable = isSortableColumn(column, serverSideSort);
                   const active = sortState.columnKey === columnKey;
                   const width = typeof column.width === 'number' ? `${column.width}px` : column.width;
                   return (

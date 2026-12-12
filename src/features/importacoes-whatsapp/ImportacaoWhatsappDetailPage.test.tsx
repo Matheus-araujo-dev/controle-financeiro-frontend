@@ -1214,11 +1214,18 @@ describe('ImportacaoWhatsappDetailPage', () => {
     let rows = Array.from(document.querySelectorAll('tbody tr'));
     expect(rows[0]?.textContent).toContain('Compra maior');
 
+    // 1º clique: crescente (menor valor primeiro); 2º clique: decrescente.
     await userEvent.click(screen.getByRole('columnheader', { name: /Valor/i }));
 
     await waitFor(() => {
       rows = Array.from(document.querySelectorAll('tbody tr'));
-      expect(rows.length).toBeGreaterThan(0);
+      expect(rows[0]?.textContent).toContain('Compra menor');
+    });
+
+    await userEvent.click(screen.getByRole('columnheader', { name: /Valor/i }));
+
+    await waitFor(() => {
+      rows = Array.from(document.querySelectorAll('tbody tr'));
       expect(rows[0]?.textContent).toContain('Compra maior');
     });
   });
