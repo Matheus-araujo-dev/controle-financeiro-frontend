@@ -18,6 +18,7 @@ import { PlannedPurchasePhotos } from './PlannedPurchasePhotos';
 import { applyServerValidationErrors } from '../../services/forms/applyServerValidationErrors';
 import type { ApiErrorResponse } from '../../types/api';
 import type { CompraPlanejadaPayload } from '../../types/compras-planejadas';
+import type { AnexoResumo } from '../../types/anexos';
 import { buildCompraPlanejadaSchema } from './schemas';
 import { handleIntegerPaste, parseIntegerInput, preventScientificNotation } from '../../shared/number-input';
 import { QuickAddContaGerencialModal } from '../cadastros/quick-add/QuickAddContaGerencialModal';
@@ -67,6 +68,8 @@ export function NovaCompraPlanejadaPage() {
   const [loadError, setLoadError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
   const [photos, setPhotos] = useState<File[]>([]);
+  const [existingPhotos, setExistingPhotos] = useState<AnexoResumo[]>([]);
+  const [existingPhotosError, setExistingPhotosError] = useState<string>();
   const [createdId, setCreatedId] = useState<string>();
   const [contaGerencialOptions, setContaGerencialOptions] = useState<SelectOption[]>([]);
   const [pagadorOptions, setPagadorOptions] = useState<SelectOption[]>([]);
@@ -185,6 +188,27 @@ export function NovaCompraPlanejadaPage() {
 
     void loadOptions();
   }, [editId, reset]);
+
+  useEffect(() => {
+    if (!editId) return;
+    let cancelled = false;
+    // Fotos já salvas: falha aqui não impede editar a compra.
+    anexosApi
+      .listar('compras-planejadas', editId)
+      .then((anexos) => {
+        if (!cancelled) setExistingPhotos(anexos);
+      })
+      .catch(() => {
+        if (!cancelled) setExistingPhotosError('Não foi possível carregar as fotos já salvas.');
+      });
+    return () => { cancelled = true; };
+  }, [editId]);
+
+  const handleDownloadExisting = useCallback((anexo: AnexoResumo) => {
+    anexosApi.baixar(anexo.id, anexo.nomeArquivoOriginal).catch(() => {
+      setExistingPhotosError(`Não foi possível baixar ${anexo.nomeArquivoOriginal}.`);
+    });
+  }, []);
 
   const resumo = useMemo(
     () => ({
@@ -527,7 +551,14 @@ export function NovaCompraPlanejadaPage() {
               </div>
             </FormSection>
           </fieldset>
-            <PlannedPurchasePhotos files={photos} onChange={setPhotos} disabled={isSubmitting} />
+            <PlannedPurchasePhotos
+              files={photos}
+              onChange={setPhotos}
+              disabled={isSubmitting}
+              existing={existingPhotos}
+              existingError={existingPhotosError}
+              onDownloadExisting={handleDownloadExisting}
+            />
           </div>
 
           <div className="lg:col-span-5 space-y-8">
