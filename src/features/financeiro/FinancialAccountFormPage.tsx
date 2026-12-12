@@ -25,7 +25,7 @@ export function FinancialAccountFormPage({
 }) {
   const form = useFinancialAccountForm(config);
   const {
-    id, control, canEdit, loading, errorMessage, isLoadError, isSubmitting, handleSubmit, onSubmit,
+    id, control, canEdit, loading, errorMessage, isLoadError, isSubmitting, saving, handleSubmit, onSubmit,
     pendingDuplicateValues, duplicateItems, createDespiteDuplicate, cancelDuplicateCheck,
     faturaIndisponivelMessage, confirmarProximaFatura, cancelarFaturaIndisponivel,
     gerarReembolso, setGerarReembolso, reembolsoData, clearReembolso
@@ -168,7 +168,7 @@ export function FinancialAccountFormPage({
 
       <DuplicateAlertModal
         open={!!pendingDuplicateValues}
-        loading={isSubmitting}
+        loading={isSubmitting || saving}
         duplicates={duplicateItems ?? []}
         onConfirm={createDespiteDuplicate}
         onCancel={cancelDuplicateCheck}
@@ -176,7 +176,7 @@ export function FinancialAccountFormPage({
 
       <FaturaIndisponivelModal
         open={!!faturaIndisponivelMessage}
-        loading={isSubmitting}
+        loading={isSubmitting || saving}
         message={faturaIndisponivelMessage}
         onConfirm={confirmarProximaFatura}
         onCancel={cancelarFaturaIndisponivel}

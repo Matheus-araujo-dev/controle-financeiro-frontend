@@ -41,6 +41,9 @@ function makeMockForm(overrides: Partial<Record<string, unknown>> = {}): Financi
     estornar: vi.fn().mockResolvedValue(undefined),
     origemCompraPlanejadaId: undefined,
     exibeRecorrencia: false,
+    savedOrigins: { ehRecorrente: false },
+    saving: false,
+    propagationError: undefined,
     grupoParcelamentoId: undefined,
     numeroParcela: undefined,
     totalRateios: 1000,
@@ -210,7 +213,7 @@ describe('SummarySidebar', () => {
       id: 'c1',
       detailStatus: 'PENDENTE',
       faturaLocked: false,
-      exibeRecorrencia: true,
+      savedOrigins: { ehRecorrente: true },
     });
     await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
     expect(screen.getByText(/Cancelar lancamento recorrente/i)).toBeInTheDocument();
@@ -224,7 +227,7 @@ describe('SummarySidebar', () => {
       id: 'c1',
       detailStatus: 'PENDENTE',
       faturaLocked: false,
-      exibeRecorrencia: true,
+      savedOrigins: { ehRecorrente: true },
       cancelar,
     });
     await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
@@ -238,12 +241,77 @@ describe('SummarySidebar', () => {
       id: 'c1',
       detailStatus: 'PENDENTE',
       faturaLocked: false,
-      exibeRecorrencia: true,
+      savedOrigins: { ehRecorrente: true },
       cancelar,
     });
     await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
     await userEvent.click(screen.getByRole('button', { name: /Sim, pausar recorrencia/i }));
     await waitFor(() => expect(cancelar).toHaveBeenCalledWith({ pausarRecorrenciaRelacionada: true }));
+  });
+
+  it('toggle "recorrente" ligado sem salvar não pergunta sobre pausar recorrência (BUG-18)', async () => {
+    renderSidebar({
+      id: 'c1',
+      detailStatus: 'PENDENTE',
+      exibeRecorrencia: true,
+      savedOrigins: { ehRecorrente: false },
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
+    expect(screen.queryByText(/Cancelar lancamento recorrente/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Confirmar Cancelamento')).toBeInTheDocument();
+  });
+
+  it('compra planejada parcelada pergunta sobre o planejamento e as parcelas e envia as duas respostas (BUG-18)', async () => {
+    const cancelar = vi.fn().mockResolvedValue(undefined);
+    renderSidebar({
+      id: 'c1',
+      detailStatus: 'PENDENTE',
+      origemCompraPlanejadaId: 'pp-1',
+      savedOrigins: { ehRecorrente: true },
+      grupoParcelamentoId: 'grp-1',
+      numeroParcela: 2,
+      watchedValues: { valorOriginal: 100, quantidadeParcelas: 5 },
+      cancelar,
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Sim, cancelar planejamento/i }));
+    expect(cancelar).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: /Sim, pausar recorrencia/i }));
+    expect(cancelar).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: /Cancelar em cascata/i }));
+    await waitFor(() =>
+      expect(cancelar).toHaveBeenCalledWith({
+        cancelarPlanejamentoRelacionado: true,
+        pausarRecorrenciaRelacionada: true,
+        cancelarParcelasFuturas: true
+      })
+    );
+    expect(cancelar).toHaveBeenCalledTimes(1);
+  });
+
+  it('bloqueia o envio enquanto qualquer caminho de escrita está salvando (BUG-19)', () => {
+    renderSidebar({ id: 'c1', saving: true });
+    for (const button of screen.getAllByRole('button', { name: /Atualizar/i })) {
+      expect(button).toBeDisabled();
+    }
+  });
+
+  it('"Cancelar Título" e "Estornar Pagamento" ficam desabilitados durante a ação (BUG-19)', () => {
+    const { unmount } = renderSidebar({ id: 'c1', detailStatus: 'PENDENTE', actionLoading: true });
+    expect(screen.getByRole('button', { name: /Cancelar Título/i })).toBeDisabled();
+    unmount();
+    renderSidebar({ id: 'c1', detailStatus: 'LIQUIDADA', actionLoading: true });
+    expect(screen.getByRole('button', { name: /Estornar Pagamento/i })).toBeDisabled();
+  });
+
+  it('mostra o motivo quando propagar para a conta vinculada falha (BUG-02)', () => {
+    renderSidebar({
+      id: 'c1',
+      pendingPropagation: { diff: [{ key: 'valor', label: 'Valor líquido', from: 'R$100,00', to: 'R$120,00' }], applyValues: {} },
+      propagationError: 'A soma dos rateios deve fechar o valor líquido.',
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('A soma dos rateios deve fechar o valor líquido.');
+    expect(screen.getByRole('button', { name: /Sim, propagar/i })).toBeEnabled();
   });
 
   it('opens PlannedPurchaseCancelDialog for planned purchase origin', async () => {

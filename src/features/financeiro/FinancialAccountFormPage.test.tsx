@@ -613,6 +613,33 @@ describe('FinancialAccountFormPage', () => {
     expect(config.checkDuplicate).toHaveBeenCalledWith('Despesa de teste', '2026-04-20', 'p2', 100);
   }, 20000);
 
+  it('"Criar mesmo assim" tocado duas vezes cria um único lançamento (BUG-19)', async () => {
+    const config = createConfig();
+    config.key = 'contas-receber';
+    config.routeBase = '/contas-receber';
+    config.defaultValues = { ...validValues, ehRecorrente: false, cartaoId: '' };
+    config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
+      { label: 'Boleto', value: 'f1', ehCartao: false, baixarAutomaticamente: false }
+    ]);
+    config.checkDuplicate = vi.fn().mockResolvedValue([{ id: 'd1', descricao: 'Despesa de teste', valor: 100, dataVencimento: '2026-04-20' }]);
+    let resolveCreate: (value: unknown) => void = () => {};
+    config.create = vi.fn(() => new Promise((resolve) => { resolveCreate = resolve; }));
+    renderWithRoute('/contas-receber/novo', '/contas-receber/novo', config);
+
+    expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+
+    const criar = await screen.findByRole('button', { name: /Criar mesmo assim/i });
+    fireEvent.click(criar);
+    fireEvent.click(criar);
+    await waitFor(() => expect(config.create).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('button', { name: /Criar mesmo assim/i })).toBeDisabled();
+
+    resolveCreate({ id: 'novo-1' });
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/contas-receber'));
+    expect(config.create).toHaveBeenCalledTimes(1);
+  }, 20000);
+
   it('reembolso de conta a pagar: quem pagou vira recebedor e quem recebeu vira pagador', async () => {
     const config = createConfig();
     config.defaultValues = { ...validValues, ehRecorrente: false, quantidadeParcelas: 1, cartaoId: '' };
