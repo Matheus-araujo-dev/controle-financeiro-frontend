@@ -13,8 +13,8 @@ vi.mock('../../services/http/agente-api', () => ({
 
 vi.mock('../../services/http/financeiro-api', () => ({
   financeiroApi: {
-    contasPagar: { historico: vi.fn().mockResolvedValue([]) },
-    contasReceber: { historico: vi.fn().mockResolvedValue([]) }
+    contasPagar: { historico: vi.fn().mockResolvedValue([]), cancelar: vi.fn() },
+    contasReceber: { historico: vi.fn().mockResolvedValue([]), cancelar: vi.fn() }
   }
 }));
 
@@ -576,6 +576,32 @@ describe('FinancialAccountFormPage', () => {
 
     await waitFor(() => expect(config.cancelar).toHaveBeenCalledWith('123', {}));
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/contas-pagar'));
+  }, 30000);
+
+  it('diz que só a primeira conta foi cancelada quando a vinculada falha (ARQ-02)', async () => {
+    const { financeiroApi } = await import('../../services/http/financeiro-api');
+    vi.mocked(financeiroApi.contasReceber.cancelar).mockRejectedValueOnce(new Error('Conta já liquidada.'));
+    const config = createConfig();
+    config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false });
+    config.detail.mockResolvedValue({
+      statusCodigo: 'PENDENTE',
+      dataLiquidacao: null,
+      dataVencimento: '2026-04-20',
+      contaBancariaId: 'cb1',
+      contaVinculada: { id: 'vinc-1', tipo: 'Receber', descricao: 'Reembolso', valorLiquido: 95, statusCodigo: 'PENDENTE', statusNome: 'Pendente', dataVencimento: '2026-04-20' }
+    });
+
+    renderWithRoute('/contas-pagar/123', '/contas-pagar/:id', config);
+    expect(await screen.findByDisplayValue('Despesa de teste')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar Título' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sim, cancelar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sim, cancelar ambas' }));
+
+    expect((await screen.findAllByText(/foi cancelado, mas a conta vinculada "Reembolso" não: Conta já liquidada\./)).length).toBeGreaterThan(0);
+    expect(config.cancelar).toHaveBeenCalledWith('123', {});
+    expect(financeiroApi.contasReceber.cancelar).toHaveBeenCalledWith('vinc-1');
+    expect(navigateMock).not.toHaveBeenCalledWith('/contas-pagar');
   }, 30000);
 
   it('clicks gerarReembolso toggle to cover onClick handler (line 140)', async () => {

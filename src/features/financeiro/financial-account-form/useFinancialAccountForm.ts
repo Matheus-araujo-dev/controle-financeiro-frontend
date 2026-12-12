@@ -504,10 +504,20 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
       const { cancelarContaVinculada: cancelVinculada, ...cancelOptions } = options ?? {};
       await config.cancelar(id, cancelOptions);
       if (cancelVinculada && contaVinculada) {
-        if (contaVinculada.tipo === 'Pagar') {
-          await financeiroApi.contasPagar.cancelar(contaVinculada.id);
-        } else {
-          await financeiroApi.contasReceber.cancelar(contaVinculada.id);
+        // ARQ-02: duas chamadas sem atomicidade (o backend ainda não cancela a vinculada junto).
+        // Se só a segunda falhar, o estado parcial é dito com todas as letras em vez de "falha ao cancelar".
+        try {
+          if (contaVinculada.tipo === 'Pagar') {
+            await financeiroApi.contasPagar.cancelar(contaVinculada.id);
+          } else {
+            await financeiroApi.contasReceber.cancelar(contaVinculada.id);
+          }
+        } catch (error) {
+          setErrorMessage(
+            `Este lançamento foi cancelado, mas a conta vinculada "${contaVinculada.descricao}" não: ${getApiErrorMessage(error)} ` +
+            'Cancele a conta vinculada pela tela dela.'
+          );
+          return;
         }
       }
       navigate(config.routeBase);
