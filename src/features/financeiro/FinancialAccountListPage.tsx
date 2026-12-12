@@ -178,7 +178,8 @@ export function FinancialAccountListPage({
     () => (optionsData?.contas ?? []).map((item) => ({ label: item.label, value: item.value })),
     [optionsData]
   );
-  const defaultContaBancariaId = optionsData?.contas?.[0]?.value ?? '';
+  // UX-W-08: só pré-seleciona a conta bancária quando não há escolha a fazer.
+  const defaultContaBancariaId = optionsData?.contas?.length === 1 ? optionsData.contas[0].value : '';
   const defaultFormaPagamentoId = optionsData?.formas?.[0]?.value ?? '';
 
   const liquidarMutation = useMutation({

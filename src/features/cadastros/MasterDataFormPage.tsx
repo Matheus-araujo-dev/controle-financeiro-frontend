@@ -286,12 +286,12 @@ export function MasterDataFormPage({
     reset,
     setError,
     setValue,
-    formState: { errors, isSubmitting, isValid }
+    formState: { errors, isSubmitting }
   } = useForm<TPayload>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(config.schema as any) as never,
     defaultValues: config.defaultValues as TPayload,
-    mode: 'onChange'
+    mode: 'onTouched'
   });
 
   const watchedValues = useWatch({ control }) as Record<string, unknown>;
@@ -641,7 +641,7 @@ export function MasterDataFormPage({
             title="Pronto para salvar?"
             eyebrow="Resumo do Cadastro"
             submitLabel={id ? 'Atualizar Cadastro' : 'Confirmar Cadastro'}
-            submitDisabled={!isValid || isSubmitting}
+            submitDisabled={isSubmitting}
             submitting={isSubmitting}
             error={submitError}
             onCancel={() => navigate(config.routeBase)}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { EyeOutlined } from '@ant-design/icons';
 import { IconActionButton } from '../../components/data/IconActionButton';
 import { AppDataTable, type AppTableChange } from '../../components/data/AppDataTable';
@@ -10,6 +10,7 @@ import { StatusBadge, type StatusTone } from '../../components/data/StatusBadge'
 import { pluralize } from '../../shared/format';
 import { PageState } from '../../components/states/PageState';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
@@ -77,6 +78,7 @@ export function FaturaDetailPage() {
     observacao: ''
   });
   const [actionError, setActionError] = useState<string>();
+  const [confirmEstorno, setConfirmEstorno] = useState(false);
   const hasInitializedPayment = useRef(false);
   const [itemsPage, setItemsPage] = useState(1);
   const [itemsPageSize, setItemsPageSize] = useState(50);
@@ -113,6 +115,15 @@ export function FaturaDetailPage() {
     hasInitializedPayment.current = true;
   }, [data?.detail]);
 
+  // UX-W-08: além do detalhe, listas de faturas/itens, contas a pagar, extrato e dashboard mudam.
+  function invalidateRelated() {
+    // O detalhe já foi atualizado com a resposta da API; não precisa ser buscado de novo.
+    void queryClient.invalidateQueries({ queryKey: ['faturas'], predicate: (query) => query.queryKey[1] !== 'detail' });
+    for (const key of ['contas-pagar', 'movimentacoes', 'dashboard']) {
+      void queryClient.invalidateQueries({ queryKey: [key], refetchType: 'none' });
+    }
+  }
+
   const pagarMutation = useMutation({
     mutationFn: () =>
       financeiroApi.faturas.pagar(id!, {
@@ -131,6 +142,7 @@ export function FaturaDetailPage() {
         observacao: response.observacao ?? ''
       });
       setActionError(undefined);
+      invalidateRelated();
     },
     onError: (err) => setActionError(err instanceof Error ? err.message : 'Falha ao pagar a fatura.')
   });
@@ -143,6 +155,7 @@ export function FaturaDetailPage() {
         detail: response
       }));
       setActionError(undefined);
+      invalidateRelated();
     },
     onError: (err) => setActionError(err instanceof Error ? err.message : 'Falha ao fechar a fatura.')
   });
@@ -160,6 +173,7 @@ export function FaturaDetailPage() {
         observacao: response.observacao ?? ''
       });
       setActionError(undefined);
+      invalidateRelated();
     },
     onError: (err) => setActionError(err instanceof Error ? err.message : 'Falha ao estornar o pagamento da fatura.')
   });
@@ -172,6 +186,7 @@ export function FaturaDetailPage() {
         detail: response
       }));
       setActionError(undefined);
+      invalidateRelated();
     },
     onError: (err) => setActionError(err instanceof Error ? err.message : 'Falha ao reabrir a fatura.')
   });
@@ -302,7 +317,8 @@ export function FaturaDetailPage() {
           </p>
           <h1 className="font-headline text-2xl font-bold text-on-surface">{detail.cartaoNome}</h1>
         </div>
-        <div className="flex shrink-0 items-center gap-3">
+        {/* UX-M-18: as ações quebram linha em telas estreitas em vez de estourar a largura. */}
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
           <StatusBadge tone={statusBadgeTone(detail.statusCodigo)} label={detail.statusNome} />
           {detail.statusCodigo === 'ABERTA' && (
             <Button
@@ -330,15 +346,10 @@ export function FaturaDetailPage() {
               Reabrir fatura
             </Button>
           )}
-          <Link to={`/faturas/${id}/conciliar`}>
-            <Button type="button" variant="secondary" size="sm">Conciliar PDF</Button>
-          </Link>
-          <Link to="/faturas">
-            <Button type="button" variant="secondary" size="sm">
-              <span className="material-symbols-outlined text-base">arrow_back</span>
-              Voltar
-            </Button>
-          </Link>
+          <Button to={`/faturas/${id}/conciliar`} variant="secondary" size="sm">Conciliar PDF</Button>
+          <Button to="/faturas" variant="secondary" size="sm" icon={<span aria-hidden="true" className="material-symbols-outlined text-base">arrow_back</span>}>
+            Voltar
+          </Button>
         </div>
       </div>
 
@@ -456,7 +467,7 @@ export function FaturaDetailPage() {
               size="sm"
               disabled={saving}
               loading={saving}
-              onClick={() => estornarMutation.mutate()}
+              onClick={() => setConfirmEstorno(true)}
             >
               Estornar pagamento
             </Button>
@@ -585,6 +596,17 @@ export function FaturaDetailPage() {
           emptyMessage="Nenhum item encontrado para esta fatura."
         />
       </div>
+      <ConfirmDialog
+        open={confirmEstorno}
+        title="Estornar pagamento da fatura?"
+        body="O pagamento registrado será desfeito e a fatura volta a ficar pendente. A saída do caixa também é removida."
+        icon="undo"
+        confirmLabel="Estornar pagamento"
+        confirmVariant="danger"
+        loading={estornarMutation.isPending}
+        onClose={() => setConfirmEstorno(false)}
+        onConfirm={() => estornarMutation.mutate(undefined, { onSettled: () => setConfirmEstorno(false) })}
+      />
     </div>
   );
 }
