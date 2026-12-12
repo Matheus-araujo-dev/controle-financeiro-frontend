@@ -175,6 +175,69 @@ describe('ImportarFaturaPage', () => {
     await waitFor(() => expect(agenteApi.categorizar).toHaveBeenCalledWith(['Supermercado Extra', 'Farmácia']));
   });
 
+  describe('possíveis duplicatas e fatura fechada (PR #266 do backend)', () => {
+    const itensComAlerta = [
+      { ...mockPreviewNovos[0] },
+      { dataTransacao: '2026-06-11', descricao: 'Posto Shell', valor: 200, jaImportado: false, chaveImportacao: 'dup', possivelDuplicata: true, faturaFechada: false },
+      { dataTransacao: '2026-05-02', descricao: 'Livraria', valor: 80, jaImportado: false, chaveImportacao: 'fech', possivelDuplicata: false, faturaFechada: true }
+    ];
+
+    async function abrirPrevia() {
+      vi.mocked(financeiroApi.faturas.importar.preview).mockResolvedValue({
+        itens: itensComAlerta, valorTotal: 430, totalItens: 3, avisoFormato: null
+      });
+      render(<ImportarFaturaPage />);
+      await waitFor(() => expect(cadastrosApi.cartoes.listar).toHaveBeenCalled());
+      await selecionar('Cartão', 'Nubank •••• 1234');
+      await selecionar('Recebedor padrão', 'Mercado Extra');
+      await uploadFile(new File(['a;b'], 'fatura.csv', { type: 'text/csv' }));
+      await screen.findByText('Posto Shell');
+    }
+
+    it('marca duplicata (desmarcada) e fatura fechada (não importável), com avisos', async () => {
+      await abrirPrevia();
+
+      expect(screen.getByText('Possível duplicata')).toBeInTheDocument();
+      expect(screen.getByText('Fatura fechada')).toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: 'Importar Supermercado Extra' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Importar Posto Shell' })).not.toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Importar Livraria' })).toBeDisabled();
+      expect(screen.getByText(/1 item\(ns\) batem com compras já lançadas/)).toBeInTheDocument();
+      expect(screen.getByText(/1 item\(ns\) caem em fatura fechada ou paga/)).toBeInTheDocument();
+      expect(screen.getByText('1 item(ns) selecionado(s)')).toBeInTheDocument();
+      // A IA só categoriza itens importáveis
+      await waitFor(() => expect(agenteApi.categorizar).toHaveBeenCalledWith(['Supermercado Extra', 'Posto Shell']));
+    });
+
+    it('sem marcar, não envia a duplicata; com "Importar mesmo assim", envia com importarMesmoSeDuplicata', async () => {
+      await abrirPrevia();
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Importar mesmo assim' }));
+      expect(screen.getByRole('checkbox', { name: 'Importar Posto Shell' })).toBeChecked();
+
+      await userEvent.click(screen.getByRole('button', { name: /Importar 2 lançamento/i }));
+
+      await waitFor(() => expect(financeiroApi.faturas.importar.confirmar).toHaveBeenCalled());
+      const payload = vi.mocked(financeiroApi.faturas.importar.confirmar).mock.calls[0][0];
+      expect(payload.itens.map(i => i.chaveImportacao)).toEqual(['key1', 'dup']);
+      expect(payload.itens[0]).not.toHaveProperty('importarMesmoSeDuplicata');
+      expect(payload.itens[1]).toEqual(expect.objectContaining({ importarMesmoSeDuplicata: true }));
+    });
+
+    it('mostra no resumo o que o servidor não importou e por quê', async () => {
+      vi.mocked(financeiroApi.faturas.importar.confirmar).mockResolvedValue({
+        contasCriadas: 1, contasDuplicadas: 2, contasPossivelmenteDuplicadas: 1, itensEmFaturaFechada: 3
+      });
+      await abrirPrevia();
+      await userEvent.click(screen.getByRole('button', { name: /Importar 1 lançamento/i }));
+
+      const resumo = await screen.findByRole('status', { name: 'Resultado da importação' });
+      expect(resumo).toHaveTextContent('1 lançamento(s) criado(s).');
+      expect(resumo).toHaveTextContent('2 ignorado(s) por já terem sido importados.');
+      expect(resumo).toHaveTextContent('1 não importado(s) por possível duplicata');
+      expect(resumo).toHaveTextContent('3 não importado(s) por cair em fatura fechada ou paga');
+    });
+  });
+
   it('avisa quando cartões e pessoas não carregam, em vez de falhar em silêncio', async () => {
     vi.mocked(cadastrosApi.cartoes.listar).mockRejectedValue(new Error('offline'));
     render(<ImportarFaturaPage />);

@@ -8,6 +8,7 @@ import { formatCurrencyBRL } from '../../shared/currency';
 import { QuickAddCartaoModal } from '../cadastros/quick-add/QuickAddCartaoModal';
 import { QuickAddPessoaModal } from '../cadastros/quick-add/QuickAddPessoaModal';
 import { useImportarFatura } from './useImportarFatura';
+import { ImportacaoAvisosPrevia, ImportacaoResultado } from './ImportarFaturaResumo';
 
 const { Dragger } = Upload;
 
@@ -23,7 +24,7 @@ export function ImportarFaturaModal({ open, onClose, onSuccess, initialCartaoId 
     cartaoId, cartaoOptions, handleCartaoChange, handleCartaoSuccess,
     recebedorPadraoId, setRecebedorPadraoId, pessoaOptions, handlePessoaSuccess,
     quickAddCartaoOpen, setQuickAddCartaoOpen, quickAddPessoaOpen, setQuickAddPessoaOpen,
-    arquivo, preview, avisoFormato, errorMsg, resultado,
+    arquivo, preview, avisoFormato, avisosPreview, errorMsg, resultado,
     loadingPreview, loadingCategorizacao, loadingConfirmar,
     itensSelecionadosCount, totalSelecionado, configCompleta,
     columns, tableRef,
@@ -163,6 +164,8 @@ export function ImportarFaturaModal({ open, onClose, onSuccess, initialCartaoId 
                 </div>
               </div>
 
+              <ImportacaoAvisosPrevia avisos={avisosPreview} />
+
               <AppDataTable
                 dataSource={preview}
                 columns={columns}
@@ -179,15 +182,7 @@ export function ImportarFaturaModal({ open, onClose, onSuccess, initialCartaoId 
           )}
 
           {/* Resultado */}
-          {resultado && (
-            <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-on-surface">
-              <span className="material-symbols-outlined text-xl text-primary shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
-              <p>
-                <span className="font-bold text-primary">Importação concluída — </span>
-                {resultado.criadas} lançamento(s) criado(s){resultado.duplicadas > 0 ? `, ${resultado.duplicadas} ignorado(s) por duplicidade` : ''}.
-              </p>
-            </div>
-          )}
+          {resultado && <ImportacaoResultado resultado={resultado} compacto />}
 
           {/* Footer */}
           <div className="flex items-center justify-end gap-3 border-t border-white/5 pt-4">

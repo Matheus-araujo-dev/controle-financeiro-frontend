@@ -48,6 +48,10 @@ export interface ImportacaoFaturaItemPreview {
   dataVencimentoFatura?: string | null;
   numeroParcela?: number;
   quantidadeParcelas?: number;
+  /** Bate com compra já lançada no cartão (mesma data, valor e parcela): só entra se o usuário insistir. */
+  possivelDuplicata?: boolean;
+  /** Cai em fatura fechada ou paga: o servidor não importa. */
+  faturaFechada?: boolean;
 }
 
 export interface ImportacaoFaturaPreview {
@@ -69,6 +73,7 @@ export interface ConfirmarImportacaoPayload {
     numeroParcela?: number;
     quantidadeParcelas?: number;
     contaGerencialId?: string;
+    importarMesmoSeDuplicata?: boolean;
   }>;
   formaPagamentoId?: string;
   contaGerencialPadraoId?: string;
@@ -77,6 +82,8 @@ export interface ConfirmarImportacaoPayload {
 export interface ConfirmarImportacaoResponse {
   contasCriadas: number;
   contasDuplicadas: number;
+  contasPossivelmenteDuplicadas?: number;
+  itensEmFaturaFechada?: number;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

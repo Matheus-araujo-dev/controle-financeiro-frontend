@@ -24,6 +24,50 @@ function mergeOpt(list: Opt[], next: Opt): Opt[] {
   return [next, ...list.filter(o => o.value !== next.value)];
 }
 
+/** Item que o servidor aceita importar (não repetido e fora de fatura fechada/paga). */
+export function itemImportavel(item: ImportacaoFaturaItemPreview) {
+  return !item.jaImportado && !item.faturaFechada;
+}
+
+/** Selecionado por padrão: importável e sem suspeita de duplicata (essa exige escolha do usuário). */
+export function itemSelecionadoPorPadrao(item: ImportacaoFaturaItemPreview) {
+  return itemImportavel(item) && !item.possivelDuplicata;
+}
+
+export type ResultadoImportacaoFatura = {
+  criadas: number;
+  duplicadas: number;
+  possivelmenteDuplicadas: number;
+  emFaturaFechada: number;
+};
+
+/** Resumo pós-confirmação: o que entrou e o que o servidor deixou de fora, e por quê. */
+export function descreverResultadoImportacao(resultado: ResultadoImportacaoFatura): string[] {
+  const linhas = [`${resultado.criadas} lançamento(s) criado(s).`];
+  if (resultado.duplicadas > 0) linhas.push(`${resultado.duplicadas} ignorado(s) por já terem sido importados.`);
+  if (resultado.possivelmenteDuplicadas > 0) {
+    linhas.push(`${resultado.possivelmenteDuplicadas} não importado(s) por possível duplicata (mesma data, valor e parcela de compra já lançada).`);
+  }
+  if (resultado.emFaturaFechada > 0) {
+    linhas.push(`${resultado.emFaturaFechada} não importado(s) por cair em fatura fechada ou paga; reabra a fatura para importá-los.`);
+  }
+  return linhas;
+}
+
+/** Avisos da prévia sobre itens que pedem atenção antes de confirmar. */
+export function avisosDaPrevia(itens: ImportacaoFaturaItemPreview[]): string[] {
+  const avisos: string[] = [];
+  const duplicatas = itens.filter(i => itemImportavel(i) && i.possivelDuplicata).length;
+  const fechadas = itens.filter(i => !i.jaImportado && i.faturaFechada).length;
+  if (duplicatas > 0) {
+    avisos.push(`${duplicatas} item(ns) batem com compras já lançadas no cartão (mesma data, valor e parcela) e ficaram desmarcados. Use "Importar mesmo assim" se forem compras diferentes.`);
+  }
+  if (fechadas > 0) {
+    avisos.push(`${fechadas} item(ns) caem em fatura fechada ou paga e não podem ser importados. Reabra a fatura antes, se for o caso.`);
+  }
+  return avisos;
+}
+
 interface UseImportarFaturaOptions {
   /** Carrega os dados de apoio só enquanto a tela/modal está visível. */
   ativo: boolean;
@@ -59,7 +103,7 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
 
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [loadingConfirmar, setLoadingConfirmar] = useState(false);
-  const [resultado, setResultado] = useState<{ criadas: number; duplicadas: number } | null>(null);
+  const [resultado, setResultado] = useState<ResultadoImportacaoFatura | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const tableRef = useRef<HTMLDivElement>(null);
@@ -144,17 +188,18 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
       const resp = await financeiroApi.faturas.importar.preview(cartaoId, file);
       setPreview(resp.itens);
       setAvisoFormato(resp.avisoFormato);
-      const novos = new Set(resp.itens.filter(i => !i.jaImportado).map(i => i.chaveImportacao));
+      const novos = new Set(resp.itens.filter(itemSelecionadoPorPadrao).map(i => i.chaveImportacao));
       setSelecionados(novos);
       setTimeout(() => tableRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
 
       // Arquivo já conferido pelo parser (traz o vencimento da fatura) dispensa a categorização por IA.
-      const descricoes = resp.itens.filter(i => !i.jaImportado).map(i => i.descricao);
+      const importaveis = resp.itens.filter(itemImportavel);
+      const descricoes = importaveis.map(i => i.descricao);
       if (descricoes.length > 0 && !resp.itens.some(i => i.dataVencimentoFatura)) {
         setLoadingCategorizacao(true);
         agenteApi.categorizar(descricoes).then((catResp) => {
           const map: Record<string, ItemCategoria> = {};
-          resp.itens.filter(i => !i.jaImportado).forEach((item, idx) => {
+          importaveis.forEach((item, idx) => {
             const cat = catResp.itens[idx];
             if (cat?.contaGerencialId) {
               map[item.chaveImportacao] = {
@@ -178,7 +223,7 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
 
   async function handleConfirmar() {
     if (!cartaoId || !recebedorPadraoId || !preview || loadingConfirmar) return;
-    const itensSelecionados = preview.filter(i => selecionados.has(i.chaveImportacao));
+    const itensSelecionados = preview.filter(i => itemImportavel(i) && selecionados.has(i.chaveImportacao));
     if (itensSelecionados.length === 0) {
       onAviso?.('Selecione ao menos um item para importar.');
       return;
@@ -199,9 +244,16 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
           numeroParcela: i.numeroParcela,
           quantidadeParcelas: i.quantidadeParcelas,
           contaGerencialId: categorizacoes[i.chaveImportacao]?.contaGerencialId ?? undefined,
+          // Possível duplicata só chega aqui marcada pelo usuário: confirma a importação mesmo assim.
+          ...(i.possivelDuplicata ? { importarMesmoSeDuplicata: true } : {}),
         })),
       });
-      setResultado({ criadas: resp.contasCriadas, duplicadas: resp.contasDuplicadas });
+      setResultado({
+        criadas: resp.contasCriadas,
+        duplicadas: resp.contasDuplicadas,
+        possivelmenteDuplicadas: resp.contasPossivelmenteDuplicadas ?? 0,
+        emFaturaFechada: resp.itensEmFaturaFechada ?? 0,
+      });
       setPreview(null);
       setArquivo(null);
       setSelecionados(new Set());
@@ -215,7 +267,16 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
   }
 
   function selecionarNovos() {
-    setSelecionados(new Set((preview ?? []).filter(i => !i.jaImportado).map(i => i.chaveImportacao)));
+    setSelecionados(new Set((preview ?? []).filter(itemSelecionadoPorPadrao).map(i => i.chaveImportacao)));
+  }
+
+  function alternarSelecao(chave: string, marcado: boolean) {
+    setSelecionados(prev => {
+      const next = new Set(prev);
+      if (marcado) next.add(chave);
+      else next.delete(chave);
+      return next;
+    });
   }
 
   function limparSelecao() {
@@ -225,6 +286,7 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
   const itensSelecionadosCount = selecionados.size;
   const totalSelecionado =
     preview?.filter(i => selecionados.has(i.chaveImportacao)).reduce((s, i) => s + i.valor, 0) ?? 0;
+  const avisosPreview = preview ? avisosDaPrevia(preview) : [];
   const configCompleta = !!cartaoId && !!recebedorPadraoId;
 
   const columns: TableColumnsType<ImportacaoFaturaItemPreview> = [
@@ -235,14 +297,10 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
       sorter: false,
       render: (_, row) => (
         <Checkbox
+          aria-label={`Importar ${row.descricao}`}
           checked={selecionados.has(row.chaveImportacao)}
-          disabled={row.jaImportado}
-          onChange={e => {
-            const next = new Set(selecionados);
-            if (e.target.checked) next.add(row.chaveImportacao);
-            else next.delete(row.chaveImportacao);
-            setSelecionados(next);
-          }}
+          disabled={!itemImportavel(row)}
+          onChange={e => alternarSelecao(row.chaveImportacao, e.target.checked)}
         />
       ),
     },
@@ -261,7 +319,7 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
       width: 190,
       sorter: false,
       render: (_, row) => {
-        if (row.jaImportado) return null;
+        if (!itemImportavel(row)) return null;
         const cat = categorizacoes[row.chaveImportacao];
         return (
           <div className="flex flex-col gap-1">
@@ -309,10 +367,34 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
     {
       title: 'Status',
       key: 'status',
-      width: 100,
+      width: 150,
       sorter: false,
-      render: (_, row) =>
-        row.jaImportado ? <Tag color="default">Já importado</Tag> : <Tag color="green">Novo</Tag>,
+      render: (_, row) => {
+        if (row.jaImportado) return <Tag color="default">Já importado</Tag>;
+        if (row.faturaFechada) {
+          return (
+            <Tooltip content="A fatura desta compra está fechada ou paga. Reabra a fatura para importar.">
+              <Tag color="red">Fatura fechada</Tag>
+            </Tooltip>
+          );
+        }
+        if (row.possivelDuplicata) {
+          return (
+            <div className="flex flex-col items-start gap-1">
+              <Tooltip content="Já existe compra neste cartão com a mesma data, valor e parcela.">
+                <Tag color="orange">Possível duplicata</Tag>
+              </Tooltip>
+              <Checkbox
+                checked={selecionados.has(row.chaveImportacao)}
+                onChange={e => alternarSelecao(row.chaveImportacao, e.target.checked)}
+              >
+                <span className="text-xs">Importar mesmo assim</span>
+              </Checkbox>
+            </div>
+          );
+        }
+        return <Tag color="green">Novo</Tag>;
+      },
     },
   ];
 
@@ -321,7 +403,7 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
     cartaoId, cartaoOptions, handleCartaoChange, handleCartaoSuccess,
     recebedorPadraoId, setRecebedorPadraoId, pessoaOptions, handlePessoaSuccess,
     quickAddCartaoOpen, setQuickAddCartaoOpen, quickAddPessoaOpen, setQuickAddPessoaOpen,
-    arquivo, preview, avisoFormato, errorMsg, resultado,
+    arquivo, preview, avisoFormato, avisosPreview, errorMsg, resultado,
     loadingPreview, loadingCategorizacao, loadingConfirmar,
     itensSelecionadosCount, totalSelecionado, configCompleta,
     columns, tableRef,
