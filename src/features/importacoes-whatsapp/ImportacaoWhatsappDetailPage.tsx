@@ -15,6 +15,7 @@ import { filterContaGerencialLancavel, mapContaGerencialSelectOptionsWithData } 
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import type { ImportacaoWhatsappDetalhe, ItemImportadoWhatsapp } from '../../types/importacoes-whatsapp';
+import { loadAllPages } from '../../shared/load-all-pages';
 
 type SelectOption = {
   label: string;
@@ -386,27 +387,27 @@ export function ImportacaoWhatsappDetailPage() {
       try {
         const [importacao, contasGerenciais, responsaveis, cartoes] = await Promise.all([
           importacoesWhatsappApi.obterPorId(importacaoId),
-          cadastrosApi.contasGerenciais.listar({
-            page: 1,
+          loadAllPages((page) => cadastrosApi.contasGerenciais.listar({
+            page,
             pageSize: 200,
             search: '',
             tipo: 'Despesa',
             aceitaLancamentos: true,
             ativo: true
-          }),
-          cadastrosApi.pessoas.listar({
-            page: 1,
+          })),
+          loadAllPages((page) => cadastrosApi.pessoas.listar({
+            page,
             pageSize: 200,
             search: '',
             ativo: true,
             ehPagador: true
-          }),
-          cadastrosApi.cartoes.listar({
-            page: 1,
+          })),
+          loadAllPages((page) => cadastrosApi.cartoes.listar({
+            page,
             pageSize: 200,
             search: '',
             ativo: true
-          })
+          }))
         ]);
 
         const peopleOptions = responsaveis.items.map((item) => ({

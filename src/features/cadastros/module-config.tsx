@@ -45,6 +45,7 @@ import { applyCpfCnpjMask, type InputMaskKind } from './input-masks';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { filterContaGerencialLancavel, mapContaGerencialSelectOptionsWithData, buildContaGerencialOptionLabel, sortContasGerenciaisByCodigo } from '../../shared/conta-gerencial';
 import { isCartaoTipo } from './forma-pagamento';
+import { loadAllItems } from '../../shared/load-all-pages';
 
 export type SelectOption = {
   label: string;
@@ -173,41 +174,43 @@ function renderCurrency(value: number | null | undefined) {
   return formatCurrencyBRL(value);
 }
 
-async function loadContaBancariaOptions() {
-  const response = await cadastrosApi.contasBancarias.listar({
-    page: 1,
-    pageSize: 500,
-    search: ''
-  });
+const OPTIONS_PAGE_SIZE = 200;
 
-  return response.items.map((item) => ({
+async function loadContaBancariaOptions() {
+  const items = await loadAllItems((page) => cadastrosApi.contasBancarias.listar({
+    page,
+    pageSize: OPTIONS_PAGE_SIZE,
+    search: ''
+  }));
+
+  return items.map((item) => ({
     label: `${item.nome} - ${item.banco}`,
     value: item.id
   }));
 }
 
 async function loadContaGerencialOptions(filters?: Partial<ContaGerencialFilters>) {
-  const response = await cadastrosApi.contasGerenciais.listar({
-    page: 1,
-    pageSize: 500,
+  const items = await loadAllItems((page) => cadastrosApi.contasGerenciais.listar({
+    page,
+    pageSize: OPTIONS_PAGE_SIZE,
     search: '',
     ...filters
-  });
+  }));
 
-  return mapContaGerencialSelectOptionsWithData(response.items);
+  return mapContaGerencialSelectOptionsWithData(items);
 }
 
 async function loadContaGerencialLancavelOptions(tipo: 'Despesa' | 'Receita') {
-  const response = await cadastrosApi.contasGerenciais.listar({
-    page: 1,
-    pageSize: 200,
+  const items = await loadAllItems((page) => cadastrosApi.contasGerenciais.listar({
+    page,
+    pageSize: OPTIONS_PAGE_SIZE,
     search: '',
     tipo
-  });
+  }));
 
-  const allById = new Map(response.items.map((item) => [item.id, item]));
+  const allById = new Map(items.map((item) => [item.id, item]));
 
-  return sortContasGerenciaisByCodigo(filterContaGerencialLancavel(response.items)).map((item) => {
+  return sortContasGerenciaisByCodigo(filterContaGerencialLancavel(items)).map((item) => {
     const ancestors: string[] = [];
     let current = item.contaPaiId ? allById.get(item.contaPaiId) : undefined;
     while (current) {
@@ -229,27 +232,27 @@ async function loadContaGerencialContrariaOptions(values: Record<string, unknown
 }
 
 async function loadPessoaOptions() {
-  const response = await cadastrosApi.pessoas.listar({
-    page: 1,
-    pageSize: 500,
+  const items = await loadAllItems((page) => cadastrosApi.pessoas.listar({
+    page,
+    pageSize: OPTIONS_PAGE_SIZE,
     search: '',
     ativo: true
-  });
+  }));
 
-  return response.items.map((item) => ({
+  return items.map((item) => ({
     label: item.nome,
     value: item.id
   }));
 }
 
 async function loadFormaPagamentoOptions() {
-  const response = await cadastrosApi.formasPagamento.listar({
-    page: 1,
-    pageSize: 500,
+  const items = await loadAllItems((page) => cadastrosApi.formasPagamento.listar({
+    page,
+    pageSize: OPTIONS_PAGE_SIZE,
     search: ''
-  });
+  }));
 
-  return response.items.map((item) => ({
+  return items.map((item) => ({
     label: item.nome,
     value: item.id
   }));
@@ -351,8 +354,8 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
   }),
   checkDuplicate: async (nome, excludeId) => {
     if (!nome.trim()) return null;
-    const result = await cadastrosApi.pessoas.listar({ page: 1, pageSize: 10, search: nome.trim() });
-    const matches = result.items.filter(
+    const items = await loadAllItems((page) => cadastrosApi.pessoas.listar({ page, pageSize: OPTIONS_PAGE_SIZE, search: nome.trim() }));
+    const matches = items.filter(
       (p) => p.nome.toLowerCase() === nome.trim().toLowerCase() && p.id !== excludeId
     );
     return matches.length > 0 ? matches.map((p) => ({ id: p.id, nome: p.nome })) : null;

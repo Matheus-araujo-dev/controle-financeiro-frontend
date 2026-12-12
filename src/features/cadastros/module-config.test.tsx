@@ -58,6 +58,8 @@ function renderColumn(config: typeof pessoasModuleConfig, key: string, value: un
   return column && 'render' in column && typeof column.render === 'function' ? column.render(value as never, record as never, 0) : null;
 }
 
+const paged = <T,>(items: T[]) => ({ items, totalItems: items.length, totalPages: 1, page: 1, pageSize: 200 });
+
 describe('cadastros module config', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -75,11 +77,8 @@ describe('cadastros module config', () => {
     vi.mocked(cadastrosApi.cartoes.atualizar).mockResolvedValue({ id: 'cartao-1' } as never);
     vi.mocked(cadastrosApi.contasGerenciais.criar).mockResolvedValue({ id: 'cg-1' } as never);
     vi.mocked(cadastrosApi.contasGerenciais.atualizar).mockResolvedValue({ id: 'cg-1' } as never);
-    vi.mocked(cadastrosApi.contasBancarias.listar).mockResolvedValue({
-      items: [{ id: 'conta-1', nome: 'Conta Principal', banco: 'Banco A' }]
-    } as never);
-    vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue({
-      items: [
+    vi.mocked(cadastrosApi.contasBancarias.listar).mockResolvedValue(paged([{ id: 'conta-1', nome: 'Conta Principal', banco: 'Banco A' }]) as never);
+    vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue(paged([
         {
           id: 'pai-1',
           codigo: '1.1',
@@ -90,11 +89,8 @@ describe('cadastros module config', () => {
           membroPadraoNome: 'Responsavel',
           aceitaLancamentos: true
         }
-      ]
-    } as never);
-    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValue({
-      items: [{ id: 'pessoa-1', nome: 'Responsavel' }]
-    } as never);
+      ]) as never);
+    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValue(paged([{ id: 'pessoa-1', nome: 'Responsavel' }]) as never);
   });
 
   it('maps pessoas details, summary, export columns and toggle actions', async () => {
@@ -385,26 +381,32 @@ describe('cadastros module config', () => {
     expect(result).toBeNull();
   });
 
+  it('loads every page of auxiliary options instead of truncating (BUG-43)', async () => {
+    vi.mocked(cadastrosApi.contasBancarias.listar)
+      .mockResolvedValueOnce({ items: [{ id: 'c1', nome: 'A', banco: 'X' }], totalItems: 2, totalPages: 2, page: 1, pageSize: 200 } as never)
+      .mockResolvedValueOnce({ items: [{ id: 'c2', nome: 'B', banco: 'Y' }], totalItems: 2, totalPages: 2, page: 2, pageSize: 200 } as never);
+    const field = cartoesModuleConfig.fields.find((item) => item.name === 'contaBancariaPagamentoPadraoId');
+    await expect(field?.loadOptions?.()).resolves.toEqual([
+      { label: 'A - X', value: 'c1' },
+      { label: 'B - Y', value: 'c2' }
+    ]);
+    expect(cadastrosApi.contasBancarias.listar).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
+  });
+
   it('checkDuplicate returns null when no exact match', async () => {
-    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValueOnce({
-      items: [{ id: 'p1', nome: 'João Silva' }]
-    } as never);
+    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValueOnce(paged([{ id: 'p1', nome: 'João Silva' }]) as never);
     const result = await pessoasModuleConfig.checkDuplicate?.('João');
     expect(result).toBeNull();
   });
 
   it('checkDuplicate returns matches on exact name (case-insensitive)', async () => {
-    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValueOnce({
-      items: [{ id: 'p1', nome: 'Google' }, { id: 'p2', nome: 'google' }]
-    } as never);
+    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValueOnce(paged([{ id: 'p1', nome: 'Google' }, { id: 'p2', nome: 'google' }]) as never);
     const result = await pessoasModuleConfig.checkDuplicate?.('GOOGLE');
     expect(result).toEqual([{ id: 'p1', nome: 'Google' }, { id: 'p2', nome: 'google' }]);
   });
 
   it('checkDuplicate excludes the current record id (edit mode)', async () => {
-    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValueOnce({
-      items: [{ id: 'p1', nome: 'Google' }]
-    } as never);
+    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValueOnce(paged([{ id: 'p1', nome: 'Google' }]) as never);
     const result = await pessoasModuleConfig.checkDuplicate?.('Google', 'p1');
     expect(result).toBeNull();
   });

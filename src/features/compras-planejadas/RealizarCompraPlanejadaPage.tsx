@@ -28,6 +28,7 @@ import { realizarCompraPlanejadaSchema } from './schemas';
 import { QuickAddFormaPagamentoModal } from '../cadastros/quick-add/QuickAddFormaPagamentoModal';
 import { QuickAddPessoaModal } from '../cadastros/quick-add/QuickAddPessoaModal';
 import { calcularCompetenciaFatura, distribuirParcelas } from './parcelas-cartao';
+import { loadAllPages } from '../../shared/load-all-pages';
 
 type RealizarCompraPlanejadaFormValues = {
   dataCompra: string;
@@ -91,12 +92,12 @@ function buildCartaoOption(item: CartaoResumo): CartaoOption {
 }
 
 async function reloadPessoaOptions(setter: (options: SelectOption[]) => void) {
-  const pessoas = await cadastrosApi.pessoas.listar({ page: 1, pageSize: 200, search: '', ativo: true });
+  const pessoas = await loadAllPages((page) => cadastrosApi.pessoas.listar({ page, pageSize: 200, search: '', ativo: true }));
   setter(pessoas.items.map(buildPessoaOption));
 }
 
 async function reloadFormaPagamentoOptions(setter: (options: FormaPagamentoOption[]) => void) {
-  const formas = await cadastrosApi.formasPagamento.listar({ page: 1, pageSize: 200, search: '', ativo: true });
+  const formas = await loadAllPages((page) => cadastrosApi.formasPagamento.listar({ page, pageSize: 200, search: '', ativo: true }));
   setter(formas.items.map(buildFormaPagamentoOption));
 }
 
@@ -256,10 +257,10 @@ export function RealizarCompraPlanejadaPage() {
       try {
         const [compra, pessoas, formas, contas, cartoes] = await Promise.all([
           comprasPlanejadasApi.obterPorId(compraId),
-          cadastrosApi.pessoas.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
-          cadastrosApi.formasPagamento.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
-          cadastrosApi.contasBancarias.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
-          cadastrosApi.cartoes.listar({ page: 1, pageSize: 200, search: '', ativo: true })
+          loadAllPages((page) => cadastrosApi.pessoas.listar({ page, pageSize: 200, search: '', ativo: true })),
+          loadAllPages((page) => cadastrosApi.formasPagamento.listar({ page, pageSize: 200, search: '', ativo: true })),
+          loadAllPages((page) => cadastrosApi.contasBancarias.listar({ page, pageSize: 200, search: '', ativo: true })),
+          loadAllPages((page) => cadastrosApi.cartoes.listar({ page, pageSize: 200, search: '', ativo: true }))
         ]);
 
         if (isCancelled) return;

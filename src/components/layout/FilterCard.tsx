@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { Button } from '../ui/Button';
@@ -152,14 +152,13 @@ interface FilterFieldProps {
 }
 
 /**
- * Rótulo de um filtro. Os controles são variados (ComboBox, DateInput, input), então o rótulo
- * nomeia o grupo (`role="group"` + `aria-labelledby`) em vez de depender de `htmlFor`.
+ * Rótulo visual de um filtro. Os controles são variados (ComboBox, DateInput, input) e cada um
+ * recebe o próprio `aria-label`; o rótulo é um `span` (não um `<label>` órfão sem `htmlFor`).
  */
 export function FilterField({ label, children }: FilterFieldProps) {
-  const labelId = useId();
   return (
-    <div className="space-y-1.5" role="group" aria-labelledby={labelId}>
-      <span id={labelId} className="block text-[10px] font-bold uppercase tracking-widest text-on-surface-variant px-1">
+    <div className="space-y-1.5">
+      <span className="block text-[10px] font-bold uppercase tracking-widest text-on-surface-variant px-1">
         {label}
       </span>
       {children}

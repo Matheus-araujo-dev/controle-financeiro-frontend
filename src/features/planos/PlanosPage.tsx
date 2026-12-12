@@ -15,6 +15,7 @@ import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { fetchAllRows } from '../../shared/export/exportListing';
 import type { PlanoResumo } from '../../types/planos';
+import { loadAllPages } from '../../shared/load-all-pages';
 
 // ── Modal de criação/edição ──────────────────────────────────────────────────
 
@@ -66,25 +67,25 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
 
   const { data: contasData } = useQuery({
     queryKey: ['contas-bancarias', 'options'],
-    queryFn: () => cadastrosApi.contasBancarias.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
+    queryFn: () => loadAllPages((page) => cadastrosApi.contasBancarias.listar({ page, pageSize: 200, search: '', ativo: true })),
     staleTime: 10 * 60_000
   });
 
   const { data: formasData } = useQuery({
     queryKey: ['formas-pagamento', 'options'],
-    queryFn: () => cadastrosApi.formasPagamento.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
+    queryFn: () => loadAllPages((page) => cadastrosApi.formasPagamento.listar({ page, pageSize: 200, search: '', ativo: true })),
     staleTime: 10 * 60_000
   });
 
   const { data: pessoasData } = useQuery({
     queryKey: ['pessoas', 'options'],
-    queryFn: () => cadastrosApi.pessoas.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
+    queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ page, pageSize: 200, search: '', ativo: true })),
     staleTime: 10 * 60_000
   });
 
   const { data: contasGerenciaisData } = useQuery({
     queryKey: ['contas-gerenciais', 'options'],
-    queryFn: () => cadastrosApi.contasGerenciais.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
+    queryFn: () => loadAllPages((page) => cadastrosApi.contasGerenciais.listar({ page, pageSize: 200, search: '', ativo: true })),
     staleTime: 10 * 60_000
   });
 

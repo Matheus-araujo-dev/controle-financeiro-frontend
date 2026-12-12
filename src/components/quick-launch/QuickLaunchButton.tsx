@@ -23,6 +23,7 @@ import { mapContaGerencialHierarchyData } from '../../shared/conta-gerencial';
 import { handleIntegerPaste, keepOnlyDigits, preventScientificNotation } from '../../shared/number-input';
 import type { ComboBoxOption } from '../forms/ComboBox';
 import { todayIso } from '../../shared/date';
+import { loadAllPages } from '../../shared/load-all-pages';
 
 function QLValorInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const [raw, setRaw] = useState('');
@@ -120,7 +121,8 @@ export function QuickLaunchButton({
   );
 }
 
-const BASE_QUERY = { page: 1, pageSize: 100, search: '' } as const;
+/** Opções de apoio: todas as páginas, com o mesmo tamanho de página em todas as listas (BUG-43). */
+const BASE_QUERY = { pageSize: 200, search: '' } as const;
 const STALE_5MIN = 5 * 60_000;
 
 export function QuickLaunchModal({
@@ -231,15 +233,15 @@ export function QuickLaunchModal({
   // React Query: cache com staleTime alto — re-abrir o modal não refaz chamadas
   const [pessoasResult, recebedoresResult, membrosResult, pagadoresResult, formasResult, cartoesResult, despesaResult, receitaResult, contasBancariasResult] = useQueries({
     queries: [
-      { queryKey: ['ql-pessoas'], queryFn: () => cadastrosApi.pessoas.listar({ ...BASE_QUERY, ativo: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-recebedores'], queryFn: () => cadastrosApi.pessoas.listar({ page: 1, pageSize: 500, search: '', ativo: true, ehRecebedor: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-membros'], queryFn: () => cadastrosApi.pessoas.listar({ page: 1, pageSize: 500, search: '', ativo: true, ehPagador: true, ehRecebedor: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-pagadores'], queryFn: () => cadastrosApi.pessoas.listar({ page: 1, pageSize: 500, search: '', ativo: true, ehPagador: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-formas'], queryFn: () => cadastrosApi.formasPagamento.listar({ ...BASE_QUERY, ativo: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-cartoes'], queryFn: () => cadastrosApi.cartoes.listar({ ...BASE_QUERY, ativo: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-contas-despesa'], queryFn: () => cadastrosApi.contasGerenciais.listar({ page: 1, pageSize: 500, search: '', tipo: 'Despesa', ativo: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-contas-receita'], queryFn: () => cadastrosApi.contasGerenciais.listar({ page: 1, pageSize: 500, search: '', tipo: 'Receita', ativo: true }), staleTime: STALE_5MIN },
-      { queryKey: ['ql-contas-bancarias'], queryFn: () => cadastrosApi.contasBancarias.listar({ page: 1, pageSize: 200, search: '', ativo: true }), staleTime: STALE_5MIN },
+      { queryKey: ['ql-pessoas'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-recebedores'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true, ehRecebedor: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-membros'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true, ehPagador: true, ehRecebedor: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-pagadores'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true, ehPagador: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-formas'], queryFn: () => loadAllPages((page) => cadastrosApi.formasPagamento.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-cartoes'], queryFn: () => loadAllPages((page) => cadastrosApi.cartoes.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-contas-despesa'], queryFn: () => loadAllPages((page) => cadastrosApi.contasGerenciais.listar({ ...BASE_QUERY, page, tipo: 'Despesa', ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-contas-receita'], queryFn: () => loadAllPages((page) => cadastrosApi.contasGerenciais.listar({ ...BASE_QUERY, page, tipo: 'Receita', ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['ql-contas-bancarias'], queryFn: () => loadAllPages((page) => cadastrosApi.contasBancarias.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
     ],
   });
 

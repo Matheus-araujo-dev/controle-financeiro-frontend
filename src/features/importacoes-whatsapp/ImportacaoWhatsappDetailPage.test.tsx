@@ -176,7 +176,7 @@ describe('ImportacaoWhatsappDetailPage', () => {
       ],
       page: 1,
       pageSize: 200,
-      totalItems: 2,
+      totalItems: 1,
       totalPages: 1
     } as never);
     vi.mocked(cadastrosApi.cartoes.listar).mockResolvedValue({
@@ -227,7 +227,7 @@ describe('ImportacaoWhatsappDetailPage', () => {
       ],
       page: 1,
       pageSize: 200,
-      totalItems: 1,
+      totalItems: 2,
       totalPages: 1
     } as never);
     vi.mocked(importacoesWhatsappApi.confirmarItem).mockResolvedValue({

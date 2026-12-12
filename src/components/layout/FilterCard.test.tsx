@@ -108,9 +108,10 @@ describe('FilterField', () => {
     expect(screen.getByPlaceholderText('data')).toBeInTheDocument();
   });
 
-  it('nomeia o grupo do filtro com o rótulo', () => {
-    render(<FilterField label="Período"><input placeholder="data" /></FilterField>);
-    expect(screen.getByRole('group', { name: 'Período' })).toContainElement(screen.getByPlaceholderText('data'));
+  it('não cria um <label> órfão (o controle traz o próprio aria-label)', () => {
+    const { container } = render(<FilterField label="Período"><input aria-label="Período" placeholder="data" /></FilterField>);
+    expect(container.querySelector('label')).toBeNull();
+    expect(screen.getByLabelText('Período')).toBe(screen.getByPlaceholderText('data'));
   });
 });
 

@@ -4,6 +4,7 @@ import type { FaturaResumo } from '../../../types/financeiro';
 import { financeiroApi } from '../../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR, formatMonthYearBR } from '../../../shared/date';
+import { loadAllItems } from '../../../shared/load-all-pages';
 
 interface DashboardFaturasCartaoProps {
   competencia: string;
@@ -13,14 +14,14 @@ export function DashboardFaturasCartao({ competencia }: DashboardFaturasCartaoPr
   const { data, isPending } = useQuery({
     queryKey: ['faturas', 'abertas-dashboard', competencia],
     queryFn: async () => {
-      const response = await financeiroApi.faturas.listar({
-        page: 1,
-        pageSize: 50,
+      const items = await loadAllItems((page) => financeiroApi.faturas.listar({
+        page,
+        pageSize: 200,
         search: '',
         statusCodigo: 'ABERTA',
         competencia,
-      });
-      return [...response.items].sort((a, b) => a.dataVencimento.localeCompare(b.dataVencimento));
+      }));
+      return [...items].sort((a, b) => a.dataVencimento.localeCompare(b.dataVencimento));
     },
     staleTime: 5 * 60_000
   });

@@ -7,12 +7,15 @@ type Paged<T> = { items: T[]; totalPages: number; totalItems: number };
 export async function loadAllPages<T extends Paged<unknown>>(fetchPage: (page: number) => Promise<T>): Promise<T> {
   const first = await fetchPage(1);
   const items = [...first.items];
-  for (let page = 2; page <= first.totalPages; page++) {
+  // Resposta sem metadados de paginação é tratada como página única.
+  const totalPages = first.totalPages ?? 1;
+  const totalItems = first.totalItems ?? first.items.length;
+  for (let page = 2; page <= totalPages; page++) {
     const next = await fetchPage(page);
-    if (!next.items.length || next.totalItems !== first.totalItems) throw new Error('Dados incompletos ou alterados durante a consulta. Atualize a página.');
+    if (!next.items.length || next.totalItems !== totalItems) throw new Error('Dados incompletos ou alterados durante a consulta. Atualize a página.');
     items.push(...next.items);
   }
-  if (items.length !== first.totalItems) throw new Error('Dados incompletos. Atualize a página.');
+  if (items.length !== totalItems) throw new Error('Dados incompletos. Atualize a página.');
   return { ...first, items };
 }
 

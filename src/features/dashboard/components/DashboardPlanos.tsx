@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { planosApi } from '../../../services/http/planos-api';
 import { formatCurrencyBRL } from '../../../shared/currency';
+import { loadAllItems } from '../../../shared/load-all-pages';
 
 function ProgressRing({ percent, color = '#2bf58e', size = 64 }: { percent: number; color?: string; size?: number }) {
   const r = (size - 8) / 2;
@@ -26,12 +27,12 @@ function ProgressRing({ percent, color = '#2bf58e', size = 64 }: { percent: numb
 export function DashboardPlanos() {
   const { data, isLoading } = useQuery({
     queryKey: ['planos', 'dashboard'],
-    queryFn: () => planosApi.listar({ page: 1, pageSize: 50, cancelado: false }),
+    queryFn: () => loadAllItems((page) => planosApi.listar({ page, pageSize: 100, cancelado: false })),
     staleTime: 60_000
   });
 
-  const ativos = useMemo(() => (data?.items ?? []).filter((p) => !p.concluido && !p.cancelado), [data]);
-  const concluidos = useMemo(() => (data?.items ?? []).filter((p) => p.concluido), [data]);
+  const ativos = useMemo(() => (data ?? []).filter((p) => !p.concluido && !p.cancelado), [data]);
+  const concluidos = useMemo(() => (data ?? []).filter((p) => p.concluido), [data]);
   const compromissoMensal = useMemo(() => ativos.reduce((acc, p) => acc + p.valorMensal, 0), [ativos]);
   const totalAcumulado = useMemo(() => ativos.reduce((acc, p) => acc + p.totalAcumulado, 0), [ativos]);
 
