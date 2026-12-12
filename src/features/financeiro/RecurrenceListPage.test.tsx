@@ -112,6 +112,24 @@ describe('RecurrenceListPage', () => {
     expect(screen.getAllByText('R$450,00').length).toBeGreaterThan(0);
   });
 
+  it('valor mensal ignora pausadas e avisa quando os cards valem só para a página (BUG-20)', async () => {
+    vi.mocked(financeiroApi.recorrencias.listar).mockResolvedValue({
+      items: [recorrenciaPagar, { ...recorrenciaReceber, ativa: false, valorLiquido: 999 }],
+      page: 1,
+      pageSize: 2,
+      totalItems: 30,
+      totalPages: 15,
+      summary: { totalRegistros: 30, valorTotal: 5000 }
+    } as never);
+
+    renderPage();
+
+    expect(await screen.findByText('Aluguel da sede')).toBeInTheDocument();
+    const receitas = screen.getByText('Receitas mensais').closest('article')!;
+    expect(receitas).toHaveTextContent('R$0,00');
+    expect(receitas).toHaveTextContent('Nesta página: 2 de 30');
+  });
+
   it('filters recurring items by search', async () => {
     mockListar([recorrenciaPagar, recorrenciaReceber]);
 

@@ -192,20 +192,24 @@ export function FaturasPage() {
 
   const groupByCompetencia = useCallback((item: FaturaResumo) => formatMonthYearBR(item.competencia), []);
 
+  const porCompetencia = data?.summary?.porCompetencia;
   const renderCompetenciaHeader = useCallback((key: string, items: FaturaResumo[]) => {
-    const total = items.reduce((s, i) => s + i.valorTotal, 0);
+    // Total da competência vem do resumo do servidor (todas as páginas), não só das linhas visíveis.
+    const resumoCompetencia = porCompetencia?.find((item) => item.chave === items[0]?.competencia);
+    const total = resumoCompetencia?.valorTotal ?? items.reduce((s, i) => s + i.valorTotal, 0);
+    const quantidade = resumoCompetencia?.quantidadeFaturas ?? items.length;
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-sm font-bold text-on-surface">{key}</span>
           <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
-            {items.length} {items.length === 1 ? 'fatura' : 'faturas'}
+            {quantidade > items.length ? `${items.length} de ${quantidade} faturas` : `${quantidade} ${quantidade === 1 ? 'fatura' : 'faturas'}`}
           </span>
         </div>
         <span className="text-xs font-bold text-on-surface-variant">{formatCurrencyBRL(total)}</span>
       </div>
     );
-  }, []);
+  }, [porCompetencia]);
 
   const richExportColumns: RichColumn<FaturaResumo>[] = [
     { header: 'Competência', value: (r) => formatMonthYearBR(r.competencia), cellStyle: STYLE.DATA_TEXT, width: 14 },

@@ -32,6 +32,35 @@ function statusBadgeVariant(statusCodigo: string) {
   return 'warning';
 }
 
+const itemStatusLabels: Record<string, string> = {
+  PENDENTE: 'Pendente',
+  VENCIDA: 'Vencida',
+  FUTURO: 'Futuro',
+  PARCIAL: 'Parcial',
+  LIQUIDADA: 'Liquidada',
+  CANCELADA: 'Cancelada',
+  EM_FATURA: 'Em fatura'
+};
+
+/** Rótulo do status do item da fatura (estorno tem rótulo próprio). */
+function faturaItemStatusLabel(item: Pick<FaturaItem, 'statusCodigo' | 'ehEstorno'>) {
+  if (item.ehEstorno) return 'Estorno';
+  return itemStatusLabels[item.statusCodigo] ?? item.statusCodigo;
+}
+
+/**
+ * Valor do item no total da fatura: compra soma, estorno abate (a API já manda o estorno
+ * negativo; o módulo protege contra qualquer convenção de sinal). Mesma regra em XLSX e PDF.
+ */
+function faturaItemAmount(item: Pick<FaturaItem, 'valorLiquido' | 'ehEstorno'>) {
+  return item.ehEstorno ? -Math.abs(item.valorLiquido) : Math.abs(item.valorLiquido);
+}
+
+/** Valor com sinal de extrato: compra debita (negativo), estorno credita (positivo). */
+function signedItemValue(item: Pick<FaturaItem, 'valorLiquido' | 'ehEstorno'>) {
+  return -faturaItemAmount(item);
+}
+
 function accountStatusBadgeVariant(statusCodigo: string) {
   if (statusCodigo === 'LIQUIDADA') return 'primary';
   if (statusCodigo === 'VENCIDA') return 'error';
@@ -198,8 +227,8 @@ export function FaturaDetailPage() {
     { header: 'Recebedor', value: (r) => r.recebedorNome, cellStyle: STYLE.DATA_TEXT, width: 24 },
     { header: 'Pagador', value: (r) => r.pagadorNome ?? '—', cellStyle: STYLE.DATA_TEXT, width: 20 },
     { header: 'Data da compra', value: (r) => formatDateBR(r.dataCompra), cellStyle: STYLE.DATA_TEXT, width: 16 },
-    { header: 'Valor (R$)', value: (r) => r.ehEstorno ? r.valorLiquido : -r.valorLiquido, cellStyle: STYLE.DATA_CURRENCY, totalValue: (rows) => rows.reduce((s, r) => s + (r.ehEstorno ? r.valorLiquido : -r.valorLiquido), 0), width: 14 },
-    { header: 'Status', value: (r) => r.ehEstorno ? 'Estorno' : r.statusCodigo, cellStyle: STYLE.DATA_TEXT, width: 12 },
+    { header: 'Valor (R$)', value: signedItemValue, cellStyle: STYLE.DATA_CURRENCY, totalValue: (rows) => rows.reduce((s, r) => s + signedItemValue(r), 0), width: 14 },
+    { header: 'Status', value: faturaItemStatusLabel, cellStyle: STYLE.DATA_TEXT, width: 12 },
     { header: 'Parcela', value: (r) => `${r.numeroParcela}/${r.quantidadeParcelas}`, cellStyle: STYLE.DATA_TEXT, width: 10 },
   ];
 
@@ -208,8 +237,9 @@ export function FaturaDetailPage() {
     { header: 'Recebedor', value: (r) => r.recebedorNome },
     { header: 'Pagador', value: (r) => r.pagadorNome ?? '—' },
     { header: 'Data', value: (r) => formatDateBR(r.dataCompra) },
-    { header: 'Valor (R$)', value: (r) => formatCurrencyBRL(r.valorLiquido), align: 'right', totalValue: (rows) => formatCurrencyBRL(rows.reduce((s, r) => s + r.valorLiquido, 0)) },
-    { header: 'Status', value: (r) => r.ehEstorno ? 'Estorno' : r.statusCodigo },
+    // Estorno abate o total: o total do PDF bate com o "Total da fatura" do cabeçalho.
+    { header: 'Valor (R$)', value: (r) => formatCurrencyBRL(faturaItemAmount(r)), align: 'right', totalValue: (rows) => formatCurrencyBRL(rows.reduce((s, r) => s + faturaItemAmount(r), 0)) },
+    { header: 'Status', value: faturaItemStatusLabel },
   ];
 
   async function fetchAllItems(): Promise<FaturaItem[]> {
@@ -235,7 +265,7 @@ export function FaturaDetailPage() {
           dateValue: (r) => r.dataCompra,
           descriptionValue: (r) => r.descricao,
           subtitleValue: (r) => r.recebedorNome,
-          signedValue: (r) => r.ehEstorno ? r.valorLiquido : -r.valorLiquido,
+          signedValue: signedItemValue,
         });
       } else {
         openPrintReport({
@@ -246,7 +276,7 @@ export function FaturaDetailPage() {
           columns: printColumns, rows, showTotals: true,
           groupByDate: true,
           dateValue: (r) => r.dataCompra,
-          signedValue: (r) => r.ehEstorno ? r.valorLiquido : -r.valorLiquido,
+          signedValue: signedItemValue,
         });
       }
     } catch {
@@ -494,8 +524,8 @@ export function FaturaDetailPage() {
             { title: 'Recebedor', dataIndex: 'recebedorNome', key: 'recebedorNome', sorter: true, mobileRole: 'subtitle' },
             {
               title: 'Pagador',
-              dataIndex: 'responsavelNome',
-              key: 'responsavelNome',
+              dataIndex: 'pagadorNome',
+              key: 'pagadorNome',
               sorter: true,
               render: (value) => <span className="text-sm text-on-surface-variant">{value ?? '—'}</span>
             },
@@ -527,7 +557,7 @@ export function FaturaDetailPage() {
               mobileRole: 'status',
               render: (value, record) => (
                 <NeonBadge variant={record.ehEstorno ? 'primary' : accountStatusBadgeVariant(String(value))} size="sm">
-                  {record.ehEstorno ? 'Estorno' : String(value)}
+                  {faturaItemStatusLabel(record)}
                 </NeonBadge>
               )
             },

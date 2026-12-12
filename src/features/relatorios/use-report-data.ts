@@ -52,6 +52,14 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
   const range = getMonthRange(referenceMonth);
   // O filtro "Tipo" pertence às abas que o exibem; a DRE sempre consulta receitas e despesas.
   const contaTipoAtivo = activeReport === 'dre' ? [] : contaTipo;
+  // Fontes compartilhadas (faturas, recorrências, fluxo) só recebem os filtros da aba dona:
+  // Cartões e Alertas consultam sem os filtros que o usuário deixou em outra aba.
+  const fluxoDiasAtivo = activeReport === 'fluxo-caixa' ? fluxoDias : '30';
+  const faturaStatusAtivo = activeReport === 'faturas' ? faturaStatus : [];
+  const faturaSearchAtiva = activeReport === 'faturas' ? deferredFaturaSearch : '';
+  const recorrenciaTipoAtivo = activeReport === 'recorrencias' ? recorrenciaTipo : [];
+  const recorrenciaAtivaAtiva = activeReport === 'recorrencias' ? recorrenciaAtiva : [];
+  const recorrenciaSearchAtiva = activeReport === 'recorrencias' ? deferredRecorrenciaSearch : '';
   const sources = [
     { source: 'resumo' as const, filters: { referenceMonth }, queryFn: async (): Promise<ReportState> => ({ resumo: await dashboardApi.obterResumo({ mesReferencia: referenceMonth }) }) },
     { source: 'responsaveis' as const, filters: { referenceMonth }, queryFn: async (): Promise<ReportState> => ({ responsaveis: await dashboardApi.obterResumoPorResponsaveis({ mesReferencia: referenceMonth }) }) },
@@ -60,7 +68,7 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
           tipo: singleFilterValue<DashboardContaGerencialTipo>(contaTipoAtivo),
           responsavelId: responsavelId || undefined
         }) }) },
-    { source: 'fluxoCaixa' as const, filters: { referenceMonth, fluxoDias }, queryFn: async (): Promise<ReportState> => ({ fluxoCaixa: await dashboardApi.obterFluxoCaixa({ mesReferencia: referenceMonth, dias: Number(fluxoDias) }) }) },
+    { source: 'fluxoCaixa' as const, filters: { referenceMonth, fluxoDias: fluxoDiasAtivo }, queryFn: async (): Promise<ReportState> => ({ fluxoCaixa: await dashboardApi.obterFluxoCaixa({ mesReferencia: referenceMonth, dias: Number(fluxoDiasAtivo) }) }) },
     { source: 'previsoes' as const, filters: { referenceMonth, previsaoOrigem, previsaoStatus }, queryFn: async (): Promise<ReportState> => {
         // A API aceita uma origem e um status; com várias opções marcadas, filtra-se aqui.
         const previsoes = await dashboardApi.obterResumoCentralPrevisao({
@@ -99,22 +107,22 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
               sortDirection: 'Asc'
             }))
           : Promise.resolve(emptyPaged<ContaReceberResumo, ContaFinanceiraListSummary>())) }) },
-    { source: 'faturas' as const, filters: { referenceMonth, faturaStatus, deferredFaturaSearch }, queryFn: async (): Promise<ReportState> => ({ faturas: await loadAllReportPages((page) => financeiroApi.faturas.listar({
+    { source: 'faturas' as const, filters: { referenceMonth, faturaStatus: faturaStatusAtivo, deferredFaturaSearch: faturaSearchAtiva }, queryFn: async (): Promise<ReportState> => ({ faturas: await loadAllReportPages((page) => financeiroApi.faturas.listar({
           page,
           pageSize: MAX_REPORT_ROWS,
-          search: deferredFaturaSearch,
+          search: faturaSearchAtiva,
           competencia: referenceMonth,
-          statusCodigo: singleFilterValue<StatusFaturaCodigo>(faturaStatus),
-          statusCodigos: multiFilterValues<StatusFaturaCodigo>(faturaStatus),
+          statusCodigo: singleFilterValue<StatusFaturaCodigo>(faturaStatusAtivo),
+          statusCodigos: multiFilterValues<StatusFaturaCodigo>(faturaStatusAtivo),
           sortBy: 'dataVencimento',
           sortDirection: 'Asc'
         })) }) },
-    { source: 'recorrencias' as const, filters: { recorrenciaTipo, recorrenciaAtiva, deferredRecorrenciaSearch, referenceMonth }, queryFn: async (): Promise<ReportState> => ({ recorrencias: await loadAllReportPages((page) => financeiroApi.recorrencias.listar({
+    { source: 'recorrencias' as const, filters: { recorrenciaTipo: recorrenciaTipoAtivo, recorrenciaAtiva: recorrenciaAtivaAtiva, deferredRecorrenciaSearch: recorrenciaSearchAtiva, referenceMonth }, queryFn: async (): Promise<ReportState> => ({ recorrencias: await loadAllReportPages((page) => financeiroApi.recorrencias.listar({
           page,
           pageSize: MAX_REPORT_ROWS,
-          search: deferredRecorrenciaSearch,
-          tipo: singleFilterValue<'Pagar' | 'Receber'>(recorrenciaTipo),
-          ativa: recorrenciaAtiva.length === 1 ? recorrenciaAtiva[0] === 'true' : undefined,
+          search: recorrenciaSearchAtiva,
+          tipo: singleFilterValue<'Pagar' | 'Receber'>(recorrenciaTipoAtivo),
+          ativa: recorrenciaAtivaAtiva.length === 1 ? recorrenciaAtivaAtiva[0] === 'true' : undefined,
           dataReferenciaInicial: range.start,
           dataReferenciaFinal: range.end,
           sortBy: 'dataInicio',

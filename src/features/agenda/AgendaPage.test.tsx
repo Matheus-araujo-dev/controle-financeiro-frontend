@@ -111,6 +111,18 @@ describe('AgendaPage', () => {
     expect(screen.getByText('Empresa ABC')).toBeInTheDocument();
   });
 
+  it('busca todas as páginas do mês (BUG-20)', async () => {
+    vi.mocked(financeiroApi.contasPagar.listar).mockImplementation((async ({ page }: { page: number }) => (
+      page === 1
+        ? { ...pagedPagar(), totalItems: 2, totalPages: 2 }
+        : { ...pagedPagar([{ ...pagarItem, id: 'cp-301', descricao: 'Conta 301' }]), page: 2, totalItems: 2, totalPages: 2 }
+    )) as never);
+    vi.mocked(financeiroApi.contasReceber.listar).mockResolvedValue(emptyPaged as never);
+    renderPage();
+    expect(await screen.findByText('Conta 301')).toBeInTheDocument();
+    expect(screen.getByText('Aluguel')).toBeInTheDocument();
+  });
+
   it('filters out CANCELADA items', async () => {
     vi.mocked(financeiroApi.contasPagar.listar).mockResolvedValue(pagedPagar([canceladaItem]) as never);
     vi.mocked(financeiroApi.contasReceber.listar).mockResolvedValue(emptyPaged as never);

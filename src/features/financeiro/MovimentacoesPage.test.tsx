@@ -104,6 +104,20 @@ describe('MovimentacoesPage', () => {
     } as never);
   });
 
+  it('saldo por conta indica que vale só para a página quando há mais registros (BUG-20)', async () => {
+    vi.mocked(financeiroApi.movimentacoes.listar).mockResolvedValue({
+      items: [{
+        id: 'm1', dataMovimentacao: '2026-04-20', tipo: 'Entrada', natureza: 'Realizada', statusCodigo: 'ATIVA', statusNome: 'Ativa',
+        valor: 120, contaBancariaId: 'cb1', contaBancariaNome: 'Conta principal', contaPagarId: null, contaReceberId: 'cr1',
+        faturaCartaoId: null, observacao: 'Recebimento do cliente', responsavelNome: 'Michelle'
+      }],
+      page: 1, pageSize: 1, totalItems: 80, totalPages: 80,
+      summary: { totalRegistros: 80, totalEntradas: 120, totalSaidas: 0, saldoLiquido: 120 }
+    } as never);
+    renderPage();
+    expect((await screen.findAllByText(/Saldo nesta página/)).length).toBeGreaterThan(0);
+  });
+
   it('loads data, removes redundant summary items and applies search filters', async () => {
     vi.mocked(financeiroApi.movimentacoes.listar).mockResolvedValue({
       items: [

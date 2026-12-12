@@ -207,4 +207,33 @@ describe('ConfiguracaoLlmPage', () => {
       expect(llmApiMock.removerConfiguracao).toHaveBeenCalled();
     });
   });
+
+  it('após remover, o formulário mostra a configuração padrão do servidor (BUG-31)', async () => {
+    const user = userEvent.setup();
+    const padraoServidor: ConfiguracaoLlm = {
+      ...configuracaoAppsettings,
+      provider: 'OpenAiCompatible',
+      baseUrl: 'https://llm.exemplo.com/v1',
+      fastModel: 'modelo-rapido-servidor',
+      reasoningModel: 'modelo-raciocinio-servidor',
+      maxTokens: 2048,
+      enabled: false
+    };
+    // A recarga após remover demora (rede): o formulário não pode ficar com o dado antigo do cache.
+    llmApiMock.obterConfiguracao
+      .mockResolvedValueOnce(configuracaoBanco)
+      .mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(padraoServidor), 50)));
+    llmApiMock.removerConfiguracao.mockResolvedValue(undefined);
+
+    renderPage();
+    await screen.findByDisplayValue('claude-haiku-4-5-20251001');
+
+    await user.click(screen.getByRole('button', { name: 'Remover configuração' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar remoção' }));
+
+    expect(await screen.findByDisplayValue('modelo-rapido-servidor')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('modelo-raciocinio-servidor')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('2048')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('claude-haiku-4-5-20251001')).not.toBeInTheDocument();
+  });
 });

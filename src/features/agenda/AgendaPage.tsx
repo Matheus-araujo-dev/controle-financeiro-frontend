@@ -12,6 +12,7 @@ import { openPrintReport, type PrintColumn } from '../../shared/export/printRepo
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
 import { isPwa } from '../../shared/export/isPwa';
 import { STYLE } from '../../shared/export/workbook';
+import { fetchAllRows } from '../../shared/export/exportListing';
 import type { ContaPagarResumo, ContaReceberResumo } from '../../types/financeiro';
 
 function getCurrentMonth() {
@@ -124,13 +125,14 @@ export function AgendaPage() {
 
   const { data: contasPagarData, isLoading: loadingPagar } = useQuery({
     queryKey: ['agenda', 'contas-pagar', dataInicial, dataFinal],
-    queryFn: () => financeiroApi.contasPagar.listar({ page: 1, pageSize: 300, search: '', dataInicial, dataFinal }),
+    // Todas as páginas do mês: os totais e o calendário não podem parar nas primeiras 300 contas.
+    queryFn: async () => ({ items: await fetchAllRows(financeiroApi.contasPagar.listar, { page: 1, pageSize: 200, search: '', dataInicial, dataFinal }) }),
     staleTime: 60_000
   });
 
   const { data: contasReceberData, isLoading: loadingReceber } = useQuery({
     queryKey: ['agenda', 'contas-receber', dataInicial, dataFinal],
-    queryFn: () => financeiroApi.contasReceber.listar({ page: 1, pageSize: 300, search: '', dataInicial, dataFinal }),
+    queryFn: async () => ({ items: await fetchAllRows(financeiroApi.contasReceber.listar, { page: 1, pageSize: 200, search: '', dataInicial, dataFinal }) }),
     staleTime: 60_000
   });
 
