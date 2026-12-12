@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { FormSection } from '../layout';
 import { Button } from '../ui/Button';
 
@@ -15,6 +15,41 @@ export const formTextAreaClass = `${formFieldClass} resize-none`;
 export function FieldError({ message }: { message?: ReactNode }) {
   if (!message) return null;
   return <p className="ml-1 text-xs font-bold text-error">{message}</p>;
+}
+
+type FormFieldControlProps = { id: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean };
+
+/**
+ * Campo de formulário único (PROD-06): rótulo associado por `htmlFor`, controle, dica e erro,
+ * com `id` automático (`useId`). O controle recebe as props de acessibilidade pelo render prop.
+ */
+export function FormField({
+  label,
+  error,
+  hint,
+  className = 'space-y-2',
+  children
+}: {
+  label: ReactNode;
+  error?: ReactNode;
+  hint?: ReactNode;
+  className?: string;
+  children: (control: FormFieldControlProps) => ReactNode;
+}) {
+  const id = useId();
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ') || undefined;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className={formLabelClass}>
+        {label}
+      </label>
+      {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}
+      {hint ? <p id={hintId} className="ml-1 text-xs text-on-surface-variant">{hint}</p> : null}
+      {error ? <p id={errorId} className="ml-1 text-xs font-bold text-error">{error}</p> : null}
+    </div>
+  );
 }
 
 export function ToggleField({

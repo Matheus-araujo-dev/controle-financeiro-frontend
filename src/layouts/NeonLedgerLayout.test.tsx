@@ -138,6 +138,16 @@ describe('NeonLedgerLayout', () => {
     expect(screen.getByText('Conteúdo aqui')).toBeInTheDocument();
   });
 
+  it('marca o item ativo da navegação com aria-current e limita a largura do conteúdo (PROD-02/PROD-04)', () => {
+    renderLayout(<p>Conteúdo</p>);
+    const sidebar = document.querySelector('aside nav') as HTMLElement;
+    const ativos = sidebar.querySelectorAll('a[aria-current="page"]');
+    expect(ativos.length).toBe(1);
+    expect(ativos[0]).toHaveAttribute('href', '/dashboard');
+    expect(sidebar.querySelector('button[aria-expanded]')).not.toBeNull();
+    expect(screen.getByText('Conteúdo').closest('.max-w-\\[1560px\\]')).not.toBeNull();
+  });
+
   it('renders Outlet when no children provided', () => {
     renderLayout();
     expect(screen.getByTestId('outlet')).toBeInTheDocument();

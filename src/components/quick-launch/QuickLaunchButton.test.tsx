@@ -333,7 +333,7 @@ describe('QuickLaunchButton', () => {
     const onCloseB = vi.fn();
     const { rerender } = render(<QuickLaunchModal onClose={onCloseA} />, { wrapper: Wrapper });
     await screen.findByRole('dialog', { name: /lan.amento r.pido/i });
-    const input = screen.getByPlaceholderText('Ex: Mercado da semana');
+    const input = screen.getByLabelText('Descrição');
     input.focus();
     rerender(<QuickLaunchModal onClose={onCloseB} />);
     expect(document.activeElement).toBe(input);

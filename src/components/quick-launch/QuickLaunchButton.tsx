@@ -10,7 +10,7 @@ import { notify } from '../../store/notification-store';
 import { getApiErrorMessage, isFaturaIndisponivelError } from '../../services/http/api-error';
 import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL, parseEditableCurrencyInput, redistributeCurrency, roundCurrency, splitCurrencyEvenly, sumCurrency, toCentavos } from '../../shared/currency';
-import { formFieldClass, formLabelClass } from '../forms/FormPrimitives';
+import { FormField, formFieldClass, formLabelClass } from '../forms/FormPrimitives';
 import { QuickAddPessoaModal } from '../../features/cadastros/quick-add/QuickAddPessoaModal';
 import { QuickAddFormaPagamentoModal } from '../../features/cadastros/quick-add/QuickAddFormaPagamentoModal';
 import { QuickAddContaGerencialModal } from '../../features/cadastros/quick-add/QuickAddContaGerencialModal';
@@ -808,30 +808,38 @@ export function QuickLaunchModal({
                   <DateInput ariaLabel="Data da transferência" value={dataVencimento} onChange={setDataVencimento} />
                 </div>
 
-                <div className="col-span-2 space-y-2">
-                  <label className={formLabelClass}>Descrição (opcional)</label>
-                  <input
-                    className={formFieldClass}
-                    value={descricao}
-                    onChange={(event) => setDescricao(event.target.value)}
-                    placeholder="Ex: Reserva de emergência"
-                    autoFocus
-                  />
-                </div>
+                <FormField label="Descrição (opcional)" className="col-span-2 space-y-2">
+                  {(control) => (
+                    <input
+                      {...control}
+                      className={formFieldClass}
+                      value={descricao}
+                      onChange={(event) => setDescricao(event.target.value)}
+                      placeholder="Ex: Reserva de emergência"
+                      autoComplete="off"
+                      enterKeyHint="next"
+                      autoFocus
+                    />
+                  )}
+                </FormField>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-6">
                 {/* Row 1: Descrição */}
-                <div className="col-span-2 space-y-2">
-                  <label className={formLabelClass}>Descrição</label>
-                  <input
-                    className={formFieldClass}
-                    value={descricao}
-                    onChange={(event) => setDescricao(event.target.value)}
-                    placeholder={tipo === 'pagar' ? 'Ex: Mercado da semana' : 'Ex: Salário'}
-                    autoFocus
-                  />
-                </div>
+                <FormField label="Descrição" className="col-span-2 space-y-2">
+                  {(control) => (
+                    <input
+                      {...control}
+                      className={formFieldClass}
+                      value={descricao}
+                      onChange={(event) => setDescricao(event.target.value)}
+                      placeholder={tipo === 'pagar' ? 'Ex: Mercado da semana' : 'Ex: Salário'}
+                      autoComplete="off"
+                      enterKeyHint="next"
+                      autoFocus
+                    />
+                  )}
+                </FormField>
 
                 {/* Row 2: Recebedor | Conta gerencial | Pagador (só o combobox de adicionar) */}
                 {(() => {

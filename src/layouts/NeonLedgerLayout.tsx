@@ -13,6 +13,7 @@ import { Tooltip } from '../components/ui/Tooltip';
 import { listarMinhasParticipacoes, selecionarWorkspace, type ParticipacaoWorkspaceResponse } from '../features/familia/familia-api';
 import { notify } from '../store/notification-store';
 import { getApiErrorMessage } from '../services/http/api-error';
+import { OfflineIndicator } from '../components/layout/OfflineIndicator';
 
 type RouteHandle = {
   title?: string;
@@ -309,6 +310,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
                 ) : (
                   <button
                     type="button"
+                    aria-expanded={!isGroupCollapsed}
                     onClick={() => toggleGroup(group.key)}
                     className="w-full flex items-center justify-between px-4 mb-1 py-0.5 opacity-80 hover:opacity-100 transition-opacity"
                   >
@@ -338,6 +340,8 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
                         <Tooltip key={item.key} content={item.label} side="right" disabled={!sidebarCollapsed}>
                           <Link
                             to={item.key}
+                            aria-current={isActive ? 'page' : undefined}
+                            aria-label={sidebarCollapsed ? item.label : undefined}
                             className={`flex items-center transition-all ${
                               sidebarCollapsed
                                 ? `justify-center py-2.5 mx-1.5 rounded-xl ${isActive ? 'bg-primary/12 shadow-[inset_0_0_10px_rgba(43,245,142,0.18)]' : 'hover:bg-primary/10'}`
@@ -372,6 +376,9 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
         className="pt-safe-24 pb-safe-26 lg:pb-12 px-safe-4 md:px-safe-8 min-h-screen transition-all duration-200 max-lg:!ml-0"
         style={{ marginLeft: `${sidebarWidth}px` }}
       >
+        {/* Largura máxima centralizada em monitores largos (PROD-02). */}
+        <div className="mx-auto w-full max-w-[1560px]">
+        <OfflineIndicator />
         <header className="mb-6">
           <p className="text-[11px] text-on-surface-variant uppercase tracking-widest font-medium">
             Inteligência financeira
@@ -387,6 +394,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
         <PageHeaderActionsSlotContext.Provider value={headerActionsSlot}>
           {children ?? <Outlet />}
         </PageHeaderActionsSlotContext.Provider>
+        </div>
       </main>
 
       {/* ── Drawer lateral mobile ─────────────────────────────────────────── */}
@@ -441,6 +449,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
                   <div key={group.key} className="mb-2">
                     <button
                       type="button"
+                      aria-expanded={!isGroupCollapsed}
                       onClick={() => setDrawerCollapsedGroups((prev) => {
                         const next = new Set(prev);
                         if (next.has(group.key)) next.delete(group.key); else next.add(group.key);
@@ -468,6 +477,7 @@ export function NeonLedgerLayout({ children }: NeonLedgerLayoutProps) {
                             <Link
                               key={item.key}
                               to={item.key}
+                              aria-current={isActive ? 'page' : undefined}
                               onClick={() => setDrawerOpen(false)}
                               className={`flex items-center gap-3 py-2.5 pl-4 pr-5 text-sm font-medium transition-all ${
                                 isActive ? 'bg-primary/12 border-r-2 border-primary' : 'hover:bg-white/5'

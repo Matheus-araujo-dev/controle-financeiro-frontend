@@ -36,7 +36,12 @@ interface CommonProps {
 type ButtonElementProps = CommonProps &
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children'> & { to?: undefined };
 
-type LinkElementProps = CommonProps & { to: string };
+type LinkElementProps = CommonProps & {
+  to: string;
+  disabled?: boolean;
+  title?: string;
+  'aria-label'?: string;
+};
 
 export function Button(props: ButtonElementProps | LinkElementProps) {
   const { variant = 'primary', size = 'md', icon, iconRight, loading = false, className = '', children } = props;
@@ -50,8 +55,19 @@ export function Button(props: ButtonElementProps | LinkElementProps) {
   );
 
   if ('to' in props && props.to !== undefined) {
+    // Como link, `disabled`/`loading` também bloqueiam a navegação e o foco (CC-03).
+    const inactive = Boolean(props.disabled || loading);
     return (
-      <Link to={props.to} className={classes}>
+      <Link
+        to={props.to}
+        className={`${classes} ${inactive ? 'pointer-events-none cursor-not-allowed opacity-60' : ''}`}
+        aria-label={props['aria-label']}
+        title={props.title}
+        aria-disabled={inactive || undefined}
+        aria-busy={loading || undefined}
+        tabIndex={inactive ? -1 : undefined}
+        onClick={inactive ? (event) => event.preventDefault() : undefined}
+      >
         {content}
       </Link>
     );
