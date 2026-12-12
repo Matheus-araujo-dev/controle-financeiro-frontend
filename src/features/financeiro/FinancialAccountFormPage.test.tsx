@@ -541,6 +541,31 @@ describe('FinancialAccountFormPage', () => {
     await waitFor(() => expect(screen.queryByText(/IA sugere:/i)).not.toBeInTheDocument());
   }, 20000);
 
+  it('não chama a IA ao abrir um lançamento existente nem quando já há categoria (PERF-01)', async () => {
+    vi.mocked(agenteApi.categorizar).mockClear();
+    const config = createConfig();
+    config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false, descricao: 'Manutenção do servidor', rateios: [{ contaGerencialId: '', valor: 0 }] });
+    renderWithRoute('/contas-pagar/123', '/contas-pagar/:id', config);
+
+    expect(await screen.findByDisplayValue('Manutenção do servidor')).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(agenteApi.categorizar).not.toHaveBeenCalled();
+  }, 20000);
+
+  it('não sugere categoria se o lançamento já tem uma (PERF-01)', async () => {
+    vi.mocked(agenteApi.categorizar).mockClear();
+    const config = createConfig();
+    config.defaultValues = { ...validValues, ehRecorrente: false, rateios: [{ contaGerencialId: 'cg-1', valor: 0 }] };
+    renderWithRoute('/contas-pagar/novo', '/contas-pagar/novo', config);
+    await waitFor(() => expect(config.loadPessoaOptions).toHaveBeenCalled());
+
+    const descricaoInput = screen.getByPlaceholderText(/Aluguel mensal/i);
+    await userEvent.clear(descricaoInput);
+    await userEvent.type(descricaoInput, 'Manutenção do servidor');
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    expect(agenteApi.categorizar).not.toHaveBeenCalled();
+  }, 20000);
+
   it('shows conta vinculada cancel dialog and Não só esta cancels only this entry', async () => {
     const config = createConfig();
     config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false });

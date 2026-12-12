@@ -80,8 +80,8 @@ export const agenteApi = {
     return data?.insights ? data : { insights: [], tokensUsados: 0 };
   },
 
-  categorizar: async (descricoes: string[]): Promise<AgenteCategorizarResponse> => {
-    const { data } = await apiClient.post<AgenteCategorizarResponse>('/agente/categorizar', { descricoes }, { timeout: 30_000 });
+  categorizar: async (descricoes: string[], signal?: AbortSignal): Promise<AgenteCategorizarResponse> => {
+    const { data } = await apiClient.post<AgenteCategorizarResponse>('/agente/categorizar', { descricoes }, { timeout: 30_000, ...(signal ? { signal } : {}) });
     return data;
   },
 

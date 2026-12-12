@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Controller, useWatch } from 'react-hook-form';
+import { Controller, useFormState, useWatch } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { agenteApi } from '../../../services/http/agente-api';
 
@@ -38,7 +38,6 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
   const [pessoaModalTarget, setPessoaModalTarget] = useState<PessoaTarget>(null);
   const [contaGerencialModalOpen, setContaGerencialModalOpen] = useState<boolean>(false);
   const [aiSugestao, setAiSugestao] = useState<{ id: string; descricao: string; confianca: number } | null>(null);
-  const aiDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const descricaoWatched = useWatch({ control, name: 'descricao' });
   const categoriaAtual = useWatch({ control, name: 'rateios.0.contaGerencialId' });
@@ -78,15 +77,24 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
     lastAutoFilledMembroRef.current = responsavelPadraoId;
   }, [categoriaAtual, rateioOptions, membroAtual, responsaveisAdicionaisAtual, setValue]);
 
-  useEffect(() => {
-    if (aiDebounceRef.current) clearTimeout(aiDebounceRef.current);
-    setAiSugestao(null);
-    if (!descricaoWatched || descricaoWatched.length < 4 || !canEdit) return;
+  // PERF-01: só pede sugestão à IA quando o usuário digitou a descrição (não no `reset` de um lançamento
+  // aberto) e ainda não há categoria; resposta de um texto antigo é descartada e a requisição, cancelada.
+  const { dirtyFields } = useFormState({ control, name: 'descricao' });
+  const descricaoEditada = !!(dirtyFields as { descricao?: boolean }).descricao;
+  const temCategoria = !!categoriaAtual;
 
-    aiDebounceRef.current = setTimeout(() => {
+  useEffect(() => {
+    setAiSugestao(null);
+    if (!canEdit || temCategoria || !descricaoEditada) return;
+    const texto = descricaoWatched?.trim() ?? '';
+    if (texto.length < 4) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
       agenteApi
-        .categorizar([descricaoWatched])
+        .categorizar([texto], controller.signal)
         .then((resp) => {
+          if (controller.signal.aborted) return;
           const item = resp.itens[0];
           if (item?.contaGerencialId && item.confianca >= 0.65) {
             setAiSugestao({
@@ -102,9 +110,10 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
     }, 800);
 
     return () => {
-      if (aiDebounceRef.current) clearTimeout(aiDebounceRef.current);
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [descricaoWatched, canEdit]);
+  }, [descricaoWatched, descricaoEditada, temCategoria, canEdit]);
 
   function handlePessoaSuccess(newId: string) {
     void reloadPessoaOptions().then(() => {

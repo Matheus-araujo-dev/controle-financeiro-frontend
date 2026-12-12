@@ -94,6 +94,10 @@ describe('agenteApi', () => {
     });
     expect(apiClient.post).toHaveBeenCalledWith('/agente/insights', { mesReferencia: '2026-06' }, { timeout: 60_000, _silentError: true });
     expect(apiClient.post).toHaveBeenCalledWith('/agente/categorizar', { descricoes: ['Mercado'] }, { timeout: 30_000 });
+    const controller = new AbortController();
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ data: { itens: [] } } as never);
+    await agenteApi.categorizar(['Luz'], controller.signal);
+    expect(apiClient.post).toHaveBeenLastCalledWith('/agente/categorizar', { descricoes: ['Luz'] }, { timeout: 30_000, signal: controller.signal });
   });
 
   it('obterInsights retorna fallback quando resposta não tem insights', async () => {
