@@ -36,6 +36,17 @@ describe('useAuthStore', () => {
     expect(useAuthStore.getState().currentUser).toBeNull();
   });
 
+  it('apaga o histórico do chat do agente ao encerrar a sessão', () => {
+    useAuthStore.setState({ currentUser: { userId: 'u1', displayName: 'Ana' } });
+    window.localStorage.setItem('agente-chat:u1:w1:mensagens', '[{"papel":"assistant","conteudo":"saldo"}]');
+    window.localStorage.setItem('agente-chat:u1:w1:conversaId', '"c1"');
+    window.localStorage.setItem('agente-chat-mensagens', '[]');
+
+    useAuthStore.getState().clearSession();
+
+    expect(Object.keys(window.localStorage).filter((key) => key.startsWith('agente-chat'))).toEqual([]);
+  });
+
   it('applies token responses to the auth session', () => {
     useAuthStore.getState().applyTokenResponse({
       accessToken: 'access-token',

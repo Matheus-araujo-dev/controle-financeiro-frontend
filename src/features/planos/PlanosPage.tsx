@@ -2,12 +2,15 @@ import { AppDataTable } from '../../components/data/AppDataTable';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { PageState } from '../../components/states/PageState';
 import { ListPageShell } from '../../components/layout/ListPageShell';
 import { SummaryCard } from '../../components/layout/SummaryCard';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { planosApi } from '../../services/http/planos-api';
+import { getApiErrorMessage } from '../../services/http/api-error';
+import { notify } from '../../store/notification-store';
 import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL } from '../../shared/currency';
 import type { PlanoResumo } from '../../types/planos';
@@ -396,6 +399,8 @@ export function PlanosPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editando, setEditando] = useState<PlanoResumo>();
   const [retirando, setRetirando] = useState<PlanoResumo>();
+  const [adiantando, setAdiantando] = useState<PlanoResumo>();
+  const [cancelando, setCancelando] = useState<PlanoResumo>();
 
   const query = {
     page: 1,
@@ -413,13 +418,23 @@ export function PlanosPage() {
   const invalidate = () => qc.invalidateQueries({ queryKey: ['planos'] });
 
   const adiantarMutation = useMutation({
-    mutationFn: (id: string) => planosApi.adiantarParcela(id),
-    onSuccess: invalidate
+    mutationFn: (plano: PlanoResumo) => planosApi.adiantarParcela(plano.id),
+    onSuccess: (_data, plano) => {
+      notify('success', 'Parcela adiantada', `${formatCurrencyBRL(plano.valorMensal)} em "${plano.nome}".`);
+      void invalidate();
+    },
+    onError: (err) => notify('error', 'Não foi possível adiantar a parcela', getApiErrorMessage(err)),
+    onSettled: () => setAdiantando(undefined)
   });
 
   const cancelarMutation = useMutation({
-    mutationFn: (id: string) => planosApi.cancelar(id),
-    onSuccess: invalidate
+    mutationFn: (plano: PlanoResumo) => planosApi.cancelar(plano.id),
+    onSuccess: (_data, plano) => {
+      notify('success', 'Plano cancelado', `"${plano.nome}" foi cancelado.`);
+      void invalidate();
+    },
+    onError: (err) => notify('error', 'Não foi possível cancelar o plano', getApiErrorMessage(err)),
+    onSettled: () => setCancelando(undefined)
   });
 
   const planos = data?.items ?? [];
@@ -446,6 +461,40 @@ export function PlanosPage() {
           onSaved={invalidate}
         />
       )}
+
+      <ConfirmDialog
+        open={!!adiantando}
+        title="Adiantar parcela"
+        icon="add_circle"
+        confirmLabel="Adiantar parcela"
+        cancelLabel="Voltar"
+        loading={adiantarMutation.isPending}
+        onClose={() => setAdiantando(undefined)}
+        onConfirm={() => { if (adiantando) adiantarMutation.mutate(adiantando); }}
+        body={adiantando ? (
+          <>
+            Será lançada agora uma parcela de <strong className="text-on-surface">{formatCurrencyBRL(adiantando.valorMensal)}</strong> do
+            plano <strong className="text-on-surface">{adiantando.nome}</strong>, na conta{' '}
+            <strong className="text-on-surface">{adiantando.contaBancariaNome}</strong>
+            {adiantando.formaPagamentoId && adiantando.recebedorId && adiantando.contaGerencialId
+              ? ', e uma conta a pagar será gerada.'
+              : '.'}
+          </>
+        ) : null}
+      />
+
+      <ConfirmDialog
+        open={!!cancelando}
+        title="Cancelar plano"
+        icon="cancel"
+        confirmLabel="Cancelar plano"
+        cancelLabel="Voltar"
+        confirmVariant="danger"
+        loading={cancelarMutation.isPending}
+        onClose={() => setCancelando(undefined)}
+        onConfirm={() => { if (cancelando) cancelarMutation.mutate(cancelando); }}
+        body={cancelando ? <>O plano <strong className="text-on-surface">{cancelando.nome}</strong> será cancelado e deixará de receber parcelas.</> : null}
+      />
 
       <ListPageShell
         actions={
@@ -532,9 +581,9 @@ export function PlanosPage() {
                 plano={plano}
                 loading={adiantarMutation.isPending || cancelarMutation.isPending}
                 onEditar={() => setEditando(plano)}
-                onAdiantar={() => adiantarMutation.mutate(plano.id)}
+                onAdiantar={() => setAdiantando(plano)}
                 onRetirar={() => setRetirando(plano)}
-                onCancelar={() => { if (confirm(`Cancelar o plano "${plano.nome}"?`)) cancelarMutation.mutate(plano.id); }}
+                onCancelar={() => setCancelando(plano)}
               /> }
             ]}
           />

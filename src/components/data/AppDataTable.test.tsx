@@ -474,6 +474,26 @@ describe('AppDataTable — ordenação client-side (sem onTableChange)', () => {
     expect(screen.getByText('Valor').closest('th')?.querySelector('button')).not.toBeNull();
   });
 
+  it('anuncia a ordenação no cabeçalho com aria-sort', async () => {
+    const user = userEvent.setup();
+    render(<AppDataTable<Valor> columns={colunas} dataSource={linhas} rowKey="id" />);
+
+    const valor = screen.getByText('Valor').closest('th')!;
+    const nome = screen.getByText('Nome').closest('th')!;
+    expect(valor).toHaveAttribute('aria-sort', 'none');
+    expect(screen.getByText('Livre').closest('th')).not.toHaveAttribute('aria-sort');
+
+    await user.click(screen.getByText('Valor'));
+    expect(valor).toHaveAttribute('aria-sort', 'ascending');
+    expect(nome).toHaveAttribute('aria-sort', 'none');
+
+    await user.click(screen.getByText('Valor'));
+    expect(valor).toHaveAttribute('aria-sort', 'descending');
+
+    await user.click(screen.getByText('Valor'));
+    expect(valor).toHaveAttribute('aria-sort', 'none');
+  });
+
   it('não reordena localmente quando a ordenação é do servidor (onTableChange)', async () => {
     const user = userEvent.setup();
     const onTableChange = vi.fn();

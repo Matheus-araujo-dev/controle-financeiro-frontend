@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { clearPrintFrames, printFrameHtml } from '../../test/print-frame';
 
 vi.mock('../../services/http/financeiro-api', () => ({
   financeiroApi: {
@@ -58,9 +59,7 @@ async function renderPage() {
 
 describe('RecurrenceListPage — export (XLSX + PDF desktop only, no mobile)', () => {
   beforeEach(() => {
-    vi.spyOn(window, 'open').mockReturnValue({
-      document: { write: vi.fn(), close: vi.fn() },
-    } as unknown as Window);
+    clearPrintFrames();
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -78,10 +77,8 @@ describe('RecurrenceListPage — export (XLSX + PDF desktop only, no mobile)', (
     await renderPage();
     expect(await screen.findByText('Aluguel Recebido')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Exportar PDF/i }));
-    await waitFor(() => expect(window.open).toHaveBeenCalled());
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const html: string = (window.open as ReturnType<typeof vi.fn>).mock.results
-      .flatMap((r: any) => r.value?.document.write.mock?.calls ?? []).flat()[0] ?? '';
+    await waitFor(() => expect(printFrameHtml()).not.toBeNull());
+    const html = printFrameHtml() ?? '';
     expect(html).not.toContain('A4 portrait');
   }, 25000);
 });

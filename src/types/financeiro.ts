@@ -139,6 +139,8 @@ export type ContaReceberDetalhe = Omit<ApiContract<Api.ContaReceberDetalheRespon
 };
 
 export type ContaReceberPayload = Omit<ApiContract<Pick<Api.CriarContaReceberRequest, 'numeroDocumento' | 'dataEmissao' | 'pagadorId' | 'dataVencimento' | 'formaPagamentoId' | 'cartaoId' | 'contaBancariaId' | 'dataLiquidacao' | 'valorOriginal' | 'valorDesconto' | 'valorJuros' | 'valorMulta' | 'quantidadeParcelas' | 'descricao' | 'observacao' | 'rateios' | 'recorrencia' | 'contaVinculadaOrigemId' | 'pagadoresAdicionaisIds'>, 'numeroDocumento' | 'cartaoId' | 'contaBancariaId' | 'dataLiquidacao' | 'observacao' | 'contaVinculadaOrigemId', 'contaVinculadaOrigemId'>, 'rateios' | 'recorrencia' | 'pagadoresAdicionaisIds'> & {
+  /** Quem recebe o valor (opcional no contrato `CriarContaReceberRequest`). */
+  recebedorId?: string | null;
   rateios: RateioPayload[];
   recorrencia: RecorrenciaPayload | null;
   pagadoresAdicionaisIds?: string[];

@@ -3,7 +3,12 @@ import { z } from 'zod';
 const requiredText = (label: string) =>
   z.string().trim().min(1, `${label} é obrigatório.`);
 
-export const compraPlanejadaSchema = z.object({
+type CompraPlanejadaSchemaOptions = {
+  /** Na edição, a data já salva continua válida mesmo que tenha ficado no passado. */
+  dataDesejadaOriginal?: string | null;
+};
+
+export const buildCompraPlanejadaSchema = ({ dataDesejadaOriginal }: CompraPlanejadaSchemaOptions = {}) => z.object({
   titulo: requiredText('Título'),
   descricao: z.string().trim(),
   valorEstimado: z.number().positive('Valor estimado deve ser maior que zero.'),
@@ -24,7 +29,7 @@ export const compraPlanejadaSchema = z.object({
   const today = new Date();
   const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
-  if (values.dataDesejada && values.dataDesejada < todayIso) {
+  if (values.dataDesejada && values.dataDesejada < todayIso && values.dataDesejada !== dataDesejadaOriginal) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['dataDesejada'],
@@ -40,6 +45,8 @@ export const compraPlanejadaSchema = z.object({
     });
   }
 });
+
+export const compraPlanejadaSchema = buildCompraPlanejadaSchema();
 
 export const realizarCompraPlanejadaSchema = z.object({
   dataCompra: requiredText('Data da compra'),

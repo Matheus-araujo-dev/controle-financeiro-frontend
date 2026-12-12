@@ -32,15 +32,18 @@ vi.mock('../../services/http/cadastros-api', () => ({
 
 vi.mock('../../services/http/compras-planejadas-api', () => ({
   comprasPlanejadasApi: {
-    criar: vi.fn()
+    criar: vi.fn(),
+    obterPorId: vi.fn(),
+    atualizar: vi.fn()
   }
 }));
 
-function renderPage() {
+function renderPage(path = '/compras-planejadas/novo') {
   return render(
-    <MemoryRouter initialEntries={['/compras-planejadas/novo']}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/compras-planejadas/novo" element={<NovaCompraPlanejadaPage />} />
+        <Route path="/compras-planejadas/:id" element={<NovaCompraPlanejadaPage />} />
       </Routes>
     </MemoryRouter>
   );
@@ -237,4 +240,102 @@ describe('NovaCompraPlanejadaPage', () => {
 
     expect(navigateMock).toHaveBeenCalledWith('/compras-planejadas');
   }, 30000);
+  describe('edição (rota /compras-planejadas/:id)', () => {
+    const geladeira = {
+      id: 'cp-9',
+      titulo: 'Geladeira',
+      descricao: 'Frost free 400L',
+      valorEstimado: 4000,
+      dataDesejada: '2020-01-15',
+      prioridade: 'Alta',
+      status: 'Planejada',
+      parcelavel: true,
+      quantidadeParcelasDesejada: 10,
+      contaGerencialId: 'cg-1',
+      contaGerencialDescricao: 'Tecnologia',
+      pagadorId: 'p-1',
+      pagadorNome: 'Michelle',
+      link: 'https://loja.exemplo.com/geladeira',
+      observacao: 'Esperar promoção',
+      contaPagarGeradaId: null,
+      convertidaEmContaPagarEmUtc: null,
+      createdAtUtc: '2026-04-17T12:00:00Z',
+      updatedAtUtc: '2026-04-17T12:00:00Z'
+    };
+
+    beforeEach(() => {
+      vi.mocked(comprasPlanejadasApi.obterPorId).mockResolvedValue(geladeira as never);
+      vi.mocked(comprasPlanejadasApi.atualizar).mockResolvedValue(geladeira as never);
+    });
+
+    it('abre o formulário preenchido com a compra existente', async () => {
+      renderPage('/compras-planejadas/cp-9');
+
+      expect(await screen.findByDisplayValue('Geladeira')).toBeInTheDocument();
+      expect(comprasPlanejadasApi.obterPorId).toHaveBeenCalledWith('cp-9');
+      expect(screen.getByDisplayValue('Frost free 400L')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('https://loja.exemplo.com/geladeira')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Salvar alterações' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Confirmar Planejamento' })).not.toBeInTheDocument();
+    });
+
+    it('salva com atualizar na mesma compra, sem criar outra', async () => {
+      renderPage('/compras-planejadas/cp-9');
+      fireEvent.change(await screen.findByDisplayValue('Geladeira'), { target: { value: 'Geladeira inox' } });
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+      await waitFor(() => expect(comprasPlanejadasApi.atualizar).toHaveBeenCalledTimes(1));
+      expect(comprasPlanejadasApi.atualizar).toHaveBeenCalledWith('cp-9', expect.objectContaining({
+        titulo: 'Geladeira inox',
+        descricao: 'Frost free 400L',
+        valorEstimado: 4000,
+        dataDesejada: '2020-01-15',
+        prioridade: 'Alta',
+        status: 'Planejada',
+        parcelavel: true,
+        quantidadeParcelasDesejada: 10,
+        contaGerencialId: 'cg-1',
+        pagadorId: 'p-1',
+        link: 'https://loja.exemplo.com/geladeira',
+        observacao: 'Esperar promoção'
+      }));
+      expect(comprasPlanejadasApi.criar).not.toHaveBeenCalled();
+      expect(navigateMock).toHaveBeenCalledWith('/compras-planejadas');
+    });
+
+    it('mantém o pagador salvo mesmo quando ele não veio na lista de pessoas', async () => {
+      vi.mocked(comprasPlanejadasApi.obterPorId).mockResolvedValue({ ...geladeira, pagadorId: 'p-fora', pagadorNome: 'Carlos' } as never);
+      renderPage('/compras-planejadas/cp-9');
+      await screen.findByDisplayValue('Geladeira');
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+      await waitFor(() => expect(comprasPlanejadasApi.atualizar).toHaveBeenCalledWith('cp-9', expect.objectContaining({ pagadorId: 'p-fora' })));
+    });
+
+    it('envia as fotos novas para a compra editada', async () => {
+      renderPage('/compras-planejadas/cp-9');
+      await screen.findByDisplayValue('Geladeira');
+      const photo = new File(['photo'], 'geladeira.png', { type: 'image/png' });
+      await userEvent.upload(screen.getByLabelText('Fotos do produto'), photo);
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+      await waitFor(() => expect(anexosApi.enviar).toHaveBeenCalledWith('compras-planejadas', 'cp-9', photo));
+    });
+
+    it('mostra erro e não abre formulário em branco quando a compra não carrega', async () => {
+      vi.mocked(comprasPlanejadasApi.obterPorId).mockRejectedValue(new Error('Compra não encontrada.'));
+      renderPage('/compras-planejadas/cp-9');
+
+      expect(await screen.findByText('Compra não encontrada.')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Título da Compra')).not.toBeInTheDocument();
+    });
+
+    it('não permite editar compra já realizada', async () => {
+      vi.mocked(comprasPlanejadasApi.obterPorId).mockResolvedValue({ ...geladeira, status: 'Comprada', contaPagarGeradaId: 'cp-conta' } as never);
+      renderPage('/compras-planejadas/cp-9');
+
+      expect(await screen.findByText(/já foi realizada e não pode ser editada/i)).toBeInTheDocument();
+      expect(screen.queryByLabelText('Título da Compra')).not.toBeInTheDocument();
+    });
+  });
 });
