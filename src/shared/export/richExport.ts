@@ -1,4 +1,5 @@
 import { createXlsxBlob, downloadBlob, STYLE, type AnyCell, type WorkbookCell, type StyledCell } from './workbook';
+import { todayIso } from '../date';
 
 export type RichColumn<T> = {
   header: string;
@@ -107,6 +108,6 @@ export function buildRichWorkbook<T>(def: RichExportDefinition<T>) {
 
 export function downloadRichExport<T>(def: RichExportDefinition<T>) {
   const blob = buildRichWorkbook(def);
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = todayIso();
   downloadBlob(blob, `${sanitizeFilename(def.filename)}-${stamp}.xlsx`);
 }

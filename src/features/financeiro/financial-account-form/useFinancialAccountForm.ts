@@ -16,7 +16,7 @@ import type {
 } from '../module-config';
 import { calculateValorLiquido, resolveFormaPagamentoBehavior } from '../module-config';
 import { financialAccountFormSchema } from '../schemas';
-import { formatMonthYearBR } from '../../../shared/date';
+import { formatMonthYearBR, todayIso } from '../../../shared/date';
 import { extractCardInvoicePreview, type CardInvoicePreview } from './card-invoice';
 import type { CancelarContaPagarPayload, ContaVinculadaResumo, GrupoReembolsoInfo, GrupoPagadoresInfo } from '../../../types/financeiro';
 import type { DuplicateItemSummary } from '../financial-rules';
@@ -178,7 +178,7 @@ export function useFinancialAccountForm(config: FinanceiroModuleConfig<any, any,
 
   useEffect(() => {
     if (!formaPagamentoBehavior.ehCartao) return;
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayIso();
     if (!watchedValues.dataCompra) {
       setValue('dataCompra', today, { shouldValidate: false, shouldDirty: false });
     }

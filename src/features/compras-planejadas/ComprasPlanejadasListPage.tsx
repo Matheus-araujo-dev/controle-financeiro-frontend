@@ -25,7 +25,7 @@ import { cadastrosApi } from '../../services/http/cadastros-api';
 import { comprasPlanejadasApi } from '../../services/http/compras-planejadas-api';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { handleDecimalPaste, keepOnlyDecimalCharacters, preventScientificNotation } from '../../shared/number-input';
-import { formatDateBR } from '../../shared/date';
+import { formatDateBR, todayIso } from '../../shared/date';
 import type {
   CompraPlanejadaFilters,
   CompraPlanejadaListSummary,
@@ -285,7 +285,7 @@ export function ComprasPlanejadasListPage() {
       rows,
       showTotals: true,
       groupByDate: true,
-      dateValue: (r) => r.dataDesejada ?? new Date().toISOString().slice(0, 10),
+      dateValue: (r) => r.dataDesejada ?? todayIso(),
       signedValue: (r) => -r.valorEstimado,
     });
   }
@@ -295,7 +295,7 @@ export function ComprasPlanejadasListPage() {
       title: 'Compras Planejadas',
       filters: buildExportFilters(),
       rows,
-      dateValue: (r) => r.dataDesejada ?? new Date().toISOString().slice(0, 10),
+      dateValue: (r) => r.dataDesejada ?? todayIso(),
       descriptionValue: (r) => r.titulo,
       subtitleValue: (r) => r.pagadorNome ?? '',
       signedValue: (r) => -r.valorEstimado,

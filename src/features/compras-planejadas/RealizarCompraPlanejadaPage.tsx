@@ -19,7 +19,7 @@ import { cadastrosApi } from '../../services/http/cadastros-api';
 import { comprasPlanejadasApi } from '../../services/http/compras-planejadas-api';
 import { applyServerValidationErrors } from '../../services/forms/applyServerValidationErrors';
 import { formatCurrencyBRL } from '../../shared/currency';
-import { formatDateBR } from '../../shared/date';
+import { formatDateBR, todayIso } from '../../shared/date';
 import { handleIntegerPaste, parseIntegerInput, preventScientificNotation } from '../../shared/number-input';
 import type { ApiErrorResponse } from '../../types/api';
 import type { CartaoResumo, ContaBancariaResumo, FormaPagamentoResumo, PessoaResumo } from '../../types/cadastros';
@@ -60,7 +60,7 @@ interface CartaoOption extends SelectOption {
 }
 
 function getTodayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 
 function buildPessoaOption(item: PessoaResumo): SelectOption {

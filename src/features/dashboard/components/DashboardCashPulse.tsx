@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { NeonBadge } from '../../../components/neon-ledger/NeonBadge';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import type { DashboardFluxoCaixaDia } from '../../../types/dashboard';
+import { todayIso } from '../../../shared/date';
 
 interface DashboardCashPulseProps {
   items: DashboardFluxoCaixaDia[];
@@ -16,7 +17,7 @@ function formatShortDate(iso: string) {
 }
 
 export const DashboardCashPulse: React.FC<DashboardCashPulseProps> = ({ items }) => {
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayIso();
   const safeItems = items ?? [];
   const todayIndex = safeItems.findIndex(i => i.data === today);
   const defaultIndex = todayIndex >= 0 ? todayIndex : Math.max(safeItems.length - 1, 0);

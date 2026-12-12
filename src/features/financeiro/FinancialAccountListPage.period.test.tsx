@@ -13,6 +13,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { FinancialAccountListPage } from './FinancialAccountListPage';
 import { downloadRichExport } from '../../shared/export/richExport';
 import { openPrintReport } from '../../shared/export/printReport';
+import { monthRangeIso, todayIso } from '../../shared/date';
 
 vi.mock('../../shared/export/richExport', async () => {
   const actual = await vi.importActual<typeof import('../../shared/export/richExport')>('../../shared/export/richExport');
@@ -147,7 +148,7 @@ describe('PROD-01: Period selector presets', () => {
     await userEvent.click(screen.getAllByLabelText('Período de vencimento')[0]);
     await userEvent.click(await screen.findByRole('button', { name: 'Hoje' }));
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayIso();
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -174,9 +175,7 @@ describe('PROD-01: Period selector presets', () => {
     await userEvent.click(screen.getAllByLabelText('Período de vencimento')[0]);
     await userEvent.click(await screen.findByRole('button', { name: 'Este mês' }));
 
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().split('T')[0];
+    const { start: monthStart, end: monthEnd } = monthRangeIso(todayIso());
 
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
@@ -204,9 +203,7 @@ describe('PROD-01: Period selector presets', () => {
     await userEvent.click(screen.getAllByLabelText('Período de vencimento')[0]);
     await userEvent.click(await screen.findByRole('button', { name: 'Mês anterior' }));
 
-    const now = new Date();
-    const prevStart = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString().split('T')[0];
-    const prevEnd = new Date(now.getFullYear(), now.getMonth(), 0).toISOString().split('T')[0];
+    const { start: prevStart, end: prevEnd } = monthRangeIso(todayIso(), -1);
 
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
@@ -234,7 +231,7 @@ describe('PROD-01: Period selector presets', () => {
     await userEvent.click(screen.getAllByLabelText('Período de vencimento')[0]);
     await userEvent.click(await screen.findByRole('button', { name: 'Vencidos' }));
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayIso();
 
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
@@ -262,7 +259,7 @@ describe('PROD-01: Period selector presets', () => {
     await userEvent.click(screen.getAllByLabelText('Período de vencimento')[0]);
     await userEvent.click(await screen.findByRole('button', { name: 'Hoje' }));
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayIso();
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
         expect.objectContaining({ dataInicial: today, dataFinal: today })
@@ -300,7 +297,7 @@ describe('PROD-01: Period selector presets', () => {
     await userEvent.click(combos[0]);
     await userEvent.click(await screen.findByRole('button', { name: 'Personalizado' }));
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayIso();
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
         expect.objectContaining({

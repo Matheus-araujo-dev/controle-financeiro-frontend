@@ -2,7 +2,7 @@
 import { useNavigate } from 'react-router-dom';
 import { StatusBadge } from '../../../components/data/StatusBadge';
 import { formatCurrencyBRL } from '../../../shared/currency';
-import { formatDateBR } from '../../../shared/date';
+import { formatDateBR, addDaysIso, todayIso } from '../../../shared/date';
 import type { DashboardContaResumo } from '../../../types/dashboard';
 
 interface DashboardPendingActionsProps {
@@ -13,8 +13,8 @@ interface DashboardPendingActionsProps {
 type PendingGroup = 'vencidas' | 'hoje' | 'semana' | 'mes';
 
 function groupByUrgency(vencidas: DashboardContaResumo[], aVencer: DashboardContaResumo[]) {
-  const today = new Date().toISOString().split('T')[0];
-  const in7 = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+  const today = todayIso();
+  const in7 = addDaysIso(today, 7);
 
   const groups: Record<PendingGroup, DashboardContaResumo[]> = {
     vencidas: vencidas,

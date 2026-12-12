@@ -25,7 +25,7 @@ import {
 } from '../../components/layout';
 import { SavedViewsDropdown } from '../../components/filters/SavedViewsDropdown';
 import { formatCurrencyBRL } from '../../shared/currency';
-import { formatDateBR } from '../../shared/date';
+import { formatDateBR, addDaysIso, monthRangeIso, todayIso } from '../../shared/date';
 import { notify } from '../../store/notification-store';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
@@ -92,10 +92,6 @@ function statusTone(status?: StatusContaCodigo): StatusTone {
   return 'neutral';
 }
 
-function todayIso() {
-  return new Date().toISOString().split('T')[0];
-}
-
 const periodPresetOptions = [
   { value: '', label: 'Todos' },
   { value: 'hoje', label: 'Hoje' },
@@ -108,39 +104,29 @@ const periodPresetOptions = [
 ];
 
 function periodFromPreset(value: string) {
-  const today = new Date();
+  const today = todayIso();
 
   if (value === 'hoje') {
-    const iso = todayIso();
-    return { dataInicial: iso, dataFinal: iso };
+    return { dataInicial: today, dataFinal: today };
   }
 
   if (value === 'proximos7' || value === 'proximos30') {
     const days = value === 'proximos7' ? 7 : 30;
-    const end = new Date(today.getTime() + days * 24 * 60 * 60 * 1000);
-    return { dataInicial: todayIso(), dataFinal: end.toISOString().split('T')[0] };
+    return { dataInicial: today, dataFinal: addDaysIso(today, days) };
   }
 
   if (value === 'esteMes') {
-    const start = new Date(today.getFullYear(), today.getMonth(), 1);
-    const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-    return {
-      dataInicial: start.toISOString().split('T')[0],
-      dataFinal: end.toISOString().split('T')[0]
-    };
+    const { start, end } = monthRangeIso(today);
+    return { dataInicial: start, dataFinal: end };
   }
 
   if (value === 'mesAnterior') {
-    const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-    const end = new Date(today.getFullYear(), today.getMonth(), 0);
-    return {
-      dataInicial: start.toISOString().split('T')[0],
-      dataFinal: end.toISOString().split('T')[0]
-    };
+    const { start, end } = monthRangeIso(today, -1);
+    return { dataInicial: start, dataFinal: end };
   }
 
   if (value === 'vencidos') {
-    return { dataInicial: undefined, dataFinal: todayIso() };
+    return { dataInicial: undefined, dataFinal: today };
   }
 
   return { dataInicial: undefined, dataFinal: undefined };

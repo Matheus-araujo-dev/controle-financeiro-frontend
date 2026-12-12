@@ -6,7 +6,7 @@ import { PageState } from '../../components/states/PageState';
 import { SummaryCard } from '../../components/layout';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
-import { formatDateBR } from '../../shared/date';
+import { formatDateBR, todayIso } from '../../shared/date';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
@@ -229,7 +229,7 @@ export function AgendaPage() {
     }
   }
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = todayIso();
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">

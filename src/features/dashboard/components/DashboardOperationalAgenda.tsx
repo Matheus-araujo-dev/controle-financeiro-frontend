@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { formatCurrencyBRL } from '../../../shared/currency';
-import { formatDateBR } from '../../../shared/date';
+import { formatDateBR, todayIso } from '../../../shared/date';
 import { DashboardContaResumo } from '../../../types/dashboard';
 
 interface DashboardOperationalAgendaProps {
@@ -26,7 +26,7 @@ export const DashboardOperationalAgenda: React.FC<DashboardOperationalAgendaProp
 
       <div className="space-y-6 overflow-y-auto max-h-[340px] pr-2 custom-scrollbar">
         {items.map((item) => {
-          const isToday = new Date().toISOString().split('T')[0] === item.dataVencimento;
+          const isToday = todayIso() === item.dataVencimento;
           
           return (
             <div key={item.id} className="flex gap-4 group">

@@ -5,7 +5,7 @@ import { financeiroApi } from '../../services/http/financeiro-api';
 import { comprasPlanejadasApi } from '../../services/http/compras-planejadas-api';
 import { checkContaPagarDuplicate, checkContaReceberDuplicate, type DuplicateItemSummary } from './financial-rules';
 import { formatCurrencyBRL } from '../../shared/currency';
-import { formatDateBR, toMonthInputValue } from '../../shared/date';
+import { formatDateBR, toMonthInputValue, todayIso } from '../../shared/date';
 import { mapContaGerencialHierarchyData } from '../../shared/conta-gerencial';
 import type { ComboBoxOption } from '../../components/forms/ComboBox';
 import type { ContaGerencialTipo } from '../../types/cadastros';
@@ -451,7 +451,7 @@ function buildContaPagarPayload(values: FinanceiroFormValues, opts?: { forcarPro
   return {
     origemCompraPlanejadaId: normalizeNullableId(values.origemCompraPlanejadaId),
     numeroDocumento: normalizeNullableText(values.numeroDocumento),
-    dataEmissao: values.dataEmissao || new Date().toISOString().split('T')[0],
+    dataEmissao: values.dataEmissao || todayIso(),
     pagadorId: values.responsavelId,
     recebedorId: values.pessoaId,
     dataVencimento: values.dataVencimento,
@@ -489,7 +489,7 @@ function buildPagadoresPayload(values: FinanceiroFormValues) {
 function buildContaReceberPayload(values: FinanceiroFormValues): ContaReceberPayload {
   return {
     numeroDocumento: normalizeNullableText(values.numeroDocumento),
-    dataEmissao: values.dataEmissao || new Date().toISOString().split('T')[0],
+    dataEmissao: values.dataEmissao || todayIso(),
     // Mesmo mapeamento do lançamento rápido: campo principal = recebedor; chips = pagador(es).
     recebedorId: normalizeNullableId(values.pessoaId),
     pagadorId: values.responsavelId || '',

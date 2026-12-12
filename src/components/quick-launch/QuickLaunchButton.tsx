@@ -21,6 +21,7 @@ import { checkContaPagarDuplicate, checkContaReceberDuplicate, type DuplicateIte
 import { mapContaGerencialHierarchyData } from '../../shared/conta-gerencial';
 import { handleIntegerPaste, keepOnlyDigits, preventScientificNotation } from '../../shared/number-input';
 import type { ComboBoxOption } from '../forms/ComboBox';
+import { todayIso } from '../../shared/date';
 
 function QLValorInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const [raw, setRaw] = useState('');
@@ -65,7 +66,7 @@ export type QuickLaunchInitialValues = {
 };
 
 function hojeISO() {
-  return new Date().toISOString().slice(0, 10);
+  return todayIso();
 }
 
 function mergeOption<T extends Option>(list: T[], next: T) {

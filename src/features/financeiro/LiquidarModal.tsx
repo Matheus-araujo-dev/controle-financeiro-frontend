@@ -7,6 +7,7 @@ import { formatCurrencyBRL } from '../../shared/currency';
 import { QuickAddContaBancariaModal } from '../cadastros/quick-add/QuickAddContaBancariaModal';
 import { QuickAddFormaPagamentoModal } from '../cadastros/quick-add/QuickAddFormaPagamentoModal';
 import type { FinanceiroLiquidacaoFormValues, MeioPagamento, SelectOption } from './module-config';
+import { todayIso } from '../../shared/date';
 
 type Props = {
   open: boolean;
@@ -23,10 +24,6 @@ type Props = {
   onClose: () => void;
   onConfirmar: (values: FinanceiroLiquidacaoFormValues) => void;
 };
-
-function todayIso() {
-  return new Date().toISOString().split('T')[0];
-}
 
 type Step = 'form' | 'opcoes';
 
