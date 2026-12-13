@@ -9,6 +9,7 @@ import { QuickAddCartaoModal } from '../cadastros/quick-add/QuickAddCartaoModal'
 import { QuickAddPessoaModal } from '../cadastros/quick-add/QuickAddPessoaModal';
 import { useImportarFatura } from './useImportarFatura';
 import { ImportacaoAvisosPrevia, ImportacaoResultado } from './ImportarFaturaResumo';
+import { pluralize } from '../../shared/format';
 
 const { Dragger } = Upload;
 
@@ -175,7 +176,7 @@ export function ImportarFaturaModal({ open, onClose, onSuccess, initialCartaoId 
               />
 
               <div className="flex items-center justify-between rounded-xl border border-on-surface/5 bg-surface-container px-4 py-2 text-sm font-bold text-on-surface">
-                <span>{itensSelecionadosCount} item(ns) selecionado(s)</span>
+                <span>{pluralize(itensSelecionadosCount, 'item selecionado', 'itens selecionados')}</span>
                 <span>{formatCurrencyBRL(totalSelecionado)}</span>
               </div>
             </div>
