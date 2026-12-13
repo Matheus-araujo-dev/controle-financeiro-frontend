@@ -221,7 +221,7 @@ export function UserMenu({
                   }}
                   className="flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-sm text-on-surface transition-colors hover:bg-on-surface/5"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-xl text-on-surface-variant">install_mobile</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-xl text-on-surface-variant">download</span>
                   Instalar app
                 </button>
               ) : null}
@@ -234,7 +234,7 @@ export function UserMenu({
                   }}
                   className="flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-sm text-on-surface transition-colors hover:bg-on-surface/5"
                 >
-                  <span aria-hidden="true" className="material-symbols-outlined text-xl text-on-surface-variant">keyboard</span>
+                  <span aria-hidden="true" className="material-symbols-outlined text-xl text-on-surface-variant">bolt</span>
                   <span className="flex-1 text-left">Atalhos de teclado</span>
                   <kbd className="rounded-md border border-on-surface/15 px-1.5 py-0.5 text-xs font-bold text-on-surface-variant">?</kbd>
                 </button>

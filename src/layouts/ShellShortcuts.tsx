@@ -205,8 +205,8 @@ export function ShellShortcuts({ items, helpOpen, onHelpOpenChange }: ShellShort
     () => [
       { id: 'acao:pagar', label: 'Lançar conta a pagar', icon: 'add_circle', run: () => openQuickLaunch({ tipo: 'pagar' }) },
       { id: 'acao:receber', label: 'Lançar conta a receber', icon: 'add_circle', run: () => openQuickLaunch({ tipo: 'receber' }) },
-      ...(allowedPaths.has('/contas-pagar') ? [{ id: '/contas-pagar', label: 'Contas a pagar', icon: 'north_east', run: () => navigate('/contas-pagar') }] : []),
-      ...(allowedPaths.has('/contas-receber') ? [{ id: '/contas-receber', label: 'Contas a receber', icon: 'south_west', run: () => navigate('/contas-receber') }] : []),
+      ...(allowedPaths.has('/contas-pagar') ? [{ id: '/contas-pagar', label: 'Contas a pagar', icon: 'arrow_upward', run: () => navigate('/contas-pagar') }] : []),
+      ...(allowedPaths.has('/contas-receber') ? [{ id: '/contas-receber', label: 'Contas a receber', icon: 'arrow_downward', run: () => navigate('/contas-receber') }] : []),
       ...items.map((item) => ({ id: item.key, label: item.label, icon: item.icon, run: () => navigate(item.key) }))
     ],
     [allowedPaths, items, navigate]
@@ -219,7 +219,7 @@ export function ShellShortcuts({ items, helpOpen, onHelpOpenChange }: ShellShort
         open={helpOpen}
         title="Atalhos de teclado"
         description="Funcionam fora de campos de texto e com nenhum diálogo aberto."
-        icon="keyboard"
+        icon="bolt"
         closeLabel="Fechar"
         onClose={() => onHelpOpenChange(false)}
       >

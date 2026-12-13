@@ -417,3 +417,40 @@ describe('mensagens de erro da API (API-06)', () => {
     expect(error.message).toBe(HTML_RESPONSE_MESSAGE);
   });
 });
+
+it('401 de requisição emitida antes da troca de espaço não renova nem encerra a sessão nova', async () => {
+  // O backend passou a invalidar o access token antigo assim que o espaço muda: as respostas 401
+  // das requisições que ainda estavam em voo não podem derrubar a sessão recém-trocada.
+  useAuthStore.getState().signIn({ userId: 'user', displayName: 'User', workspace: { id: 'antigo', nome: 'Antigo', papel: 'Membro' } });
+  useAuthStore.setState({ token: 'token-antigo' });
+  const refresh = vi.spyOn(axios, 'post');
+  let rejeitar!: () => void;
+  const tokens: string[] = [];
+  const client = axios.create({
+    adapter: (config) => {
+      tokens.push(String(config.headers.Authorization));
+      if (config.headers.Authorization === 'Bearer token-novo') return Promise.resolve({ status: 200, statusText: 'OK', headers: {}, config, data: 'dados-do-espaco-novo' });
+      return new Promise((_resolve, reject) => {
+        rejeitar = () => reject(new AxiosError('Unauthorized', 'ERR_TEST', config, undefined, { status: 401, statusText: 'Unauthorized', headers: {}, config, data: {} }));
+      });
+    }
+  });
+  registerApiClientInterceptors(client);
+  const emVoo = client.get('/saldo').catch((error: unknown) => error);
+  await vi.waitFor(() => expect(rejeitar).toBeDefined());
+
+  useAuthStore.getState().applyTokenResponse({
+    accessToken: 'token-novo',
+    usuario: { id: 'user', nome: 'User', workspace: { id: 'novo', nome: 'Novo', papel: 'Membro' } }
+  } as never);
+  rejeitar();
+
+  expect(axios.isCancel(await emVoo)).toBe(true);
+  expect(refresh).not.toHaveBeenCalled();
+  expect(useAuthStore.getState().token).toBe('token-novo');
+  expect(useAuthStore.getState().currentUser?.workspace?.id).toBe('novo');
+  // Toda requisição seguinte já sai com o token novo.
+  await expect(client.get('/saldo')).resolves.toEqual(expect.objectContaining({ data: 'dados-do-espaco-novo' }));
+  expect(tokens.at(-1)).toBe('Bearer token-novo');
+  refresh.mockRestore();
+});

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useMemo } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../../components/ui/Button';
 import { MultiSelectFilter } from '../../../components/layout';
@@ -46,8 +46,28 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const dashboardFetching = useIsFetching({ queryKey: ['dashboard'] }) > 0;
-  const [referenceMonth, setReferenceMonth] = useState<string>(getCurrentReferenceMonth);
-  const [selectedContasBancarias, setSelectedContasBancarias] = useState<string[]>([]);
+  // Mês e contas ficam na URL (S8): abrir um detalhe e voltar não perde a escolha.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const mesParam = searchParams.get('mes');
+  const referenceMonth = mesParam && /^\d{4}-(0[1-9]|1[0-2])$/.test(mesParam) ? mesParam : getCurrentReferenceMonth();
+  const contasParam = searchParams.get('contas');
+  const selectedContasBancarias = useMemo(() => (contasParam ? contasParam.split(',').filter(Boolean) : []), [contasParam]);
+  const updateParam = useCallback(
+    (name: string, value: string) => {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (value) next.set(name, value);
+          else next.delete(name);
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+  const setReferenceMonth = (month: string) => updateParam('mes', month === getCurrentReferenceMonth() ? '' : month);
+  const setSelectedContasBancarias = (ids: string[]) => updateParam('contas', ids.join(','));
 
   const contaBancariaIds = selectedContasBancarias.length > 0 ? selectedContasBancarias : undefined;
 

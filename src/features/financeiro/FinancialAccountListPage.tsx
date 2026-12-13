@@ -8,6 +8,7 @@ import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { DateInput } from '../../components/forms/DateInput';
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { LiquidarModal } from './LiquidarModal';
+import { openQuickLaunch } from '../../store/quick-launch-store';
 import { AppDataTable, type TableColumnsType } from '../../components/data/AppDataTable';
 import { Button } from '../../components/ui/Button';
 import { ExportButton } from '../../components/data/ExportButton';
@@ -47,6 +48,8 @@ type FinancialRecord = {
   descricao?: string | null;
   recebedorNome?: string | null;
   pagadorNome?: string | null;
+  recebedorId?: string | null;
+  pagadorId?: string | null;
 
   dataVencimento?: string | null;
   statusCodigo?: StatusContaCodigo;
@@ -183,6 +186,10 @@ export function FinancialAccountListPage({
     () => (optionsData?.formas ?? []).map((item) => ({ label: item.label, value: item.value })),
     [optionsData]
   );
+  const cardFormaIds = useMemo(
+    () => new Set((optionsData?.formas ?? []).filter((item) => item.ehCartao).map((item) => item.value)),
+    [optionsData]
+  );
   const contaBancariaOptions = useMemo(
     () => (optionsData?.contas ?? []).map((item) => ({ label: item.label, value: item.value })),
     [optionsData]
@@ -286,6 +293,21 @@ export function FinancialAccountListPage({
     if (!config.liquidar || !record.id) return;
     setActionError(undefined);
     setPendingLiquidacao(record);
+  }
+
+  // S11: abre o lançamento rápido já preenchido com os dados da linha (vencimento fica em aberto).
+  function duplicar(record: FinancialRecord) {
+    openQuickLaunch({
+      tipo: isPagar ? 'pagar' : 'receber',
+      initialValues: {
+        tipo: isPagar ? 'pagar' : 'receber',
+        descricao: record.descricao ?? undefined,
+        valor: record.valorLiquido,
+        pessoaId: (isPagar ? record.recebedorId : record.pagadorId) ?? undefined,
+        pessoaNome: (isPagar ? record.recebedorNome : record.pagadorNome) ?? undefined,
+        formaPagamentoId: record.formaPagamentoId ?? undefined
+      }
+    });
   }
 
   function estornar(record: FinancialRecord) {
@@ -421,7 +443,10 @@ export function FinancialAccountListPage({
         const isLiquidated = record.statusCodigo === 'LIQUIDADA';
         const isParcial = record.statusCodigo === 'PARCIAL';
         const canEstornar = isLiquidated || isParcial;
-        const canLiquidate = !isLiquidated && record.statusCodigo !== 'CANCELADA' && record.statusCodigo !== 'EM_FATURA' && record.statusCodigo !== 'FUTURO';
+        const open = !isLiquidated && record.statusCodigo !== 'CANCELADA' && record.statusCodigo !== 'EM_FATURA' && record.statusCodigo !== 'FUTURO';
+        // Compra no cartão é paga pela fatura: o servidor recusa a liquidação direta (400).
+        const paidByInvoice = isPagar && open && Boolean(record.formaPagamentoId && cardFormaIds.has(record.formaPagamentoId));
+        const canLiquidate = open && !paidByInvoice;
 
         return (
           <div className="flex items-center justify-center gap-1">
@@ -432,6 +457,13 @@ export function FinancialAccountListPage({
                 onClick={() => void liquidarRapido(record)}
               />
             ) : null}
+            {paidByInvoice ? (
+              <IconActionButton
+                label="Compra no cartão: pague pela fatura"
+                icon={<span className="material-symbols-outlined text-[18px]">credit_card</span>}
+                onClick={() => navigate('/faturas')}
+              />
+            ) : null}
             {canEstornar ? (
               <IconActionButton
                 label="Estornar"
@@ -440,6 +472,13 @@ export function FinancialAccountListPage({
               />
             ) : null}
             {/* UX-W-07: o detalhe (histórico, reembolso) fica acessível também em contas liquidadas. */}
+            {record.statusCodigo !== 'EM_FATURA' ? (
+              <IconActionButton
+                label="Duplicar"
+                icon={<span className="material-symbols-outlined text-[18px]">add_circle</span>}
+                onClick={() => duplicar(record)}
+              />
+            ) : null}
             <IconActionButton
               label={isLiquidated ? 'Ver detalhes' : 'Detalhes/Editar'}
               icon={<span className="material-symbols-outlined text-[18px]">{isLiquidated ? 'visibility' : 'edit'}</span>}

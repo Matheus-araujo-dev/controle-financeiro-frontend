@@ -263,3 +263,26 @@ describe('DashboardPage — rodada 2', () => {
     await waitFor(() => expect(vi.mocked(dashboardApi.obterResumo).mock.calls.length).toBeGreaterThan(chamadas));
   }, 30000);
 });
+
+describe('DashboardPage — mês na URL (S8)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('abre no mês indicado em ?mes= e ignora valor inválido', async () => {
+    mockDashboardBase();
+    const { unmount } = render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter initialEntries={['/dashboard?mes=2025-03&contas=cb-1']}><DashboardPage /></MemoryRouter>
+      </QueryClientProvider>
+    );
+    await waitFor(() => expect(dashboardApi.obterResumo).toHaveBeenCalledWith({ mesReferencia: '2025-03', contaBancariaIds: ['cb-1'] }));
+    unmount();
+    vi.clearAllMocks();
+    mockDashboardBase();
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter initialEntries={['/dashboard?mes=2025-13']}><DashboardPage /></MemoryRouter>
+      </QueryClientProvider>
+    );
+    await waitFor(() => expect(dashboardApi.obterResumo).toHaveBeenCalledWith({ mesReferencia: defaultReferenceMonth, contaBancariaIds: undefined }));
+  }, 30000);
+});

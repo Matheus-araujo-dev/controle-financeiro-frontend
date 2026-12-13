@@ -166,4 +166,43 @@ describe('FinancialAccountListPage — rodada 2', () => {
     expect(saved[0].filters).not.toHaveProperty('dataInicial');
     expect(saved[0].filters).not.toHaveProperty('dataFinal');
   }, 30000);
+
+  it('compra no cartão não oferece "Liquidar": aponta para a fatura (regra nova do backend)', async () => {
+    const config = buildConfig(vi.fn().mockResolvedValue({
+      ...listResponse,
+      items: [
+        { ...baseItem, id: '1', descricao: 'Mercado no cartão', formaPagamentoId: 'fp-cartao' },
+        { ...baseItem, id: '2', descricao: 'Aluguel no pix', formaPagamentoId: 'fp1' }
+      ],
+      totalItems: 2
+    }));
+    config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
+      { label: 'Pix', value: 'fp1', ehCartao: false, baixarAutomaticamente: false },
+      { label: 'Crédito', value: 'fp-cartao', ehCartao: true, baixarAutomaticamente: false }
+    ]);
+    renderPage(config);
+    await screen.findAllByText('Mercado no cartão');
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Compra no cartão: pague pela fatura' }).length).toBeGreaterThan(0));
+    // Só a conta paga por pix mantém a ação de liquidar (uma por linha; a lista pode renderizar tabela e cartões).
+    const liquidar = screen.getAllByRole('button', { name: 'Liquidar' });
+    const pelaFatura = screen.getAllByRole('button', { name: 'Compra no cartão: pague pela fatura' });
+    expect(liquidar.length).toBe(pelaFatura.length);
+  }, 30000);
+
+  it('S11: "Duplicar" pede o lançamento rápido com os dados da linha, sem abrir o detalhe', async () => {
+    const { useQuickLaunchStore } = await import('../../store/quick-launch-store');
+    useQuickLaunchStore.getState().consume();
+    renderPage(buildConfig(vi.fn().mockResolvedValue({
+      ...listResponse,
+      items: [{ ...baseItem, recebedorId: 'p1', recebedorNome: 'Imobiliária', formaPagamentoId: 'fp1' }]
+    })));
+    await screen.findAllByText('Aluguel');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Duplicar' })[0]);
+    expect(useQuickLaunchStore.getState().request).toEqual(expect.objectContaining({
+      tipo: 'pagar',
+      initialValues: expect.objectContaining({ descricao: 'Aluguel', valor: 120, pessoaId: 'p1', formaPagamentoId: 'fp1' })
+    }));
+    expect(screen.queryByText('tela de detalhe')).not.toBeInTheDocument();
+    useQuickLaunchStore.getState().consume();
+  }, 30000);
 });
