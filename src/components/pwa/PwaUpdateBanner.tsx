@@ -1,7 +1,14 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Button } from '../ui/Button';
 
-const UPDATE_CHECK_INTERVAL = 60 * 1000;
+/**
+ * UX-M-13: checa atualização a cada 20 min e quando o app volta ao primeiro plano (antes:
+ * a cada 60 s, gastando rede/bateria). O banner fica acima da bottom nav e abaixo de modais
+ * (z-60 < z-80 dos sheets/diálogos), e o reload por timer só roda se o service worker não
+ * recarregar a página sozinho.
+ */
+export const UPDATE_CHECK_INTERVAL = 20 * 60 * 1000;
+const RELOAD_FALLBACK_MS = 4000;
 
 export function PwaUpdateBanner() {
   const {
@@ -10,7 +17,13 @@ export function PwaUpdateBanner() {
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
       if (!registration) return;
-      setInterval(() => { void registration.update(); }, UPDATE_CHECK_INTERVAL);
+      const check = () => {
+        if (navigator.onLine !== false) void registration.update();
+      };
+      setInterval(check, UPDATE_CHECK_INTERVAL);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check();
+      });
     },
   });
 
@@ -20,18 +33,22 @@ export function PwaUpdateBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-safe-22 lg:bottom-4 left-1/2 z-[2000] flex -translate-x-1/2 items-center gap-4 rounded-2xl border border-primary/30 bg-surface-container-high px-5 py-3 shadow-2xl"
+      className="fixed bottom-safe-22 lg:bottom-4 left-1/2 z-[60] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-3 rounded-2xl border border-primary/30 bg-surface-container-high px-4 py-3 shadow-2xl"
     >
-      <span className="material-symbols-outlined text-xl text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
+      <span aria-hidden="true" className="material-symbols-outlined text-xl text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
         system_update
       </span>
-      <p className="text-sm font-semibold text-on-surface">Nova versão disponível</p>
+      <p className="m-0 min-w-0 flex-1 text-sm font-semibold text-on-surface">Nova versão disponível</p>
       <Button
-        size="sm"
+        size="md"
         variant="primary"
         onClick={() => {
-          updateServiceWorker(true).catch(() => {});
-          setTimeout(() => window.location.reload(), 2000);
+          // O `updateServiceWorker(true)` já recarrega quando o novo SW assume; o timer é só fallback.
+          const fallback = window.setTimeout(() => window.location.reload(), RELOAD_FALLBACK_MS);
+          updateServiceWorker(true).catch(() => {
+            window.clearTimeout(fallback);
+            window.location.reload();
+          });
         }}
       >
         Atualizar
