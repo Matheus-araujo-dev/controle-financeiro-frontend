@@ -567,7 +567,7 @@ export function PlanosPage() {
               className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${showCancelados ? 'border-primary/30 bg-primary/15 text-primary' : 'border-on-surface/10 bg-surface-container text-on-surface-variant hover:border-primary/20 hover:text-primary'}`}
             >
               <span className="material-symbols-outlined text-sm">visibility</span>
-              {showCancelados ? 'Ocultando cancelados' : 'Ver cancelados'}
+              {showCancelados ? 'Ocultar cancelados' : 'Ver cancelados'}
             </button>
           </div>
         }

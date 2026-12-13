@@ -203,7 +203,7 @@ describe('appRoutes', () => {
     renderWithQuery(<RouterProvider router={router} />);
 
     expect(await screen.findByText('Página não encontrada')).toBeInTheDocument();
-    const link = screen.getByRole('link', { name: 'Voltar ao dashboard' });
+    const link = screen.getByRole('link', { name: 'Voltar ao início' });
     expect(link).toHaveAttribute('href', '/dashboard');
     expect(link.closest('button')).toBeNull();
   });
