@@ -168,6 +168,16 @@ describe('TermsValueSection', () => {
     expect(totais.every((valor) => Math.round(valor * 100) / 100 === valor)).toBe(true);
   });
 
+  it('no modo parcela, mudar a quantidade mantém a parcela e recalcula o total (UX-W-25)', async () => {
+    render(<TermsWrapper defaultValues={{ quantidadeParcelas: 3, valorOriginal: 300 }} />);
+    await userEvent.click(screen.getByTitle(/Parcela × 3x/));
+    const quantidade = screen.getByDisplayValue('3');
+    await userEvent.clear(quantidade);
+    await userEvent.type(quantidade, '5');
+    expect(await screen.findByText(/Total:\s*R\$\s?500,00/)).toBeInTheDocument();
+    expect(screen.getByDisplayValue(/R\$\s?100,00/)).toBeInTheDocument();
+  });
+
   it('shows "Total:" annotation in parcela mode', async () => {
     render(<TermsWrapper defaultValues={{ quantidadeParcelas: 3, valorOriginal: 300 }} />);
     await userEvent.click(screen.getByTitle(/Parcela × 3x/));

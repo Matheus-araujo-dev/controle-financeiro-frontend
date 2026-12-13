@@ -128,7 +128,7 @@ export function FormActionPanel({
   children?: ReactNode;
 }) {
   return (
-    <FormSection className="sticky top-28 max-h-[calc(100vh-8rem)] overflow-y-auto" title={title} eyebrow={eyebrow} icon={icon} compact>
+    <FormSection className="lg:sticky lg:top-[calc(var(--shell-header-h)+1.5rem)] lg:max-h-[calc(100dvh-var(--shell-header-h)-3rem)] lg:overflow-y-auto" title={title} eyebrow={eyebrow} icon={icon} compact>
       <div className="mb-5 space-y-2">
         {items.map((item) => (
           <div key={item.label} className="flex items-baseline justify-between gap-4 rounded-2xl border border-on-surface/5 bg-surface-container p-2.5">

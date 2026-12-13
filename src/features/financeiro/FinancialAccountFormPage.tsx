@@ -27,9 +27,16 @@ export function FinancialAccountFormPage({
     id, control, canEdit, loading, errorMessage, isLoadError, isSubmitting, saving, handleSubmit, onSubmit,
     pendingDuplicateValues, duplicateItems, createDespiteDuplicate, cancelDuplicateCheck,
     faturaIndisponivelMessage, confirmarProximaFatura, cancelarFaturaIndisponivel,
-    gerarReembolso, setGerarReembolso, reembolsoData, clearReembolso, optionsLoadError
+    gerarReembolso, setGerarReembolso, reembolsoData, clearReembolso, optionsLoadError,
+    watchedValues, errors, fields
   } = form;
   const isReceita = config.tipo === 'receber';
+
+  // UX-W-19: seções secundárias recolhidas quando não há o que ver nelas; com erro, abrem.
+  const rateioDividido = fields.length > 1;
+  const detalhesPreenchidos = Boolean(
+    watchedValues.numeroDocumento || watchedValues.observacao || watchedValues.valorDesconto || watchedValues.valorJuros || watchedValues.valorMulta
+  );
 
   if (loading) return <PageState state="loading" title="Carregando lançamento..." />;
   if (errorMessage && id && !isSubmitting && isLoadError) return <PageState state="error" title="Falha ao carregar lançamento" subtitle={errorMessage} />;
@@ -60,11 +67,11 @@ export function FinancialAccountFormPage({
             <TermsValueSection form={form} moduloLabel={isReceita ? 'receber' : 'pagar'} />
             <RecurrenceSection form={form} />
 
-            <FormSection title="Rateio por Centro de Custo" eyebrow="Passo 4" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>pie_chart</span>}>
+            <FormSection collapsible defaultOpen={rateioDividido} forceOpen={Boolean(errors.rateios)} title="Rateio por Centro de Custo" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>pie_chart</span>}>
               <RateioSection form={form} />
             </FormSection>
 
-            <FormSection title="Detalhes e Observações" eyebrow="Passo 5" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>receipt_long</span>}>
+            <FormSection collapsible defaultOpen={detalhesPreenchidos} forceOpen={Boolean(errors.numeroDocumento || errors.observacao)} title="Detalhes e Observações" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>receipt_long</span>}>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="space-y-2.5">
                   <label className={fieldLabelClass}>Nº Documento</label>
