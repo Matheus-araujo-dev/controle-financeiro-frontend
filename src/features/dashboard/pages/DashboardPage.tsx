@@ -29,6 +29,7 @@ import { printDashboard } from '../../../shared/export/printDashboard';
 import { formatMonthYearBR, todayIso } from '../../../shared/date';
 import { InlineError } from '../../../components/states/InlineError';
 import { anomaliesSummary, cashPulseSummary } from '../dashboard-summaries';
+import { DashboardPrimeirosPassos } from '../components/DashboardPrimeirosPassos';
 
 // Calculado a cada uso (não no carregamento do módulo): um PWA aberto na virada do mês
 // precisa passar a considerar o mês novo, e no fuso de Brasília (BUG-50).
@@ -150,6 +151,9 @@ export function DashboardPage() {
   return (
     <>
       <div className="flex flex-col gap-3 md:gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="empty:hidden max-md:order-1">
+          <DashboardPrimeirosPassos />
+        </div>
         <div className="flex items-center gap-2 max-md:order-1 md:flex-wrap md:justify-end md:gap-3">
           {contaBancariaOptions.length > 0 && (
             <div className="min-w-0 flex-1 md:w-[220px] md:flex-none md:shrink-0">
