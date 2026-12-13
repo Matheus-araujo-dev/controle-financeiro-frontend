@@ -46,7 +46,7 @@ export function PaymentSection({ form }: { form: FinancialAccountFormApi }) {
     <FormSection title="Configuração de Pagamento" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>payments</span>}>
       <div className={`grid grid-cols-1 gap-6 ${formaPagamentoBehavior.ehCartao ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
         <div className="space-y-2">
-          <label className={fieldLabelClass}>Forma de Pagamento</label>
+          <label className={fieldLabelClass}>Forma de pagamento</label>
           <Controller
             control={control}
             name="formaPagamentoId"
@@ -55,6 +55,7 @@ export function PaymentSection({ form }: { form: FinancialAccountFormApi }) {
                 <div className={errors.formaPagamentoId ? 'rounded-xl ring-1 ring-error' : ''}>
                   <ComboBox
                     {...field}
+                    aria-label="Forma de pagamento"
                     disabled={!canEdit}
                     onAddNew={canEdit ? () => setQuickAdd('forma') : undefined}
                   >
@@ -74,14 +75,16 @@ export function PaymentSection({ form }: { form: FinancialAccountFormApi }) {
 
         {formaPagamentoBehavior.ehCartao ? (
           <div className="space-y-2">
-            <label className={fieldLabelClass}>Cartão de Crédito</label>
+            <label className={fieldLabelClass}>Cartão de crédito</label>
             <Controller
               control={control}
               name="cartaoId"
               render={({ field }) => (
                 <ComboBox
                   {...field}
+                  aria-label="Cartão de crédito"
                   disabled={!canEdit}
+                  clearable
                   onAddNew={canEdit ? () => setQuickAdd('cartao') : undefined}
                 >
                   <option value="">Selecionar cartão...</option>
@@ -99,7 +102,7 @@ export function PaymentSection({ form }: { form: FinancialAccountFormApi }) {
         {!formaPagamentoBehavior.ehCartao && (formaPagamentoBehavior.baixarAutomaticamente || watchedValues.dataLiquidacao) ? (
           <div className="space-y-2">
             <label className={fieldLabelClass}>
-              {formaPagamentoBehavior.baixarAutomaticamente ? 'Conta para Baixa' : 'Conta de Liquidação'}
+              {formaPagamentoBehavior.baixarAutomaticamente ? 'Conta para baixa' : 'Conta de liquidação'}
             </label>
             <Controller
               control={control}
@@ -107,7 +110,9 @@ export function PaymentSection({ form }: { form: FinancialAccountFormApi }) {
               render={({ field }) => (
                 <ComboBox
                   {...field}
+                  aria-label="Conta bancária"
                   disabled={!canEdit}
+                  clearable
                   onAddNew={canEdit ? () => setQuickAdd('conta') : undefined}
                 >
                   <option value="">Selecionar conta...</option>
@@ -124,22 +129,22 @@ export function PaymentSection({ form }: { form: FinancialAccountFormApi }) {
 
         {formaPagamentoBehavior.ehCartao ? (
           <div className="space-y-2">
-            <label className={fieldLabelClass}>Data da Compra</label>
+            <label className={fieldLabelClass}>Data da compra</label>
             <Controller
               control={control}
               name="dataCompra"
-              render={({ field }) => <DateInput mode="date" value={field.value} onChange={field.onChange} disabled={!canEdit} />}
+              render={({ field }) => <DateInput mode="date" aria-label="Data da compra" value={field.value} onChange={field.onChange} disabled={!canEdit} />}
             />
           </div>
         ) : null}
 
         {formaPagamentoBehavior.baixarAutomaticamente && !formaPagamentoBehavior.ehCartao ? (
           <div className="space-y-2">
-            <label className={fieldLabelClass}>Data Liquidação</label>
+            <label className={fieldLabelClass}>Data da liquidação</label>
             <Controller
               control={control}
               name="dataLiquidacao"
-              render={({ field }) => <DateInput mode="date" value={field.value} onChange={field.onChange} disabled={!canEdit} />}
+              render={({ field }) => <DateInput mode="date" aria-label="Data da liquidação" value={field.value} onChange={field.onChange} disabled={!canEdit} />}
             />
           </div>
         ) : null}
