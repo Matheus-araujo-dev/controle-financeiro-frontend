@@ -218,6 +218,7 @@ describe('PROD-03: Saved views', () => {
 
     // Delete it
     await userEvent.click(screen.getByLabelText('Excluir visão Para excluir'));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar exclusão de Para excluir' }));
 
     await waitFor(() =>
       expect(screen.queryByText('Para excluir')).not.toBeInTheDocument()

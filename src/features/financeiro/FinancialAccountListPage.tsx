@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
+import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { invalidateFinanceiro } from '../../shared/invalidate-financeiro';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { DateInput } from '../../components/forms/DateInput';
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
@@ -140,6 +142,13 @@ export function FinancialAccountListPage({
   const queryFilters = useMemo(() => resolvePeriodFilters(deferredFilters), [deferredFilters]);
   const periodFilters = resolvePeriodFilters(filters);
   const periodoSelecionado = selectedPeriodPreset(filters);
+  // Visão com preset relativo ("Hoje", "Este mês") guarda só o preset: as datas são recalculadas
+  // no dia em que ela for carregada (R2-FE-03).
+  const viewFilters = useMemo(() => {
+    const { dataInicial, dataFinal, ...rest } = filters;
+    const relativo = Boolean(filters.periodoPreset) && filters.periodoPreset !== 'personalizado';
+    return (relativo ? rest : { ...rest, dataInicial, dataFinal }) as unknown as Record<string, unknown>;
+  }, [filters]);
 
   const { data, isFetching, error } = useQuery({
     queryKey: [config.key, 'list', queryFilters],
@@ -187,7 +196,7 @@ export function FinancialAccountListPage({
       config.liquidar!(args.id, args.values),
     onSuccess: () => {
       notify('success', 'Lançamento liquidado.');
-      void queryClient.invalidateQueries({ queryKey: [config.key, 'list'] });
+      invalidateFinanceiro(queryClient);
       setPendingLiquidacao(null);
       setActionError(undefined);
     },
@@ -199,7 +208,7 @@ export function FinancialAccountListPage({
     mutationFn: (id: string) => config.estornar!(id),
     onSuccess: () => {
       notify('success', 'Lançamento estornado.');
-      void queryClient.invalidateQueries({ queryKey: [config.key, 'list'] });
+      invalidateFinanceiro(queryClient);
       setPendingEstorno(null);
       setActionError(undefined);
     },
@@ -663,7 +672,8 @@ export function FinancialAccountListPage({
       <div className="flex gap-2">
         <ExportButton
           fetchPage={fetchPageTyped}
-          filters={filters}
+          // Mesmo período da listagem: preset resolvido hoje, sem `periodoPreset` (R2-FE-03).
+          filters={periodFilters as typeof filters}
           columns={exportColumns}
           filename={config.routeBase.replace('/', '')}
           label="XLSX"
@@ -671,7 +681,8 @@ export function FinancialAccountListPage({
         />
         <ExportButton
           fetchPage={fetchPageTyped}
-          filters={filters}
+          // Mesmo período da listagem: preset resolvido hoje, sem `periodoPreset` (R2-FE-03).
+          filters={periodFilters as typeof filters}
           columns={exportColumns}
           filename={config.routeBase.replace('/', '')}
           label="PDF"
@@ -700,8 +711,17 @@ export function FinancialAccountListPage({
       <div className="flex items-center justify-end">
         <SavedViewsDropdown
           moduleKey={config.key}
-          currentFilters={filters as unknown as Record<string, unknown>}
-          onLoadView={(viewFilters) => setFilters((current) => ({ ...current, ...viewFilters, page: 1 }))}
+          currentFilters={viewFilters}
+          // A visão substitui os filtros (R2-FE-17): o que ela não tinha volta ao padrão. Ordenação
+          // e tamanho de página não fazem parte da visão e ficam como estão.
+          onLoadView={(saved) => setFilters((current) => ({
+            ...defaultListFilters,
+            pageSize: current.pageSize,
+            sortBy: current.sortBy,
+            sortDirection: current.sortDirection,
+            ...saved,
+            page: 1
+          }))}
         />
       </div>
 
@@ -877,6 +897,7 @@ export function FinancialAccountListPage({
         dataSource={(data?.items ?? []) as FinancialRecord[]}
         columns={columns}
         onRowClick={(record) => onEdit(record.id)}
+        sort={toTableSort(filters.sortBy, filters.sortDirection)}
         onTableChange={(pagination, _tableFilters, sorter) => {
           setFilters((current) => ({
             ...current,

@@ -619,4 +619,104 @@ describe('AppDataTable — carregamento, vazio, teclado e mobile (UX-W-11/UX-W-1
     expect(screen.queryByRole('button', { name: /Carregar mais/ })).not.toBeInTheDocument();
     expect(screen.getByText('2 de 2')).toBeInTheDocument();
   });
+  // R2-FE-01
+  it('clique em ação da linha não dispara onRowClick (tabela)', async () => {
+    const onRowClick = vi.fn();
+    const onAction = vi.fn();
+    render(
+      <AppDataTable<Row>
+        columns={[...columns, { key: 'actions', title: 'Ações', render: () => <button type="button" onClick={onAction}>Liquidar</button> }]}
+        dataSource={[{ id: '1', name: 'Linha' }]}
+        rowKey="id"
+        onRowClick={onRowClick}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Liquidar' }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onRowClick).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByText('Linha'));
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('clique em ação da linha não dispara onRowClick (cards)', async () => {
+    mockCompact(true);
+    const onRowClick = vi.fn();
+    const onAction = vi.fn();
+    render(
+      <AppDataTable<Row>
+        columns={[...columns, { key: 'actions', title: 'Ações', render: () => <button type="button" onClick={onAction}>Liquidar</button> }]}
+        dataSource={[{ id: '1', name: 'Linha' }]}
+        rowKey="id"
+        onRowClick={onRowClick}
+      />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Liquidar' }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  // R2-FE-04
+  it('ordenação controlada: mostra a seta em vigor e a mantém ao paginar', async () => {
+    const onTableChange = vi.fn();
+    render(
+      <AppDataTable<Row>
+        columns={columns}
+        dataSource={[{ id: '1', name: 'A' }]}
+        rowKey="id"
+        sort={{ field: 'name', order: 'descend' }}
+        onTableChange={onTableChange}
+        pagination={{ current: 1, pageSize: 1, total: 3 }}
+      />
+    );
+    expect(screen.getByRole('columnheader', { name: /Nome/ })).toHaveAttribute('aria-sort', 'descending');
+    await userEvent.click(screen.getByRole('button', { name: 'Próxima' }));
+    expect(onTableChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ current: 2 }),
+      {},
+      expect.objectContaining({ field: 'name', order: 'descend' })
+    );
+  });
+
+  it('ordenação controlada: sem ordenação nos filtros a seta apaga', () => {
+    const { rerender } = render(
+      <AppDataTable<Row> columns={columns} dataSource={[{ id: '1', name: 'A' }]} rowKey="id" sort={{ field: 'name', order: 'ascend' }} onTableChange={vi.fn()} />
+    );
+    expect(screen.getByRole('columnheader', { name: /Nome/ })).toHaveAttribute('aria-sort', 'ascending');
+    rerender(
+      <AppDataTable<Row> columns={columns} dataSource={[{ id: '1', name: 'A' }]} rowKey="id" sort={{}} onTableChange={vi.fn()} />
+    );
+    expect(screen.getByRole('columnheader', { name: /Nome/ })).toHaveAttribute('aria-sort', 'none');
+  });
+
+  // R2-FE-05
+  it('"Carregar mais": ao montar numa página adiante volta para a primeira', async () => {
+    mockCompact(true);
+    const onChange = vi.fn();
+    const onTableChange = vi.fn();
+    const cols: TableColumnsType<Row> = [{ key: 'name', dataIndex: 'name', title: 'Nome', mobileRole: 'title' }];
+    render(
+      <AppDataTable<Row> columns={cols} dataSource={[{ id: '3', name: 'Terceiro' }]} rowKey="id" onTableChange={onTableChange} pagination={{ current: 3, pageSize: 1, total: 3, onChange }} />
+    );
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(1, 1));
+    expect(onTableChange).toHaveBeenCalledWith(expect.objectContaining({ current: 1 }), {}, expect.anything());
+  });
+
+  it('"Carregar mais": quando a página atual é rebuscada, descarta as anteriores e volta à primeira', async () => {
+    mockCompact(true);
+    const onChange = vi.fn();
+    const cols: TableColumnsType<Row> = [{ key: 'name', dataIndex: 'name', title: 'Nome', mobileRole: 'title' }];
+    const { rerender } = render(
+      <AppDataTable<Row> columns={cols} dataSource={[{ id: '1', name: 'Primeiro' }]} rowKey="id" pagination={{ current: 1, pageSize: 1, total: 2, onChange }} />
+    );
+    rerender(
+      <AppDataTable<Row> columns={cols} dataSource={[{ id: '2', name: 'Segundo' }]} rowKey="id" pagination={{ current: 2, pageSize: 1, total: 2, onChange }} />
+    );
+    expect(screen.getByText('Primeiro')).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    // Invalidação: a página 2 chega de novo (outro array), as anteriores ficaram velhas.
+    rerender(
+      <AppDataTable<Row> columns={cols} dataSource={[{ id: '2', name: 'Segundo' }]} rowKey="id" pagination={{ current: 2, pageSize: 1, total: 2, onChange }} />
+    );
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(1, 1));
+  });
 });

@@ -34,6 +34,8 @@ export type AppTableSorter<T extends object> = {
   column?: AppDataColumn<T>;
 };
 
+export type AppTableSort = { field?: string; order?: SortOrder };
+
 export type AppTableChange<T extends object> = (
   pagination: TablePaginationConfig,
   filters: Record<string, unknown>,
@@ -81,6 +83,12 @@ type AppDataTableProps<T extends object> = {
   emptyAction?: EmptyStateAction;
   onRetry?: () => void;
   onTableChange?: AppTableChange<T>;
+  /**
+   * Ordenação em vigor, controlada por quem guarda os filtros (R2-FE-04). Com ela o cabeçalho
+   * mostra a seta certa depois de sair e voltar, e a troca de página não apaga a ordenação.
+   * Sem a prop a tabela guarda a ordenação internamente.
+   */
+  sort?: AppTableSort;
   onRowClick?: (record: T) => void;
   rowClassName?: (record: T) => string;
   size?: 'small' | 'middle' | 'large';
@@ -462,6 +470,7 @@ export function AppDataTable<T extends object>({
   emptyAction,
   onRetry,
   onTableChange,
+  sort,
   onRowClick,
   rowClassName,
   groupBy,
@@ -479,17 +488,43 @@ export function AppDataTable<T extends object>({
   // Sem rolagem horizontal o cabeçalho pode grudar no topo da página (PROD-05); com ela, o
   // contêiner de rolagem impede o sticky, então ele só vale quando a tabela cabe.
   const fitsWithoutScroll = containerWidth > 0 && containerWidth >= minimumWidth;
-  const [sortState, setSortState] = useState<{ columnKey?: string; order?: SortOrder }>({});
+  const [internalSort, setSortState] = useState<{ columnKey?: string; order?: SortOrder }>({});
+  const sortState = useMemo(() => {
+    if (!sort) return internalSort;
+    if (!sort.field || !sort.order) return {};
+    const column = flatColumns.find((item) => getSortField(item) === sort.field) ?? flatColumns.find((item) => getColumnKey(item) === sort.field);
+    return column ? { columnKey: getColumnKey(column), order: sort.order } : {};
+  }, [sort, internalSort, flatColumns]);
 
   const serverSideSort = Boolean(onTableChange);
   const loadMoreMode = compactLayout && pagination !== false;
   const currentPage = pagination === false ? 1 : Math.max(1, pagination.current ?? 1);
 
   // Páginas já carregadas no modo "Carregar mais" (ajuste de estado durante o render, sem efeito).
-  const [loaded, setLoaded] = useState<{ source: T[] | null; pages: Record<number, T[]> }>({ source: null, pages: {} });
-  if (loadMoreMode && loaded.source !== rawDataSource && !loading) {
-    setLoaded({ source: rawDataSource, pages: currentPage === 1 ? { 1: rawDataSource } : { ...loaded.pages, [currentPage]: rawDataSource } });
+  const [loaded, setLoaded] = useState<{ source: T[] | null; page: number; pages: Record<number, T[]> }>({ source: null, page: 0, pages: {} });
+  const bothEmpty = rawDataSource.length === 0 && loaded.source?.length === 0;
+  if (loadMoreMode && loaded.source !== rawDataSource && !loading && !bothEmpty) {
+    // A mesma página chegou de novo (invalidação depois de liquidar, por exemplo): as páginas
+    // anteriores guardadas aqui ficaram velhas e são descartadas (R2-FE-05).
+    const refetchedSamePage = loaded.source !== null && loaded.page === currentPage && currentPage > 1;
+    setLoaded({
+      source: rawDataSource,
+      page: currentPage,
+      pages: currentPage === 1 ? { 1: rawDataSource } : refetchedSamePage ? { [currentPage]: rawDataSource } : { ...loaded.pages, [currentPage]: rawDataSource },
+    });
   }
+  // Sem as páginas anteriores (voltou para a lista numa página adiante, ou elas foram descartadas)
+  // o "Carregar mais" não tem como mostrá-las: recomeça da primeira (R2-FE-05).
+  const missingEarlierPages = loadMoreMode && !loading && currentPage > 1 && loaded.source === rawDataSource
+    && Array.from({ length: currentPage - 1 }, (_, index) => index + 1).some((page) => !loaded.pages[page]);
+  useEffect(() => {
+    if (!missingEarlierPages || !pagination) return;
+    const pageSize = Math.max(1, pagination.pageSize ?? pagination.defaultPageSize ?? 20);
+    pagination.onChange?.(1, pageSize);
+    emitChange({ ...pagination, current: 1, pageSize }, currentSorter());
+    // Só reage à falta das páginas; paginação e ordenação são lidas no momento do disparo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingEarlierPages]);
   const accumulatedData = useMemo(() => {
     if (!loadMoreMode) return rawDataSource;
     const pages: T[] = [];
@@ -560,6 +595,18 @@ export function AppDataTable<T extends object>({
     onTableChange?.(nextPagination, {}, sorter);
   }
 
+  function currentSorter(): AppTableSorter<T> {
+    const column = flatColumns.find((item) => getColumnKey(item) === sortState.columnKey);
+    // Controlada: devolve o que veio dos filtros, mesmo que nenhuma coluna visível corresponda.
+    if (sort) return { field: sort.order ? sort.field : undefined, columnKey: sortState.columnKey, order: sort.field ? sort.order : undefined, column };
+    return {
+      field: sortState.order && column ? getSortField(column) : undefined,
+      columnKey: sortState.order ? sortState.columnKey : undefined,
+      order: sortState.order,
+      column
+    };
+  }
+
   function handleSort(column: AppDataColumn<T>) {
     if (!isSortableColumn(column, serverSideSort)) {
       return;
@@ -616,6 +663,8 @@ export function AppDataTable<T extends object>({
           <td
             key={getColumnKey(column)}
             data-layout={resolveColumnLayout(column).role}
+            // Ação da linha (liquidar, estornar...) não pode valer também como clique na linha (R2-FE-01).
+            onClick={onRowClick && isActionColumn(column) ? (event) => event.stopPropagation() : undefined}
             // Texto quebra linha dentro da coluna (a utility venceria a regra de table-layout.css e o
             // conteúdo invadia a coluna vizinha); datas, valores e status seguem numa linha só.
             className={`${['text', 'compact'].includes(resolveColumnLayout(column).role) ? 'whitespace-normal break-words' : 'whitespace-nowrap'} ${cellPadding} text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
@@ -630,13 +679,7 @@ export function AppDataTable<T extends object>({
   }
 
   function handlePaginationChange(nextPagination: TablePaginationConfig) {
-    const column = flatColumns.find((item) => getColumnKey(item) === sortState.columnKey);
-    emitChange(nextPagination, {
-      field: sortState.order && column ? getSortField(column) : undefined,
-      columnKey: sortState.order ? sortState.columnKey : undefined,
-      order: sortState.order,
-      column
-    });
+    emitChange(nextPagination, currentSorter());
   }
 
   return (

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -639,6 +640,7 @@ export function MovimentacoesPage() {
               )
             }
           ]}
+          sort={toTableSort(filters.sortBy, filters.sortDirection)}
           onTableChange={(pagination, _f, sorter) => {
             const s = Array.isArray(sorter) ? sorter[0] : sorter;
             const sortKey =

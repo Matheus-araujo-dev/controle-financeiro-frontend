@@ -1,4 +1,5 @@
 import { useDeferredValue, useState } from 'react';
+import { toTableSort } from '../../components/data/table-sort';
 import { useQuery } from '@tanstack/react-query';
 import { AppDataTable, type TableColumnsType } from '../../components/data/AppDataTable';
 import { ExportButton } from '../../components/data/ExportButton';
@@ -479,6 +480,7 @@ export function ComprasPlanejadasListPage() {
         onRetry={() => void refetch()}
         dataSource={data?.items ?? []}
         columns={columns}
+        sort={toTableSort(filters.sortBy, filters.sortDirection)}
         onTableChange={(pagination, _f, sorter) => {
           const s = Array.isArray(sorter) ? sorter[0] : sorter;
           const sortKey =
