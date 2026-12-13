@@ -147,16 +147,17 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
   const totalPrevisto = (form.valorMensal ?? 0) * meses;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-lg rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 py-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby="plano-modal-titulo-1" className="mx-4 w-full max-w-lg rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="font-headline text-xl font-extrabold text-on-surface">{isEditing ? 'Editar plano' : 'Novo plano de poupança'}</h2>
+          <h2 id="plano-modal-titulo-1" className="font-headline text-xl font-extrabold text-on-surface">{isEditing ? 'Editar plano' : 'Novo plano de poupança'}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-9 w-9 place-items-center rounded-xl text-on-surface-variant hover:bg-on-surface/10"
+            aria-label="Fechar"
+            className="grid h-11 w-11 place-items-center rounded-xl text-on-surface-variant hover:bg-on-surface/10"
           >
-            <span className="material-symbols-outlined text-lg">close</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-lg">close</span>
           </button>
         </div>
 
@@ -192,7 +193,7 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
                 value={form.valorMensal}
                 onChange={(v) => setForm((f) => ({ ...f, valorMensal: v }))}
                 placeholder="R$ 0,00"
-                className="h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+                className="h-11 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
               />
             </div>
             <div>
@@ -204,7 +205,7 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
                 value={form.numParcelas}
                 onChange={(e) => setForm((f) => ({ ...f, numParcelas: e.target.value }))}
                 placeholder="12"
-                className="h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+                className="h-11 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
               />
             </div>
           </div>
@@ -304,9 +305,9 @@ function RetiradaModal({ plano, onClose, onSaved }: RetiradaModalProps) {
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-sm rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl">
-        <h2 className="mb-4 font-headline text-lg font-extrabold text-on-surface">Retirar do plano</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 py-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby="plano-modal-titulo-2" className="mx-4 w-full max-w-sm rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
+        <h2 id="plano-modal-titulo-2" className="mb-4 font-headline text-lg font-extrabold text-on-surface">Retirar do plano</h2>
         <p className="mb-4 text-sm text-on-surface-variant">
           Disponível: <span className="font-bold text-primary">{formatCurrencyBRL(plano.totalAcumulado)}</span>
         </p>
@@ -315,7 +316,7 @@ function RetiradaModal({ plano, onClose, onSaved }: RetiradaModalProps) {
           value={valor}
           onChange={setValor}
           placeholder="Valor a retirar"
-          className="mb-4 h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+          className="mb-4 h-11 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
         />
         <div className="flex gap-3">
           <Button type="button" variant="ghost" onClick={onClose} className="flex-1">
@@ -559,7 +560,7 @@ export function PlanosPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar plano..."
-              className="h-10 min-w-[200px] flex-1 rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
+              className="h-11 min-w-[200px] flex-1 rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
             />
             <button
               type="button"
