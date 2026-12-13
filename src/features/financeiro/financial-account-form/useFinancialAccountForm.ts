@@ -18,11 +18,11 @@ import { calculateValorLiquido, resolveFormaPagamentoBehavior } from '../module-
 import { financialAccountFormSchema } from '../schemas';
 import { formatMonthYearBR, todayIso } from '../../../shared/date';
 import { extractCardInvoicePreview, type CardInvoicePreview } from './card-invoice';
-import { buildPropagatedValues } from './propagation';
 import type { CancelarContaPagarPayload, ContaPagarDetalhe, ContaReceberDetalhe, ContaVinculadaResumo, GrupoReembolsoInfo, GrupoPagadoresInfo } from '../../../types/financeiro';
 import type { DuplicateItemSummary } from '../financial-rules';
 import { financeiroApi } from '../../../services/http/financeiro-api';
-import { contasPagarModuleConfig, contasReceberModuleConfig } from '../module-config';
+import { notify } from '../../../store/notification-store';
+import { pluralize } from '../../../shared/format';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR } from '../../../shared/date';
 
@@ -33,9 +33,10 @@ export type PropagationDiff = {
   to: string;
 };
 
+/** Edição ainda não salva, aguardando a escolha de propagar (ou não) para a conta vinculada. */
 export type PendingPropagation = {
   diff: PropagationDiff[];
-  applyValues: Pick<FinanceiroFormValues, 'descricao' | 'dataVencimento' | 'valorOriginal' | 'valorDesconto' | 'valorJuros' | 'valorMulta'>;
+  values: FinanceiroFormValues;
 };
 import type { QuickLaunchInitialValues } from '../../../components/quick-launch/QuickLaunchButton';
 
@@ -374,25 +375,18 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
       }
       try {
         if (id) {
-          await config.update(id, values);
+          // ARQ-02: com conta vinculada e campos propagáveis alterados, pergunta ANTES de salvar; o
+          // backend aplica nas duas contas na mesma transação (`propagarParaVinculada`).
           const orig = originalValuesRef.current;
           if (contaVinculada && orig) {
             const diff = buildPropagationDiff(orig, values);
             if (diff.length > 0) {
-              setPendingPropagation({
-                diff,
-                applyValues: {
-                  descricao: values.descricao,
-                  dataVencimento: values.dataVencimento,
-                  valorOriginal: values.valorOriginal,
-                  valorDesconto: values.valorDesconto,
-                  valorJuros: values.valorJuros,
-                  valorMulta: values.valorMulta
-                }
-              });
+              setPropagationError(undefined);
+              setPendingPropagation({ diff, values });
               return;
             }
           }
+          await config.update(id, values);
           navigate(config.routeBase);
           return;
         } else {
@@ -498,38 +492,41 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
 
   const clearPendingScope = useCallback(() => setPendingValues(null), []);
 
-  const cancelar = useCallback(async (options?: CancelarContaPagarPayload & { cancelarContaVinculada?: boolean }) => {
+  const cancelar = useCallback(async (options?: CancelarContaPagarPayload) => {
     if (!id || !config.cancelar) return;
     setActionLoading(true);
     setIsLoadError(false);
     setErrorMessage(undefined);
     try {
-      const { cancelarContaVinculada: cancelVinculada, ...cancelOptions } = options ?? {};
-      await config.cancelar(id, cancelOptions);
-      if (cancelVinculada && contaVinculada) {
-        // ARQ-02: duas chamadas sem atomicidade (o backend ainda não cancela a vinculada junto).
-        // Se só a segunda falhar, o estado parcial é dito com todas as letras em vez de "falha ao cancelar".
-        try {
-          if (contaVinculada.tipo === 'Pagar') {
-            await financeiroApi.contasPagar.cancelar(contaVinculada.id);
-          } else {
-            await financeiroApi.contasReceber.cancelar(contaVinculada.id);
-          }
-        } catch (error) {
-          setErrorMessage(
-            `Este lançamento foi cancelado, mas a conta vinculada "${contaVinculada.descricao}" não: ${getApiErrorMessage(error)} ` +
-            'Cancele a conta vinculada pela tela dela.'
-          );
-          return;
-        }
-      }
+      // ARQ-02: `cancelarContaVinculada` cancela as duas contas numa transação só, no backend.
+      await config.cancelar(id, options ?? {});
       navigate(config.routeBase);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Falha ao cancelar o lançamento.');
     } finally {
       setActionLoading(false);
     }
-  }, [id, config, contaVinculada, navigate]);
+  }, [id, config, navigate]);
+
+  /** PRD-02: cancela o reembolso desta conta (as contas a receber) e libera a conta para um novo. */
+  const cancelarReembolso = useCallback(async () => {
+    if (!grupoReembolsoId) return;
+    setActionLoading(true);
+    setErrorMessage(undefined);
+    try {
+      const resultado = await financeiroApi.reembolsos.cancelar(grupoReembolsoId);
+      setGrupoReembolsoId(null);
+      setGrupoReembolso(null);
+      notify('success', 'Reembolso cancelado',
+        resultado.contasReceberCanceladas > 0
+          ? `${pluralize(resultado.contasReceberCanceladas, 'conta a receber cancelada', 'contas a receber canceladas')}.`
+          : undefined);
+    } catch (error) {
+      setErrorMessage(getApiErrorMessage(error));
+    } finally {
+      setActionLoading(false);
+    }
+  }, [grupoReembolsoId]);
 
   const removerDaFatura = useCallback(async () => {
     if (!id || !config.removerDaFatura) return;
@@ -594,35 +591,34 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     setRateioOptions(options);
   }, [config]);
 
-  const propagarParaVinculada = useCallback(async () => {
-    if (!contaVinculada || !pendingPropagation) return;
+  const salvarComEscolhaDePropagacao = useCallback(async (propagar: boolean) => {
+    if (!id || !pendingPropagation) return;
+    const { values } = pendingPropagation;
     await runSaving(async () => {
       setActionLoading(true);
       setPropagationError(undefined);
       try {
-        const isPagarVinculada = contaVinculada.tipo === 'Pagar';
-        const vinculadaConfig = isPagarVinculada ? contasPagarModuleConfig : contasReceberModuleConfig;
-        const vinculadaDet = await (isPagarVinculada
-          ? financeiroApi.contasPagar.obterPorId(contaVinculada.id)
-          : financeiroApi.contasReceber.obterPorId(contaVinculada.id));
-        const vinculadaValues = vinculadaConfig.toFormValues(vinculadaDet as never);
-        await vinculadaConfig.update(contaVinculada.id, buildPropagatedValues(vinculadaValues, pendingPropagation.applyValues));
+        if (propagar) await config.update(id, values, { propagarParaVinculada: true });
+        else await config.update(id, values);
         setPendingPropagation(null);
         navigate(config.routeBase);
       } catch (error) {
-        // A origem já foi salva: o diálogo continua aberto com o motivo, para tentar de novo ou não propagar.
+        // Transação única: nada foi salvo. O diálogo fica aberto com o motivo para tentar de novo.
         setPropagationError(getApiErrorMessage(error));
       } finally {
         setActionLoading(false);
       }
     });
-  }, [contaVinculada, pendingPropagation, navigate, config.routeBase, runSaving]);
+  }, [id, pendingPropagation, config, navigate, runSaving]);
 
+  const propagarParaVinculada = useCallback(() => salvarComEscolhaDePropagacao(true), [salvarComEscolhaDePropagacao]);
+  const salvarSemPropagar = useCallback(() => salvarComEscolhaDePropagacao(false), [salvarComEscolhaDePropagacao]);
+
+  /** Fecha o diálogo sem salvar nada: volta ao formulário com as alterações. */
   const dismissPropagation = useCallback(() => {
     setPendingPropagation(null);
     setPropagationError(undefined);
-    navigate(config.routeBase);
-  }, [navigate, config.routeBase]);
+  }, []);
 
   return {
     id,
@@ -693,12 +689,14 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     contaVinculada,
     grupoReembolsoId,
     grupoReembolso,
+    cancelarReembolso,
     grupoResponsaveisId,
     grupoResponsaveis,
     isPagar: config.tipo === 'pagar',
     pendingPropagation,
     propagationError,
     propagarParaVinculada,
+    salvarSemPropagar,
     dismissPropagation,
     savedOrigins
   };

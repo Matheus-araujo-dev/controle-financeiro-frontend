@@ -22,6 +22,7 @@ import type {
   CancelarContaPagarPayload,
   CancelarContaReceberPayload,
   CriarReembolsoPayload,
+  CancelarReembolsoResponse,
   CriarReembolsoResponse,
   MovimentacaoDetalhe,
   MovimentacaoFilters,
@@ -90,11 +91,6 @@ async function put<T>(url: string, payload: unknown) {
   return response.data;
 }
 
-async function del<T>(url: string) {
-  const response = await apiClient.delete<T>(url);
-  return response.data;
-}
-
 export const financeiroApi = {
   contasPagar: {
     listar: (params: ContaPagarFilters) =>
@@ -158,14 +154,16 @@ export const financeiroApi = {
     },
   },
   reembolsos: {
-    criar: (payload: CriarReembolsoPayload) => post<CriarReembolsoResponse>('/reembolsos/contas-pagar', payload)
+    criar: (payload: CriarReembolsoPayload) => post<CriarReembolsoResponse>('/reembolsos/contas-pagar', payload),
+    // PRD-02: cancela as contas a receber do reembolso e libera a conta de origem para um novo.
+    cancelar: (grupoReembolsoId: string) => post<CancelarReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/cancelar`)
   },
   transferencias: {
     listar: (params: TransferenciaFilters) =>
       getPaged<TransferenciaResumo>('/transferencias', params as Record<string, unknown>),
     obterPorId: (id: string) => getById<TransferenciaResumo>(`/transferencias/${id}`),
     criar: (payload: TransferenciaPayload) => post<TransferenciaResumo>('/transferencias', payload),
-    cancelar: (id: string) => del<TransferenciaResumo>(`/transferencias/${id}`)
+    cancelar: (id: string) => post<TransferenciaResumo>(`/transferencias/${id}/cancelar`)
   },
   recorrencias: {
     listar: (params: RecorrenciaFilters) =>

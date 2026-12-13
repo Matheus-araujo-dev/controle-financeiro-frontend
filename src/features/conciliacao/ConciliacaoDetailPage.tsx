@@ -283,6 +283,12 @@ export default function ConciliacaoDetailPage() {
         </div>
       </div>
 
+      {data.linhasIgnoradas > 0 ? (
+        <p role="status" className="rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-on-surface">
+          {data.linhasIgnoradas === 1 ? 'Uma linha do arquivo ficou' : `${data.linhasIgnoradas} linhas do arquivo ficaram`} de fora da importação por estar sem data ou valor legível.
+        </p>
+      ) : null}
+
       <div>
         <h2 className="mb-3 font-headline text-lg font-bold text-on-surface">Itens do extrato</h2>
         <AppDataTable<ItemConciliacao>

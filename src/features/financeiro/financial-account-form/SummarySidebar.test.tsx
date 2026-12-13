@@ -54,7 +54,9 @@ function makeMockForm(overrides: Partial<Record<string, unknown>> = {}): Financi
     contaVinculada: null,
     pendingPropagation: null,
     propagarParaVinculada: vi.fn().mockResolvedValue(undefined),
+    salvarSemPropagar: vi.fn().mockResolvedValue(undefined),
     dismissPropagation: vi.fn(),
+    cancelarReembolso: vi.fn().mockResolvedValue(undefined),
     control: {} as never,
     handleSubmit: vi.fn() as never,
     errors: {} as never,
@@ -304,14 +306,14 @@ describe('SummarySidebar', () => {
     expect(screen.getByRole('button', { name: /Estornar Pagamento/i })).toBeDisabled();
   });
 
-  it('mostra o motivo quando propagar para a conta vinculada falha (BUG-02)', () => {
+  it('mostra o motivo quando salvar nas duas contas falha (nada foi salvo, ARQ-02)', () => {
     renderSidebar({
       id: 'c1',
-      pendingPropagation: { diff: [{ key: 'valor', label: 'Valor líquido', from: 'R$100,00', to: 'R$120,00' }], applyValues: {} },
+      pendingPropagation: { diff: [{ key: 'valor', label: 'Valor líquido', from: 'R$100,00', to: 'R$120,00' }], values: {} as never },
       propagationError: 'A soma dos rateios deve fechar o valor líquido.',
     });
-    expect(screen.getByRole('alert')).toHaveTextContent('A soma dos rateios deve fechar o valor líquido.');
-    expect(screen.getByRole('button', { name: /Sim, propagar/i })).toBeEnabled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Nada foi salvo: A soma dos rateios deve fechar o valor líquido.');
+    expect(screen.getByRole('button', { name: /Salvar nas duas/i })).toBeEnabled();
   });
 
   it('opens PlannedPurchaseCancelDialog for planned purchase origin', async () => {
@@ -492,39 +494,67 @@ describe('SummarySidebar', () => {
     renderSidebar({
       pendingPropagation: {
         diff: [{ key: 'descricao', label: 'Descrição', from: 'Descrição Antiga', to: 'Descrição Nova' }],
-        applyValues: {} as never,
+        values: {} as never,
       },
     });
-    expect(screen.getByText(/Propagar alterações à conta vinculada/i)).toBeInTheDocument();
+    expect(screen.getByText(/Aplicar também à conta vinculada/i)).toBeInTheDocument();
     expect(screen.getByText('Descrição')).toBeInTheDocument();
     expect(screen.getByText('Descrição Antiga')).toBeInTheDocument();
     expect(screen.getByText('Descrição Nova')).toBeInTheDocument();
   });
 
-  it('calls propagarParaVinculada when "Sim, propagar" is clicked', async () => {
+  it('calls propagarParaVinculada when "Salvar nas duas" is clicked', async () => {
     const propagarParaVinculada = vi.fn().mockResolvedValue(undefined);
     renderSidebar({
       pendingPropagation: {
         diff: [{ key: 'descricao', label: 'Descrição', from: 'Old', to: 'New' }],
-        applyValues: {} as never,
+        values: {} as never,
       },
       propagarParaVinculada,
     });
-    await userEvent.click(screen.getByRole('button', { name: /Sim, propagar/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Salvar nas duas/i }));
     await waitFor(() => expect(propagarParaVinculada).toHaveBeenCalled());
   });
 
-  it('calls dismissPropagation when "Não propagar" is clicked', async () => {
-    const dismissPropagation = vi.fn();
+  it('calls salvarSemPropagar when "Só este lançamento" is clicked', async () => {
+    const salvarSemPropagar = vi.fn().mockResolvedValue(undefined);
     renderSidebar({
       pendingPropagation: {
         diff: [{ key: 'descricao', label: 'Descrição', from: 'Old', to: 'New' }],
-        applyValues: {} as never,
+        values: {} as never,
       },
-      dismissPropagation,
+      salvarSemPropagar,
     });
-    await userEvent.click(screen.getByRole('button', { name: /Não propagar/i }));
-    expect(dismissPropagation).toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: /Só este lançamento/i }));
+    expect(salvarSemPropagar).toHaveBeenCalled();
+  });
+
+  const grupoAtivo = {
+    grupoReembolsoId: 'gr1',
+    contas: [{ id: 'cr1', tipo: 'Receber', descricao: 'Reembolso', valorLiquido: 50, numeroParcela: 1, quantidadeParcelas: 1, statusCodigo: 'PENDENTE', statusNome: 'Pendente', pessoaNome: 'Alice' }]
+  };
+
+  it('oferece "Cancelar reembolso" com confirmação e chama a ação do formulário (PRD-02)', async () => {
+    const cancelarReembolso = vi.fn().mockResolvedValue(undefined);
+    renderSidebar({ id: 'c1', detailStatus: 'PENDENTE', grupoReembolsoId: 'gr1', grupoReembolso: grupoAtivo, cancelarReembolso });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar reembolso' }));
+    expect(await screen.findByText(/As contas a receber do reembolso serão canceladas/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, cancelar reembolso' }));
+    await waitFor(() => expect(cancelarReembolso).toHaveBeenCalled());
+  });
+
+  it('com o reembolso todo cancelado, volta a oferecer "Gerar Reembolso" e não "Cancelar reembolso" (PRD-02)', () => {
+    const cancelado = { ...grupoAtivo, contas: grupoAtivo.contas.map((c) => ({ ...c, statusCodigo: 'CANCELADA', statusNome: 'Cancelada' })) };
+    renderSidebar({ id: 'c1', detailStatus: 'PENDENTE', isPagar: true, grupoReembolsoId: 'gr1', grupoReembolso: cancelado });
+    expect(screen.queryByRole('button', { name: 'Cancelar reembolso' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Gerar Reembolso/ })).toBeInTheDocument();
+  });
+
+  it('não oferece cancelar reembolso que já tem recebimento', () => {
+    const recebido = { ...grupoAtivo, contas: grupoAtivo.contas.map((c) => ({ ...c, statusCodigo: 'LIQUIDADA', statusNome: 'Recebida' })) };
+    renderSidebar({ id: 'c1', detailStatus: 'PENDENTE', grupoReembolsoId: 'gr1', grupoReembolso: recebido });
+    expect(screen.queryByRole('button', { name: 'Cancelar reembolso' })).not.toBeInTheDocument();
   });
 
   it('shows RecorrenciaEscopoDialog when pendingValues is set', () => {

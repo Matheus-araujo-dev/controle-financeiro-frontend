@@ -29,6 +29,8 @@ export type CriarReembolsoPayload = Omit<ApiContract<Api.CriarReembolsoContaPaga
 
 export type ReembolsoContaResumo = ApiContract<Api.ReembolsoContaResumo>;
 
+export type CancelarReembolsoResponse = ApiContract<Api.CancelarReembolsoResponse>;
+
 export type CriarReembolsoResponse = Omit<ApiContract<Api.CriarReembolsoContaPagarResponse>, 'contasReceber'> & {
   contasReceber: ReembolsoContaResumo[];
 };
@@ -96,6 +98,8 @@ export type ContaPagarPayload = Omit<ApiContract<Pick<Api.CriarContaPagarRequest
   rateios: RateioPayload[];
   recorrencia: RecorrenciaPayload | null;
   pagadoresAdicionaisIds?: string[];
+  /** Só na atualização (`AtualizarContaPagarRequest`): aplica a edição também à conta vinculada, na mesma transação (ARQ-02). */
+  propagarParaVinculada?: boolean;
 };
 
 export type ContaPagarFilters = ListQueryBase & {
@@ -138,6 +142,8 @@ export type ContaReceberPayload = Omit<ApiContract<Pick<Api.CriarContaReceberReq
   rateios: RateioPayload[];
   recorrencia: RecorrenciaPayload | null;
   pagadoresAdicionaisIds?: string[];
+  /** Só na atualização (`AtualizarContaReceberRequest`): aplica a edição também à conta vinculada (ARQ-02). */
+  propagarParaVinculada?: boolean;
 };
 
 export type ContaReceberFilters = ListQueryBase & {
@@ -172,9 +178,9 @@ export type LiquidacaoPayload = {
   meiosPagamento?: MeioPagamentoLiquidacaoPayload[];
 };
 
-export type CancelarContaPagarPayload = ApiContract<Api.CancelarContaPagarRequest, 'cancelarPlanejamentoRelacionado' | 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas', 'cancelarPlanejamentoRelacionado' | 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas'>;
+export type CancelarContaPagarPayload = ApiContract<Api.CancelarContaPagarRequest, 'cancelarPlanejamentoRelacionado' | 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas' | 'cancelarContaVinculada', 'cancelarPlanejamentoRelacionado' | 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas' | 'cancelarContaVinculada'>;
 
-export type CancelarContaReceberPayload = ApiContract<Api.CancelarContaReceberRequest, 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas', 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas'>;
+export type CancelarContaReceberPayload = ApiContract<Api.CancelarContaReceberRequest, 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas' | 'cancelarContaVinculada', 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas' | 'cancelarContaVinculada'>;
 
 export type GerarOcorrenciasPayload = {
   ateData: string;

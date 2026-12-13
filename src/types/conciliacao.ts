@@ -52,6 +52,8 @@ export type ConciliacaoDetalhe = {
   itensPendentes: number;
   status: StatusConciliacao;
   itens: ItemConciliacao[];
+  /** Linhas do arquivo que a importação descartou (sem data/valor legível, duplicadas etc.). */
+  linhasIgnoradas: number;
 };
 
 export type ConciliarItemPayload = ApiContract<Api.ConciliarItemRequest, 'movimentacaoId'>;

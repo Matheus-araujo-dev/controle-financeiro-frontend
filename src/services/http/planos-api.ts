@@ -32,7 +32,7 @@ export const planosApi = {
     return data;
   },
   cancelar: async (id: string): Promise<PlanoResumo> => {
-    const { data } = await apiClient.delete<PlanoResumo>(`/planos/${id}`);
+    const { data } = await apiClient.post<PlanoResumo>(`/planos/${id}/cancelar`);
     return data;
   }
 };

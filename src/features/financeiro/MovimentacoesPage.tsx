@@ -177,30 +177,36 @@ export function MovimentacoesPage() {
   const groupByContaBancaria = useCallback((item: MovimentacaoResumo) => item.contaBancariaNome ?? '(Sem conta)', []);
 
   const paginaParcial = (data?.totalItems ?? 0) > (data?.items.length ?? 0);
+  const totaisPorConta = data?.summary?.porContaBancaria;
   const renderContaBancariaHeader = useCallback((key: string, items: MovimentacaoResumo[]) => {
-    const totalEntradas = items.filter((i) => i.tipo === 'Entrada').reduce((s, i) => s + i.valor, 0);
-    const totalSaidas = items.filter((i) => i.tipo === 'Saida').reduce((s, i) => s + i.valor, 0);
-    const saldo = totalEntradas - totalSaidas;
+    // BUG-20: o total por conta vem do summary (todas as páginas do filtro); somar a página só
+    // como último recurso, quando a API não mandar a conta.
+    const contaId = items[0]?.contaBancariaId ?? null;
+    const doServidor = totaisPorConta?.find((t) => (t.contaBancariaId ?? null) === contaId);
+    const totalEntradas = doServidor?.totalEntradas ?? items.filter((i) => i.tipo === 'Entrada').reduce((s, i) => s + i.valor, 0);
+    const totalSaidas = doServidor?.totalSaidas ?? items.filter((i) => i.tipo === 'Saida').reduce((s, i) => s + i.valor, 0);
+    const saldo = doServidor?.saldo ?? totalEntradas - totalSaidas;
+    const quantidade = doServidor?.totalRegistros ?? items.length;
+    const soDaPagina = !doServidor && paginaParcial;
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <WalletOutlined className="text-primary" />
           <span className="text-sm font-bold text-on-surface">{key}</span>
           <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
-            {items.length} {items.length === 1 ? 'movimentação' : 'movimentações'}
+            {quantidade} {quantidade === 1 ? 'movimentação' : 'movimentações'}
           </span>
         </div>
         <div className="flex items-center gap-4 text-xs font-bold">
           {totalEntradas > 0 && <span className="text-primary">+{formatCurrencyBRL(totalEntradas)}</span>}
           {totalSaidas > 0 && <span className="text-on-surface-variant">-{formatCurrencyBRL(totalSaidas)}</span>}
           <span className={saldo >= 0 ? 'text-primary' : 'text-error'}>
-            {/* A API não totaliza por conta: com mais de uma página, o saldo é só das linhas exibidas. */}
-            {paginaParcial ? 'Saldo nesta página' : 'Saldo'}: {saldo >= 0 ? '+' : ''}{formatCurrencyBRL(saldo)}
+            {soDaPagina ? 'Saldo nesta página' : 'Saldo'}: {saldo >= 0 ? '+' : ''}{formatCurrencyBRL(saldo)}
           </span>
         </div>
       </div>
     );
-  }, [paginaParcial]);
+  }, [paginaParcial, totaisPorConta]);
 
   const resumo = useMemo(() => {
     const totalEntradas = data?.summary?.totalEntradas ?? 0;

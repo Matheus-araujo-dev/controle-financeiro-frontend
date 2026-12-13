@@ -18,7 +18,7 @@ const movimentacoes = [
 
 const detalhe = {
   id: 'c1', nomeArquivo: 'extrato.ofx', contaBancariaId: 'b1', contaBancariaNome: 'Conta principal',
-  periodoInicio: '2026-09-01', periodoFim: '2026-09-30', totalItens: 2, itensConciliados: 0, itensIgnorados: 0, itensPendentes: 2,
+  periodoInicio: '2026-09-01', periodoFim: '2026-09-30', totalItens: 2, itensConciliados: 0, itensIgnorados: 0, itensPendentes: 2, linhasIgnoradas: 0,
   status: 'EmAndamento',
   itens: [
     { id: 'i1', data: '2026-09-05', descricao: 'PIX MERCADO', valor: -80, tipo: 'Debito', status: 'Pendente',
