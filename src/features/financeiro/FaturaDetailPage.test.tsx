@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { FaturaDetailPage } from './FaturaDetailPage';
@@ -309,6 +309,10 @@ describe('FaturaDetailPage', () => {
     expect(await screen.findByText('Resumo do pagamento')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Estornar pagamento' }));
+    // UX-W-08: estorno pede confirmação antes de chamar a API.
+    expect(financeiroApi.faturas.estornar).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Estornar pagamento' }));
 
     await waitFor(() => expect(financeiroApi.faturas.estornar).toHaveBeenCalledWith('f1'));
     expect(await screen.findByText('Registrar pagamento')).toBeInTheDocument();

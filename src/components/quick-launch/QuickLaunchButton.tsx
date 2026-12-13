@@ -34,7 +34,7 @@ function QLValorInput({ value, onChange }: { value: number; onChange: (v: number
       onChange={(parsed) => {
         if (parsed !== null && parsed >= 0) onChange(parsed);
       }}
-      className="w-28 rounded-xl bg-surface-container ring-1 ring-white/5 px-2 py-1 text-right text-xs font-medium text-on-surface outline-none transition-all focus:ring-2 focus:ring-primary/40"
+      className="w-28 rounded-xl bg-surface-container ring-1 ring-on-surface/5 px-2 py-1 text-right text-xs font-medium text-on-surface outline-none transition-all focus:ring-2 focus:ring-primary/40"
     />
   );
 }
@@ -72,14 +72,17 @@ export function QuickLaunchButton({
   className,
   style,
   icon,
-  children
+  children,
+  autoOpen = false
 }: {
   className?: string;
   style?: CSSProperties;
   icon?: ReactNode;
   children?: ReactNode;
+  /** Abre já montado (atalho "Lançamento rápido" do PWA, `?lancar=1`). */
+  autoOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoOpen);
   const [reembolsoData, setReembolsoData] = useState<QuickLaunchInitialValues | null>(null);
 
   return (
@@ -729,11 +732,11 @@ export function QuickLaunchModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="relative flex h-dvh max-h-dvh w-full max-w-3xl flex-col overflow-hidden bg-surface-container-low pt-safe shadow-2xl sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:rounded-3xl sm:border sm:border-white/10 sm:pt-0"
+          className="relative flex h-dvh max-h-dvh w-full max-w-3xl flex-col overflow-hidden bg-surface-container-low pt-safe shadow-2xl sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:rounded-3xl sm:border sm:border-on-surface/10 sm:pt-0"
         >
           <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-4 sm:p-7 sm:pb-0">
             <div className="mb-4 flex items-center gap-3 sm:mb-6">
-              <div className="grid h-10 w-10 place-items-center rounded-xl border border-white/5 bg-surface-container text-primary shadow sm:h-12 sm:w-12">
+              <div className="grid h-10 w-10 place-items-center rounded-xl border border-on-surface/5 bg-surface-container text-primary shadow sm:h-12 sm:w-12">
                 <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>bolt</span>
               </div>
               <div>
@@ -925,7 +928,7 @@ export function QuickLaunchModal({
                             {allRespIds.map((rid, i) => {
                               const label = pessoaLabelMap.get(rid) ?? rid;
                               return (
-                                <div key={rid} className="flex items-center gap-2 rounded-xl border border-white/8 bg-surface-container px-3 py-2">
+                                <div key={rid} className="flex items-center gap-2 rounded-xl border border-on-surface/8 bg-surface-container px-3 py-2">
                                   <span className="flex-1 truncate text-xs font-medium text-on-surface">{label}</span>
                                   {count > 1 && (
                                     <QLValorInput value={getValorForIndex(i)} onChange={(v) => handleValorChange(i, v)} />
@@ -947,7 +950,7 @@ export function QuickLaunchModal({
                           {count > 1 && (
                             <div className="flex items-center justify-between px-1 text-[11px]">
                               <span className="text-on-surface-variant/60">Total distribuído</span>
-                              <span className={totalFecha ? 'font-medium text-primary' : 'font-medium text-red-400'}>
+                              <span className={totalFecha ? 'font-medium text-primary' : 'font-medium text-error'}>
                                 {formatCurrencyBRL(totalValores)}
                                 {totalFecha
                                   ? ' ✓'
@@ -1011,7 +1014,7 @@ export function QuickLaunchModal({
                       </span>
                     )}
                     {quantidadeParcelas > 1 ? (
-                      <div className="ml-auto flex rounded-lg border border-white/10 bg-surface-container p-0.5 text-xs font-medium">
+                      <div className="ml-auto flex rounded-lg border border-on-surface/10 bg-surface-container p-0.5 text-xs font-medium">
                         <button
                           type="button"
                           onClick={() => setParcelamentoMode('total')}
@@ -1087,7 +1090,7 @@ export function QuickLaunchModal({
                           }}
                           className={[
                             'tap-44 inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 transition-colors',
-                            jaLiquidada ? 'bg-primary border-transparent' : 'bg-white/10 border-white/25',
+                            jaLiquidada ? 'bg-primary border-transparent' : 'bg-on-surface/10 border-on-surface/25',
                           ].join(' ')}
                         >
                           <span
@@ -1136,7 +1139,7 @@ export function QuickLaunchModal({
               </div>
             )}
 
-            <div className="mt-5 border-t border-white/5 pt-4 sm:mt-8 sm:pt-5">
+            <div className="mt-5 border-t border-on-surface/5 pt-4 sm:mt-8 sm:pt-5">
               <p className="text-xs text-on-surface-variant">
                 {tipo === 'transferencia'
                   ? 'A transferência cria automaticamente as movimentações de saída e entrada nas contas.'
@@ -1157,7 +1160,7 @@ export function QuickLaunchModal({
                   onClick={() => setGerarReembolso((prev) => !prev)}
                   className={[
                     'tap-44 inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 transition-colors',
-                    gerarReembolso ? 'bg-primary border-transparent' : 'bg-white/10 border-white/25'
+                    gerarReembolso ? 'bg-primary border-transparent' : 'bg-on-surface/10 border-on-surface/25'
                   ].join(' ')}
                 >
                   <span
@@ -1177,7 +1180,7 @@ export function QuickLaunchModal({
               </div>
             ) : null}
 
-            <div className="sticky bottom-0 z-[1] -mx-4 mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t border-white/5 bg-surface-container-low px-4 pt-3 pb-safe-3 sm:-mx-7 sm:mt-7 sm:flex sm:flex-wrap sm:justify-end sm:gap-3 sm:px-7 sm:pb-5 [&>button]:max-sm:h-12 [&>:last-child]:max-sm:order-first [&>:last-child]:max-sm:col-span-2 [&>:first-child:nth-last-child(2)]:max-sm:col-span-2">
+            <div className="sticky bottom-0 z-[1] -mx-4 mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t border-on-surface/5 bg-surface-container-low px-4 pt-3 pb-safe-3 sm:-mx-7 sm:mt-7 sm:flex sm:flex-wrap sm:justify-end sm:gap-3 sm:px-7 sm:pb-5 [&>button]:max-sm:h-12 [&>:last-child]:max-sm:order-first [&>:last-child]:max-sm:col-span-2 [&>:first-child:nth-last-child(2)]:max-sm:col-span-2">
               <Button type="button" variant="secondary" size="lg" onClick={requestClose}>
                 Cancelar
               </Button>
@@ -1206,9 +1209,9 @@ export function QuickLaunchModal({
               aria-modal="true"
               aria-labelledby="ql-confirm-title"
             >
-              <div className="mx-6 w-full max-w-sm rounded-2xl border border-white/10 bg-surface-container p-6 shadow-xl">
+              <div className="mx-6 w-full max-w-sm rounded-2xl border border-on-surface/10 bg-surface-container p-6 shadow-xl">
                 <div className="mb-4 flex items-center gap-3">
-                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/5 bg-surface-container-high text-amber-400">
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-on-surface/5 bg-surface-container-high text-warning">
                     <span className="material-symbols-outlined text-xl" aria-hidden="true">warning</span>
                   </div>
                   <div>

@@ -73,7 +73,7 @@ export function ToggleField({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`flex min-h-[54px] w-full items-center justify-between gap-4 rounded-xl bg-surface-container px-4 py-3 text-left ring-1 ring-white/5 transition-all hover:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`flex min-h-[54px] w-full items-center justify-between gap-4 rounded-xl bg-surface-container px-4 py-3 text-left ring-1 ring-on-surface/5 transition-all hover:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60 ${
         checked ? 'text-primary' : 'text-on-surface'
       }`}
     >
@@ -128,10 +128,10 @@ export function FormActionPanel({
   children?: ReactNode;
 }) {
   return (
-    <FormSection className="sticky top-28 max-h-[calc(100vh-8rem)] overflow-y-auto" title={title} eyebrow={eyebrow} icon={icon} compact>
+    <FormSection className="lg:sticky lg:top-[calc(var(--shell-header-h)+1.5rem)] lg:max-h-[calc(100dvh-var(--shell-header-h)-3rem)] lg:overflow-y-auto" title={title} eyebrow={eyebrow} icon={icon} compact>
       <div className="mb-5 space-y-2">
         {items.map((item) => (
-          <div key={item.label} className="flex items-baseline justify-between gap-4 rounded-2xl border border-white/5 bg-surface-container p-2.5">
+          <div key={item.label} className="flex items-baseline justify-between gap-4 rounded-2xl border border-on-surface/5 bg-surface-container p-2.5">
             <span className="text-xs font-medium text-on-surface-variant">{item.label}</span>
             <strong
               className={`max-w-[62%] truncate text-right font-headline ${

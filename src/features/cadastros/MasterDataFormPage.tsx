@@ -286,12 +286,12 @@ export function MasterDataFormPage({
     reset,
     setError,
     setValue,
-    formState: { errors, isSubmitting, isValid }
+    formState: { errors, isSubmitting }
   } = useForm<TPayload>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(config.schema as any) as never,
     defaultValues: config.defaultValues as TPayload,
-    mode: 'onChange'
+    mode: 'onTouched'
   });
 
   const watchedValues = useWatch({ control }) as Record<string, unknown>;
@@ -641,7 +641,7 @@ export function MasterDataFormPage({
             title="Pronto para salvar?"
             eyebrow="Resumo do Cadastro"
             submitLabel={id ? 'Atualizar Cadastro' : 'Confirmar Cadastro'}
-            submitDisabled={!isValid || isSubmitting}
+            submitDisabled={isSubmitting}
             submitting={isSubmitting}
             error={submitError}
             onCancel={() => navigate(config.routeBase)}
@@ -681,9 +681,9 @@ export function MasterDataFormPage({
           aria-modal="true"
           aria-labelledby="dup-dialog-title"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-surface-container p-6 shadow-2xl">
+          <div className="w-full max-w-sm rounded-2xl border border-on-surface/10 bg-surface-container p-6 shadow-2xl">
             <div className="mb-4 flex items-start gap-3">
-              <span className="material-symbols-outlined text-2xl text-amber-400" aria-hidden="true">warning</span>
+              <span className="material-symbols-outlined text-2xl text-warning" aria-hidden="true">warning</span>
               <div>
                 <h2 id="dup-dialog-title" className="text-sm font-semibold text-on-surface">
                   Pessoa já cadastrada
@@ -695,7 +695,7 @@ export function MasterDataFormPage({
             </div>
             <ul className="mb-5 space-y-1">
               {duplicateItems.map((item) => (
-                <li key={item.id} className="truncate rounded-lg bg-white/5 px-3 py-1.5 text-xs font-medium text-on-surface">
+                <li key={item.id} className="truncate rounded-lg bg-on-surface/5 px-3 py-1.5 text-xs font-medium text-on-surface">
                   {item.nome}
                 </li>
               ))}
@@ -704,7 +704,7 @@ export function MasterDataFormPage({
               <button
                 type="button"
                 onClick={() => { setDuplicateItems([]); setPendingDuplicatePayload(null); }}
-                className="rounded-xl px-4 py-2 text-xs font-medium text-on-surface-variant ring-1 ring-white/10 transition-colors hover:bg-white/5"
+                className="rounded-xl px-4 py-2 text-xs font-medium text-on-surface-variant ring-1 ring-on-surface/10 transition-colors hover:bg-on-surface/5"
               >
                 Cancelar
               </button>
@@ -716,7 +716,7 @@ export function MasterDataFormPage({
                   setPendingDuplicatePayload(null);
                   void doSave(payload);
                 }}
-                className="rounded-xl bg-amber-500/20 px-4 py-2 text-xs font-medium text-amber-300 ring-1 ring-amber-500/30 transition-colors hover:bg-amber-500/30"
+                className="rounded-xl bg-warning/20 px-4 py-2 text-xs font-medium text-warning ring-1 ring-warning/30 transition-colors hover:bg-warning/30"
               >
                 Cadastrar mesmo assim
               </button>

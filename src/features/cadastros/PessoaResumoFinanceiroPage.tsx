@@ -109,15 +109,15 @@ export function PessoaResumoFinanceiroPage() {
       </p>
 
       <div className="flex flex-wrap gap-4">
-        <SummaryCard title="A pagar (pendente)" value={data.totalAPagarPendente} color="text-amber-500" />
-        <SummaryCard title="Pago" value={data.totalPago} color="text-green-600" />
-        <SummaryCard title="A pagar (vencido)" value={data.totalAPagarVencido} color="text-red-500" />
+        <SummaryCard title="A pagar (pendente)" value={data.totalAPagarPendente} color="text-warning" />
+        <SummaryCard title="Pago" value={data.totalPago} color="text-primary" />
+        <SummaryCard title="A pagar (vencido)" value={data.totalAPagarVencido} color="text-error" />
       </div>
 
       <div className="flex flex-wrap gap-4">
         <SummaryCard title="A receber (pendente)" value={data.totalAReceberPendente} color="text-blue-500" />
-        <SummaryCard title="Recebido" value={data.totalRecebido} color="text-green-600" />
-        <SummaryCard title="A receber (vencido)" value={data.totalAReceberVencido} color="text-red-500" />
+        <SummaryCard title="Recebido" value={data.totalRecebido} color="text-primary" />
+        <SummaryCard title="A receber (vencido)" value={data.totalAReceberVencido} color="text-error" />
       </div>
 
       <div className="flex flex-wrap gap-4">

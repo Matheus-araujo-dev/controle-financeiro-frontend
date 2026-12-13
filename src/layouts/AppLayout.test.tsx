@@ -1,7 +1,8 @@
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { NeonLedgerLayout } from './NeonLedgerLayout';
+import { AppLayout } from './AppLayout';
+import { useThemeStore } from '../store/theme-store';
 import { isLogoutPendente, useAuthStore } from '../store/auth-store';
 
 // ── Mock react-router-dom ───────────────────────────────────────────────────
@@ -71,8 +72,8 @@ vi.mock('../services/http/api-error', () => ({
 }));
 
 vi.mock('../components/quick-launch/QuickLaunchButton', () => ({
-  QuickLaunchButton: ({ children, className }: { children?: React.ReactNode; className?: string }) => (
-    <button type="button" data-testid="quick-launch" className={className}>{children ?? 'Lançar'}</button>
+  QuickLaunchButton: ({ children, className, autoOpen }: { children?: React.ReactNode; className?: string; autoOpen?: boolean }) => (
+    <button type="button" data-testid="quick-launch" data-auto-open={String(Boolean(autoOpen))} className={className}>{children ?? 'Lançar'}</button>
   )
 }));
 
@@ -87,7 +88,7 @@ vi.mock('../components/layout/PageHeaderActionsSlot', () => ({
 // ── Test helpers ────────────────────────────────────────────────────────────
 
 function renderLayout(children?: React.ReactNode) {
-  return render(<NeonLedgerLayout>{children}</NeonLedgerLayout>);
+  return render(<AppLayout>{children}</AppLayout>);
 }
 
 function setUser(overrides: Record<string, unknown> = {}) {
@@ -110,7 +111,7 @@ function clearUser() {
 
 // ── Tests ───────────────────────────────────────────────────────────────────
 
-describe('NeonLedgerLayout', () => {
+describe('AppLayout', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
@@ -151,7 +152,7 @@ describe('NeonLedgerLayout', () => {
     expect(ativos.length).toBe(1);
     expect(ativos[0]).toHaveAttribute('href', '/dashboard');
     expect(sidebar.querySelector('button[aria-expanded]')).not.toBeNull();
-    expect(screen.getByText('Conteúdo').closest('.max-w-\\[1560px\\]')).not.toBeNull();
+    expect(screen.getByText('Conteúdo').closest('.max-w-\\(--content-max-w\\)')).not.toBeNull();
   });
 
   it('renders Outlet when no children provided', () => {
@@ -163,7 +164,7 @@ describe('NeonLedgerLayout', () => {
     setUser();
     renderLayout();
     await waitFor(() => {
-      expect(screen.getByText('Matheus Araújo')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Menu da conta de Matheus Araújo' })).toHaveTextContent('Matheus Araújo');
     });
   });
 
@@ -189,26 +190,111 @@ describe('NeonLedgerLayout', () => {
     });
     renderLayout();
     await waitFor(() => {
-      const avatarImgs = screen.getAllByRole('img');
+      // Imagem decorativa (alt vazio): o nome já está no rótulo do botão do menu.
+      const avatarImgs = Array.from(document.querySelectorAll('img'));
       expect(avatarImgs.some((img) => img.getAttribute('src')?.includes('avatar.jpg'))).toBe(true);
     });
   });
 
-  it('renders logout button for authenticated users', () => {
+  it('Sair fica dentro do menu do avatar, não solto no header (UX-M-17/PROD-03)', async () => {
     setUser();
     renderLayout();
-    expect(screen.getByLabelText('Sair')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sair' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
+    expect(screen.getByRole('dialog', { name: 'Menu da conta' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
   });
 
-  it('opens mobile drawer when hamburger button is clicked', async () => {
+  it('menu do avatar fecha com Esc e devolve o foco ao botão', async () => {
     setUser();
     renderLayout();
-    const menuBtn = screen.getByLabelText('Abrir menu');
-    await userEvent.click(menuBtn);
-    // Drawer content should be visible (uses createPortal into document.body)
-    await waitFor(() => {
-      expect(document.body.querySelector('.fixed.inset-0')).not.toBeNull();
-    });
+    const trigger = screen.getByRole('button', { name: /Menu da conta/ });
+    await userEvent.click(trigger);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Menu da conta' })).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it('menu do avatar tem as páginas da conta e alterna o tema (PROD-04/PROD-07)', async () => {
+    setUser();
+    renderLayout();
+    // "Conta" sai da sidebar e vai para o menu do avatar.
+    expect(document.querySelector('aside')?.textContent).not.toContain('Configuração da LLM');
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
+    const menu = screen.getByRole('dialog', { name: 'Menu da conta' });
+    expect(menu).toHaveTextContent('Configuração da LLM');
+    expect(menu).toHaveTextContent('Espaços');
+    await userEvent.click(screen.getByRole('button', { name: /Claro/ }));
+    expect(useThemeStore.getState().preference).toBe('light');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(screen.getByRole('button', { name: /Claro/ })).toHaveAttribute('aria-pressed', 'true');
+    useThemeStore.getState().setPreference('dark');
+  });
+
+  it('seletor de espaço só aparece com mais de um espaço (UX-W-33) e troca pelo menu', async () => {
+    const reload = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', { configurable: true, value: { ...originalLocation, reload } });
+    mockListarParticipacoes.mockResolvedValue([{ id: 'ws-1', nome: 'Família Araújo', meuPapel: 'Administrador' }]);
+    setUser();
+    const { unmount } = renderLayout();
+    await waitFor(() => expect(mockListarParticipacoes).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
+    expect(screen.getByText('Espaço: Família Araújo')).toBeInTheDocument();
+    expect(screen.queryByText('Trocar de espaço')).not.toBeInTheDocument();
+    unmount();
+
+    mockListarParticipacoes.mockResolvedValue([
+      { id: 'ws-1', nome: 'Família Araújo', meuPapel: 'Administrador' },
+      { id: 'ws-2', nome: 'Empresa', meuPapel: 'Membro' },
+    ]);
+    renderLayout();
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Empresa/ }));
+    await waitFor(() => expect(mockSelecionarWorkspace).toHaveBeenCalledWith('ws-2'));
+    expect(reload).toHaveBeenCalled();
+    expect(sessionStorage.getItem('shell-flash-message')).toBe('Espaço ativo atualizado');
+    Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+    sessionStorage.clear();
+  });
+
+  it('"Mais" na barra inferior abre o drawer (PROD-08), com Cadastros recolhido', async () => {
+    setUser();
+    renderLayout();
+    expect(screen.queryByLabelText('Abrir menu')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Mais opções do menu' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Menu' });
+    const cadastros = Array.from(drawer.querySelectorAll('button[aria-expanded]')).find((b) => b.textContent?.includes('Cadastros'));
+    expect(cadastros).toHaveAttribute('aria-expanded', 'false');
+    expect(drawer).toHaveTextContent('Sair');
+  });
+
+  it('favorita um item e mostra o grupo Favoritos no topo (PROD-04)', async () => {
+    renderLayout();
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar Faturas aos favoritos' }));
+    expect(screen.getByRole('heading', { name: 'Favoritos' })).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('sidebar-favoritos') ?? '[]')).toEqual(['/faturas']);
+  });
+
+  it('itens inativos usam tom neutro e todo item tem ícone próprio (UX-W-16)', () => {
+    renderLayout();
+    const links = Array.from(document.querySelectorAll('aside nav a'));
+    for (const link of links) {
+      const icon = link.querySelector('.material-symbols-outlined')?.textContent?.trim();
+      expect(icon).toBeTruthy();
+      expect(icon).not.toBe('circle');
+    }
+    const inativo = links.find((link) => link.getAttribute('href') === '/faturas');
+    expect(inativo?.className).toContain('text-on-surface-variant');
+  });
+
+  it('atalho ?lancar=1 abre o lançamento rápido e limpa a URL (UX-M-12)', async () => {
+    const { useLocation } = await import('react-router-dom');
+    vi.mocked(useLocation).mockReturnValue({ ...mockLocation, search: '?lancar=1' });
+    renderLayout();
+    expect(screen.getAllByTestId('quick-launch').some((b) => b.getAttribute('data-auto-open') === 'true')).toBe(true);
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/dashboard', search: '' }, { replace: true });
+    vi.mocked(useLocation).mockReturnValue(mockLocation);
   });
 
   it('toggles sidebar to collapsed when toggle button is clicked', async () => {
@@ -248,11 +334,12 @@ describe('NeonLedgerLayout', () => {
     expect(headings.length).toBeGreaterThan(0);
   });
 
-  it('esconde Chaves de API do menu para o Visualizador (SEG-09)', () => {
+  it('esconde Chaves de API do menu para o Visualizador (SEG-09)', async () => {
     useAuthStore.setState({
       currentUser: { userId: 'u-1', displayName: 'Ana', workspace: { id: 'ws-1', nome: 'Casa', papel: 'Visualizador' } } as never
     });
     const { unmount } = renderLayout();
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
     expect(screen.queryAllByRole('link', { name: /Chaves de API/ })).toHaveLength(0);
     unmount();
 
@@ -260,12 +347,14 @@ describe('NeonLedgerLayout', () => {
       currentUser: { userId: 'u-1', displayName: 'Ana', workspace: { id: 'ws-1', nome: 'Casa', papel: 'Membro' } } as never
     });
     renderLayout();
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
     expect(screen.queryAllByRole('link', { name: /Chaves de API/ }).length).toBeGreaterThan(0);
   });
 
-  it('renders bottom mobile navigation bar with Home link', () => {
+  it('renders bottom mobile navigation bar with Início link', () => {
     renderLayout();
-    expect(screen.getByText('Home')).toBeInTheDocument();
+    const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
+    expect(bottomNav).toHaveTextContent('Início');
   });
 
   it('marks the bottom nav item of the current route with aria-current', async () => {
@@ -275,7 +364,7 @@ describe('NeonLedgerLayout', () => {
     const bottomNav = screen.getByRole('navigation', { name: 'Navegação principal' });
     const current = bottomNav.querySelectorAll('[aria-current="page"]');
     expect(current).toHaveLength(1);
-    expect(current[0]).toHaveTextContent('Pagar');
+    expect(current[0]).toHaveTextContent('Lançamentos');
     vi.mocked(useLocation).mockReturnValue(mockLocation);
   });
 
@@ -298,7 +387,8 @@ describe('NeonLedgerLayout', () => {
   it('calls logoutSession and clears session on logout click', async () => {
     setUser();
     renderLayout();
-    const logoutBtn = screen.getByLabelText('Sair');
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
+    const logoutBtn = screen.getByRole('button', { name: 'Sair' });
     await userEvent.click(logoutBtn);
     await waitFor(() => {
       expect(mockLogoutSession).toHaveBeenCalled();
@@ -312,7 +402,8 @@ describe('NeonLedgerLayout', () => {
     setUser();
     mockLogoutSession.mockRejectedValueOnce(new Error('Network error'));
     renderLayout();
-    const logoutBtn = screen.getByLabelText('Sair');
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
+    const logoutBtn = screen.getByRole('button', { name: 'Sair' });
     await userEvent.click(logoutBtn);
     await waitFor(() => {
       expect(useAuthStore.getState().currentUser).toBeNull();
@@ -323,7 +414,8 @@ describe('NeonLedgerLayout', () => {
     setUser();
     mockLogoutSession.mockResolvedValueOnce(false);
     renderLayout();
-    await userEvent.click(screen.getByLabelText('Sair'));
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
     await waitFor(() => expect(useAuthStore.getState().currentUser).toBeNull());
     expect(mockNavigate).toHaveBeenCalledWith('/login', { replace: true });
     expect(isLogoutPendente()).toBe(true);
@@ -332,7 +424,8 @@ describe('NeonLedgerLayout', () => {
   it('logout confirmado não deixa bloqueio de renovação', async () => {
     setUser();
     renderLayout();
-    await userEvent.click(screen.getByLabelText('Sair'));
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
     await waitFor(() => expect(useAuthStore.getState().currentUser).toBeNull());
     expect(isLogoutPendente()).toBe(false);
   });

@@ -1,12 +1,20 @@
 import React from 'react';
 import { formatCurrencyBRL } from '../../../shared/currency';
+import { pluralize } from '../../../shared/format';
 
 interface KpiCardProps {
   label: string;
-  value: number;
+  /** `null` quando o dado não está disponível (falha de carga): mostra "—", nunca R$ 0,00 (UX-W-05). */
+  value: number | null;
   icon: string;
   color: 'primary' | 'error' | 'secondary' | 'neutral';
   supportText?: string;
+}
+
+function valueColor(color: KpiCardProps['color'], value: number | null) {
+  if (value === null) return 'text-on-surface-variant';
+  if (color === 'primary') return value < 0 ? 'text-error' : 'text-primary';
+  return 'text-on-surface';
 }
 
 const KpiCard: React.FC<KpiCardProps> = ({ 
@@ -24,7 +32,7 @@ const KpiCard: React.FC<KpiCardProps> = ({
   };
 
   return (
-    <div className="totalizador-card p-3 sm:p-6 sm:min-h-[148px] flex flex-col group">
+    <div className="rounded-card border border-on-surface/5 bg-surface-container-low transition-colors hover:border-on-surface/10 p-3 sm:p-6 sm:min-h-[148px] flex flex-col group">
       <div className="flex justify-between items-start gap-2">
         <span className="text-[11px] sm:text-xs uppercase tracking-wide text-on-surface-variant font-bold">
           {label}
@@ -37,8 +45,8 @@ const KpiCard: React.FC<KpiCardProps> = ({
         </span>
       </div>
       <div className="mt-1.5 sm:mt-4">
-        <p className={`text-lg sm:text-2xl lg:text-3xl font-headline font-bold leading-tight break-words ${color === 'primary' ? 'text-primary neon-glow' : 'text-on-surface'}`}>
-          {formatCurrencyBRL(value)}
+        <p className={`text-lg sm:text-2xl lg:text-3xl font-headline font-bold leading-tight break-words ${valueColor(color, value)}`}>
+          {value === null ? '—' : formatCurrencyBRL(value)}
         </p>
 
         {supportText && (
@@ -52,11 +60,13 @@ const KpiCard: React.FC<KpiCardProps> = ({
 };
 
 interface DashboardKpiGridProps {
-  saldoAtual: number;
-  totalAPagar: number;
-  totalAReceber: number;
-  saldoProjetado: number;
+  saldoAtual: number | null;
+  totalAPagar: number | null;
+  totalAReceber: number | null;
+  saldoProjetado: number | null;
   numContasPendentes: number;
+  /** Mostrando dados do mês anterior enquanto o novo carrega (UX-W-06). */
+  updating?: boolean;
 }
 
 export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
@@ -64,10 +74,14 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
   totalAPagar,
   totalAReceber,
   saldoProjetado,
-  numContasPendentes
+  numContasPendentes,
+  updating = false
 }) => {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-6">
+    <div
+      aria-busy={updating || undefined}
+      className={`grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-6 transition-opacity ${updating ? 'opacity-60' : ''}`}
+    >
       <KpiCard
         label="Saldo Atual"
         value={saldoAtual}
@@ -79,7 +93,7 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
         value={totalAPagar}
         icon="payments"
         color="error"
-        supportText={`${numContasPendentes} contas pendentes`}
+        supportText={totalAPagar === null ? undefined : `${pluralize(numContasPendentes, 'conta pendente', 'contas pendentes')}`}
       />
       <KpiCard
         label="A Receber"

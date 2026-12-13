@@ -12,7 +12,7 @@ function ScenarioCard({ scenario, recommended }: { scenario: SimulationScenario;
   return (
     <article
       className={`rounded-2xl border p-4 sm:p-6 ${
-        recommended ? 'border-primary/40 bg-primary/5' : 'border-white/6 bg-surface-container-low'
+        recommended ? 'border-primary/40 bg-primary/5' : 'border-on-surface/6 bg-surface-container-low'
       }`}
     >
       <div className="mb-3 flex items-center gap-2">
@@ -71,7 +71,7 @@ function ImpactBar({ label, value, max, color }: { label: string; value: number;
         <span>{label}</span>
         <span>{pct.toFixed(0)}%</span>
       </div>
-      <div className="h-2 w-full rounded-full bg-white/10">
+      <div className="h-2 w-full rounded-full bg-on-surface/10">
         <div className={`h-2 rounded-full ${color}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -142,7 +142,7 @@ export function SimuladorCompraPage() {
       }
       summaryColumns={3}
     >
-      <section className="mb-6 rounded-2xl border border-white/6 bg-surface-container-low p-4 sm:p-6">
+      <section className="mb-6 rounded-2xl border border-on-surface/6 bg-surface-container-low p-4 sm:p-6">
         <h2 className="mb-4 text-base font-semibold text-on-surface">Dados da compra</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
@@ -151,7 +151,7 @@ export function SimuladorCompraPage() {
             </label>
             <CurrencyInput
               id="sim-valor"
-              className="w-full rounded-lg border border-white/10 bg-surface-container px-3 py-2 text-on-surface outline-none focus:border-primary"
+              className="w-full rounded-lg border border-on-surface/10 bg-surface-container px-3 py-2 text-on-surface outline-none focus:border-primary"
               placeholder="R$ 0,00"
               value={valor}
               onChange={setValor}
@@ -164,7 +164,7 @@ export function SimuladorCompraPage() {
             </label>
             <select
               id="sim-parcelas"
-              className="w-full rounded-lg border border-white/10 bg-surface-container px-3 py-2 text-on-surface outline-none focus:border-primary"
+              className="w-full rounded-lg border border-on-surface/10 bg-surface-container px-3 py-2 text-on-surface outline-none focus:border-primary"
               value={parcelas}
               onChange={e => setParcelas(Number(e.target.value))}
             >
@@ -181,7 +181,7 @@ export function SimuladorCompraPage() {
               id="sim-juros"
               type="text"
               inputMode="decimal"
-              className="w-full rounded-lg border border-white/10 bg-surface-container px-3 py-2 text-on-surface outline-none focus:border-primary"
+              className="w-full rounded-lg border border-on-surface/10 bg-surface-container px-3 py-2 text-on-surface outline-none focus:border-primary"
               placeholder="0"
               value={taxaJuros}
               onChange={handleTaxaChange}
@@ -221,7 +221,7 @@ export function SimuladorCompraPage() {
             </section>
           )}
 
-          <section className="mb-6 rounded-2xl border border-white/6 bg-surface-container-low p-4 sm:p-6">
+          <section className="mb-6 rounded-2xl border border-on-surface/6 bg-surface-container-low p-4 sm:p-6">
             <h2 className="mb-4 text-base font-semibold text-on-surface">Impacto no orçamento</h2>
             <ImpactBar
               label="À vista — comprometimento"
@@ -257,7 +257,7 @@ export function SimuladorCompraPage() {
       )}
 
       {parsedValor <= 0 && !dadosComErro && (
-        <div className="rounded-2xl border border-white/6 bg-surface-container-low p-6 text-center text-on-surface-variant">
+        <div className="rounded-2xl border border-on-surface/6 bg-surface-container-low p-6 text-center text-on-surface-variant">
           Informe o valor da compra para iniciar a simulação.
         </div>
       )}

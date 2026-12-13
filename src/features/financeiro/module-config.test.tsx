@@ -334,8 +334,10 @@ describe('financeiro module config', () => {
       valorTotal: 130
     });
 
-    expect(summary?.map((item) => item.key)).toEqual(['registros', 'total-pendente', 'total-hoje', 'total-liquidado', 'valor-total']);
-    expect(summary?.[1].tone).toBe('danger');
+    // UX-W-14: faixa compacta com 3 KPIs; a contagem vira legenda do "Pendente".
+    expect(summary?.map((item) => item.key)).toEqual(['total-pendente', 'total-hoje', 'total-liquidado']);
+    expect(summary?.[0].tone).toBe('danger');
+    expect(summary?.[0].caption).toBe('2 registros no filtro');
   });
 
   it('keeps direct service delegates wired for recurring actions', async () => {

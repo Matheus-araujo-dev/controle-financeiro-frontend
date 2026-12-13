@@ -227,7 +227,7 @@ export function DateInput({
     <div
       ref={popupRef}
       style={popupStyle}
-      className={`z-[9999] overflow-hidden rounded-xl border border-white/10 bg-surface-container-high shadow-2xl ${
+      className={`z-[9999] overflow-hidden rounded-xl border border-on-surface/10 bg-surface-container-high shadow-2xl ${
         mode === 'month' ? 'min-w-[280px]' : ''
       }`}
     >
@@ -430,8 +430,8 @@ export function DateInput({
   return (
     <div ref={rootRef} className="relative w-full">
       <div
-        className={`${className} flex w-full items-stretch overflow-hidden rounded-xl bg-surface-container ring-1 ring-white/5 transition-all ${compact ? 'h-11' : 'min-h-[54px]'} ${
-          open ? 'ring-2 ring-primary/40' : 'hover:ring-white/10'
+        className={`${className} flex w-full items-stretch overflow-hidden rounded-xl bg-surface-container ring-1 ring-on-surface/5 transition-all ${compact ? 'h-11' : 'min-h-[54px]'} ${
+          open ? 'ring-2 ring-primary/40' : 'hover:ring-on-surface/10'
         } ${disabled ? 'opacity-60' : ''}`}
       >
         <input
@@ -464,7 +464,7 @@ export function DateInput({
           aria-label={`Abrir calendário${ariaLabel ? ` — ${ariaLabel}` : ''}`}
           aria-expanded={open}
           onClick={() => { if (!disabled) setOpen((c) => !c); }}
-          className="flex w-11 shrink-0 items-center justify-center border-l border-white/5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary disabled:cursor-not-allowed"
+          className="flex w-11 shrink-0 items-center justify-center border-l border-on-surface/5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary disabled:cursor-not-allowed"
         >
           <span aria-hidden="true" className="material-symbols-outlined text-base">
             {mode === 'date' ? 'calendar_month' : 'date_range'}

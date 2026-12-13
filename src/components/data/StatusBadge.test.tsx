@@ -11,6 +11,15 @@ describe('StatusBadge', () => {
       </>
     );
     expect(screen.getByText('Info').className).not.toBe(screen.getByText('Ok').className);
+    expect(screen.getByText('Info').className).toContain('text-info');
+  });
+
+  it('todos os tons usam tokens do tema, não a paleta padrão do Tailwind (UX-W-03)', () => {
+    const tones = ['success', 'neutral', 'danger', 'warning', 'info'] as const;
+    render(<>{tones.map((tone) => <StatusBadge key={tone} label={tone} tone={tone} />)}</>);
+    for (const tone of tones) {
+      expect(screen.getByText(tone).className).not.toMatch(/(amber|sky|red|emerald|green)-\d/);
+    }
   });
 });
 

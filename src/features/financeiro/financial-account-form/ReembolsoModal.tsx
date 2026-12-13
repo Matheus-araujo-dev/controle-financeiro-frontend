@@ -132,9 +132,9 @@ export function ReembolsoModal({
       aria-label="Gerar reembolso"
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-white/10 bg-surface-container-low shadow-2xl">
+      <div className="w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-on-surface/10 bg-surface-container-low shadow-2xl">
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-white/8 bg-surface-container-low px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-on-surface/8 bg-surface-container-low px-5 py-4">
           <div className="flex items-center gap-2.5">
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary">
               <span className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>receipt_long</span>
@@ -147,7 +147,7 @@ export function ReembolsoModal({
           <button
             type="button"
             aria-label="Fechar"
-            className="grid h-8 w-8 place-items-center rounded-xl text-on-surface-variant transition-colors hover:bg-white/8"
+            className="grid h-8 w-8 place-items-center rounded-xl text-on-surface-variant transition-colors hover:bg-on-surface/8"
             onClick={onClose}
           >
             <span className="material-symbols-outlined text-xl">close</span>
@@ -174,14 +174,14 @@ export function ReembolsoModal({
               ref={valorInputRef}
               value={valorTotal}
               onChange={setValorTotal}
-              className="w-full rounded-xl border border-white/12 bg-surface-container px-3 py-2.5 text-sm font-mono text-on-surface outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/30"
+              className="w-full rounded-xl border border-on-surface/12 bg-surface-container px-3 py-2.5 text-sm font-mono text-on-surface outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/30"
               placeholder="0,00"
             />
           </div>
 
           {/* Parcelar igual — only when original has multiple parcelas */}
           {quantidadeParcelas > 1 && (
-            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-white/8 bg-surface-container px-4 py-3">
+            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-on-surface/8 bg-surface-container px-4 py-3">
               <input
                 type="checkbox"
                 checked={parcelarIgual}
@@ -282,7 +282,7 @@ export function ReembolsoModal({
               value={descricaoReembolso}
               onChange={(e) => setDescricaoReembolso(e.target.value)}
               maxLength={200}
-              className="w-full rounded-xl border border-white/12 bg-surface-container px-3 py-2.5 text-sm text-on-surface outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/30"
+              className="w-full rounded-xl border border-on-surface/12 bg-surface-container px-3 py-2.5 text-sm text-on-surface outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/30"
             />
           </div>
 
@@ -308,7 +308,7 @@ export function ReembolsoModal({
               onChange={(e) => setObservacao(e.target.value)}
               rows={2}
               maxLength={500}
-              className="w-full resize-none rounded-xl border border-white/12 bg-surface-container px-3 py-2.5 text-sm text-on-surface outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/30"
+              className="w-full resize-none rounded-xl border border-on-surface/12 bg-surface-container px-3 py-2.5 text-sm text-on-surface outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/30"
             />
           </div>
 

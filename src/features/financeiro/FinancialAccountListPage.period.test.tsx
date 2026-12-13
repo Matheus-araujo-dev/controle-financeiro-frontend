@@ -97,6 +97,8 @@ describe('PROD-01: Period selector presets', () => {
   }
 
   beforeEach(() => {
+    // Os testes interagem com todos os filtros: abre "Mais filtros" (PROD-05).
+    localStorage.setItem('filter-card-expanded', '1');
     queryClient = createTestQueryClient();
     sessionStorage.clear();
   });
@@ -317,6 +319,8 @@ describe('PROD-02: Export filter parity', () => {
   }
 
   beforeEach(() => {
+    // Os testes interagem com todos os filtros: abre "Mais filtros" (PROD-05).
+    localStorage.setItem('filter-card-expanded', '1');
     queryClient = createTestQueryClient();
     sessionStorage.clear();
     vi.mocked(downloadRichExport).mockClear();

@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ErrorBoundary } from './ErrorBoundary';
+import { ErrorBoundary, RouteErrorBoundary } from './ErrorBoundary';
 
 function ThrowError({ shouldThrow }: { shouldThrow: boolean }) {
   if (shouldThrow) throw new Error('Erro controlado de teste');
@@ -32,7 +32,9 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
     expect(screen.getByText('Algo deu errado')).toBeInTheDocument();
-    expect(screen.getByText('Erro controlado de teste')).toBeInTheDocument();
+    expect(screen.getByText(/Ocorreu um erro inesperado nesta página/)).toBeInTheDocument();
+    // Detalhe técnico só em desenvolvimento, recolhido (UX-W-30).
+    expect(screen.getByText('Erro controlado de teste').closest('details')).not.toBeNull();
     expect(screen.getByRole('button', { name: /Recarregar página/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Tentar novamente/i })).toBeInTheDocument();
   });
@@ -77,5 +79,45 @@ describe('ErrorBoundary', () => {
     await userEvent.click(screen.getByRole('button', { name: /Tentar novamente/i }));
 
     expect(screen.getByText('Conteúdo normal')).toBeInTheDocument();
+  });
+
+  it('em produção não mostra error.message cru', () => {
+    vi.stubEnv('DEV', false);
+    render(
+      <ErrorBoundary>
+        <ThrowError shouldThrow />
+      </ErrorBoundary>
+    );
+    expect(screen.queryByText('Erro controlado de teste')).not.toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
+
+  it('RouteErrorBoundary mantém o restante da tela e reseta ao trocar de rota', () => {
+    let shouldThrow = true;
+    function Page() {
+      if (shouldThrow) throw new Error('falha na página');
+      return <div>Página nova</div>;
+    }
+    const { rerender } = render(
+      <div>
+        <p>Shell</p>
+        <RouteErrorBoundary resetKey="/a">
+          <Page />
+        </RouteErrorBoundary>
+      </div>
+    );
+    expect(screen.getByText('Shell')).toBeInTheDocument();
+    expect(screen.getByText('Algo deu errado')).toBeInTheDocument();
+
+    shouldThrow = false;
+    rerender(
+      <div>
+        <p>Shell</p>
+        <RouteErrorBoundary resetKey="/b">
+          <Page />
+        </RouteErrorBoundary>
+      </div>
+    );
+    expect(screen.getByText('Página nova')).toBeInTheDocument();
   });
 });

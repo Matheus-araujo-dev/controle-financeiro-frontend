@@ -17,6 +17,7 @@ import { formatDateBR } from '../../shared/date';
 import type { ImportacaoWhatsappDetalhe, ItemImportadoWhatsapp } from '../../types/importacoes-whatsapp';
 import { loadAllPages } from '../../shared/load-all-pages';
 import { parsePayload } from './suggestion-payload';
+import './importacao-review.css';
 
 type SelectOption = {
   label: string;

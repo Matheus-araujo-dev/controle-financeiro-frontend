@@ -16,7 +16,7 @@ import { ExportButton } from '../../components/data/ExportButton';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
-import { isPwa } from '../../shared/export/isPwa';
+import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { STYLE } from '../../shared/export/workbook';
 import { fetchAllRows } from '../../shared/export/exportListing';
 import {
@@ -152,7 +152,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-lg rounded-3xl border border-white/10 bg-surface-container-low p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
+      <div className="mx-4 w-full max-w-lg rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
         <div className="mb-5 flex items-center justify-between">
           <h2 className="font-headline text-xl font-extrabold text-on-surface">
             {isEditing ? 'Editar investimento' : 'Novo investimento'}
@@ -160,7 +160,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="grid h-9 w-9 place-items-center rounded-xl text-on-surface-variant hover:bg-white/10"
+            className="grid h-9 w-9 place-items-center rounded-xl text-on-surface-variant hover:bg-on-surface/10"
           >
             <span className="material-symbols-outlined text-lg">close</span>
           </button>
@@ -176,7 +176,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
               value={form.nome}
               onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))}
               placeholder="Ex: Tesouro SELIC 2027"
-              className="w-full rounded-xl border border-white/10 bg-surface-container px-4 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
+              className="w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
             />
           </div>
           <div>
@@ -186,7 +186,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
               value={form.emissor}
               onChange={(e) => setForm((f) => ({ ...f, emissor: e.target.value }))}
               placeholder="Ex: Tesouro Nacional"
-              className="w-full rounded-xl border border-white/10 bg-surface-container px-4 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
+              className="w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -216,7 +216,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
                 value={form.valorInvestido}
                 onChange={(v) => setForm((f) => ({ ...f, valorInvestido: v }))}
                 placeholder="R$ 0,00"
-                className="h-10 w-full rounded-xl border border-white/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+                className="h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
               />
             </div>
           )}
@@ -227,7 +227,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
                 <DateInput
                   value={form.dataAplicacao}
                   onChange={(v) => setForm((f) => ({ ...f, dataAplicacao: v ?? '' }))}
-                  className="h-10 w-full rounded-xl border border-white/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+                  className="h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
                 />
               </div>
             )}
@@ -236,7 +236,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
               <DateInput
                 value={form.dataVencimento}
                 onChange={(v) => setForm((f) => ({ ...f, dataVencimento: v ?? '' }))}
-                className="h-10 w-full rounded-xl border border-white/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+                className="h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
               />
             </div>
           </div>
@@ -249,7 +249,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
               value={form.taxaAnual ?? ''}
               onChange={(e) => setForm((f) => ({ ...f, taxaAnual: e.target.value ? Number(e.target.value) : null }))}
               placeholder="Ex: 11.75"
-              className="h-10 w-full rounded-xl border border-white/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+              className="h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
             />
           </div>
           {!isEditing && (
@@ -294,7 +294,7 @@ function AtualizarValorModal({ inv, onClose, onSaved }: { inv: InvestimentoResum
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-sm rounded-3xl border border-white/10 bg-surface-container-low p-6 shadow-2xl">
+      <div className="mx-4 w-full max-w-sm rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl">
         <h2 className="mb-4 font-headline text-lg font-extrabold text-on-surface">Atualizar valor atual</h2>
         <p className="mb-4 text-sm text-on-surface-variant">
           Aplicado: <span className="font-bold text-primary">{formatCurrencyBRL(inv.valorInvestido)}</span>
@@ -303,7 +303,7 @@ function AtualizarValorModal({ inv, onClose, onSaved }: { inv: InvestimentoResum
         <CurrencyInput
           value={valor}
           onChange={setValor}
-          className="mb-4 h-10 w-full rounded-xl border border-white/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+          className="mb-4 h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
         />
         <div className="flex gap-3">
           <Button type="button" variant="ghost" onClick={onClose} className="flex-1">
@@ -344,14 +344,14 @@ function EncerrarModal({ inv, onClose, onSaved }: { inv: InvestimentoResumo; onC
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-sm rounded-3xl border border-white/10 bg-surface-container-low p-6 shadow-2xl">
+      <div className="mx-4 w-full max-w-sm rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl">
         <h2 className="mb-1 font-headline text-lg font-extrabold text-on-surface">Encerrar investimento</h2>
         <p className="mb-4 text-xs text-on-surface-variant">Informe o valor de resgate para encerrar definitivamente.</p>
         {error && <div className="mb-3 rounded-xl border border-error/20 bg-error/10 p-3 text-sm text-error">{error}</div>}
         <CurrencyInput
           value={valor}
           onChange={setValor}
-          className="mb-4 h-10 w-full rounded-xl border border-white/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+          className="mb-4 h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
         />
         <div className="flex gap-3">
           <Button type="button" variant="ghost" onClick={onClose} className="flex-1">
@@ -403,7 +403,7 @@ function InvestimentoActions({
           <button
             type="button"
             onClick={onEditar}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-container px-3 py-1.5 text-xs font-bold text-on-surface-variant hover:border-primary/20 hover:text-primary"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-on-surface/10 bg-surface-container px-3 py-1.5 text-xs font-bold text-on-surface-variant hover:border-primary/20 hover:text-primary"
           >
             <span className="material-symbols-outlined text-sm">edit</span>
             Editar
@@ -640,7 +640,7 @@ export function InvestimentosPage() {
               columns={[]}
               filename="investimentos"
               label="PDF"
-              onExport={(rows) => (isPwa() ? handleMobileExport(rows) : handlePdfExport(rows))}
+              onExport={(rows) => (prefersCompactReport() ? handleMobileExport(rows) : handlePdfExport(rows))}
             />
             <Button
               type="button"
@@ -682,12 +682,12 @@ export function InvestimentosPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar investimento..."
-                className="h-10 min-w-[200px] flex-1 rounded-xl border border-white/10 bg-surface-container px-4 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
+                className="h-10 min-w-[200px] flex-1 rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
               />
               <select
                 value={tipoFiltro}
                 onChange={(e) => setTipoFiltro(e.target.value)}
-                className="h-10 rounded-xl border border-white/10 bg-surface-container px-3 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+                className="h-10 rounded-xl border border-on-surface/10 bg-surface-container px-3 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
               >
                 <option value="">Todos os tipos</option>
                 {tipoOptions.map((o) => (
@@ -699,10 +699,10 @@ export function InvestimentosPage() {
               <button
                 type="button"
                 onClick={() => setShowEncerrados((v) => !v)}
-                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${showEncerrados ? 'border-primary/30 bg-primary/15 text-primary' : 'border-white/10 bg-surface-container text-on-surface-variant hover:border-primary/20 hover:text-primary'}`}
+                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${showEncerrados ? 'border-primary/30 bg-primary/15 text-primary' : 'border-on-surface/10 bg-surface-container text-on-surface-variant hover:border-primary/20 hover:text-primary'}`}
               >
                 <span className="material-symbols-outlined text-sm">visibility</span>
-                {showEncerrados ? 'Ocultando encerrados' : 'Ver encerrados'}
+                {showEncerrados ? 'Ocultar encerrados' : 'Ver encerrados'}
               </button>
             </div>
           </div>

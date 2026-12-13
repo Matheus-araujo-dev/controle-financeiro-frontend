@@ -26,7 +26,7 @@ import { formatDateBR, formatMonthYearBR } from '../../shared/date';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
-import { isPwa } from '../../shared/export/isPwa';
+import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { STYLE } from '../../shared/export/workbook';
 import type { CartaoResumo } from '../../types/cadastros';
 import type { FaturaFilters, FaturaResumo, StatusFaturaCodigo } from '../../types/financeiro';
@@ -276,7 +276,7 @@ export function FaturasPage() {
             Importar PDF
           </Button>
           <ExportButton fetchPage={fetchPageTyped} filters={filters} columns={[]} filename="faturas" label="XLSX" onExport={handleXlsxExport} />
-          <ExportButton fetchPage={fetchPageTyped} filters={filters} columns={[]} filename="faturas" label="PDF" onExport={(rows) => isPwa() ? handleMobileExport(rows) : handlePdfExport(rows)} />
+          <ExportButton fetchPage={fetchPageTyped} filters={filters} columns={[]} filename="faturas" label="PDF" onExport={(rows) => prefersCompactReport() ? handleMobileExport(rows) : handlePdfExport(rows)} />
         </div>
       }
       summaryColumns={4}
@@ -410,7 +410,7 @@ export function FaturasPage() {
         </div>
       ) : null}
 
-      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-white/5">
+      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-on-surface/5">
         <AppDataTable
           rowKey="id"
           loading={isFetching}
@@ -429,7 +429,7 @@ export function FaturasPage() {
               mobileRole: 'title',
               render: (value, record: FaturaResumo) => (
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-sm font-semibold text-white">{formatMonthYearBR(String(value))}</span>
+                  <span className="text-sm font-semibold text-on-surface">{formatMonthYearBR(String(value))}</span>
                   <span className="text-xs text-on-surface-variant">Fechamento {formatDateBR(record.dataFechamento)}</span>
                 </div>
               )
@@ -453,7 +453,7 @@ export function FaturasPage() {
 
                 return (
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-sm font-semibold text-white">
+                    <span className="text-sm font-semibold text-on-surface">
                       {String(value)}
                       {cartao?.numeroFinal ? ` •••• ${cartao.numeroFinal}` : ''}
                     </span>
@@ -472,7 +472,7 @@ export function FaturasPage() {
               render: (value, record: FaturaResumo) => (
                 <span
                   className={`text-sm font-headline font-bold ${
-                    record.statusCodigo === 'ABERTA' ? 'text-primary' : 'text-white'
+                    record.statusCodigo === 'ABERTA' ? 'text-primary' : 'text-on-surface'
                   }`}
                 >
                   {formatCurrencyBRL(Number(value))}

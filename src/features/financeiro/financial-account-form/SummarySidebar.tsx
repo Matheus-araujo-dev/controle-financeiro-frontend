@@ -209,7 +209,7 @@ function ContaVinculadaPropagateDialog({
     >
       <div className="mb-6 space-y-2">
         {diff.map((item) => (
-          <div key={item.key} className="rounded-xl border border-white/8 bg-surface-container px-4 py-3">
+          <div key={item.key} className="rounded-xl border border-on-surface/8 bg-surface-container px-4 py-3">
             <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">{item.label}</p>
             <div className="mt-1 flex items-center gap-2 text-sm">
               <span className="text-on-surface-variant line-through">{item.from}</span>
@@ -463,7 +463,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
                   <button
                     key={c.id}
                     type="button"
-                    className="flex w-full items-center justify-between rounded-xl px-2 py-1.5 text-left text-xs transition-colors hover:bg-white/6"
+                    className="flex w-full items-center justify-between rounded-xl px-2 py-1.5 text-left text-xs transition-colors hover:bg-on-surface/6"
                     onClick={() => navigate(`${isPagar ? '/contas-pagar' : '/contas-receber'}/${c.id}`)}
                   >
                     <span className="truncate text-on-surface font-medium">{c.pessoaNome}</span>
@@ -497,7 +497,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
                   <button
                     key={c.id}
                     type="button"
-                    className="flex w-full items-center justify-between rounded-xl px-2 py-1.5 text-left text-xs transition-colors hover:bg-white/6"
+                    className="flex w-full items-center justify-between rounded-xl px-2 py-1.5 text-left text-xs transition-colors hover:bg-on-surface/6"
                     onClick={() => navigate(`/contas-receber/${c.id}`)}
                   >
                     <span className="truncate text-on-surface font-medium">{c.pessoaNome}</span>

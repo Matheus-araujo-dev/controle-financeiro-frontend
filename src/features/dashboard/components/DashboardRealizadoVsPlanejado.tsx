@@ -39,9 +39,9 @@ export function DashboardRealizadoVsPlanejado({ contasGerenciais, orcamento }: P
   const temMeta = items.some((i) => i.meta !== null);
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-white/5 bg-surface-container-low p-6">
+    <div className="flex flex-col gap-4 rounded-3xl border border-on-surface/5 bg-surface-container-low p-6">
       <div className="flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-xl border border-white/5 bg-surface-container text-primary">
+        <div className="grid h-10 w-10 place-items-center rounded-xl border border-on-surface/5 bg-surface-container text-primary">
           <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>savings</span>
         </div>
         <div>
@@ -67,7 +67,7 @@ export function DashboardRealizadoVsPlanejado({ contasGerenciais, orcamento }: P
               </div>
               {item.meta !== null && item.pct !== null ? (
                 <>
-                  <div className="h-2 overflow-hidden rounded-full bg-white/5">
+                  <div className="h-2 overflow-hidden rounded-full bg-on-surface/5">
                     <div
                       className={`h-full transition-all ${getBarColor(item.pct)}`}
                       style={{ width: `${Math.min(item.pct, 100)}%` }}
@@ -80,7 +80,7 @@ export function DashboardRealizadoVsPlanejado({ contasGerenciais, orcamento }: P
                   </div>
                 </>
               ) : (
-                <div className="h-2 overflow-hidden rounded-full bg-white/5">
+                <div className="h-2 overflow-hidden rounded-full bg-on-surface/5">
                   <div className="h-full bg-on-surface-variant/30" style={{ width: '100%' }} />
                 </div>
               )}

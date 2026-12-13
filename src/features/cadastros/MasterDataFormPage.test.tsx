@@ -39,6 +39,47 @@ describe('MasterDataFormPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: option }));
   }
 
+  it('mantém o salvar habilitado e mostra os erros ao enviar vazio (UX-W-09)', async () => {
+    const create = vi.fn();
+    render(
+      <MemoryRouter initialEntries={['/pessoas/novo']}>
+        <Routes>
+          <Route
+            path="/pessoas/novo"
+            element={
+              <MasterDataFormPage
+                config={{
+                  key: 'pessoas',
+                  title: 'Pessoas',
+                  singularTitle: 'Pessoa',
+                  routeBase: '/pessoas',
+                  emptyMessage: 'Vazio',
+                  columns: [],
+                  filters: [],
+                  fields: [{ name: 'nome', label: 'Nome', kind: 'text' }],
+                  schema: z.object({ nome: z.string().min(1, 'Informe o nome.') }),
+                  defaultFilters: {},
+                  defaultValues: { nome: '' },
+                  list: vi.fn(),
+                  detail: vi.fn(),
+                  create,
+                  update: vi.fn(),
+                  toFormValues: vi.fn()
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const submit = screen.getByRole('button', { name: 'Confirmar Cadastro' });
+    expect(submit).toBeEnabled();
+    await submitCreate();
+    expect(await screen.findByText('Informe o nome.')).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+  }, 40000);
+
   it('submits creation payloads', async () => {
     const create = vi.fn().mockResolvedValue({});
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ComboBox } from '../../components/forms/ComboBox';
-import { NeonBadge } from '../../components/neon-ledger/NeonBadge';
+import { StatusBadge } from '../../components/data/StatusBadge';
 import { Button } from '../../components/ui/Button';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
@@ -170,14 +170,14 @@ export function ConciliacaoFaturaGrid({
   function renderConferencia(item: ItemFaturaConciliacao) {
     const escolha = escolhas[item.id];
     if (item.status !== 'Pendente' || escolha?.concluido)
-      return <NeonBadge variant="primary">{item.status === 'Ignorado' || escolha?.ignorado ? 'Ignorado' : 'Conciliado'}</NeonBadge>;
+      return <StatusBadge tone="success" label={item.status === 'Ignorado' || escolha?.ignorado ? 'Ignorado' : 'Conciliado'} />;
     const conta = session.contasSistema.find((x) => x.id === escolha?.contaId);
-    if (escolha?.contaId === 'novo') return <NeonBadge variant="warning">Novo lançamento</NeonBadge>;
-    if (escolha?.contaId === 'ignorar') return <NeonBadge variant="neutral">Será ignorado</NeonBadge>;
+    if (escolha?.contaId === 'novo') return <StatusBadge tone="warning" label="Novo lançamento" />;
+    if (escolha?.contaId === 'ignorar') return <StatusBadge tone="neutral" label="Será ignorado" />;
     if (!conta) return <span className="text-on-surface-variant text-xs">Sem vínculo</span>;
     const centavos = Math.round(item.valor * 100) - Math.round(conta.valor * 100);
     return centavos === 0 ? (
-      <NeonBadge variant="neutral">Mesmo valor</NeonBadge>
+      <StatusBadge tone="neutral" label="Mesmo valor" />
     ) : (
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm">Dif: {formatCurrencyBRL(centavos / 100)}</span>

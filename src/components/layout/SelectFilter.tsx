@@ -44,10 +44,10 @@ export function SelectFilter({ options, value, onChange, placeholder = 'Todos', 
         aria-label={ariaLabel}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex h-11 w-full items-center gap-2 rounded-2xl border border-white/5 bg-surface-container px-3 text-left transition-colors hover:border-primary/30 hover:bg-surface-container-high focus:outline-none focus-visible:border-primary/60"
+        className="flex h-11 w-full items-center gap-2 rounded-2xl border border-on-surface/5 bg-surface-container px-3 text-left transition-colors hover:border-primary/30 hover:bg-surface-container-high focus:outline-none focus-visible:border-primary/60"
       >
         {icon && <span className="shrink-0 text-sm text-on-surface-variant">{icon}</span>}
-        <span className={`flex-1 truncate text-sm ${hasValue ? 'text-white' : 'text-on-surface-variant/70'}`}>
+        <span className={`flex-1 truncate text-sm ${hasValue ? 'text-on-surface' : 'text-on-surface-variant/70'}`}>
           {selected ? selected.label : placeholder}
         </span>
         <span className="shrink-0 text-on-surface-variant">
@@ -56,7 +56,7 @@ export function SelectFilter({ options, value, onChange, placeholder = 'Todos', 
       </button>
 
       {open && (
-        <div className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-2xl border border-white/10 bg-surface-container-high p-1 shadow-xl">
+        <div className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-2xl border border-on-surface/10 bg-surface-container-high p-1 shadow-xl">
           {options.map((option) => {
             const active = option.value === value;
             return (

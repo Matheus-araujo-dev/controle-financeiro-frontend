@@ -115,6 +115,8 @@ describe('FinancialAccountListPage', () => {
   }
 
   beforeEach(() => {
+    // Os testes interagem com todos os filtros: abre "Mais filtros" (PROD-05).
+    localStorage.setItem('filter-card-expanded', '1');
     queryClient = createTestQueryClient();
     sessionStorage.clear();
   });
@@ -302,7 +304,8 @@ describe('FinancialAccountListPage', () => {
 
     expect(await screen.findByText('Plano funerário')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Liquidar' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Detalhes/Editar' })).not.toBeInTheDocument();
+    // UX-W-07: conta liquidada mantém o acesso ao detalhe ao lado do estorno.
+    expect(screen.getByRole('button', { name: 'Ver detalhes' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Estornar' }));
 

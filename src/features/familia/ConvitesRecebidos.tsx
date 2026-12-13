@@ -117,7 +117,7 @@ export function ConvitesRecebidos({ onAceito, onIrParaEspaco, faixaMobile }: Con
             {erro}
           </p>
         ) : null}
-        <ul className="divide-y divide-white/5">
+        <ul className="divide-y divide-on-surface/5">
           {pendentes.map((convite) => (
             <li key={convite.id} className="flex flex-wrap items-center gap-3 py-3">
               <div className="min-w-0 flex-1">

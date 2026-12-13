@@ -10,7 +10,7 @@ import { formatCurrencyBRL } from '../../../shared/currency';
 import { downloadRichExport, type RichColumn } from '../../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../../shared/export/printReport';
 import { openMobilePrintReport } from '../../../shared/export/printReportMobile';
-import { isPwa } from '../../../shared/export/isPwa';
+import { prefersCompactReport } from '../../../shared/export/prefersCompactReport';
 import { STYLE } from '../../../shared/export/workbook';
 import type { OrcamentoCompetencia, OrcamentoItem } from '../../../types/orcamento';
 
@@ -71,7 +71,7 @@ function OrcamentoRow({ item, saving, onSalvarMeta }: OrcamentoRowProps) {
   const metaCalculada = !item.aceitaLancamentos;
 
   return (
-    <div className="bg-surface-container border border-white/5 rounded-2xl p-4 flex flex-col gap-3">
+    <div className="bg-surface-container border border-on-surface/5 rounded-2xl p-4 flex flex-col gap-3">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-bold text-on-surface truncate">
@@ -345,15 +345,15 @@ export function OrcamentoPage() {
               <button
                 type="button"
                 onClick={handleXlsxExport}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-container px-3 py-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant hover:border-primary/20 hover:text-primary transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-on-surface/10 bg-surface-container px-3 py-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant hover:border-primary/20 hover:text-primary transition-colors"
                 aria-label="Exportar XLSX"
               >
                 XLSX
               </button>
               <button
                 type="button"
-                onClick={() => isPwa() ? handleMobileExport() : handlePdfExport()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-container px-3 py-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant hover:border-primary/20 hover:text-primary transition-colors"
+                onClick={() => prefersCompactReport() ? handleMobileExport() : handlePdfExport()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-on-surface/10 bg-surface-container px-3 py-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant hover:border-primary/20 hover:text-primary transition-colors"
                 aria-label="Exportar PDF"
               >
                 PDF
@@ -366,7 +366,7 @@ export function OrcamentoPage() {
             className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
               multiPeriodo
                 ? 'border-primary/30 bg-primary/15 text-primary'
-                : 'border-white/10 bg-surface-container text-on-surface-variant hover:text-primary hover:border-primary/20'
+                : 'border-on-surface/10 bg-surface-container text-on-surface-variant hover:text-primary hover:border-primary/20'
             }`}
           >
             <span className="material-symbols-outlined text-sm">calendar_view_month</span>
@@ -392,13 +392,13 @@ export function OrcamentoPage() {
 
       {orcamento && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="totalizador-card p-5">
+          <div className="rounded-card border border-on-surface/5 bg-surface-container-low transition-colors hover:border-on-surface/10 p-5">
             <p className="text-xs text-on-surface-variant uppercase tracking-widest font-medium">Total orçado</p>
             <p className="text-2xl font-headline font-extrabold text-on-surface mt-1">
               {formatCurrencyBRL(orcamento.totalMeta)}
             </p>
           </div>
-          <div className="totalizador-card p-5">
+          <div className="rounded-card border border-on-surface/5 bg-surface-container-low transition-colors hover:border-on-surface/10 p-5">
             <p className="text-xs text-on-surface-variant uppercase tracking-widest font-medium">Total realizado</p>
             <p className={`text-2xl font-headline font-extrabold mt-1 ${getProgressTextColor(totalPercentual)}`}>
               {formatCurrencyBRL(orcamento.totalRealizado)}
@@ -409,7 +409,7 @@ export function OrcamentoPage() {
               </p>
             )}
           </div>
-          <div className="totalizador-card p-5">
+          <div className="rounded-card border border-on-surface/5 bg-surface-container-low transition-colors hover:border-on-surface/10 p-5">
             <p className="text-xs text-on-surface-variant uppercase tracking-widest font-medium">Saldo disponível</p>
             <p className={`text-2xl font-headline font-extrabold mt-1 ${saldoDisponivel < 0 ? 'text-error' : 'text-primary'}`}>
               {formatCurrencyBRL(saldoDisponivel)}

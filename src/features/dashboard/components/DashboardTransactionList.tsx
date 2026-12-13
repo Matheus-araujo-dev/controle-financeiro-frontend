@@ -79,7 +79,7 @@ export const DashboardTransactionList: React.FC<DashboardTransactionListProps> =
   ];
 
   return (
-    <div className="overflow-hidden flex flex-col bg-surface-container-low rounded-2xl border border-white/6">
+    <div className="overflow-hidden flex flex-col bg-surface-container-low rounded-2xl border border-on-surface/6">
       <div className="px-6 py-4 flex flex-wrap gap-2 justify-between items-center border-b border-outline-variant/10">
         <h3 className="text-lg font-headline font-bold">Lançamentos Recentes</h3>
         <div className="flex gap-2">

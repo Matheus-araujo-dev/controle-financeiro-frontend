@@ -38,8 +38,9 @@ import { downloadRichExport, type RichColumn } from '../../shared/export/richExp
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
 import { STYLE } from '../../shared/export/workbook';
-import { isPwa } from '../../shared/export/isPwa';
+import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
+import { useNavigate } from 'react-router-dom';
 
 const tipoOptions: Array<{ label: string; value: TipoMovimentacao | '' }> = [
   { label: 'Todos os tipos', value: '' },
@@ -118,6 +119,7 @@ function getDefaultMovimentacaoFilters(): MovimentacaoFilters {
 }
 
 export function MovimentacoesPage() {
+  const navigate = useNavigate();
   const urlParams = new URLSearchParams(window.location.search);
   const contaBancariaInicial = urlParams.get('contaBancariaId');
   const dataInicialParam = urlParams.get('dataInicial') ?? undefined;
@@ -191,7 +193,7 @@ export function MovimentacoesPage() {
         <div className="flex items-center gap-4 text-xs font-bold">
           {totalEntradas > 0 && <span className="text-primary">+{formatCurrencyBRL(totalEntradas)}</span>}
           {totalSaidas > 0 && <span className="text-on-surface-variant">-{formatCurrencyBRL(totalSaidas)}</span>}
-          <span className={saldo >= 0 ? 'text-primary' : 'text-red-400'}>
+          <span className={saldo >= 0 ? 'text-primary' : 'text-error'}>
             {/* A API não totaliza por conta: com mais de uma página, o saldo é só das linhas exibidas. */}
             {paginaParcial ? 'Saldo nesta página' : 'Saldo'}: {saldo >= 0 ? '+' : ''}{formatCurrencyBRL(saldo)}
           </span>
@@ -400,7 +402,7 @@ export function MovimentacoesPage() {
             columns={exportColumns}
             filename="extrato"
             label="PDF"
-            onExport={(rows) => (isPwa() ? handleMobileExport(rows) : handlePdfExport(rows))}
+            onExport={(rows) => (prefersCompactReport() ? handleMobileExport(rows) : handlePdfExport(rows))}
           />
         </div>
       }
@@ -501,7 +503,7 @@ export function MovimentacoesPage() {
                 <button
                   aria-label="Limpar busca"
                   onClick={() => setFilters(prev => ({ ...prev, search: '', page: 1 }))}
-                  className="tap-44 px-1 text-base leading-none text-on-surface-variant hover:text-white shrink-0"
+                  className="tap-44 px-1 text-base leading-none text-on-surface-variant hover:text-on-surface shrink-0"
                 >×</button>
               )}
             </FilterInputWrapper>
@@ -511,7 +513,7 @@ export function MovimentacoesPage() {
       }
     >
       {/* Main Ledger Section */}
-      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-white/5">
+      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-on-surface/5">
         <AppDataTable
           rowKey="id"
           loading={isFetching}
@@ -519,6 +521,8 @@ export function MovimentacoesPage() {
           emptyMessage="Nenhuma movimentação encontrada."
           onRetry={() => void refetch()}
           dataSource={data?.items ?? []}
+          // UX-M-16: no celular o card inteiro abre o detalhe (a coluna de ações fica oculta).
+          onRowClick={(record: MovimentacaoResumo) => navigate(`/movimentacoes/${record.id}`)}
           groupBy={groupByContaBancaria}
           renderGroupHeader={renderContaBancariaHeader}
           columns={[
@@ -540,11 +544,11 @@ export function MovimentacoesPage() {
 
                 return (
                   <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center border ${isPositive ? 'bg-primary/10 border-primary/20 text-primary' : 'bg-surface-container border-white/5 text-on-surface-variant'}`}>
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center border ${isPositive ? 'bg-primary/10 border-primary/20 text-primary' : 'bg-surface-container border-on-surface/5 text-on-surface-variant'}`}>
                       {descriptor.icon}
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-sm font-semibold text-white">{value ?? descriptor.label}</span>
+                      <span className="text-sm font-semibold text-on-surface">{value ?? descriptor.label}</span>
                       <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-tighter">{descriptor.label}</span>
                     </div>
                   </div>
@@ -592,7 +596,7 @@ export function MovimentacoesPage() {
 
                 return (
                   <div className="flex flex-col items-end">
-                      <span className={`text-sm font-headline font-extrabold ${isPositive ? 'text-primary' : 'text-white'}`}>
+                      <span className={`text-sm font-headline font-extrabold ${isPositive ? 'text-primary' : 'text-on-surface'}`}>
                         {`${prefix} ${formatCurrencyBRL(Math.abs(Number(value)))}`}
                       </span>
                       {record.statusNome && (

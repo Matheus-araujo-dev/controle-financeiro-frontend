@@ -7,7 +7,7 @@ import { lazyWithRetry as lazy } from './lazy-with-retry';
 import { financialRouteObjects, supportRegistryRouteObjects, comprasPlanejadasRouteObjects } from './route-definitions';
 
 const DashboardPage = lazy(() => import('../features/dashboard/pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
-const NeonLedgerLayout = lazy(() => import('../layouts/NeonLedgerLayout').then(m => ({ default: m.NeonLedgerLayout })));
+const AppLayout = lazy(() => import('../layouts/AppLayout').then(m => ({ default: m.AppLayout })));
 const AccessDeniedPage = lazy(() => import('../pages/AccessDeniedPage').then(m => ({ default: m.AccessDeniedPage })));
 const LoginPage = lazy(() => import('../pages/LoginPage').then(m => ({ default: m.LoginPage })));
 const FamiliaPage = lazy(() => import('../features/familia/FamiliaPage').then(m => ({ default: m.FamiliaPage })));
@@ -32,7 +32,7 @@ export const appRoutes: RouteObject[] = [
     path: '/',
     element: (
       <ProtectedRoute>
-        <NeonLedgerLayout />
+        <AppLayout />
       </ProtectedRoute>
     ),
     errorElement: <RouteErrorPage />,

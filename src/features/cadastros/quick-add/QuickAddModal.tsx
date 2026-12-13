@@ -119,7 +119,7 @@ export function QuickAddModal({
     >
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-outline-variant/10 bg-surface-container-low p-7 shadow-2xl">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/5 bg-surface-container text-primary shadow">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-on-surface/5 bg-surface-container text-primary shadow">
             <span aria-hidden="true" className="material-symbols-outlined text-2xl">
               {icon}
             </span>

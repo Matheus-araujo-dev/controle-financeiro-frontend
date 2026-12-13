@@ -61,7 +61,7 @@ function Toggle({
         />
         <div
           className={`h-6 w-11 rounded-full transition-colors ${
-            checked ? 'bg-emerald-500' : 'bg-surface-variant'
+            checked ? 'bg-primary' : 'bg-surface-variant'
           } ${disabled ? 'opacity-50' : ''}`}
         >
           <div
@@ -102,7 +102,7 @@ function DaysInput({
         value={value}
         onChange={e => onChange(Math.max(1, Math.min(30, Number(e.target.value))))}
         disabled={disabled}
-        className="w-20 rounded-lg border border-outline/30 bg-surface-container px-3 py-1.5 text-center text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-emerald-500/50 disabled:opacity-50"
+        className="w-20 rounded-lg border border-outline/30 bg-surface-container px-3 py-1.5 text-center text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
       />
       <span className="shrink-0 text-xs text-on-surface-variant">dias</span>
     </div>
@@ -125,13 +125,13 @@ function SectionCard({
   return (
     <div className="rounded-2xl border border-outline/10 bg-surface-container-low p-6">
       <div className="mb-4 flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-500/10">
-          <span className="material-symbols-outlined text-xl text-emerald-500">{icon}</span>
+        <div className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10">
+          <span className="material-symbols-outlined text-xl text-primary">{icon}</span>
         </div>
         <div>
           <h2 className="font-semibold text-on-surface">{title}</h2>
           {badge && (
-            <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-400">
+            <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
               {badge}
             </span>
           )}
@@ -318,7 +318,7 @@ export function AlertasConfigPage() {
                 value={form.emailDestinatario ?? ''}
                 onChange={e => { patch({ emailDestinatario: e.target.value }); setErroEmail(undefined); }}
                 placeholder="seu@email.com"
-                className="w-full rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                className="w-full rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50"
               />
               {erroEmail && <p role="alert" className="mt-1 text-xs text-error">{erroEmail}</p>}
             </div>
@@ -383,7 +383,7 @@ export function AlertasConfigPage() {
             ) : (
               <>
                 <div className="flex items-center gap-3 py-2">
-                  <span className="material-symbols-outlined text-xl text-emerald-400" style={{ fontVariationSettings: "'FILL' 1" }}>
+                  <span className="material-symbols-outlined text-xl text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>
                     check_circle
                   </span>
                   <p className="flex-1 text-sm text-on-surface">Push ativado neste navegador</p>

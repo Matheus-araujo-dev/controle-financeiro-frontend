@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftOutlined, PauseCircleOutlined, PlayCircleOutlined, StopOutlined } from '@ant-design/icons';
 import { PageState } from '../../components/states/PageState';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { InfoCard } from '../../components/data/InfoCard';
 import { StatusBadge } from '../../components/data/StatusBadge';
 import { financeiroApi } from '../../services/http/financeiro-api';
@@ -31,6 +32,7 @@ export function RecurrenceDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [actionLoading, setActionLoading] = useState(false);
+  const [confirmEncerrar, setConfirmEncerrar] = useState(false);
 
   const { data: recorrencia, isLoading, error } = useQuery({
     queryKey: ['recorrencias', 'detalhe', id],
@@ -78,6 +80,7 @@ export function RecurrenceDetailPage() {
       notify('error', 'Falha ao encerrar a recorrência.');
     } finally {
       setActionLoading(false);
+      setConfirmEncerrar(false);
     }
   }
 
@@ -169,7 +172,7 @@ export function RecurrenceDetailPage() {
               </Button>
             ))}
             {!recorrencia.ativa && !recorrencia.encerrada && (
-              <Button variant="secondary" icon={<StopOutlined />} loading={actionLoading} onClick={() => void handleEncerrar()}>
+              <Button variant="secondary" icon={<StopOutlined />} loading={actionLoading} onClick={() => setConfirmEncerrar(true)}>
                 Encerrar recorrência
               </Button>
             )}
@@ -238,6 +241,18 @@ export function RecurrenceDetailPage() {
           <span className="material-symbols-outlined text-on-surface-variant ml-auto shrink-0">chevron_right</span>
         </button>
       </div>
+      {/* UX-W-08: encerrar é irreversível; pede confirmação. */}
+      <ConfirmDialog
+        open={confirmEncerrar}
+        title="Encerrar recorrência?"
+        body="Nenhum novo lançamento será gerado e a recorrência não poderá ser retomada. Os lançamentos já criados continuam como estão."
+        icon="stop"
+        confirmLabel="Encerrar recorrência"
+        confirmVariant="danger"
+        loading={actionLoading}
+        onClose={() => setConfirmEncerrar(false)}
+        onConfirm={() => void handleEncerrar()}
+      />
     </div>
   );
 }

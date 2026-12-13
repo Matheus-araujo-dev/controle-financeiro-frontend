@@ -35,7 +35,7 @@ export function BankIconPicker({ value, onChange }: BankIconPickerProps) {
               'flex h-11 w-11 items-center justify-center rounded-lg border transition-colors',
               selected
                 ? 'border-primary bg-primary/15 text-primary'
-                : 'border-white/10 bg-surface-container text-on-surface-variant hover:border-primary/50 hover:text-on-surface'
+                : 'border-on-surface/10 bg-surface-container text-on-surface-variant hover:border-primary/50 hover:text-on-surface'
             ].join(' ')}
           >
             <span

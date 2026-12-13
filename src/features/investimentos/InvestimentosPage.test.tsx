@@ -243,7 +243,7 @@ describe('InvestimentosPage', () => {
     const toggleBtn = screen.getByRole('button', { name: /ver encerrados/i });
     await userEvent.click(toggleBtn);
     // After toggle, button text changes
-    expect(screen.getByRole('button', { name: /ocultando encerrados/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /ocultar encerrados/i })).toBeInTheDocument();
     await waitFor(() => {
       // API called with encerrado: undefined
       expect(investimentosApiMock.listar).toHaveBeenLastCalledWith(

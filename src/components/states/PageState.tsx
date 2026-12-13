@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button } from '../ui/Button';
+import { EmptyState } from './EmptyState';
 
 type PageStateProps =
   | {
@@ -25,6 +26,20 @@ export function PageState(props: PageStateProps) {
         <span className="inline-block h-10 w-10 animate-spin rounded-full border-2 border-primary border-r-transparent" />
         <p className="font-headline text-lg font-bold text-on-surface">{props.title ?? 'Carregando...'}</p>
       </div>
+    );
+  }
+
+  if (props.state === 'empty') {
+    // Mesmo componente de vazio das tabelas (UX-W-18).
+    return (
+      <EmptyState
+        size="page"
+        testId="page-state-empty"
+        title={props.title}
+        description={props.subtitle}
+        icon={props.icon ?? 'inbox'}
+        action={props.onAction && props.actionLabel ? { label: props.actionLabel, onClick: props.onAction, icon: 'refresh' } : undefined}
+      />
     );
   }
 

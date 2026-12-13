@@ -262,7 +262,7 @@ export function ComboBox({
     <div
       ref={dropdownRef}
       style={dropdownStyle}
-      className="overflow-hidden rounded-xl border border-white/10 bg-surface-container-high shadow-2xl"
+      className="overflow-hidden rounded-xl border border-on-surface/10 bg-surface-container-high shadow-2xl"
     >
       {filteredOptions.length === 0 && !onAddNew ? (
         <div className="px-4 py-3 text-sm font-medium text-on-surface-variant">Nenhuma opção disponível</div>
@@ -304,7 +304,7 @@ export function ComboBox({
           type="button"
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => { onAddNew(); setOpen(false); }}
-          className="flex w-full items-center gap-2 border-t border-white/6 px-4 py-2.5 text-left text-sm font-bold text-primary transition-colors hover:bg-primary/10"
+          className="flex w-full items-center gap-2 border-t border-on-surface/6 px-4 py-2.5 text-left text-sm font-bold text-primary transition-colors hover:bg-primary/10"
         >
           <span className="material-symbols-outlined text-base">add_circle</span>
           {addNewLabel}
@@ -318,7 +318,7 @@ export function ComboBox({
     <div ref={rootRef} className={`relative w-full ${className ?? ''}`}>
       <input type="hidden" name={name} value={value ?? ''} />
       <div
-        className={`flex items-stretch overflow-hidden rounded-xl bg-surface-container ring-1 ring-white/5 transition-all ${compact ? 'h-11' : 'h-[54px]'} ${
+        className={`flex items-stretch overflow-hidden rounded-xl bg-surface-container ring-1 ring-on-surface/5 transition-all ${compact ? 'h-11' : 'h-[54px]'} ${
           open ? 'ring-2 ring-primary/40' : ''
         } ${disabled ? 'opacity-60' : ''}`}
       >
@@ -365,7 +365,7 @@ export function ComboBox({
             disabled={disabled}
             onClick={onAddNew}
             aria-label={addNewLabel}
-            className="flex w-10 shrink-0 items-center justify-center border-l border-white/5 bg-surface-container text-primary transition-all hover:bg-primary/15 hover:text-primary disabled:cursor-not-allowed"
+            className="flex w-10 shrink-0 items-center justify-center border-l border-on-surface/5 bg-surface-container text-primary transition-all hover:bg-primary/15 hover:text-primary disabled:cursor-not-allowed"
           >
             <span aria-hidden="true" className="material-symbols-outlined block text-xl leading-none">
               add

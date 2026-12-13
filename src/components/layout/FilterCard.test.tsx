@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { FilterCard, FilterField, FilterInputWrapper, filterInputClass, filterSelectClass } from './FilterCard';
+import { EXPANDED_STORAGE_KEY, FilterCard, FilterField, FilterInputWrapper, filterInputClass, filterSelectClass } from './FilterCard';
 
 type Listener = () => void;
 let compactMatches = false;
@@ -124,5 +124,66 @@ describe('FilterInputWrapper', () => {
   it('renders icon when provided', () => {
     render(<FilterInputWrapper icon={<span>icon</span>}><input /></FilterInputWrapper>);
     expect(screen.getByText('icon')).toBeInTheDocument();
+  });
+});
+
+describe('FilterCard com busca principal e chips (PROD-05/UX-W-14)', () => {
+  it('no desktop mantém a busca visível e recolhe os demais filtros em "Mais filtros"', () => {
+    render(
+      <FilterCard primary={<input aria-label="Busca" />} activeCount={2}>
+        <input aria-label="Status" />
+      </FilterCard>
+    );
+    expect(screen.getByLabelText('Busca')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Status')).not.toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: /mais filtros/i });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveTextContent('2');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText('Status')).toBeInTheDocument();
+  });
+
+  it('lembra a preferência de "Mais filtros" aberto', () => {
+    localStorage.removeItem(EXPANDED_STORAGE_KEY);
+    const { unmount } = render(
+      <FilterCard primary={<input aria-label="Busca" />}><input aria-label="Status" /></FilterCard>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /mais filtros/i }));
+    unmount();
+    render(<FilterCard primary={<input aria-label="Busca" />}><input aria-label="Status" /></FilterCard>);
+    expect(screen.getByLabelText('Status')).toBeInTheDocument();
+    localStorage.removeItem(EXPANDED_STORAGE_KEY);
+  });
+
+  it('no celular a busca fica fora do sheet', () => {
+    renderMobile(
+      <FilterCard primary={<input aria-label="Busca" />}>
+        <input aria-label="Status" />
+      </FilterCard>
+    );
+    expect(screen.getByLabelText('Busca')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Status')).not.toBeInTheDocument();
+  });
+
+  it('mostra chips dos filtros ativos com botão de remover', () => {
+    const onRemove = vi.fn();
+    render(
+      <FilterCard chips={[{ key: 'status', label: 'Status: Pago', onRemove }]}>
+        <input aria-label="Status" />
+      </FilterCard>
+    );
+    expect(screen.getByText('Status: Pago')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remover filtro Status: Pago' }));
+    expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it('mostra os chips também no celular', () => {
+    renderMobile(
+      <FilterCard chips={[{ key: 'status', label: 'Status: Pago', onRemove: vi.fn() }]}>
+        <input aria-label="Status" />
+      </FilterCard>
+    );
+    expect(screen.getByRole('button', { name: 'Remover filtro Status: Pago' })).toBeInTheDocument();
   });
 });

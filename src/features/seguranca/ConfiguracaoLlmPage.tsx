@@ -13,7 +13,7 @@ function formatarDataHora(iso: string | null): string {
 }
 
 const inputClass =
-  'w-full rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-emerald-500/50';
+  'w-full rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50';
 
 function CampoErro({ mensagem }: { mensagem?: string }) {
   if (!mensagem) return null;
@@ -209,7 +209,7 @@ export function ConfiguracaoLlmPage() {
             ) : null}
           </dl>
           {provider === 'Muse' && cfg.solicitacoesMusePendentes > 0 ? (
-            <p className="mt-3 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-on-surface" role="status">
+            <p className="mt-3 rounded-lg bg-warning/10 px-3 py-2 text-sm text-on-surface" role="status">
               Há {cfg.solicitacoesMusePendentes}{' '}
               {cfg.solicitacoesMusePendentes === 1 ? 'solicitação aguardando' : 'solicitações aguardando'}{' '}
               resposta do worker Muse.
@@ -308,7 +308,7 @@ export function ConfiguracaoLlmPage() {
               step={1}
               value={maxTokens}
               onChange={(e) => setMaxTokens(e.target.value)}
-              className="w-32 rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-32 rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50"
             />
             <p className="mt-1 text-xs text-on-surface-variant">
               Limite de tokens por resposta, entre 1 e 8192.
@@ -321,7 +321,7 @@ export function ConfiguracaoLlmPage() {
               type="checkbox"
               checked={enabled}
               onChange={(e) => setEnabled(e.target.checked)}
-              className="h-4 w-4 accent-emerald-500"
+              className="h-4 w-4 accent-primary"
             />
             Habilitar o assistente de IA
           </label>
@@ -356,7 +356,7 @@ export function ConfiguracaoLlmPage() {
                     setLimparChave(e.target.checked);
                     if (e.target.checked) setChave('');
                   }}
-                  className="h-4 w-4 accent-emerald-500"
+                  className="h-4 w-4 accent-primary"
                 />
                 Remover a chave salva
               </label>

@@ -162,7 +162,7 @@ export function MasterDataListPage({
     queryKey: [config.key, 'list', deferredFilters],
     queryFn: () => config.list(deferredFilters),
     staleTime: 30_000,
-    placeholderData: (prev) => prev
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[0] === config.key ? prev : undefined)
   });
 
   const errorMessage = error instanceof Error ? error.message : error ? 'Falha ao carregar os dados.' : undefined;
@@ -264,7 +264,7 @@ export function MasterDataListPage({
     >
       {config.buildSummaryItems && data?.summary ? <ListSummaryCards items={config.buildSummaryItems(data.summary)} /> : null}
 
-      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-white/5">
+      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-on-surface/5">
         <AppDataTable
           columns={columns}
           dataSource={data?.items ?? []}

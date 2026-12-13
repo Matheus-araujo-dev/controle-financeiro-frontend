@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { aceitarConvite, obterConvite, type ConviteDetalhePublicoResponse } from './familia-api';
 import { useIsAuthenticated } from '../../store/auth-store';
 import { getApiErrorMessage } from '../../services/http/api-error';
+import './login-page.css';
 
 export function AceitarConvitePage() {
   const { token } = useParams<{ token: string }>();

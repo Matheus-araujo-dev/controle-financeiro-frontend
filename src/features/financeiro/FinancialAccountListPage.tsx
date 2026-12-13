@@ -17,6 +17,7 @@ import { useContext } from 'react';
 import { createPortal } from 'react-dom';
 import {
   FilterCard,
+  type FilterChip,
   FilterField,
   FilterInputWrapper,
   MultiSelectFilter,
@@ -31,7 +32,7 @@ import { notify } from '../../store/notification-store';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
-import { isPwa } from '../../shared/export/isPwa';
+import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { STYLE } from '../../shared/export/workbook';
 import type { ContaFinanceiraListSummary, StatusContaCodigo } from '../../types/financeiro';
 import type { AnyFinanceiroModuleConfig, FinanceiroLiquidacaoFormValues, FinanceiroResumo } from './module-config';
@@ -144,7 +145,7 @@ export function FinancialAccountListPage({
     queryKey: [config.key, 'list', queryFilters],
     queryFn: () => config.list(queryFilters),
     staleTime: 30_000,
-    placeholderData: (prev) => prev
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[0] === config.key ? prev : undefined)
   });
 
   const { data: optionsData } = useQuery({
@@ -177,7 +178,8 @@ export function FinancialAccountListPage({
     () => (optionsData?.contas ?? []).map((item) => ({ label: item.label, value: item.value })),
     [optionsData]
   );
-  const defaultContaBancariaId = optionsData?.contas?.[0]?.value ?? '';
+  // UX-W-08: só pré-seleciona a conta bancária quando não há escolha a fazer.
+  const defaultContaBancariaId = optionsData?.contas?.length === 1 ? optionsData.contas[0].value : '';
   const defaultFormaPagamentoId = optionsData?.formas?.[0]?.value ?? '';
 
   const liquidarMutation = useMutation({
@@ -293,7 +295,7 @@ export function FinancialAccountListPage({
       render: (_value, record) => (
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-on-surface">{record.descricao ?? '-'}</span>
+            <span className="line-clamp-2 text-sm font-bold text-on-surface" title={record.descricao ?? undefined}>{record.descricao ?? '-'}</span>
             {record.contaVinculadaId ? (
               <button
                 type="button"
@@ -427,13 +429,13 @@ export function FinancialAccountListPage({
                 icon={<span className="material-symbols-outlined text-[18px]">undo</span>}
                 onClick={() => void estornar(record)}
               />
-            ) : (
-              <IconActionButton
-                label="Detalhes/Editar"
-                icon={<span className="material-symbols-outlined text-[18px]">edit</span>}
-                onClick={() => onEdit(record.id)}
-              />
-            )}
+            ) : null}
+            {/* UX-W-07: o detalhe (histórico, reembolso) fica acessível também em contas liquidadas. */}
+            <IconActionButton
+              label={isLiquidated ? 'Ver detalhes' : 'Detalhes/Editar'}
+              icon={<span className="material-symbols-outlined text-[18px]">{isLiquidated ? 'visibility' : 'edit'}</span>}
+              onClick={() => onEdit(record.id)}
+            />
           </div>
         );
       }
@@ -532,6 +534,74 @@ export function FinancialAccountListPage({
     return result;
   }
 
+  // PROD-05: filtros ativos como chips removíveis, visíveis sem abrir o painel.
+  function labelsOf(ids: string[] | undefined, options: Array<{ value: string; label: string }>) {
+    return (ids ?? []).map((id) => options.find((o) => o.value === id)?.label ?? id).join(', ');
+  }
+
+  const filterChips: FilterChip[] = [];
+  if (filters.statusCodigo.length) {
+    filterChips.push({
+      key: 'status',
+      label: `Status: ${filters.statusCodigo.map(readStatusLabel).join(', ')}`,
+      onRemove: () => updateStatusFilter([])
+    });
+  }
+  if (pessoaSelecionada.length) {
+    filterChips.push({
+      key: 'pessoa',
+      label: `${config.personLabel}: ${labelsOf(pessoaSelecionada, pessoaOptions)}`,
+      onRemove: () => updatePersonFilter([])
+    });
+  }
+  const membroSelecionado = (isPagar ? filters.pagadorIds : filters.recebedorIds) ?? [];
+  if (membroSelecionado.length) {
+    filterChips.push({
+      key: 'membro',
+      label: `${isPagar ? 'Pagador' : 'Recebedor'}: ${labelsOf(membroSelecionado, membroOptions)}`,
+      onRemove: () => updateMembroFilter([])
+    });
+  }
+  if (filters.formaPagamentoIds?.length) {
+    filterChips.push({
+      key: 'forma',
+      label: `Forma: ${labelsOf(filters.formaPagamentoIds, formaPagamentoOptions)}`,
+      onRemove: () => updateFormaPagamentoFilter([])
+    });
+  }
+  if (filters.ehRecorrente !== undefined) {
+    filterChips.push({
+      key: 'recorrencia',
+      label: filters.ehRecorrente ? 'Somente recorrentes' : 'Não recorrentes',
+      onRemove: () => updateRecorrenteFilter('')
+    });
+  }
+  if (periodFilters.dataInicial || periodFilters.dataFinal) {
+    const preset = periodPresetOptions.find((option) => option.value === periodoSelecionado && option.value !== 'personalizado');
+    const from = periodFilters.dataInicial ? formatDateBR(periodFilters.dataInicial) : '…';
+    const to = periodFilters.dataFinal ? formatDateBR(periodFilters.dataFinal) : '…';
+    filterChips.push({
+      key: 'periodo',
+      label: `Vencimento: ${preset?.value ? preset.label : `${from} a ${to}`}`,
+      onRemove: () =>
+        setFilters((current) => ({ ...current, periodoPreset: undefined, dataInicial: undefined, dataFinal: undefined, page: 1 }))
+    });
+  }
+  if (filters.numeroDocumento) {
+    filterChips.push({
+      key: 'documento',
+      label: `Documento: ${filters.numeroDocumento}`,
+      onRemove: () => setFilters((current) => ({ ...current, numeroDocumento: undefined, page: 1 }))
+    });
+  }
+  if (filters.descricao) {
+    filterChips.push({
+      key: 'descricao',
+      label: `Descrição: ${filters.descricao}`,
+      onRemove: () => setFilters((current) => ({ ...current, descricao: undefined, page: 1 }))
+    });
+  }
+
   function handleXlsxExport(rows: FinancialRecord[]) {
     const filename = config.routeBase.replace('/', '');
     downloadRichExport({
@@ -605,7 +675,7 @@ export function FinancialAccountListPage({
           columns={exportColumns}
           filename={config.routeBase.replace('/', '')}
           label="PDF"
-          onExport={(rows) => isPwa() ? handleMobileExport(rows) : handlePdfExport(rows)}
+          onExport={(rows) => prefersCompactReport() ? handleMobileExport(rows) : handlePdfExport(rows)}
         />
       </div>
       <Button onClick={onCreate} icon={<PlusOutlined aria-hidden />}>
@@ -625,7 +695,7 @@ export function FinancialAccountListPage({
         )
       }
 
-      <ListSummaryCards items={summaryItems} columns={5} />
+      <ListSummaryCards items={summaryItems} columns={3} />
 
       <div className="flex items-center justify-end">
         <SavedViewsDropdown
@@ -635,7 +705,23 @@ export function FinancialAccountListPage({
         />
       </div>
 
-      <FilterCard onClear={isModified ? clearFilters : undefined} activeCount={activeCount}>
+      <FilterCard
+        onClear={isModified ? clearFilters : undefined}
+        activeCount={activeCount}
+        chips={filterChips}
+        primary={
+          <FilterInputWrapper icon={<SearchOutlined aria-hidden />}>
+            <input
+              type="search"
+              aria-label="Buscar"
+              className={filterInputClass}
+              placeholder={`Buscar por ${config.personLabel.toLowerCase()}, descrição ou documento`}
+              value={filters.search}
+              onChange={(event) => setFilters((current) => ({ ...current, page: 1, search: event.target.value }))}
+            />
+          </FilterInputWrapper>
+        }
+      >
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
           <FilterField label="Status">
             <MultiSelectFilter
@@ -775,18 +861,6 @@ export function FinancialAccountListPage({
             </FilterInputWrapper>
           </FilterField>
 
-          <div className="col-span-full">
-            <FilterField label="Busca">
-              <FilterInputWrapper icon={<SearchOutlined />}>
-                <input
-                  className={filterInputClass}
-                  placeholder={`BUSCAR POR ${config.personLabel.toUpperCase()}, DESCRIÇÃO OU DOCUMENTO...`}
-                  value={filters.search}
-                  onChange={(event) => setFilters((current) => ({ ...current, page: 1, search: event.target.value }))}
-                />
-              </FilterInputWrapper>
-            </FilterField>
-          </div>
         </div>
       </FilterCard>
 
@@ -798,6 +872,7 @@ export function FinancialAccountListPage({
         onRetry={() => void queryClient.invalidateQueries({ queryKey: [config.key, 'list'] })}
         dataSource={(data?.items ?? []) as FinancialRecord[]}
         columns={columns}
+        onRowClick={(record) => onEdit(record.id)}
         onTableChange={(pagination, _tableFilters, sorter) => {
           setFilters((current) => ({
             ...current,

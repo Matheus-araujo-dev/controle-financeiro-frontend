@@ -5,7 +5,7 @@ import { ExportButton } from '../../components/data/ExportButton';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
-import { isPwa } from '../../shared/export/isPwa';
+import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { STYLE } from '../../shared/export/workbook';
 import { IconActionButton } from '../../components/data/IconActionButton';
 import { StatusBadge } from '../../components/data/StatusBadge';
@@ -133,7 +133,7 @@ export function ComprasPlanejadasListPage() {
       mobileRole: 'title',
       render: (value, record) => (
         <div className="flex flex-col gap-0.5">
-          <span className="text-sm font-semibold text-white">{String(value)}</span>
+          <span className="text-sm font-semibold text-on-surface">{String(value)}</span>
           {toSafeHttpUrl(record.link) ? (
             <a href={toSafeHttpUrl(record.link)!} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-primary hover:underline">
               Link de referência
@@ -148,7 +148,7 @@ export function ComprasPlanejadasListPage() {
       key: 'valorEstimado',
       align: 'right',
       mobileRole: 'value',
-      render: (value) => <span className="font-headline text-sm font-bold text-white">{formatCurrencyBRL(Number(value))}</span>
+      render: (value) => <span className="font-headline text-sm font-bold text-on-surface">{formatCurrencyBRL(Number(value))}</span>
     },
     {
       title: 'Data desejada',
@@ -321,7 +321,7 @@ export function ComprasPlanejadasListPage() {
             columns={[]}
             filename="compras-planejadas"
             label="PDF"
-            onExport={(rows) => isPwa() ? handleMobileExport(rows) : handlePdfExport(rows)}
+            onExport={(rows) => prefersCompactReport() ? handleMobileExport(rows) : handlePdfExport(rows)}
           />
           <Button to="/compras-planejadas/novo" icon={<span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>add_circle</span>}>
             Nova compra planejada
