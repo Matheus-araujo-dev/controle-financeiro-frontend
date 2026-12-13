@@ -17,9 +17,13 @@ vi.mock('../../services/http/importacoes-whatsapp-api', () => ({
     completarFechamentoFatura: vi.fn(),
     reabrirImportacao: vi.fn(),
     confirmarItem: vi.fn(),
-    rejeitarItem: vi.fn()
+    rejeitarItem: vi.fn(),
+    baixarDocumento: vi.fn()
   }
 }));
+
+vi.mock('../../store/notification-store', () => ({ notify: vi.fn() }));
+import { notify } from '../../store/notification-store';
 
 vi.mock('../../services/http/cadastros-api', () => ({
   cadastrosApi: {
@@ -1024,5 +1028,38 @@ describe('ImportacaoWhatsappDetailPage', () => {
     });
     expect(await screen.findByText('Fechamento da fatura concluído. Reabra a importação para edição se precisar refazer a materialização.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Fechamento concluído/i })).toBeDisabled();
+  });
+
+  it('baixa o documento original quando há arquivo salvo (UX-W-23)', async () => {
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(
+      makeImportacao({ id: 'iw-doc', nomeArquivo: 'fatura.pdf', caminhoArquivo: 'importacoes/fatura.pdf' })
+    );
+    vi.mocked(importacoesWhatsappApi.baixarDocumento).mockResolvedValue(undefined);
+    renderPage('iw-doc');
+    await userEvent.click(await screen.findByRole('button', { name: 'Baixar original' }));
+    await waitFor(() => expect(importacoesWhatsappApi.baixarDocumento).toHaveBeenCalledWith('iw-doc', 'fatura.pdf'));
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('arquivo removido pela retenção vira aviso com a explicação do backend (UX-W-23)', async () => {
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(
+      makeImportacao({ id: 'iw-old', nomeArquivo: 'fatura.pdf', caminhoArquivo: 'importacoes/fatura.pdf' })
+    );
+    const mensagem = 'O documento desta importação não está mais disponível (arquivos são guardados por 90 dias).';
+    vi.mocked(importacoesWhatsappApi.baixarDocumento).mockRejectedValue(
+      new AxiosError('Request failed with status code 404', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 404, statusText: 'Not Found', headers: {}, config: {} as never, data: { message: mensagem }
+      } as never)
+    );
+    renderPage('iw-old');
+    await userEvent.click(await screen.findByRole('button', { name: 'Baixar original' }));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('warning', 'Documento original indisponível', mensagem));
+  });
+
+  it('sem arquivo salvo não mostra "Baixar original" (UX-W-23)', async () => {
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(makeImportacao({ id: 'iw-txt', caminhoArquivo: null }));
+    renderPage('iw-txt');
+    expect(await screen.findByText('Sem arquivo persistido')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Baixar original' })).not.toBeInTheDocument();
   });
 });
