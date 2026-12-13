@@ -7,8 +7,12 @@ import { conciliacoesApi } from '../../services/http/conciliacoes-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
 
 vi.mock('../../services/http/conciliacoes-api', () => ({
-  conciliacoesApi: { obterPorId: vi.fn(), conciliarItem: vi.fn(), ignorarItem: vi.fn() }
+  conciliacoesApi: { obterPorId: vi.fn(), conciliarItem: vi.fn(), ignorarItem: vi.fn(), criarLancamento: vi.fn() }
 }));
+vi.mock('../../services/http/cadastros-api', () => {
+  const vazio = () => Promise.resolve({ items: [], page: 1, pageSize: 200, totalCount: 0, totalPages: 1 });
+  return { cadastrosApi: { pessoas: { listar: vazio }, formasPagamento: { listar: vazio }, contasGerenciais: { listar: vazio } } };
+});
 vi.mock('../../store/notification-store', () => ({ notify: vi.fn() }));
 vi.mock('../../services/http/financeiro-api', () => ({ financeiroApi: { movimentacoes: { listar: vi.fn() } } }));
 const movimentacoes = [
@@ -18,13 +22,16 @@ const movimentacoes = [
 
 const detalhe = {
   id: 'c1', nomeArquivo: 'extrato.ofx', contaBancariaId: 'b1', contaBancariaNome: 'Conta principal',
-  periodoInicio: '2026-09-01', periodoFim: '2026-09-30', totalItens: 2, itensConciliados: 0, itensIgnorados: 0, itensPendentes: 2, linhasIgnoradas: 0,
+  periodoInicio: '2026-09-01', periodoFim: '2026-09-30', totalItens: 3, itensConciliados: 1, itensIgnorados: 0, itensPendentes: 2, linhasIgnoradas: 0,
   status: 'EmAndamento',
   itens: [
     { id: 'i1', data: '2026-09-05', descricao: 'PIX MERCADO', valor: -80, tipo: 'Debito', status: 'Pendente',
-      movimentacaoVinculadaId: null, movimentacaoVinculadaDescricao: null, sugestao: { movimentacaoId: 'm1', score: 0.92 } },
+      movimentacaoVinculadaId: null, movimentacaoVinculada: null, sugestao: { movimentacaoId: 'm1', score: 0.92,
+        movimentacao: { id: 'm1', data: '2026-09-05', valor: 80, tipo: 'Saida', descricao: 'Mercado Bom', statusCodigo: 'R', statusNome: 'Realizada' } } },
     { id: 'i2', data: '2026-09-06', descricao: 'TARIFA', valor: -10, tipo: 'Debito', status: 'Pendente',
-      movimentacaoVinculadaId: null, movimentacaoVinculadaDescricao: null, sugestao: null }
+      movimentacaoVinculadaId: null, movimentacaoVinculada: null, sugestao: null },
+    { id: 'i3', data: '2026-09-07', descricao: 'PIX JOAO', valor: 50, tipo: 'Credito', status: 'Conciliado',
+      movimentacaoVinculadaId: 'm3', movimentacaoVinculada: { id: 'm3', data: '2026-09-07', valor: 50, tipo: 'Entrada', descricao: 'Aluguel', statusCodigo: 'R', statusNome: 'Realizada' }, sugestao: null }
   ]
 };
 
@@ -67,10 +74,21 @@ describe('ConciliacaoDetailPage', () => {
     await waitFor(() => expect(conciliacoesApi.ignorarItem).toHaveBeenCalledWith('c1', 'i2'));
   });
 
-  it('mostra data e valor da movimentação sugerida (UX-W-22)', async () => {
+  it('mostra a movimentação sugerida e a vinculada vindas da API, sem buscar movimentações (UX-W-22)', async () => {
     renderPage();
     await screen.findAllByText('PIX MERCADO');
-    expect((await screen.findAllByText(/05\/09\/2026 · -R\$\s?80,00 · Realizada/)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/05\/09\/2026 · -R\$\s?80,00 · Mercado Bom · Realizada/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Vinculada: 07\/09\/2026 · R\$\s?50,00 · Aluguel/).length).toBeGreaterThan(0);
+    expect(financeiroApi.movimentacoes.listar).not.toHaveBeenCalled();
+  });
+
+  it('abre "Criar lançamento" para um item pendente (UX-W-22)', async () => {
+    renderPage();
+    await screen.findAllByText('TARIFA');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Criar lançamento para TARIFA' })[0]);
+    expect(await screen.findByRole('dialog', { name: 'Criar lançamento' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Descrição')).toHaveValue('TARIFA');
+    expect(screen.queryByRole('button', { name: 'Criar lançamento para PIX JOAO' })).not.toBeInTheDocument();
   });
 
   it('permite escolher manualmente a movimentação de um item sem sugestão (UX-W-22)', async () => {

@@ -901,14 +901,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** resumo antes de confirmar ("X nesta página, Y em outras") e, após o lote, ir à página do primeiro erro.
 
 #### UX-W-22 — Conciliação bancária: usuário confirma sugestão às cegas e não tem alternativa a ela
-**Severidade:** MÉDIO · **Status:** Parcial (PR #521: a sugestão mostra data, valor e status da movimentação, buscados na conta do extrato; "Escolher" vincula outra movimentação manualmente; "Ignorar" pede confirmação; paginação de 25. Depende do backend: a sugestão traz só `movimentacaoId`/`score` (o ideal é vir com descrição/valor/data) e não há endpoint para criar o lançamento a partir do item do extrato) · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #524 (sugestão e vínculo vêm no item — `sugestaoMovimentacao`/`movimentacaoVinculada` com data, valor, descrição e situação —, sem buscar as movimentações da conta; a busca só acontece em "Escolher". Novo "Criar lançamento" no item pendente: descrição, quem recebeu/pagou, forma de pagamento sem cartões, rateio por conta gerencial que precisa somar o valor do item, responsável e observação opcionais; débito vira conta a pagar paga e crédito conta a receber recebida, já conciliadas. Antes: PR #521) · **Origem:** features-c
 - **Onde:** `features/conciliacao/ConciliacaoDetailPage.tsx:108-123, 128-161`; `types/conciliacao.ts:17-20`.
 - **Problema:** a sugestão traz só `movimentacaoId` e `score` ("82% Movimentação sugerida" sem descrição/valor/data); item sem sugestão só pode ser ignorado; `pagination={false}` com extratos de centenas de linhas.
 - **Impacto:** vínculo com movimentação não vista; itens sem sugestão viram "Ignorado", esvaziando a conciliação.
 - **Correção:** descrição/valor/data na sugestão; seletor manual de movimentação; "criar lançamento a partir deste item".
 
 #### UX-W-23 — Revisão de importação WhatsApp: tabela de 1.866 px, um item por vez, payload abre fora da vista
-**Severidade:** MÉDIO · **Status:** Parcial (PR #521: tabela sem largura mínima de 2.140 px e cards no celular; salvamento e erro por linha; "Confirmar prontos (N)" em lote; payload em diálogo; confirmação em "Reprocessar IA" e "Reabrir". Depende do backend: não há endpoint para baixar o documento original, só `caminhoArquivo`) · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #524 ("Baixar original" quando há `caminhoArquivo`: download autenticado de `GET /importacoes-whatsapp/{id}/documento`; arquivo removido pela retenção de 90 dias vira aviso com a explicação do backend. Antes: PR #521 com cards, lote, payload em diálogo e confirmações) · **Origem:** features-c
 - **Onde:** `features/importacoes-whatsapp/ImportacaoWhatsappDetailPage.tsx:777-1059` (larguras 64+78+132+520+980+92), `:465, 1002, 1037` (`saving` global), `:1064-1077`, `:566-573`, `:579`.
 - **Problema:** (1) inutilizável no celular (rolagem horizontal de ~5 telas); (2) um clique e uma ida ao servidor por item, com todos os botões girando; sem "confirmar todos"; (3) "Ver payload bruto" renderiza no fim da página; (4) "Reprocessar IA" e "Reabrir para edição" sem confirmação; (5) erro no topo, longe da linha; (6) não há como ver o documento original.
 - **Impacto:** fatura com 80 compras = 80 cliques + 80 respostas com o detalhe completo.
@@ -956,7 +956,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** ajustes de texto.
 
 #### UX-W-29 — Convite: sem `token` o spinner é infinito; após aceitar, "faça login novamente" com sessão ativa
-**Severidade:** BAIXO · **Status:** Parcial (PR #521: sem spinner infinito sem `token`; após aceitar entra direto no espaço; "Link copiado" só quando a cópia funciona. "Copiar link" nos convites pendentes depende do backend: `ConviteFamiliaResponse` não traz o `token`) · **Origem:** features-c
+**Severidade:** BAIXO · **Status:** Corrigido no PR #524 ("Gerar novo link e copiar" nos convites pendentes, só para administrador, com confirmação avisando que o link anterior deixa de valer; o novo link é copiado e exibido. Antes: PR #521) · **Origem:** features-c
 - **Onde:** `features/familia/AceitarConvitePage.tsx:19-28, 54-66`; `features/familia/FamiliaPage.tsx:405-424, 438-442`.
 - **Problema:** retorno antecipado sem `setLoading(false)`; após aceitar envia ao `/login` sem encerrar a sessão nem selecionar o novo espaço; o link do convite só aparece uma vez (sem "copiar link" nos pendentes) e "Link copiado" aparece mesmo se `clipboard.writeText` falhar.
 - **Correção:** após aceitar, `selecionarWorkspace(familia.id)` + `applyTokenResponse` e ir ao dashboard; tratar falha de clipboard como em `features/seguranca/ApiKeysPage.tsx:91-100`.

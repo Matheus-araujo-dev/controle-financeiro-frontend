@@ -20,13 +20,16 @@ import {
   obterMinhaFamilia,
   removerMembro,
   renomearFamilia,
+  regenerarLinkConvite,
   revogarConvite,
-  selecionarWorkspace
+  selecionarWorkspace,
+  type ConviteFamiliaResponse
 } from './familia-api';
 import { notify } from '../../store/notification-store';
 import { useAuthStore, useCurrentUser, useWorkspaceAtual } from '../../store/auth-store';
 import { getApiErrorMessage } from '../../services/http/api-error';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 
 const MAX_WORKSPACES = 3;
 
@@ -248,10 +251,17 @@ function EspacoAtivoNome({ nome, isAdmin, onRenomear }: { nome: string; isAdmin:
   );
 }
 
+function linkDoConvite(token: string) {
+  return `${window.location.origin}/convite/${token}`;
+}
+
 export function FamiliaPage() {
   const queryClient = useQueryClient();
   const currentUser = useCurrentUser();
   const [conviteLink, setConviteLink] = useState<string | null>(null);
+  const [conviteLinkNovo, setConviteLinkNovo] = useState(false);
+  const [regenerando, setRegenerando] = useState<ConviteFamiliaResponse | null>(null);
+  const [regenerandoLoading, setRegenerandoLoading] = useState(false);
   const [conviteForm] = Form.useForm<{ email: string; papel: string }>();
 
   const { data: familia, isLoading: loading, error: familiaError } = useQuery({
@@ -268,8 +278,8 @@ export function FamiliaPage() {
   const handleCriarConvite = async (values: { email: string; papel: string }) => {
     try {
       const convite = await criarConvite(values.email, values.papel);
-      const link = `${window.location.origin}/convite/${convite.token}`;
-      setConviteLink(link);
+      setConviteLinkNovo(false);
+      setConviteLink(linkDoConvite(convite.token));
       conviteForm.resetFields();
       await invalidateFamilia();
     } catch (err) {
@@ -308,13 +318,34 @@ export function FamiliaPage() {
   };
 
   // UX-W-29: "Link copiado" só quando a cópia funcionou (clipboard pode ser negado/indisponível).
-  const copiarLinkConvite = async () => {
-    if (!conviteLink) return;
+  const copiarLink = async (link: string) => {
     try {
-      await navigator.clipboard.writeText(conviteLink);
+      await navigator.clipboard.writeText(link);
       notify('success', 'Link copiado');
     } catch {
       notify('error', 'Não foi possível copiar o link', 'Selecione e copie manualmente o link exibido.');
+    }
+  };
+  const copiarLinkConvite = async () => {
+    if (conviteLink) await copiarLink(conviteLink);
+  };
+
+  // UX-W-29: o link antigo não pode ser reexibido (só o hash fica salvo); gera um novo, copia e mostra.
+  const handleRegenerarLink = async () => {
+    if (!regenerando) return;
+    setRegenerandoLoading(true);
+    try {
+      const convite = await regenerarLinkConvite(regenerando.id);
+      const link = linkDoConvite(convite.token);
+      setRegenerando(null);
+      setConviteLinkNovo(true);
+      setConviteLink(link);
+      await copiarLink(link);
+      await invalidateFamilia();
+    } catch (err) {
+      notify('error', 'Não foi possível gerar um novo link', getApiErrorMessage(err));
+    } finally {
+      setRegenerandoLoading(false);
     }
   };
 
@@ -432,9 +463,18 @@ export function FamiliaPage() {
                         title={convite.emailConvidado}
                         description={`${convite.papel} · expira em ${new Date(convite.expiraEmUtc).toLocaleString('pt-BR')}`}
                         actions={
-                          <Button variant="danger" size="sm" onClick={() => void handleRevogar(convite.id)}>
-                            Revogar
-                          </Button>
+                          <>
+                            <Button
+                              variant="secondary"
+                              aria-label={`Gerar novo link e copiar o convite de ${convite.emailConvidado}`}
+                              onClick={() => setRegenerando(convite)}
+                            >
+                              Gerar novo link e copiar
+                            </Button>
+                            <Button variant="danger" onClick={() => void handleRevogar(convite.id)}>
+                              Revogar
+                            </Button>
+                          </>
                         }
                       />
                     ))}
@@ -446,9 +486,25 @@ export function FamiliaPage() {
         </>
       )}
 
+      <ConfirmDialog
+        open={!!regenerando}
+        eyebrow="Convite"
+        icon="link"
+        title="Gerar um novo link?"
+        body={
+          regenerando
+            ? `O link enviado antes para ${regenerando.emailConvidado} deixa de valer. O novo link é copiado e vale por mais tempo a partir de agora.`
+            : ''
+        }
+        confirmLabel="Gerar novo link e copiar"
+        loading={regenerandoLoading}
+        onClose={() => setRegenerando(null)}
+        onConfirm={() => void handleRegenerarLink()}
+      />
+
       <Modal
         open={!!conviteLink}
-        title="Convite criado"
+        title={conviteLinkNovo ? 'Novo link do convite' : 'Convite criado'}
         onCancel={() => setConviteLink(null)}
         footer={[
           <Button

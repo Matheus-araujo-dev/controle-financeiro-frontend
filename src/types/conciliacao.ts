@@ -22,9 +22,22 @@ export type ConciliacaoResumo = {
   dataCriacao: string;
 };
 
+/** Movimentação resumida que a API devolve junto do item (UX-W-22): sugestão e vínculo. */
+export type MovimentacaoConciliacao = {
+  id: string;
+  data: string;
+  valor: number;
+  tipo: 'Entrada' | 'Saida';
+  descricao: string;
+  statusCodigo: string | null;
+  statusNome: string | null;
+};
+
 export type SugestaoConciliacao = {
   movimentacaoId: string;
   score: number;
+  /** Dados da movimentação sugerida; nulo se a API não os trouxer (movimentação removida). */
+  movimentacao: MovimentacaoConciliacao | null;
 };
 
 export type ItemConciliacao = {
@@ -35,7 +48,7 @@ export type ItemConciliacao = {
   tipo: 'Credito' | 'Debito';
   status: StatusItemConciliacao;
   movimentacaoVinculadaId: string | null;
-  movimentacaoVinculadaDescricao: string | null;
+  movimentacaoVinculada: MovimentacaoConciliacao | null;
   sugestao: SugestaoConciliacao | null;
 };
 
@@ -57,6 +70,16 @@ export type ConciliacaoDetalhe = {
 };
 
 export type ConciliarItemPayload = ApiContract<Api.ConciliarItemRequest, 'movimentacaoId'>;
+
+export type RateioLancamentoExtrato = ApiContract<Api.RateioRequest>;
+
+/** UX-W-22: lançamento criado a partir de um item do extrato (débito → conta a pagar, crédito → a receber). */
+export type CriarLancamentoItemExtratoPayload = Omit<
+  ApiContract<Api.CriarLancamentoItemExtratoRequest, 'responsavelId' | 'observacao', 'responsavelId' | 'observacao'>,
+  'rateios'
+> & { rateios: RateioLancamentoExtrato[] };
+
+export type LancamentoItemExtrato = ApiContract<Api.LancamentoItemExtratoResponse, 'contaPagarId' | 'contaReceberId'>;
 
 export type PagedConciliacoes = {
   items: ConciliacaoResumo[];
