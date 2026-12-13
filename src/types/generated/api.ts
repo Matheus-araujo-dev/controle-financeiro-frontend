@@ -2225,6 +2225,8 @@ export interface ItemConciliacaoResponse {
   sugestaoMovimentacaoId?: string | null;
   /** @format double */
   scoreSugestao?: number | null;
+  sugestaoMovimentacao?: MovimentacaoConciliacaoResponse;
+  movimentacaoVinculada?: MovimentacaoConciliacaoResponse;
 }
 
 export interface ItemFaturaConciliacaoResponse {
@@ -3223,4 +3225,40 @@ export interface PessoaResumoDirecaoResponse {
   vencido?: number;
   /** @format int32 */
   quantidade?: number;
+}
+
+export interface CriarLancamentoItemExtratoRequest {
+  descricao?: string | null;
+  /** @format uuid */
+  contraparteId?: string;
+  /** @format uuid */
+  formaPagamentoId?: string;
+  rateios?: RateioRequest[] | null;
+  /** @format uuid */
+  responsavelId?: string | null;
+  observacao?: string | null;
+}
+
+export interface LancamentoItemExtratoResponse {
+  /** @format uuid */
+  itemId?: string;
+  /** @format uuid */
+  movimentacaoId?: string;
+  /** @format uuid */
+  contaPagarId?: string | null;
+  /** @format uuid */
+  contaReceberId?: string | null;
+}
+
+export interface MovimentacaoConciliacaoResponse {
+  /** @format uuid */
+  id?: string;
+  /** @format date */
+  data?: string;
+  /** @format double */
+  valor?: number;
+  tipo?: string | null;
+  descricao?: string | null;
+  statusCodigo?: string | null;
+  statusNome?: string | null;
 }

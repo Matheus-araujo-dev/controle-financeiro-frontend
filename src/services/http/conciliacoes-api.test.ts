@@ -69,3 +69,22 @@ it('abre o detalhe mesmo se a conta bancária não existir mais', async () => {
   const result = await conciliacoesApi.obterPorId('s');
   expect(result.contaBancariaNome).toBe('Conta removida');
 });
+it('traz os dados da movimentação sugerida e da vinculada no próprio item (UX-W-22)', async () => {
+  const mov = { id: 'm', data: '2026-09-01', valor: 10, tipo: 'Saida', descricao: 'Mercado X', statusCodigo: 'CONCILIADA', statusNome: 'Conciliada' };
+  vi.mocked(apiClient.get).mockResolvedValue({ data: { ...resumo, itens: [
+    { id: 'i', data: '2026-09-01', descricao: 'Mercado', valor: -10, status: 'Pendente', sugestaoMovimentacaoId: 'm', scoreSugestao: 0.8, sugestaoMovimentacao: mov },
+    { id: 'j', data: '2026-09-02', descricao: 'Pix', valor: 20, status: 'Conciliado', movimentacaoVinculadaId: 'n',
+      movimentacaoVinculada: { id: 'n', data: '2026-09-02', valor: 20, tipo: 'Entrada', descricao: null, statusCodigo: null, statusNome: null } }
+  ] } });
+  const result = await conciliacoesApi.obterPorId('s');
+  expect(result.itens[0].sugestao?.movimentacao).toEqual({ ...mov, tipo: 'Saida' });
+  expect(result.itens[0].movimentacaoVinculada).toBeNull();
+  expect(result.itens[1].movimentacaoVinculada).toMatchObject({ id: 'n', tipo: 'Entrada', descricao: '' });
+});
+it('cria o lançamento a partir do item do extrato (UX-W-22)', async () => {
+  vi.mocked(apiClient.post).mockResolvedValue({ data: { itemId: 'i', movimentacaoId: 'm', contaPagarId: 'cp', contaReceberId: null } });
+  const payload = { descricao: 'Mercado', contraparteId: 'p', formaPagamentoId: 'f', rateios: [{ contaGerencialId: 'g', valor: 10 }] };
+  const result = await conciliacoesApi.criarLancamento('c', 'i', payload);
+  expect(apiClient.post).toHaveBeenCalledWith('/conciliacoes/c/itens/i/criar-lancamento', payload);
+  expect(result.contaPagarId).toBe('cp');
+});

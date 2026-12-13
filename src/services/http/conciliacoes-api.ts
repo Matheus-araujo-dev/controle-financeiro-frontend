@@ -1,12 +1,26 @@
 import { apiClient } from './api-client';
 import { cadastrosApi } from './cadastros-api';
-import type { ConciliacaoResumoResponse, ConciliacaoResumoResponsePagedResult, ConciliacaoDetalheResponse } from '../../types/generated/api';
+import type {
+  ConciliacaoResumoResponse,
+  ConciliacaoResumoResponsePagedResult,
+  ConciliacaoDetalheResponse,
+  MovimentacaoConciliacaoResponse
+} from '../../types/generated/api';
 import type {
   ConciliacaoDetalhe,
   ConciliacaoResumo,
   ConciliarItemPayload,
+  CriarLancamentoItemExtratoPayload,
+  LancamentoItemExtrato,
+  MovimentacaoConciliacao,
   PagedConciliacoes
 } from '../../types/conciliacao';
+
+function movimentacao(dto?: MovimentacaoConciliacaoResponse | null): MovimentacaoConciliacao | null {
+  if (!dto?.id) return null;
+  return { id: dto.id, data: dto.data ?? '', valor: dto.valor ?? 0, tipo: dto.tipo === 'Entrada' ? 'Entrada' : 'Saida',
+    descricao: dto.descricao ?? '', statusCodigo: dto.statusCodigo ?? null, statusNome: dto.statusNome ?? null };
+}
 
 function status(value?: string | null) {
   return value === 'EmRevisao' ? 'EmAndamento' as const : value === 'Concluida' ? 'Concluida' as const : 'Pendente' as const;
@@ -35,8 +49,10 @@ async function detalhe(dto: ConciliacaoDetalheResponse): Promise<ConciliacaoDeta
   const itens = (dto.itens ?? []).map(item => ({ id: item.id!, data: item.data!, descricao: item.descricao!, valor: item.valor!,
     tipo: (item.valor! < 0 ? 'Debito' : 'Credito') as 'Debito' | 'Credito',
     status: item.status as ConciliacaoDetalhe['itens'][number]['status'], movimentacaoVinculadaId: item.movimentacaoVinculadaId ?? null,
-    movimentacaoVinculadaDescricao: null,
-    sugestao: item.sugestaoMovimentacaoId ? { movimentacaoId: item.sugestaoMovimentacaoId, score: item.scoreSugestao ?? 0 } : null
+    movimentacaoVinculada: movimentacao(item.movimentacaoVinculada),
+    sugestao: item.sugestaoMovimentacaoId
+      ? { movimentacaoId: item.sugestaoMovimentacaoId, score: item.scoreSugestao ?? 0, movimentacao: movimentacao(item.sugestaoMovimentacao) }
+      : null
   }));
   return { id: dto.id!, nomeArquivo: dto.nomeArquivo!, contaBancariaId: dto.contaBancariaId!, contaBancariaNome: nomes.get(dto.contaBancariaId!)!,
     periodoInicio: dto.dataInicio!, periodoFim: dto.dataFim!, totalItens: dto.totalItens!, itensConciliados: dto.itensConciliados!,
@@ -66,6 +82,10 @@ export const conciliacoesApi = {
     );
     return response.data;
   },
+
+  /** UX-W-22: débito vira conta a pagar e crédito conta a receber, já liquidadas e conciliadas com o item. */
+  criarLancamento: async (conciliacaoId: string, itemId: string, payload: CriarLancamentoItemExtratoPayload) =>
+    (await apiClient.post<LancamentoItemExtrato>(`/conciliacoes/${conciliacaoId}/itens/${itemId}/criar-lancamento`, payload)).data,
 
   ignorarItem: async (conciliacaoId: string, itemId: string) => {
     const response = await apiClient.post<void>(
