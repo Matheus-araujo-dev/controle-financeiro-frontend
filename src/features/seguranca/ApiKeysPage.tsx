@@ -148,8 +148,7 @@ export function ApiKeysPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-headline text-2xl font-bold text-on-surface">Chaves de API</h1>
-        <p className="mt-1 max-w-2xl text-sm text-on-surface-variant">
+        <p className="max-w-2xl text-sm text-on-surface-variant">
           Chaves de API permitem que agentes e automações operem o sistema em nome do seu espaço.
           Somente administradores do espaço podem criar, listar e revogar chaves.
         </p>

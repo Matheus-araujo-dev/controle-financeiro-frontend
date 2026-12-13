@@ -305,6 +305,6 @@ export const financialRouteObjects: RouteObject[] = [
     path: 'conciliacoes/:id',
     element: <ConciliacaoDetailPage />,
     handle: {
-      title: 'Detalhe de conciliacao'
+      title: 'Detalhe da conciliação'
     }
   }];

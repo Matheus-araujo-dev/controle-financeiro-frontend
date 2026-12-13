@@ -54,7 +54,7 @@ describe('ConciliacaoListPage', () => {
   it('abre o modal de nova conciliação com o envio bloqueado até escolher conta e arquivo', async () => {
     vi.mocked(conciliacoesApi.listar).mockResolvedValue({ items: [], totalCount: 0, page: 1, pageSize: 20 });
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: /Nova conciliacao/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Nova conciliação/ }));
     expect(await screen.findByRole('button', { name: 'Importar extrato' })).toBeDisabled();
     expect(conciliacoesApi.criar).not.toHaveBeenCalled();
   });

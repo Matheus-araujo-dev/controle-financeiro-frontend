@@ -169,8 +169,7 @@ export function ConfiguracaoLlmPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-headline text-2xl font-bold text-on-surface">Configuração da LLM</h1>
-        <p className="mt-1 max-w-2xl text-sm text-on-surface-variant">
+        <p className="max-w-2xl text-sm text-on-surface-variant">
           Define qual provedor de IA responde no chat financeiro do espaço. Somente administradores do
           espaço podem ver e alterar esta configuração. A troca de provedor vale imediatamente, sem
           reiniciar o servidor.

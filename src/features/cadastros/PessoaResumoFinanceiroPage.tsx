@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { Card, Tag } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
 import { AppDataTable, type TableColumnsType } from '../../components/data/AppDataTable';
 import { PageState } from '../../components/states/PageState';
 import { Button } from '../../components/ui/Button';
 import { pessoasApi, type ContaRecenteResumo } from '../../services/http/pessoas-api';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
+import { pluralize } from '../../shared/format';
 
 function tipoTag(tipo: ContaRecenteResumo['tipo']) {
   if (tipo === 'ContaPagar') return <Tag color="red">A pagar</Tag>;
@@ -93,19 +93,16 @@ export function PessoaResumoFinanceiroPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link to={`/pessoas/${id}`}>
-          <Button variant="ghost" size="sm">
-            <ArrowLeftOutlined /> Voltar
-          </Button>
-        </Link>
-        <h1 className="font-headline text-xl font-bold text-on-surface">
-          {data.nome?.trim() ? `Resumo financeiro — ${data.nome}` : 'Resumo financeiro'}
-        </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* O título "Resumo financeiro" já está no cabeçalho do app (UX-M-08); aqui, de quem é. */}
+        <p className="font-headline text-lg font-bold text-on-surface">{data.nome?.trim() || 'Pessoa sem nome'}</p>
+        <Button to={`/pessoas/${id}`} variant="secondary">
+          Voltar ao cadastro
+        </Button>
       </div>
       {/* API-13: a API soma contas a pagar em que a pessoa é RECEBEDORA e contas a receber em que é PAGADORA. */}
       <p className="text-sm text-on-surface-variant">
-        A pagar: {data.quantidadeContasPagar} conta(s) em que a pessoa é recebedora · A receber: {data.quantidadeContasReceber} conta(s) em que a pessoa é pagadora.
+        A pagar: {pluralize(data.quantidadeContasPagar, 'conta', 'contas')} em que a pessoa é recebedora · A receber: {pluralize(data.quantidadeContasReceber, 'conta', 'contas')} em que a pessoa é pagadora.
       </p>
 
       <div className="flex flex-wrap gap-4">

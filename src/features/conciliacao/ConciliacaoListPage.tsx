@@ -92,10 +92,10 @@ export default function ConciliacaoListPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="font-headline text-xl font-bold text-on-surface">Conciliação bancária</h1>
+      {/* O título vem do cabeçalho do app (UX-M-08); aqui só a ação principal. */}
+      <div className="flex items-center justify-end">
         <Button onClick={() => setModalOpen(true)}>
-          <PlusOutlined /> Nova conciliacao
+          <PlusOutlined /> Nova conciliação
         </Button>
       </div>
 
