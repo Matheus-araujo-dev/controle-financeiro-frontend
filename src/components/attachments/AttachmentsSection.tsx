@@ -162,7 +162,7 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
           }}
         />
         <span aria-hidden="true" className="material-symbols-outlined text-3xl text-primary">
-          {uploadMutation.isPending ? 'hourglass_top' : 'upload_file'}
+          {uploadMutation.isPending ? 'schedule' : 'upload_file'}
         </span>
         <span className="text-sm font-semibold text-on-surface">
           {uploadMutation.isPending ? 'Enviando…' : touch ? 'Toque para anexar (arquivo ou foto)' : 'Arraste um arquivo ou clique para selecionar'}

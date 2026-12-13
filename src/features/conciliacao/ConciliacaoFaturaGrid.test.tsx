@@ -50,4 +50,18 @@ describe('ConciliacaoFaturaGrid', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Conciliar selecionados (1)' }));
     await waitFor(() => expect(criar).toHaveBeenCalledWith('i1'));
   });
+
+  it('avisa quando o lote inclui itens de outras páginas e leva à página do primeiro erro (UX-W-21)', async () => {
+    const itens = Array.from({ length: 30 }, (_, i) => ({ ...session.itens[0], id: `n${i + 1}`, descricaoOriginal: `COMPRA ${i + 1}`, candidatos: [] }));
+    const criar = vi.fn().mockImplementation(async (id: string) => { if (id === 'n27') throw new Error('Falhou a 27'); });
+    render(<ConciliacaoFaturaGrid session={{ ...session, itens }} onConfirmar={vi.fn()} onCriar={criar} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Conciliar selecionados (30)' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('25 itens selecionados estão nesta página e 5 em outras páginas');
+    await userEvent.click(screen.getByRole('button', { name: 'Conciliar 30 itens' }));
+    await waitFor(() => expect(criar).toHaveBeenCalledTimes(30));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Falhou a 27');
+    expect(screen.getByText('26–30 de 30')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('29 linhas conciliadas; 1 linha com erro.');
+  });
 });

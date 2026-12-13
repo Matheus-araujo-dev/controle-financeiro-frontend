@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CriarItemFatura, ItemFaturaConciliacao, ReembolsoFatura } from '../../types/conciliacao-fatura';
+import type { CriarItemFatura, ItemFaturaConciliacao, ReembolsoFatura, SugestaoItemConciliacao } from '../../types/conciliacao-fatura';
 
 export const camposMemoria = ['descricao', 'pagadorId', 'recebedorId', 'rateios', 'ehRecorrente', 'gerarReembolso', 'reembolsoPagadoresIds', 'pagadoresAdicionaisIds'];
 const rateioSchema = z.object({ contaGerencialId: z.string(), valor: z.number().finite() });
@@ -123,4 +123,15 @@ export function montarCriacao(item: ItemFaturaConciliacao, draft: RascunhoLancam
       dataInicio: draft.recorrenciaInicio || item.data, dataFim: draft.recorrenciaFim || null,
       permiteEdicaoOcorrenciaIndividual: draft.permiteEdicao, observacao: draft.recorrenciaObservacao || null } : null,
     reembolso: montarReembolso(draft) };
+}
+
+/** Aplica a sugestão da IA apenas nos campos ainda vazios, sem desfazer decisões do usuário (UX-W-20). */
+export function aplicarSugestaoIA(row: RascunhoLancamento, s: SugestaoItemConciliacao, valor: number, descricaoOriginal?: string): RascunhoLancamento {
+  const next = { ...row };
+  const descricaoVazia = !row.descricao.trim() || (descricaoOriginal != null && row.descricao === descricaoOriginal);
+  if (s.descricao && descricaoVazia) next.descricao = s.descricao;
+  if (s.recebedorId && !row.recebedorId) next.recebedorId = s.recebedorId;
+  if (s.pagadorId && !row.pagadorId) next.pagadorId = s.pagadorId;
+  if (s.contaGerencialId && row.rateios.every(r => !r.contaGerencialId)) next.rateios = [{ contaGerencialId: s.contaGerencialId, valor }];
+  return next;
 }

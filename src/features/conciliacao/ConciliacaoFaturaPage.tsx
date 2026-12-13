@@ -10,10 +10,11 @@ import { getApiErrorMessage } from '../../services/http/api-error';
 import { contasPagarModuleConfig, contasReceberModuleConfig } from '../financeiro/module-config';
 import type { ConciliacaoFatura } from '../../types/conciliacao-fatura';
 import { formatCurrencyBRL } from '../../shared/currency';
+import { pluralize } from '../../shared/format';
 import { ConciliacaoFaturaGrid } from './ConciliacaoFaturaGrid';
 import { criarCamposGrade, type AcoesCriacao } from './ConciliacaoFaturaCampos';
 import { ConciliacaoFaturaLote } from './ConciliacaoFaturaLote';
-import { criarRascunho, montarCriacao, montarReembolso, applySmartFill, type RascunhoLancamento } from './conciliacao-fatura-form';
+import { criarRascunho, montarCriacao, montarReembolso, applySmartFill, aplicarSugestaoIA, type RascunhoLancamento } from './conciliacao-fatura-form';
 import { notify } from '../../store/notification-store';
 import { QuickAddPessoaModal } from '../cadastros/quick-add/QuickAddPessoaModal';
 import { QuickAddContaGerencialModal } from '../cadastros/quick-add/QuickAddContaGerencialModal';
@@ -119,7 +120,8 @@ export function ConciliacaoFaturaPage() {
   async function recarregarSessao() {
     const updated = await conciliacaoFaturaApi.obter(id!, session!.id);
     setSession(updated);
-    setDirty(false);
+    // Rascunhos não salvos de itens ainda pendentes continuam valendo (UX-W-20).
+    setDirty(updated.itens.some(i => i.status === 'Pendente' && rows[i.id] && JSON.stringify(rows[i.id]) !== salvosRef.current.get(i.id)));
     void queryClient.invalidateQueries({ queryKey: ['faturas'] });
     void queryClient.invalidateQueries({ queryKey: ['faturas', 'detail', id] });
     if (updated.itens.every(i => i.status !== 'Pendente')) {
@@ -153,17 +155,13 @@ export function ConciliacaoFaturaPage() {
           if (!next[s.itemId]) continue;
           const item = session.itens.find(i => i.id === s.itemId);
           if (!item || item.status !== 'Pendente') continue;
-          const patch: Partial<RascunhoLancamento> = {};
-          if (s.descricao) patch.descricao = s.descricao;
-          if (s.recebedorId) patch.recebedorId = s.recebedorId;
-          if (s.pagadorId) patch.pagadorId = s.pagadorId;
-          if (s.contaGerencialId) patch.rateios = [{ contaGerencialId: s.contaGerencialId, valor: item.valor }];
-          next[s.itemId] = { ...next[s.itemId], ...patch };
+          next[s.itemId] = aplicarSugestaoIA(next[s.itemId], s, item.valor, item.descricaoOriginal);
         }
         return next;
       });
       const preenchidos = sugestoes.filter(s => s.confianca > 0).length;
-      setMessage(preenchidos > 0 ? `IA sugeriu campos para ${preenchidos} item(ns). Revise antes de confirmar.` : 'A IA não encontrou sugestões para os itens pendentes.');
+      if (preenchidos > 0) setDirty(true);
+      setMessage(preenchidos > 0 ? `IA sugeriu campos para ${pluralize(preenchidos, 'item', 'itens')} (só nos campos vazios). Revise e salve o rascunho.` : 'A IA não encontrou sugestões para os itens pendentes.');
     } catch (e) { setError(getApiErrorMessage(e)); }
     finally { setSugerindo(false); }
   }
@@ -227,7 +225,7 @@ export function ConciliacaoFaturaPage() {
         toolbar={(ids, saving) => <ConciliacaoFaturaLote ids={ids} options={data} disabled={saving || busy} onApply={(selected, transform) => {
           const valorPorItem = new Map(session.itens.map(i => [i.id, i.valor]));
           setRows(current => Object.fromEntries(Object.entries(current).map(([key, row]) => [key, selected.includes(key) ? transform(row, valorPorItem.get(key) ?? 0) : row])));
-          setMessage('Alterações ainda não salvas.');
+          setDirty(true); setMessage('Alterações ainda não salvas.');
         }} />}
         renderSummary={itemId => {
           const row = rows[itemId];
