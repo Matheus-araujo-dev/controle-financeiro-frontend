@@ -134,6 +134,8 @@ export type MasterDataModuleConfig<
   createLabel?: string;
   routeBase: string;
   emptyMessage: string;
+  /** Orientação do estado vazio: para que serve o cadastro (UX-W-18). */
+  emptyDescription?: string;
   columns: TableColumnsType<TSummary>;
   filters: FilterFieldConfig<TFilters>[];
   fields: FormFieldConfig<TPayload>[];
@@ -274,6 +276,7 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
   createLabel: 'Nova pessoa',
   routeBase: '/pessoas',
   emptyMessage: 'Nenhuma pessoa cadastrada.',
+  emptyDescription: 'Cadastre quem paga e quem recebe: membros da família, lojas, empregadores.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Tipo', dataIndex: 'tipoPessoa', key: 'tipoPessoa', mobileRole: 'subtitle', render: (value: string) => enumLabel(TIPO_PESSOA_LABELS, value) },
@@ -400,6 +403,7 @@ export const formasPagamentoModuleConfig: MasterDataModuleConfig<
   createLabel: 'Nova forma de pagamento',
   routeBase: '/formas-pagamento',
   emptyMessage: 'Nenhuma forma de pagamento cadastrada.',
+  emptyDescription: 'Pix, boleto, cartão: cada conta a pagar ou a receber usa uma forma de pagamento.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Tipo', dataIndex: 'tipo', key: 'tipo', mobileRole: 'subtitle', render: (value: string) => enumLabel(TIPO_FORMA_PAGAMENTO_LABELS, value) },
@@ -481,6 +485,7 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
   createLabel: 'Nova conta bancária',
   routeBase: '/contas-bancarias',
   emptyMessage: 'Nenhuma conta bancária cadastrada.',
+  emptyDescription: 'Cadastre as contas de onde saem e para onde vão os pagamentos.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Banco', dataIndex: 'banco', key: 'banco', mobileRole: 'subtitle' },
@@ -589,6 +594,7 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
   createLabel: 'Novo cartão',
   routeBase: '/cartoes',
   emptyMessage: 'Nenhum cartão cadastrado.',
+  emptyDescription: 'Cadastre os cartões de crédito para controlar faturas e parcelas.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Bandeira', dataIndex: 'bandeira', key: 'bandeira', mobileRole: 'subtitle' },
@@ -740,6 +746,7 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
   createLabel: 'Nova conta gerencial',
   routeBase: '/contas-gerenciais',
   emptyMessage: 'Nenhuma conta gerencial cadastrada.',
+  emptyDescription: 'As categorias que organizam despesas e receitas nos relatórios. O dashboard oferece um plano padrão pronto.',
   columns: [
     { title: 'Código', dataIndex: 'codigo', key: 'codigo', mobileRole: 'subtitle', render: (value) => value ?? '-' },
     { title: 'Descrição', dataIndex: 'descricao', key: 'descricao', mobileRole: 'title' },

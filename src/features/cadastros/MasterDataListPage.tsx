@@ -272,6 +272,8 @@ export function MasterDataListPage({
           loading={isFetching}
           errorMessage={errorMessage}
           emptyMessage={config.emptyMessage}
+          emptyDescription={config.emptyDescription}
+          emptyAction={{ label: config.createLabel ?? 'Novo cadastro', to: `${config.routeBase}/novo` }}
           onRetry={reload}
           onTableChange={(pagination, _f, sorter) => {
             const s = Array.isArray(sorter) ? sorter[0] : sorter;
