@@ -37,7 +37,7 @@ export const DashboardCashPulse: React.FC<DashboardCashPulseProps> = ({ items })
 
   function handleKeyDown(event: React.KeyboardEvent) {
     if (safeItems.length === 0) return;
-    let next = displayIndex;
+    let next: number;
     if (event.key === 'ArrowRight') next = Math.min(displayIndex + 1, safeItems.length - 1);
     else if (event.key === 'ArrowLeft') next = Math.max(displayIndex - 1, 0);
     else if (event.key === 'Home') next = 0;
