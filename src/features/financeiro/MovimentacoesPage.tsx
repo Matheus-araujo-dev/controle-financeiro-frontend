@@ -40,6 +40,7 @@ import { openMobilePrintReport } from '../../shared/export/printReportMobile';
 import { STYLE } from '../../shared/export/workbook';
 import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
+import { useNavigate } from 'react-router-dom';
 
 const tipoOptions: Array<{ label: string; value: TipoMovimentacao | '' }> = [
   { label: 'Todos os tipos', value: '' },
@@ -118,6 +119,7 @@ function getDefaultMovimentacaoFilters(): MovimentacaoFilters {
 }
 
 export function MovimentacoesPage() {
+  const navigate = useNavigate();
   const urlParams = new URLSearchParams(window.location.search);
   const contaBancariaInicial = urlParams.get('contaBancariaId');
   const dataInicialParam = urlParams.get('dataInicial') ?? undefined;
@@ -519,6 +521,8 @@ export function MovimentacoesPage() {
           emptyMessage="Nenhuma movimentação encontrada."
           onRetry={() => void refetch()}
           dataSource={data?.items ?? []}
+          // UX-M-16: no celular o card inteiro abre o detalhe (a coluna de ações fica oculta).
+          onRowClick={(record: MovimentacaoResumo) => navigate(`/movimentacoes/${record.id}`)}
           groupBy={groupByContaBancaria}
           renderGroupHeader={renderContaBancariaHeader}
           columns={[
