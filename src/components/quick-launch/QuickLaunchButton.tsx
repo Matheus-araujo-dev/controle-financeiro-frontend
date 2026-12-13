@@ -9,7 +9,7 @@ import { financeiroApi } from '../../services/http/financeiro-api';
 import { notify } from '../../store/notification-store';
 import { getApiErrorMessage, isFaturaIndisponivelError } from '../../services/http/api-error';
 import { CurrencyInput } from '../../shared/CurrencyInput';
-import { formatCurrencyBRL, parseEditableCurrencyInput, redistributeCurrency, roundCurrency, splitCurrencyEvenly, sumCurrency, toCentavos } from '../../shared/currency';
+import { formatCurrencyBRL, redistributeCurrency, roundCurrency, splitCurrencyEvenly, sumCurrency, toCentavos } from '../../shared/currency';
 import { FormField, formFieldClass, formLabelClass } from '../forms/FormPrimitives';
 import { QuickAddPessoaModal } from '../../features/cadastros/quick-add/QuickAddPessoaModal';
 import { QuickAddFormaPagamentoModal } from '../../features/cadastros/quick-add/QuickAddFormaPagamentoModal';
@@ -26,6 +26,11 @@ import { todayIso } from '../../shared/date';
 import { loadAllPages } from '../../shared/load-all-pages';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useVisualViewport } from '../../hooks/useVisualViewport';
+import { invalidateFinanceiro } from '../../shared/invalidate-financeiro';
+import { useModalLayer } from '../../shared/modal-stack';
+import { useAuthStore } from '../../store/auth-store';
+import { useQuickLaunchStore } from '../../store/quick-launch-store';
+import { readQuickLaunchMemory, writeQuickLaunchMemory } from './quick-launch-memory';
 
 /** Valor por pagador: o `CurrencyInput` comum, confirmando só ao sair do campo (CC-07). */
 function QLValorInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
@@ -60,6 +65,9 @@ export type QuickLaunchInitialValues = {
   descricao?: string;
   contaVinculadaOrigemId?: string;
   quantidadeParcelas?: number;
+  /** Duplicar lançamento (S11): forma de pagamento e categoria do original. */
+  formaPagamentoId?: string;
+  contaGerencialId?: string;
 };
 
 function hojeISO() {
@@ -75,7 +83,9 @@ export function QuickLaunchButton({
   style,
   icon,
   children,
-  autoOpen = false
+  autoOpen = false,
+  autoOpenTipo,
+  listenRequests = false
 }: {
   className?: string;
   style?: CSSProperties;
@@ -83,9 +93,32 @@ export function QuickLaunchButton({
   children?: ReactNode;
   /** Abre já montado (atalho "Lançamento rápido" do PWA, `?lancar=1`). */
   autoOpen?: boolean;
+  /** Tipo com que o atalho do app abre (`?lancar=pagar|receber`, S13). */
+  autoOpenTipo?: QuickLaunchTipo;
+  /** Atende pedidos de abertura vindos de fora (atalho de teclado, "Duplicar"). Só um botão por tela. */
+  listenRequests?: boolean;
 }) {
   const [open, setOpen] = useState(autoOpen);
+  const [openTipo, setOpenTipo] = useState<QuickLaunchTipo | undefined>(autoOpenTipo);
+  const [duplicata, setDuplicata] = useState<QuickLaunchInitialValues | null>(null);
   const [reembolsoData, setReembolsoData] = useState<QuickLaunchInitialValues | null>(null);
+  const request = useQuickLaunchStore((state) => (listenRequests ? state.request : null));
+  const consumeRequest = useQuickLaunchStore((state) => state.consume);
+
+  useEffect(() => {
+    if (!request) return;
+    consumeRequest();
+    if (open || reembolsoData) return;
+    setOpenTipo(request.tipo);
+    setDuplicata(request.initialValues ?? null);
+    setOpen(true);
+  }, [request, consumeRequest, open, reembolsoData]);
+
+  function close() {
+    setOpen(false);
+    setOpenTipo(undefined);
+    setDuplicata(null);
+  }
 
   return (
     <>
@@ -93,6 +126,7 @@ export function QuickLaunchButton({
         type="button"
         title="Lançamento rápido"
         aria-label="Lançamento rápido"
+        aria-keyshortcuts={listenRequests ? 'N' : undefined}
         onClick={() => setOpen(true)}
         variant="primary"
         size="md"
@@ -104,8 +138,10 @@ export function QuickLaunchButton({
       </Button>
       {open ? (
         <QuickLaunchModal
-          onClose={() => setOpen(false)}
-          onGerarReembolso={(data) => { setOpen(false); setReembolsoData(data); }}
+          initialTipo={openTipo}
+          initialValues={duplicata ?? undefined}
+          onClose={close}
+          onGerarReembolso={(data) => { close(); setReembolsoData(data); }}
         />
       ) : null}
       {reembolsoData ? (
@@ -126,27 +162,27 @@ const STALE_5MIN = 5 * 60_000;
 export function QuickLaunchModal({
   onClose,
   initialValues,
+  initialTipo,
   isReembolso,
   onGerarReembolso
 }: {
   onClose: () => void;
   initialValues?: QuickLaunchInitialValues;
+  initialTipo?: QuickLaunchTipo;
   isReembolso?: boolean;
   onGerarReembolso?: (data: QuickLaunchInitialValues) => void;
 }) {
   const titleId = useId();
+  const hintId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const descricaoRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
+  const currentUser = useAuthStore((state) => state.currentUser);
+  const isTopModal = useModalLayer(true);
   const viewportBox = useVisualViewport(useMediaQuery('(max-width: 639px)'));
 
-  useEffect(() => {
-    void queryClient.invalidateQueries({ queryKey: ['ql-pessoas'] });
-    void queryClient.invalidateQueries({ queryKey: ['ql-recebedores'] });
-    void queryClient.invalidateQueries({ queryKey: ['ql-membros'] });
-  }, [queryClient]);
-
   const initialDate = useRef(hojeISO());
-  const [tipo, setTipo] = useState<QuickLaunchTipo>(() => initialValues?.tipo ?? 'pagar');
+  const [tipo, setTipo] = useState<QuickLaunchTipo>(() => initialValues?.tipo ?? initialTipo ?? 'pagar');
   const [descricao, setDescricao] = useState(() => initialValues?.descricao ?? '');
   const [valor, setValor] = useState(() => initialValues?.valor ?? 0);
   const [quantidadeParcelas, setQuantidadeParcelas] = useState(() => initialValues?.quantidadeParcelas ?? 1);
@@ -161,9 +197,9 @@ export function QuickLaunchModal({
   const [pagadoresAdicionaisIds, setPagadoresAdicionaisIds] = useState<string[]>(() => initialValues?.pagadoresAdicionaisIds ?? []);
   const [membrosValores, setMembrosValores] = useState<number[]>([]);
   const [addingMembroId, setAddingMembroId] = useState('');
-  const [formaPagamentoId, setFormaPagamentoId] = useState('');
+  const [formaPagamentoId, setFormaPagamentoId] = useState(() => initialValues?.formaPagamentoId ?? '');
   const [cartaoId, setCartaoId] = useState('');
-  const [contaGerencialId, setContaGerencialId] = useState('');
+  const [contaGerencialId, setContaGerencialId] = useState(() => initialValues?.contaGerencialId ?? '');
   const [gerarReembolso, setGerarReembolso] = useState(false);
   // transferência
   const [contaOrigemId, setContaOrigemId] = useState('');
@@ -177,14 +213,17 @@ export function QuickLaunchModal({
   const lastAutoFilledContaRef = useRef<string | null>(null);
   const lastAutoFilledMembroRef = useRef<string | null>(null);
 
+  // Ponto de partida do formulário: valores lembrados do último lançamento (S1) e os mantidos por
+  // "Salvar e lançar outro" (S6) não são "dados não salvos" e não pedem confirmação para fechar.
+  const [baseline, setBaseline] = useState({ pessoaId: '', membroId: '', adicionais: '', formaPagamentoId: '', contaGerencialId: '' });
   const isDirty =
     descricao.trim() !== '' ||
     valor !== 0 ||
-    pessoaId !== '' ||
-    membroId !== '' ||
-    pagadoresAdicionaisIds.length > 0 ||
-    formaPagamentoId !== '' ||
-    contaGerencialId !== '' ||
+    pessoaId !== baseline.pessoaId ||
+    membroId !== baseline.membroId ||
+    pagadoresAdicionaisIds.join(',') !== baseline.adicionais ||
+    formaPagamentoId !== baseline.formaPagamentoId ||
+    contaGerencialId !== baseline.contaGerencialId ||
     contaOrigemId !== '' ||
     contaDestinoId !== '' ||
     dataVencimento !== initialDate.current;
@@ -194,6 +233,7 @@ export function QuickLaunchModal({
   // onClose vem do layout e é recriado a cada render: em ref, o efeito de foco/scroll-lock roda só
   // na abertura (CC-02).
   const onCloseRef = useRef(onClose);
+  const isTopModalRef = useRef(isTopModal);
   isDirtyRef.current = isDirty;
   confirmCloseRef.current = confirmClose;
   onCloseRef.current = onClose;
@@ -234,38 +274,38 @@ export function QuickLaunchModal({
   const [quickAddContaBancariaTarget, setQuickAddContaBancariaTarget] = useState<QuickAddContaBancariaTarget>(null);
 
   // React Query: cache com staleTime alto — re-abrir o modal não refaz chamadas
-  const [pessoasResult, recebedoresResult, membrosResult, pagadoresResult, formasResult, cartoesResult, despesaResult, receitaResult, contasBancariasResult] = useQueries({
+  // Uma consulta de pessoas (R2-FE-13): recebedores, membros e pagadores saem dela pelos
+  // marcadores do resumo. As chaves começam pela raiz de cada cadastro, então salvar na tela de
+  // cadastro (que invalida `[config.key]`) atualiza estas listas na próxima abertura.
+  const [pessoasResult, formasResult, cartoesResult, despesaResult, receitaResult, contasBancariasResult] = useQueries({
     queries: [
-      { queryKey: ['ql-pessoas'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
-      { queryKey: ['ql-recebedores'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true, ehRecebedor: true })), staleTime: STALE_5MIN },
-      { queryKey: ['ql-membros'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true, ehPagador: true, ehRecebedor: true })), staleTime: STALE_5MIN },
-      { queryKey: ['ql-pagadores'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true, ehPagador: true })), staleTime: STALE_5MIN },
-      { queryKey: ['ql-formas'], queryFn: () => loadAllPages((page) => cadastrosApi.formasPagamento.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
-      { queryKey: ['ql-cartoes'], queryFn: () => loadAllPages((page) => cadastrosApi.cartoes.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
-      { queryKey: ['ql-contas-despesa'], queryFn: () => loadAllPages((page) => cadastrosApi.contasGerenciais.listar({ ...BASE_QUERY, page, tipo: 'Despesa', ativo: true })), staleTime: STALE_5MIN },
-      { queryKey: ['ql-contas-receita'], queryFn: () => loadAllPages((page) => cadastrosApi.contasGerenciais.listar({ ...BASE_QUERY, page, tipo: 'Receita', ativo: true })), staleTime: STALE_5MIN },
-      { queryKey: ['ql-contas-bancarias'], queryFn: () => loadAllPages((page) => cadastrosApi.contasBancarias.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['pessoas', 'quick-launch'], queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['formas-pagamento', 'quick-launch'], queryFn: () => loadAllPages((page) => cadastrosApi.formasPagamento.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['cartoes', 'quick-launch'], queryFn: () => loadAllPages((page) => cadastrosApi.cartoes.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['contas-gerenciais', 'quick-launch', 'Despesa'], queryFn: () => loadAllPages((page) => cadastrosApi.contasGerenciais.listar({ ...BASE_QUERY, page, tipo: 'Despesa', ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['contas-gerenciais', 'quick-launch', 'Receita'], queryFn: () => loadAllPages((page) => cadastrosApi.contasGerenciais.listar({ ...BASE_QUERY, page, tipo: 'Receita', ativo: true })), staleTime: STALE_5MIN },
+      { queryKey: ['contas-bancarias', 'quick-launch'], queryFn: () => loadAllPages((page) => cadastrosApi.contasBancarias.listar({ ...BASE_QUERY, page, ativo: true })), staleTime: STALE_5MIN },
     ],
   });
 
-  const pessoas = useMemo<Option[]>(() => {
-    const fromServer = pessoasResult.data?.items.map((p) => ({ label: p.nome, value: p.id })) ?? [];
-    return [...extraPessoas, ...fromServer.filter((p) => !extraPessoas.some((e) => e.value === p.value))];
-  }, [extraPessoas, pessoasResult.data]);
+  const pessoasItems = pessoasResult.data?.items;
+  const withExtras = (items: Option[]) => [...extraPessoas, ...items.filter((p) => !extraPessoas.some((e) => e.value === p.value))];
+  const toOption = (p: { nome: string; id: string }): Option => ({ label: p.nome, value: p.id });
 
-  const pagadores = useMemo<Option[]>(() => {
-    const fromServer = pagadoresResult.data?.items.map((p) => ({ label: p.nome, value: p.id })) ?? [];
-    return [...extraPessoas, ...fromServer.filter((p) => !extraPessoas.some((e) => e.value === p.value))];
-  }, [extraPessoas, pagadoresResult.data]);
+  const pessoas = useMemo<Option[]>(
+    () => withExtras((pessoasItems ?? []).map(toOption)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [extraPessoas, pessoasItems]
+  );
+  const pagadores = useMemo<Option[]>(
+    () => withExtras((pessoasItems ?? []).filter((p) => p.ehPagador).map(toOption)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [extraPessoas, pessoasItems]
+  );
 
   const pessoaContaGerencialMap = useMemo(() => {
     const map = new Map<string, { despesaId?: string; receitaId?: string }>();
-    const allItems = [
-      ...(pessoasResult.data?.items ?? []),
-      ...(recebedoresResult.data?.items ?? []),
-      ...(membrosResult.data?.items ?? []),
-      ...(pagadoresResult.data?.items ?? [])
-    ];
+    const allItems = pessoasItems ?? [];
     allItems.forEach((p) => {
       if (!map.has(p.id) && (p.contaGerencialDespesaId || p.contaGerencialReceitaId)) {
         map.set(p.id, {
@@ -275,17 +315,18 @@ export function QuickLaunchModal({
       }
     });
     return map;
-  }, [pessoasResult.data, recebedoresResult.data, membrosResult.data, pagadoresResult.data]);
+  }, [pessoasItems]);
 
-  const membros = useMemo<Option[]>(() => {
-    const fromServer = membrosResult.data?.items.map((p) => ({ label: p.nome, value: p.id })) ?? [];
-    return [...extraPessoas, ...fromServer.filter((p) => !extraPessoas.some((e) => e.value === p.value))];
-  }, [extraPessoas, membrosResult.data]);
-
-  const recebedores = useMemo<Option[]>(() => {
-    const fromServer = recebedoresResult.data?.items.map((p) => ({ label: p.nome, value: p.id })) ?? [];
-    return [...extraPessoas, ...fromServer.filter((p) => !extraPessoas.some((e) => e.value === p.value))];
-  }, [extraPessoas, recebedoresResult.data]);
+  const membros = useMemo<Option[]>(
+    () => withExtras((pessoasItems ?? []).filter((p) => p.ehPagador && p.ehRecebedor).map(toOption)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [extraPessoas, pessoasItems]
+  );
+  const recebedores = useMemo<Option[]>(
+    () => withExtras((pessoasItems ?? []).filter((p) => p.ehRecebedor).map(toOption)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [extraPessoas, pessoasItems]
+  );
 
   const formas = useMemo<Array<Option & { ehCartao: boolean; baixarAutomaticamente: boolean }>>(() => {
     const fromServer = formasResult.data?.items.map((f) => ({ label: f.nome, value: f.id, ehCartao: f.ehCartao, baixarAutomaticamente: f.baixarAutomaticamente })) ?? [];
@@ -393,14 +434,16 @@ export function QuickLaunchModal({
     shell?.setAttribute('aria-hidden', 'true');
     shell?.setAttribute('inert', '');
 
-    // Foca o primeiro elemento focável do modal
-    const firstFocusable = dialogRef.current?.querySelector<HTMLElement>(
+    // Foco na descrição, onde a digitação começa (R2-FE-11); sem ela, no primeiro focável.
+    const firstFocusable = descricaoRef.current ?? dialogRef.current?.querySelector<HTMLElement>(
       'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
     );
     firstFocusable?.focus();
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
+      // Com outro modal por cima (cadastro rápido, aviso de duplicidade), o Esc é dele (R2-FE-12).
+      if (!isTopModalRef.current()) return;
       if (confirmCloseRef.current) {
         setConfirmClose(false);
       } else if (isDirtyRef.current) {
@@ -428,14 +471,56 @@ export function QuickLaunchModal({
     };
   }, []);
 
+  // S1: pagador, forma de pagamento e cartão do último lançamento deste tipo, quando ainda existem.
+  const memoryAppliedRef = useRef(new Set<QuickLaunchTipo>());
+  const optionsReady = pessoasResult.isSuccess && formasResult.isSuccess && cartoesResult.isSuccess;
+  useEffect(() => {
+    if (!optionsReady || initialValues || isReembolso || tipo === 'transferencia') return;
+    if (memoryAppliedRef.current.has(tipo)) return;
+    memoryAppliedRef.current.add(tipo);
+    const memory = readQuickLaunchMemory(currentUser, tipo);
+    const validMembros = tipo === 'pagar' ? membros : pagadores;
+    const nextBaseline: Partial<typeof baseline> = {};
+    if (!membroId && memory.membroId && validMembros.some((item) => item.value === memory.membroId)) {
+      setMembroId(memory.membroId);
+      lastAutoFilledMembroRef.current = memory.membroId;
+      nextBaseline.membroId = memory.membroId;
+    }
+    const forma = formas.find((item) => item.value === memory.formaPagamentoId);
+    if (!formaPagamentoId && forma) {
+      setFormaPagamentoId(forma.value);
+      nextBaseline.formaPagamentoId = forma.value;
+      if (forma.ehCartao && tipo === 'pagar' && memory.cartaoId && cartoes.some((item) => item.value === memory.cartaoId)) {
+        rememberedCartaoRef.current = memory.cartaoId;
+      }
+    }
+    if (Object.keys(nextBaseline).length > 0) setBaseline((current) => ({ ...current, ...nextBaseline }));
+    // Aplica uma vez por tipo, quando as opções chegam; os demais valores são lidos no disparo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [optionsReady, tipo]);
+
+  const rememberedCartaoRef = useRef<string | null>(null);
+
   const formaSelecionada = useMemo(() => formas.find((forma) => forma.value === formaPagamentoId), [formas, formaPagamentoId]);
   const exigeCartao = tipo === 'pagar' && Boolean(formaSelecionada?.ehCartao);
 
   useEffect(() => {
     if (!exigeCartao) {
       setCartaoId('');
+    } else if (rememberedCartaoRef.current) {
+      setCartaoId(rememberedCartaoRef.current);
+      rememberedCartaoRef.current = null;
     }
   }, [exigeCartao]);
+
+  // Conta de liquidação: a única que existe ou a última usada neste tipo (S1).
+  useEffect(() => {
+    if (!jaLiquidada || contaBancariaLiquidacaoId) return;
+    const remembered = readQuickLaunchMemory(currentUser, tipo).contaBancariaLiquidacaoId;
+    const preferred = contasBancarias.length === 1 ? contasBancarias[0].value : contasBancarias.find((item) => item.value === remembered)?.value;
+    if (preferred) setContaBancariaLiquidacaoId(preferred);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jaLiquidada, contasBancarias]);
 
   // Auto-toggle "já liquidada" quando a forma de pagamento tem baixa automática
   useEffect(() => {
@@ -464,17 +549,25 @@ export function QuickLaunchModal({
     setMembrosValores([]);
   }
 
-  const podeSalvar = tipo === 'transferencia'
-    ? valor > 0 && Boolean(contaOrigemId) && Boolean(contaDestinoId) && contaOrigemId !== contaDestinoId
-    : descricao.trim().length > 0 &&
-      valor > 0 &&
-      divisaoFecha &&
-      Boolean(pessoaId) &&
-      Boolean(membroId) &&
-      Boolean(formaPagamentoId) &&
-      Boolean(contaGerencialId) &&
-      (!exigeCartao || Boolean(cartaoId)) &&
-      (!jaLiquidada || Boolean(contaBancariaLiquidacaoId));
+  // O que falta para lançar, dito ao usuário em vez de só desabilitar o botão (R2-FE-11).
+  const faltando: string[] = [];
+  if (tipo === 'transferencia') {
+    if (!contaOrigemId) faltando.push('Conta origem');
+    if (!contaDestinoId) faltando.push('Conta destino');
+    if (!(valor > 0)) faltando.push('Valor');
+    if (contaOrigemId && contaOrigemId === contaDestinoId) faltando.push('contas diferentes na origem e no destino');
+  } else {
+    if (descricao.trim().length === 0) faltando.push('Descrição');
+    if (!(valor > 0)) faltando.push('Valor');
+    if (!pessoaId) faltando.push('Recebedor');
+    if (!contaGerencialId) faltando.push('Categoria');
+    if (!membroId) faltando.push('Pagador');
+    if (!formaPagamentoId) faltando.push('Forma de pagamento');
+    if (exigeCartao && !cartaoId) faltando.push('Cartão de crédito');
+    if (jaLiquidada && !contaBancariaLiquidacaoId) faltando.push('Conta para liquidação');
+    if (!divisaoFecha) faltando.push('divisão entre pagadores igual ao valor');
+  }
+  const podeSalvar = faltando.length === 0;
 
   async function buildOnSuccess(createdId?: string) {
     if (!isReembolso && gerarReembolso && onGerarReembolso && createdId) {
@@ -534,6 +627,9 @@ export function QuickLaunchModal({
     setSaving(true);
     try {
       const createdId = await launchFn();
+      // Listas, extrato, agenda e dashboard mostram o lançamento novo sem esperar o cache vencer (R2-FE-02).
+      invalidateFinanceiro(queryClient);
+      void queryClient.invalidateQueries({ queryKey: ['contas-bancarias'] });
       if (onSuccess) await onSuccess(typeof createdId === 'string' ? createdId : undefined);
       else onClose();
     } catch (error) {
@@ -610,8 +706,18 @@ export function QuickLaunchModal({
       };
     }
 
-    const launchFn = buildLaunchFn(false);
-    const launchFnForcado = buildLaunchFn(true);
+    const remember = (fn: () => Promise<string>) => async () => {
+      const id = await fn();
+      writeQuickLaunchMemory(currentUser, tipo, {
+        membroId,
+        formaPagamentoId,
+        cartaoId: exigeCartao ? cartaoId : undefined,
+        contaBancariaLiquidacaoId: jaLiquidada ? contaBancariaLiquidacaoId : readQuickLaunchMemory(currentUser, tipo).contaBancariaLiquidacaoId
+      });
+      return id;
+    };
+    const launchFn = remember(buildLaunchFn(false));
+    const launchFnForcado = remember(buildLaunchFn(true));
 
     setSaving(true);
     try {
@@ -664,6 +770,10 @@ export function QuickLaunchModal({
     setContaBancariaLiquidacaoId('');
     setGerarReembolso(false);
     setMembrosValores([]);
+    initialDate.current = hojeISO();
+    // O que ficou já está salvo: fechar agora não perde nada (S6).
+    setBaseline({ pessoaId, membroId, adicionais: pagadoresAdicionaisIds.join(','), formaPagamentoId, contaGerencialId });
+    descricaoRef.current?.focus();
   }
 
   async function handleSaveAndLaunchAnother() {
@@ -672,7 +782,9 @@ export function QuickLaunchModal({
   }
 
   function handleTipoChange(nextTipo: QuickLaunchTipo) {
+    if (nextTipo === tipo) return;
     setTipo(nextTipo);
+    setBaseline({ pessoaId: '', membroId: '', adicionais: '', formaPagamentoId: '', contaGerencialId: '' });
     setPessoaId('');
     setMembroId('');
     setPagadoresAdicionaisIds([]);
@@ -739,6 +851,13 @@ export function QuickLaunchModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
+          onKeyDown={(event) => {
+            // Ctrl/Cmd+Enter lança de qualquer campo (S5).
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !saving && isTopModal()) {
+              event.preventDefault();
+              void handleSubmit();
+            }
+          }}
           className="relative flex h-dvh max-h-dvh w-full max-w-3xl flex-col overflow-hidden bg-surface-container-low pt-safe shadow-2xl sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:rounded-3xl sm:border sm:border-on-surface/10 sm:pt-0"
           style={viewportBox ? { height: '100%', maxHeight: '100%' } : undefined}
         >
@@ -776,7 +895,14 @@ export function QuickLaunchModal({
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-7">
+          <form
+            noValidate
+            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-7"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!saving) void handleSubmit();
+            }}
+          >
             {tipo === 'transferencia' ? (
               <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-6">
                 <div className="col-span-2 space-y-2 md:col-span-1">
@@ -824,8 +950,8 @@ export function QuickLaunchModal({
                       onChange={(event) => setDescricao(event.target.value)}
                       placeholder="Ex: Reserva de emergência"
                       autoComplete="off"
+                      ref={descricaoRef}
                       enterKeyHint="next"
-                      autoFocus
                     />
                   )}
                 </FormField>
@@ -842,8 +968,8 @@ export function QuickLaunchModal({
                       onChange={(event) => setDescricao(event.target.value)}
                       placeholder={tipo === 'pagar' ? 'Ex: Mercado da semana' : 'Ex: Salário'}
                       autoComplete="off"
+                      ref={descricaoRef}
                       enterKeyHint="next"
-                      autoFocus
                     />
                   )}
                 </FormField>
@@ -1192,6 +1318,12 @@ export function QuickLaunchModal({
               </div>
             ) : null}
 
+            {!podeSalvar ? (
+              <p id={hintId} className="mt-4 text-right text-xs text-on-surface-variant">
+                Falta preencher: {faltando.join(', ')}.
+              </p>
+            ) : null}
+
             <div className="sticky bottom-0 z-[1] -mx-4 mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-2 border-t border-on-surface/5 bg-surface-container-low px-4 pt-3 pb-safe-3 sm:-mx-7 sm:mt-7 sm:flex sm:flex-wrap sm:justify-end sm:gap-3 sm:px-7 sm:pb-5 [&>button]:max-sm:h-12 [&>:last-child]:max-sm:order-first [&>:last-child]:max-sm:col-span-2 [&>:first-child:nth-last-child(2)]:max-sm:col-span-2">
               <Button type="button" variant="secondary" size="lg" onClick={requestClose}>
                 Cancelar
@@ -1203,16 +1335,17 @@ export function QuickLaunchModal({
                   size="lg"
                   disabled={!podeSalvar || saving}
                   loading={saving}
+                  aria-describedby={podeSalvar ? undefined : hintId}
                   onClick={() => void handleSaveAndLaunchAnother()}
                 >
                   Salvar e lançar outro
                 </Button>
               )}
-              <Button type="button" size="lg" disabled={!podeSalvar || saving} loading={saving} onClick={() => void handleSubmit()}>
+              <Button type="submit" size="lg" disabled={!podeSalvar || saving} loading={saving} aria-describedby={podeSalvar ? undefined : hintId} aria-keyshortcuts="Control+Enter Meta+Enter">
                 {isReembolso ? 'Lançar reembolso' : tipo === 'transferencia' ? 'Transferir' : 'Lançar'}
               </Button>
             </div>
-          </div>
+          </form>
 
           {confirmClose && (
             <div

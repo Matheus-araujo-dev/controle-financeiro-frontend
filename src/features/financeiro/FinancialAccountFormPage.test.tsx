@@ -189,6 +189,25 @@ describe('FinancialAccountFormPage', () => {
     );
   }, 30000);
 
+  it('R2-FE-02: salvar invalida as consultas financeiras (listas, dashboard, extrato)', async () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    const config = createConfig();
+    config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false });
+
+    renderWithRoute('/contas-pagar/123', '/contas-pagar/:id', config);
+    expect(await screen.findByDisplayValue('Despesa de teste')).toBeInTheDocument();
+    await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar lançamento' }));
+
+    await waitFor(() => expect(config.update).toHaveBeenCalled());
+    await waitFor(() => {
+      const roots = invalidate.mock.calls.map(([filters]) => (filters?.queryKey as unknown[] | undefined)?.[0]);
+      expect(roots).toEqual(expect.arrayContaining(['contas-pagar', 'contas-receber', 'dashboard', 'movimentacoes']));
+    });
+    invalidate.mockRestore();
+  }, 30000);
+
   it('calls alterarFuturas when Esta e as futuras is chosen in the scope dialog', async () => {
     const config = createConfig();
     config.toFormValues.mockReturnValue({

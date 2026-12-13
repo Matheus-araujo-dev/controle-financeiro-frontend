@@ -22,6 +22,7 @@ import type { CancelarContaPagarPayload, ContaPagarDetalhe, ContaReceberDetalhe,
 import type { DuplicateItemSummary } from '../financial-rules';
 import { financeiroApi } from '../../../services/http/financeiro-api';
 import { notify } from '../../../store/notification-store';
+import { useInvalidateFinanceiro } from '../../../shared/invalidate-financeiro';
 import { pluralize } from '../../../shared/format';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR } from '../../../shared/date';
@@ -74,6 +75,10 @@ function faturaStatusOf(detail: ContaPagarDetalhe | ContaReceberDetalhe): string
 export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const { id } = useParams();
   const navigate = useNavigate();
+  // Toda gravação muda listas, extrato, agenda e dashboard (R2-FE-02).
+  const invalidate = useInvalidateFinanceiro();
+  const invalidateRef = useRef(invalidate);
+  invalidateRef.current = invalidate;
   const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(Boolean(id));
   const [errorMessage, setErrorMessage] = useState<string>();
@@ -329,6 +334,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     async (values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }) => {
       try {
         const created = await config.create(values, opts);
+        invalidateRef.current();
         if (gerarReembolso) {
           const isPagar = config.tipo === 'pagar';
           // O reembolso inverte os papéis nos dois sentidos: quem pagou a conta de origem
@@ -387,6 +393,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
             }
           }
           await config.update(id, values);
+          invalidateRef.current();
           navigate(config.routeBase);
           return;
         } else {
@@ -450,6 +457,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
       if (id) {
         try {
           await config.update(id, values, { forcarProximaFatura: true });
+          invalidateRef.current();
           navigate(config.routeBase);
         } catch (error) {
           handleSaveError(error);
@@ -470,6 +478,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     await runSaving(async () => {
       try {
         await config.update(id, pendingValues);
+        invalidateRef.current();
         navigate(config.routeBase);
       } catch (error) {
         handleSaveError(error);
@@ -483,6 +492,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     await runSaving(async () => {
       try {
         await alterarFuturas(id, pendingValues);
+        invalidateRef.current();
         navigate(config.routeBase);
       } catch (error) {
         handleSaveError(error);
@@ -500,6 +510,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     try {
       // ARQ-02: `cancelarContaVinculada` cancela as duas contas numa transação só, no backend.
       await config.cancelar(id, options ?? {});
+      invalidateRef.current();
       navigate(config.routeBase);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Falha ao cancelar o lançamento.');
@@ -515,6 +526,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     setErrorMessage(undefined);
     try {
       const resultado = await financeiroApi.reembolsos.cancelar(grupoReembolsoId);
+      invalidateRef.current();
       setGrupoReembolsoId(null);
       setGrupoReembolso(null);
       notify('success', 'Reembolso cancelado',
@@ -535,6 +547,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     setErrorMessage(undefined);
     try {
       await config.removerDaFatura(id);
+      invalidateRef.current();
       navigate(config.routeBase);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Falha ao remover o lançamento da fatura.');
@@ -550,6 +563,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     setErrorMessage(undefined);
     try {
       await config.estornar(id);
+      invalidateRef.current();
       const detail = await config.detail(id);
       reset(config.toFormValues(detail));
       setDetailStatus(detail.statusCodigo);
@@ -600,6 +614,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
       try {
         if (propagar) await config.update(id, values, { propagarParaVinculada: true });
         else await config.update(id, values);
+        invalidateRef.current();
         setPendingPropagation(null);
         navigate(config.routeBase);
       } catch (error) {

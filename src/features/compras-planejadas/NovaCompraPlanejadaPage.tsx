@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useInvalidateFinanceiro } from '../../shared/invalidate-financeiro';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AxiosError } from 'axios';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -65,6 +66,7 @@ function listarPagadores() {
 
 export function NovaCompraPlanejadaPage() {
   const navigate = useNavigate();
+  const invalidateFinanceiro = useInvalidateFinanceiro();
   const { id: editId } = useParams<{ id: string }>();
   const isEdit = Boolean(editId);
   const [dataDesejadaOriginal, setDataDesejadaOriginal] = useState<string | null>(null);
@@ -259,6 +261,7 @@ export function NovaCompraPlanejadaPage() {
         await anexosApi.enviar('compras-planejadas', savedId, photo);
         setPhotos(pending => pending.filter(file => file !== photo));
       }
+      invalidateFinanceiro();
       navigate('/compras-planejadas');
     } catch (err) {
       if (savedId) {

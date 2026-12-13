@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useInvalidateFinanceiro } from '../../shared/invalidate-financeiro';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { AxiosError } from 'axios';
@@ -111,6 +112,7 @@ function formatCompetenciaMes(data: string) {
 export function RealizarCompraPlanejadaPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const invalidateFinanceiro = useInvalidateFinanceiro();
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
   const [detail, setDetail] = useState<CompraPlanejadaDetalhe | null>(null);
@@ -319,6 +321,7 @@ export function RealizarCompraPlanejadaPage() {
         observacao: values.observacao,
         valorCompra: values.valorCompra!
       });
+      invalidateFinanceiro();
       navigate('/compras-planejadas');
     } catch (error) {
       const apiError = error as AxiosError<ApiErrorResponse>;
