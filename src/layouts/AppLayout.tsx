@@ -522,14 +522,15 @@ export function AppLayout({ children }: AppLayoutProps) {
               <Link
                 to={item.to}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-eyebrow font-semibold transition-colors ${
+                className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 px-0 text-eyebrow font-semibold tracking-tight transition-colors ${
                   active ? 'text-primary' : 'text-on-surface-variant'
                 }`}
               >
                 <span aria-hidden="true" className="material-symbols-outlined" style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}>
                   {item.icon}
                 </span>
-                <span className="max-w-full truncate">{item.label}</span>
+                {/* Em telas de 360–390 px "Lançamentos" não cabe no tamanho padrão: reduz em vez de cortar. */}
+                <span className="max-w-full truncate max-[400px]:text-[10px] max-[400px]:tracking-[-0.02em]">{item.label}</span>
               </Link>
             </React.Fragment>
           );

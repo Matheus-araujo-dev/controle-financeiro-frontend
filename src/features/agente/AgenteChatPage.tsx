@@ -227,6 +227,26 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
     }
   };
 
+  // Altura pela posição real do chat (avisos acima dele, como o de convites, mudam o topo): a conversa
+  // termina logo acima da barra inferior no celular e do rodapé no desktop.
+  const chatRef = useRef<HTMLDivElement>(null);
+  const [chatTop, setChatTop] = useState<number | null>(null);
+  useEffect(() => {
+    const medir = () => {
+      const el = chatRef.current;
+      if (el) setChatTop(Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY)));
+    };
+    medir();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null;
+    // Avisos inseridos acima do chat aumentam algum ancestral; observar a cadeia toda pega isso.
+    for (let el = chatRef.current?.parentElement; el; el = el.parentElement) observer?.observe(el);
+    window.addEventListener('resize', medir);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', medir);
+    };
+  }, []);
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -238,8 +258,10 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
     // UX-M-09: a conversa ocupa a altura útil entre o cabeçalho do app e a barra inferior (ou o rodapé
     // no desktop); a lista rola e o compositor fica sempre embaixo.
     <div
+      ref={chatRef}
       data-testid="agente-chat"
-      className="flex h-[calc(100dvh-var(--shell-header-h)-8rem)] min-h-[22rem] flex-col overflow-hidden rounded-card border border-outline-variant/40 bg-surface-container-low sm:h-[calc(100dvh-var(--shell-header-h)-12rem)] lg:h-[calc(100dvh-var(--shell-header-h)-9rem)]"
+      style={chatTop !== null ? { height: `calc(100dvh - ${chatTop}px - var(--chat-bottom-reserve))` } : undefined}
+      className="flex h-[calc(100dvh-var(--shell-header-h)-8rem)] min-h-[22rem] flex-col overflow-hidden rounded-card border border-outline-variant/40 bg-surface-container-low [--chat-bottom-reserve:6rem] lg:[--chat-bottom-reserve:2rem]"
     >
       {/* Cabeçalho */}
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-outline-variant px-3 py-2 sm:px-6">
@@ -547,7 +569,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
             </Button>
           )}
         </div>
-        <Text className="text-xs text-on-surface-variant mt-1 block">
+        <Text className="mt-1 block text-xs text-on-surface-variant max-sm:hidden">
           Responde só sobre as finanças do espaço. Enter envia; Shift+Enter quebra a linha.
         </Text>
       </div>

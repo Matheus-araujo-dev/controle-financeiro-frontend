@@ -44,7 +44,9 @@ export function PaymentSection({ form }: { form: FinancialAccountFormApi }) {
 
   return (
     <FormSection title="Configuração de Pagamento" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>payments</span>}>
-      <div className={`grid grid-cols-1 gap-6 ${formaPagamentoBehavior.ehCartao ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+      {/* Colunas pela largura do card, não da janela: com o resumo ao lado, 3 colunas truncavam os selects (UX-W-01). */}
+      <div className="@container">
+      <div className="grid grid-cols-1 gap-6 @lg:grid-cols-2">
         <div className="space-y-2">
           <label className={fieldLabelClass}>Forma de pagamento</label>
           <Controller
@@ -148,6 +150,8 @@ export function PaymentSection({ form }: { form: FinancialAccountFormApi }) {
             />
           </div>
         ) : null}
+      </div>
+
       </div>
 
       <QuickAddFormaPagamentoModal open={quickAdd === 'forma'} onClose={() => setQuickAdd(null)} onSuccess={handleFormaSuccess} />

@@ -616,7 +616,9 @@ export function AppDataTable<T extends object>({
           <td
             key={getColumnKey(column)}
             data-layout={resolveColumnLayout(column).role}
-            className={`whitespace-nowrap ${cellPadding} text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
+            // Texto quebra linha dentro da coluna (a utility venceria a regra de table-layout.css e o
+            // conteúdo invadia a coluna vizinha); datas, valores e status seguem numa linha só.
+            className={`${['text', 'compact'].includes(resolveColumnLayout(column).role) ? 'whitespace-normal break-words' : 'whitespace-nowrap'} ${cellPadding} text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
               column.fixed === 'right' ? 'sticky right-0 z-10 bg-surface-container-low shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.25)] group-hover:bg-surface-container' : ''
             } ${column.className ?? ''}`}
           >
