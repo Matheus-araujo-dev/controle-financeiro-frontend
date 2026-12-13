@@ -155,7 +155,7 @@ export default function ConciliacaoDetailPage() {
       key: 'status',
       width: 130,
       render: (_value, record) => {
-        const status = STATUS_ITEM[record.status] ?? STATUS_ITEM.Pendente;
+        const status = STATUS_ITEM[record.status] ?? { label: String(record.status ?? '—'), tone: 'neutral' as StatusTone };
         return <StatusBadge label={status.label} tone={status.tone} />;
       },
       mobileRole: 'status'
@@ -246,7 +246,7 @@ export default function ConciliacaoDetailPage() {
   const progressPercent = data.totalItens > 0
     ? Math.round(((data.itensConciliados + data.itensIgnorados) / data.totalItens) * 100)
     : 0;
-  const statusConciliacao = STATUS_CONCILIACAO[data.status];
+  const statusConciliacao = STATUS_CONCILIACAO[data.status] ?? { label: String(data.status ?? '—'), tone: 'neutral' as StatusTone };
   const opcoesMovimentacao = (movimentacoes ?? [])
     .filter((m) => !vinculadas.has(m.id) || m.id === escolhendo?.movimentacaoVinculadaId)
     .map((m) => ({ value: m.id, label: descreverMovimentacao(m) }));

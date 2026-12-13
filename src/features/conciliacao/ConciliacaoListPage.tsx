@@ -34,8 +34,9 @@ const columns: TableColumnsType<ConciliacaoResumo> = [
     title: 'Período',
     key: 'periodo',
     render: (_value, record) =>
-      `${formatDateBR(record.periodoInicio)} - ${formatDateBR(record.periodoFim)}`,
-    mobileRole: 'date'
+      `${formatDateBR(record.periodoInicio)} – ${formatDateBR(record.periodoFim)}`,
+    // No card do celular o período vai como subtítulo; o bloco de data (estreito) mostra a importação.
+    mobileRole: 'subtitle'
   },
   {
     title: 'Total itens',
@@ -62,7 +63,8 @@ const columns: TableColumnsType<ConciliacaoResumo> = [
     dataIndex: 'dataCriacao',
     key: 'dataCriacao',
     width: 140,
-    render: (_value, record) => formatDateBR(record.dataCriacao)
+    render: (_value, record) => formatDateBR(record.dataCriacao),
+    mobileRole: 'date'
   }
 ];
 

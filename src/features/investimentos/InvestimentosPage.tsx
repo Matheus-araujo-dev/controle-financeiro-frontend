@@ -777,12 +777,17 @@ export function InvestimentosPage() {
                 key: 'detalhes',
                 title: 'Condições',
                 sorter: false,
+                // Uma linha só: no card do celular o rótulo "Condições:" fica alinhado com o texto.
                 render: (_value, inv) => (
-                  <div>
-                    {inv.dataVencimento && <p>{formatDateBR(inv.dataVencimento)}</p>}
-                    {inv.taxaAnual ? <p>{formatPercent(inv.taxaAnual, 2)} a.a.</p> : null}
-                    <span>{inv.liquidezLabel}</span>
-                  </div>
+                  <span>
+                    {[
+                      inv.dataVencimento ? `Vence ${formatDateBR(inv.dataVencimento)}` : null,
+                      inv.taxaAnual ? `${formatPercent(inv.taxaAnual, 2)} a.a.` : null,
+                      inv.liquidezLabel || null
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
                 )
               },
               {

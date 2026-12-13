@@ -130,7 +130,7 @@ describe('InvestimentosPage', () => {
     renderPage();
     expect(await screen.findByText('Tesouro SELIC 2027')).toBeInTheDocument();
     expect(screen.getAllByText('15/01/2026').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('15/01/2027').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Vence 15\/01\/2027/).length).toBeGreaterThan(0);
   });
 
   it('busca todas as páginas para listar e totalizar a carteira inteira (BUG-20)', async () => {

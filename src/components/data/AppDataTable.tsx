@@ -762,8 +762,8 @@ export function AppDataTable<T extends object>({
                     <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-on-surface/5 pt-2">
                       <div className="flex min-w-[160px] flex-1 flex-wrap gap-x-3 gap-y-0.5">
                         {detailCols.map((col) => (
-                          <span key={getColumnKey(col)} className="flex items-center gap-1 text-xs text-on-surface-variant">
-                            <span className="text-[9px] font-black uppercase tracking-widest">{col.title}:</span>
+                          <span key={getColumnKey(col)} className="flex items-baseline gap-1 text-xs text-on-surface-variant">
+                            <span className="shrink-0 whitespace-nowrap text-[9px] font-black uppercase tracking-widest">{col.title}:</span>
                             {renderCell(col, record, rowIndex)}
                           </span>
                         ))}
