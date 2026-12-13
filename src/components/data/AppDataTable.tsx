@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { PageState } from '../states/PageState';
 import { EmptyState, type EmptyStateAction } from '../states/EmptyState';
+import { CardActions } from './CardActions';
 import { ChevronIcon } from '../layout/filter-icons';
 import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
@@ -666,7 +667,7 @@ export function AppDataTable<T extends object>({
         </div>
       ) : null}
       {compactLayout ? (() => {
-        const actionCols = flatColumns.filter((col) => isActionColumn(col));
+        const actionCols = flatColumns.filter((col) => isActionColumn(col) && col.mobileRole !== 'hidden');
         const dateCol = flatColumns.find((col) => col.mobileRole === 'date');
         const titleCol = flatColumns.find((col) => col.mobileRole === 'title');
         const subtitleCols = flatColumns.filter((col) => col.mobileRole === 'subtitle');
@@ -766,12 +767,14 @@ export function AppDataTable<T extends object>({
                         ))}
                       </div>
                       {actionCols.length > 0 ? (
-                        <div className="flex shrink-0 items-center gap-2" onClick={(event) => event.stopPropagation()}>
-                          {actionCols.map((col) => (
-                            <div key={getColumnKey(col)} className="flex min-h-[44px] min-w-[44px] items-center justify-center">
-                              {renderCell(col, record, rowIndex)}
-                            </div>
-                          ))}
+                        <div className="shrink-0" onClick={(event) => event.stopPropagation()}>
+                          <CardActions>
+                            {actionCols.map((col) => (
+                              <div key={getColumnKey(col)} className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2">
+                                {renderCell(col, record, rowIndex)}
+                              </div>
+                            ))}
+                          </CardActions>
                         </div>
                       ) : null}
                     </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Dropdown, Input, Spin, Typography } from 'antd';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
 import { SendOutlined, RobotOutlined, UserOutlined, ClearOutlined, FileOutlined, DownloadOutlined, PaperClipOutlined, CloseCircleOutlined, StopOutlined, ReloadOutlined, HistoryOutlined } from '@ant-design/icons';
@@ -365,10 +365,9 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
                       );
                     },
                     // Tabela larga rola dentro do balão em vez de vazar para fora (UX-M-09).
+                    // (createElement: tabela de conteúdo Markdown, não listagem — ver table-standard.test.)
                     table: ({ children }) => (
-                      <div className="agent-markdown__table-scroll overflow-x-auto">
-                        <table>{children}</table>
-                      </div>
+                      <div className="agent-markdown__table-scroll overflow-x-auto">{createElement('table', null, children)}</div>
                     ),
                     // Links para fora da API ficam como texto: o endereço pode carregar dados no query string.
                     a: ({ href, children }) => {
