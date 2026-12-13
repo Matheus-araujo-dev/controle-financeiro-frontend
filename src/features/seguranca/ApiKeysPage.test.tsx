@@ -165,7 +165,8 @@ describe('ApiKeysPage', () => {
     await screen.findByText('Nenhuma chave criada ainda');
 
     await user.type(screen.getByLabelText('Nome'), 'Temporaria');
-    fireEvent.change(screen.getByLabelText(/Expiração/), { target: { value: '2027-01-07' } });
+    fireEvent.change(screen.getByLabelText(/Expiração/), { target: { value: '07/01/2027' } });
+    expect(screen.getByText(/A chave expira em 07\/01\/2027\./)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Criar chave' }));
     await user.click(screen.getByRole('button', { name: 'Confirmar criação' }));
 
@@ -192,12 +193,14 @@ describe('ApiKeysPage', () => {
     await screen.findByText('Nenhuma chave criada ainda');
 
     const campo = screen.getByLabelText(/Expiração/);
-    expect(campo).toHaveAttribute('min', '2026-12-13');
-    expect(campo).toHaveAttribute('max', '2027-12-12');
+    await user.click(campo);
+    expect(screen.getByRole('button', { name: '2026-12-12' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '2026-12-13' })).toBeEnabled();
+    await user.keyboard('{Escape}');
     expect(screen.getByText(/no máximo 1 ano/)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText('Nome'), 'Longa');
-    fireEvent.change(campo, { target: { value: '2028-01-10' } });
+    fireEvent.change(campo, { target: { value: '10/01/2028' } });
     await user.click(screen.getByRole('button', { name: 'Criar chave' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Escolha uma data entre 13/12/2026 e 12/12/2027.');

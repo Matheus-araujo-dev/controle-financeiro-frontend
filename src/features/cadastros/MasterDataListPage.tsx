@@ -220,7 +220,7 @@ export function MasterDataListPage({
             />
           )}
           <Button onClick={() => navigate(`${config.routeBase}/novo`)} icon={<PlusOutlined aria-hidden />}>
-            {config.createLabel ?? `Nova ${config.singularTitle.toLowerCase()}`}
+            {config.createLabel ?? 'Novo cadastro'}
           </Button>
         </>
       }

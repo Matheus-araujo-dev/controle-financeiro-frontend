@@ -130,6 +130,7 @@ export type MasterDataModuleConfig<
   key: string;
   title: string;
   singularTitle: string;
+  /** Rótulo de criação com o gênero certo ("Nova pessoa", "Novo cartão"); sem ele, "Novo cadastro" (UX-W-27). */
   createLabel?: string;
   routeBase: string;
   emptyMessage: string;

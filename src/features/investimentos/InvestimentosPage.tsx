@@ -1,4 +1,5 @@
 import { AppDataTable } from '../../components/data/AppDataTable';
+import { formatPercent, formatSignedPercent } from '../../shared/format';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
@@ -28,10 +29,6 @@ import {
 } from '../../types/investimentos';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function formatPercent(v: number) {
-  return `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
-}
 
 const tipoOptions = (Object.entries(TipoInvestimentoLabels) as [string, string][]).map(([v, l]) => ({ value: v, label: l }));
 const liquidezOptions = (Object.entries(LiquidezInvestimentoLabels) as [string, string][]).map(([v, l]) => ({ value: v, label: l }));
@@ -448,7 +445,7 @@ function IndicadoresBcbBanner() {
         <div key={item.label} className="flex items-center gap-1.5">
           <span className="material-symbols-outlined text-sm text-primary">{item.icon}</span>
           <span className="text-xs font-bold text-on-surface">{item.label}</span>
-          <span className="text-xs font-extrabold text-primary">{item.valor!.toFixed(2)}% a.a.</span>
+          <span className="text-xs font-extrabold text-primary">{formatPercent(item.valor!, 2)} a.a.</span>
         </div>
       ))}
     </div>
@@ -512,8 +509,8 @@ export function InvestimentosPage() {
       totalValue: (rows) => rows.reduce((s, r) => s + r.rendimento, 0),
       width: 16
     },
-    { header: 'Rendimento (%)', value: (r) => `${r.rendimentoPercent.toFixed(2)}%`, cellStyle: STYLE.DATA_TEXT, width: 14 },
-    { header: 'Taxa a.a.', value: (r) => (r.taxaAnual ? `${r.taxaAnual.toFixed(2)}%` : ''), cellStyle: STYLE.DATA_TEXT, width: 12 },
+    { header: 'Rendimento (%)', value: (r) => formatPercent(r.rendimentoPercent, 2), cellStyle: STYLE.DATA_TEXT, width: 14 },
+    { header: 'Taxa a.a.', value: (r) => (r.taxaAnual ? formatPercent(r.taxaAnual, 2) : ''), cellStyle: STYLE.DATA_TEXT, width: 12 },
     { header: 'Aplicação', value: (r) => formatDateBR(r.dataAplicacao), cellStyle: STYLE.DATA_TEXT, width: 12 },
     { header: 'Vencimento', value: (r) => (r.dataVencimento ? formatDateBR(r.dataVencimento) : ''), cellStyle: STYLE.DATA_TEXT, width: 12 },
     { header: 'Conta vinculada', value: (r) => r.contaBancariaNome, cellStyle: STYLE.DATA_TEXT, width: 22 },
@@ -535,7 +532,7 @@ export function InvestimentosPage() {
       align: 'right',
       totalValue: (rows) => formatCurrencyBRL(rows.reduce((s, r) => s + r.valorAtual, 0))
     },
-    { header: 'Rendimento', value: (r) => `${r.rendimentoPercent >= 0 ? '+' : ''}${r.rendimentoPercent.toFixed(2)}%`, align: 'right' },
+    { header: 'Rendimento', value: (r) => formatSignedPercent(r.rendimentoPercent), align: 'right' },
     { header: 'Aplicação', value: (r) => formatDateBR(r.dataAplicacao) },
     { header: 'Conta', value: (r) => r.contaBancariaNome },
     { header: 'Situação', value: (r) => (r.encerrado ? 'Encerrado' : 'Ativo') }
@@ -667,7 +664,7 @@ export function InvestimentosPage() {
             />
             <SummaryCard
               label="Rendimento total"
-              value={`${formatCurrencyBRL(rendimentoTotal)} (${formatPercent(totalAplicado > 0 ? (rendimentoTotal / totalAplicado) * 100 : 0)})`}
+              value={`${formatCurrencyBRL(rendimentoTotal)} (${formatSignedPercent(totalAplicado > 0 ? (rendimentoTotal / totalAplicado) * 100 : 0)})`}
               accent={rendimentoTotal >= 0 ? 'primary' : 'error'}
               icon={<span className="material-symbols-outlined text-base">percent</span>}
             />
@@ -771,7 +768,7 @@ export function InvestimentosPage() {
                 sorter: false,
                 render: (_value, inv) => (
                   <span className={inv.rendimento >= 0 ? 'text-primary font-bold' : 'text-error font-bold'}>
-                    {formatPercent(inv.rendimentoPercent)}
+                    {formatSignedPercent(inv.rendimentoPercent)}
                   </span>
                 )
               },
@@ -782,7 +779,7 @@ export function InvestimentosPage() {
                 render: (_value, inv) => (
                   <div>
                     {inv.dataVencimento && <p>{formatDateBR(inv.dataVencimento)}</p>}
-                    {inv.taxaAnual ? <p>{inv.taxaAnual.toFixed(2)}% a.a.</p> : null}
+                    {inv.taxaAnual ? <p>{formatPercent(inv.taxaAnual, 2)} a.a.</p> : null}
                     <span>{inv.liquidezLabel}</span>
                   </div>
                 )

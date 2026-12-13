@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { DateInput } from '../../components/forms/DateInput';
 import { Button } from '../../components/ui/Button';
 import { PageState } from '../../components/states/PageState';
 import { apiKeysApi } from '../../services/http/api-keys-api';
@@ -214,19 +215,15 @@ export function ApiKeysPage() {
             <label htmlFor="api-key-expiracao" className="mb-1 block text-sm font-medium text-on-surface">
               Expiração (opcional)
             </label>
-            <input
+            <DateInput
               id="api-key-expiracao"
-              type="date"
               value={expiracao}
               min={limites.min}
               max={limites.max}
-              aria-invalid={erroExpiracao ? true : undefined}
-              aria-describedby="api-key-expiracao-ajuda"
-              onChange={(e) => { setExpiracao(e.target.value); setErroExpiracao(null); }}
-              className="rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50"
+              onChange={(valor) => { setExpiracao(valor); setErroExpiracao(null); }}
             />
             <p id="api-key-expiracao-ajuda" className="mt-1 text-xs text-on-surface-variant">
-              Se não informar, a chave {validadeDescricao}. A validade é de no máximo 1 ano.
+              {expiracao ? `A chave ${validadeDescricao}.` : `Se não informar, a chave ${validadeDescricao}.`} A validade é de no máximo 1 ano.
             </p>
             {erroExpiracao ? (
               <p role="alert" className="mt-1 text-xs text-error">{erroExpiracao}</p>

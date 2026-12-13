@@ -6,6 +6,7 @@ import { TipoInvestimentoLabels } from '../../../types/investimentos';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { loadAllItems } from '../../../shared/load-all-pages';
 import { InlineError } from '../../../components/states/InlineError';
+import { formatPercent, formatSignedPercent } from '../../../shared/format';
 
 const TIPO_COLORS: Record<number, string> = {
   1: '#2bf58e',
@@ -71,7 +72,7 @@ export function DashboardInvestimentos() {
         <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-3">
           <p className="text-[10px] text-on-surface-variant">Rendimento</p>
           <p className={`mt-0.5 text-sm font-bold tabular-nums ${totalReturn >= 0 ? 'text-primary' : 'text-error'}`}>
-            {returnPct >= 0 ? '+' : ''}{returnPct.toFixed(1)}%
+            {formatSignedPercent(returnPct, 1)}
           </p>
         </div>
       </div>
@@ -103,7 +104,7 @@ export function DashboardInvestimentos() {
               <div key={tipo} className="space-y-1">
                 <div className="flex justify-between text-xs">
                   <span className="font-medium text-on-surface">{label}</span>
-                  <span className="tabular-nums text-on-surface-variant">{pct.toFixed(0)}% · {formatCurrencyBRL(valor)}</span>
+                  <span className="tabular-nums text-on-surface-variant">{formatPercent(pct, 0)} · {formatCurrencyBRL(valor)}</span>
                 </div>
                 <div className="h-1 w-full rounded-full bg-on-surface/5">
                   <div className="h-1 rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: cor }} />
@@ -132,7 +133,7 @@ export function DashboardInvestimentos() {
                   <div className="shrink-0 text-right">
                     <p className="text-xs font-bold tabular-nums text-on-surface">{formatCurrencyBRL(inv.valorAtual)}</p>
                     <p className={`text-[10px] tabular-nums ${retPct >= 0 ? 'text-primary' : 'text-error'}`}>
-                      {retPct >= 0 ? '+' : ''}{retPct.toFixed(1)}%
+                      {formatSignedPercent(retPct, 1)}
                     </p>
                   </div>
                 </li>

@@ -33,7 +33,7 @@ function scoreTone(percent: number): StatusTone {
 }
 
 /** Identificação legível de uma movimentação: data, valor com sinal e situação. */
-export function descreverMovimentacao(m: MovimentacaoResumo): string {
+function descreverMovimentacao(m: MovimentacaoResumo): string {
   const valor = `${m.tipo === 'Saida' ? '-' : ''}${formatCurrencyBRL(Math.abs(m.valor))}`;
   return [formatDateBR(m.dataMovimentacao), valor, m.statusNome].filter(Boolean).join(' · ');
 }

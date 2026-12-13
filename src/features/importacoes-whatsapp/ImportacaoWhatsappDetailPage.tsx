@@ -66,7 +66,7 @@ function formatPayload(payload: string) {
 }
 
 /** Item de compra de cartão só pode ser confirmado com conta, pagador e (se a receber sem data) vencimento. */
-export function podeConfirmarItem(record: ItemImportadoWhatsapp, draft: ItemReviewDraft) {
+function podeConfirmarItem(record: ItemImportadoWhatsapp, draft: ItemReviewDraft) {
   if (record.tipoSugestaoCodigo !== 'COMPRA_CARTAO') return true;
   const payload = parsePayload(record.payloadSugeridoJson);
   if (!draft.contaGerencialId || !draft.pagadorId) return false;

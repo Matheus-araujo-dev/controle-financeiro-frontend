@@ -46,8 +46,8 @@ export function QuickAddCartaoModal({ open, onClose, onSuccess }: Props) {
         contaBancariaPagamentoPadraoId: null,
         limiteCredito: null,
         ativo: true,
-        icone,
-        cor
+        icone: icone || null,
+        cor: cor || null
       });
       onSuccess(result.id, `${result.nome} - final ${result.numeroFinal}`);
       handleClose();

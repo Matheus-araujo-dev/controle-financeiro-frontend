@@ -23,6 +23,9 @@ export type DateInputProps = {
   onBlur?: () => void;
   /** Reduz a altura para h-control (44 px, filtros) em vez de min-h-control-lg (52 px, formulários). */
   compact?: boolean;
+  /** Limites (yyyy-mm-dd) do modo `date`: dias fora ficam desabilitados no calendário e no seletor nativo. */
+  min?: string;
+  max?: string;
 };
 
 const monthLabels = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -128,7 +131,9 @@ export function DateInput({
   id,
   name,
   onBlur,
-  compact = false
+  compact = false,
+  min,
+  max
 }: DateInputProps) {
   const ariaLabel = ariaLabelProp ?? legacyAriaLabel;
   // PROD-10: em tela de toque, o seletor de data do sistema (roda, teclado numérico) é mais
@@ -272,13 +277,17 @@ export function DateInput({
                 selectedDate.getMonth() + 1 === cell.month &&
                 selectedDate.getDate() === cell.day;
 
+              const cellIso = `${cell.year}-${String(cell.month).padStart(2, '0')}-${String(cell.day).padStart(2, '0')}`;
+              const outOfRange = (!!min && cellIso < min) || (!!max && cellIso > max);
+
               return (
                 <button
                   key={`${cell.day}-${index}`}
                   type="button"
-                  aria-label={`${cell.year}-${String(cell.month).padStart(2, '0')}-${String(cell.day).padStart(2, '0')}`}
+                  aria-label={cellIso}
+                  disabled={outOfRange}
                   onMouseDown={(e) => e.preventDefault()}
-                  className={`h-8 rounded-lg text-sm font-semibold transition-colors ${
+                  className={`h-8 rounded-lg disabled:cursor-not-allowed disabled:opacity-30 text-sm font-semibold transition-colors ${
                     cell.inMonth
                       ? isSelected
                         ? 'bg-primary/20 text-primary'
@@ -424,6 +433,8 @@ export function DateInput({
           type="date"
           id={id}
           name={name}
+          min={min}
+          max={max}
           disabled={disabled}
           aria-label={ariaLabel}
           value={value ?? ''}

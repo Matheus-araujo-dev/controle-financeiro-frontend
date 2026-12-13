@@ -106,7 +106,7 @@ describe('DashboardInvestimentos', () => {
     renderComponent();
     await screen.findByText('Renda Fixa');
     // Both portfolio-level and per-investment may show +0.0%
-    expect(screen.getAllByText('+0.0%').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('0,0%').length).toBeGreaterThan(0);
   });
 
   it('groups investments by tipo in composição', async () => {
@@ -141,7 +141,7 @@ describe('DashboardInvestimentos', () => {
     renderComponent();
     await screen.findByText('Renda Fixa');
     // Portfolio-level and per-investment both may show +10.0%
-    expect(screen.getAllByText('+10.0%').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('+10,0%').length).toBeGreaterThan(0);
   });
 
   it('shows emissor in top positions when available', async () => {
