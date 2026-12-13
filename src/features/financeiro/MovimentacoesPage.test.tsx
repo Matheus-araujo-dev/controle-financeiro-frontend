@@ -104,15 +104,32 @@ describe('MovimentacoesPage', () => {
     } as never);
   });
 
-  it('saldo por conta indica que vale só para a página quando há mais registros (BUG-20)', async () => {
+  const movimentacaoPagina = {
+    id: 'm1', dataMovimentacao: '2026-04-20', tipo: 'Entrada', natureza: 'Realizada', statusCodigo: 'ATIVA', statusNome: 'Ativa',
+    valor: 120, contaBancariaId: 'cb1', contaBancariaNome: 'Conta principal', contaPagarId: null, contaReceberId: 'cr1',
+    faturaCartaoId: null, observacao: 'Recebimento do cliente', responsavelNome: 'Michelle'
+  };
+
+  it('saldo por conta vem de summary.porContaBancaria, com o total do filtro e não da página (BUG-20)', async () => {
     vi.mocked(financeiroApi.movimentacoes.listar).mockResolvedValue({
-      items: [{
-        id: 'm1', dataMovimentacao: '2026-04-20', tipo: 'Entrada', natureza: 'Realizada', statusCodigo: 'ATIVA', statusNome: 'Ativa',
-        valor: 120, contaBancariaId: 'cb1', contaBancariaNome: 'Conta principal', contaPagarId: null, contaReceberId: 'cr1',
-        faturaCartaoId: null, observacao: 'Recebimento do cliente', responsavelNome: 'Michelle'
-      }],
+      items: [movimentacaoPagina],
       page: 1, pageSize: 1, totalItems: 80, totalPages: 80,
-      summary: { totalRegistros: 80, totalEntradas: 120, totalSaidas: 0, saldoLiquido: 120 }
+      summary: {
+        totalRegistros: 80, totalEntradas: 5120, totalSaidas: 2000, saldoLiquido: 3120,
+        porContaBancaria: [{ contaBancariaId: 'cb1', contaBancariaNome: 'Conta principal', totalRegistros: 80, totalEntradas: 5120, totalSaidas: 2000, saldo: 3120 }]
+      }
+    } as never);
+    renderPage();
+    expect((await screen.findAllByText(/Saldo: \+R\$\s?3\.120,00/)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/80 movimentações/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Saldo nesta página/)).not.toBeInTheDocument();
+  });
+
+  it('sem o total da conta no summary, avisa que o saldo é só da página', async () => {
+    vi.mocked(financeiroApi.movimentacoes.listar).mockResolvedValue({
+      items: [movimentacaoPagina],
+      page: 1, pageSize: 1, totalItems: 80, totalPages: 80,
+      summary: { totalRegistros: 80, totalEntradas: 120, totalSaidas: 0, saldoLiquido: 120, porContaBancaria: [] }
     } as never);
     renderPage();
     expect((await screen.findAllByText(/Saldo nesta página/)).length).toBeGreaterThan(0);
@@ -146,7 +163,8 @@ describe('MovimentacoesPage', () => {
         totalRegistros: 1,
         totalEntradas: 120,
         totalSaidas: 0,
-        saldoLiquido: 120
+        saldoLiquido: 120,
+        porContaBancaria: []
       }
     });
 
@@ -183,7 +201,8 @@ describe('MovimentacoesPage', () => {
         totalRegistros: 0,
         totalEntradas: 0,
         totalSaidas: 0,
-        saldoLiquido: 0
+        saldoLiquido: 0,
+        porContaBancaria: []
       }
     });
 
@@ -213,7 +232,8 @@ describe('MovimentacoesPage', () => {
         totalRegistros: 0,
         totalEntradas: 0,
         totalSaidas: 0,
-        saldoLiquido: 0
+        saldoLiquido: 0,
+        porContaBancaria: []
       }
     });
 
@@ -242,7 +262,8 @@ describe('MovimentacoesPage', () => {
         totalRegistros: 0,
         totalEntradas: 0,
         totalSaidas: 0,
-        saldoLiquido: 0
+        saldoLiquido: 0,
+        porContaBancaria: []
       }
     });
 
@@ -273,7 +294,8 @@ describe('MovimentacoesPage', () => {
           totalRegistros: 0,
           totalEntradas: 0,
           totalSaidas: 0,
-          saldoLiquido: 0
+          saldoLiquido: 0,
+        porContaBancaria: []
         }
       });
 
@@ -306,7 +328,8 @@ describe('MovimentacoesPage', () => {
       pageSize: 20,
       totalItems: 1,
       totalPages: 1,
-      summary: { totalRegistros: 1, totalEntradas: 5000, totalSaidas: 0, saldoLiquido: 5000 },
+      summary: { totalRegistros: 1, totalEntradas: 5000, totalSaidas: 0, saldoLiquido: 5000,
+        porContaBancaria: [] },
     } as never);
 
     renderPage();
@@ -342,7 +365,8 @@ describe('MovimentacoesPage', () => {
       pageSize: 20,
       totalItems: 1,
       totalPages: 1,
-      summary: { totalRegistros: 1, totalEntradas: 5000, totalSaidas: 0, saldoLiquido: 5000 },
+      summary: { totalRegistros: 1, totalEntradas: 5000, totalSaidas: 0, saldoLiquido: 5000,
+        porContaBancaria: [] },
     } as never);
 
     renderPage();

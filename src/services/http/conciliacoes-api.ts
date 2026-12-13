@@ -1,6 +1,6 @@
 import { apiClient } from './api-client';
 import { cadastrosApi } from './cadastros-api';
-import type { ConciliacaoResumoResponse, ConciliacaoDetalheResponse } from '../../types/generated/api';
+import type { ConciliacaoResumoResponse, ConciliacaoResumoResponsePagedResult, ConciliacaoDetalheResponse } from '../../types/generated/api';
 import type {
   ConciliacaoDetalhe,
   ConciliacaoResumo,
@@ -11,17 +11,16 @@ import type {
 function status(value?: string | null) {
   return value === 'EmRevisao' ? 'EmAndamento' as const : value === 'Concluida' ? 'Concluida' as const : 'Pendente' as const;
 }
-function resumo(dto: ConciliacaoResumoResponse, contaBancariaNome: string): ConciliacaoResumo {
-  return { id: dto.id!, nomeArquivo: dto.nomeArquivo!, contaBancariaId: dto.contaBancariaId!, contaBancariaNome,
+function resumo(dto: ConciliacaoResumoResponse): ConciliacaoResumo {
+  return { id: dto.id!, nomeArquivo: dto.nomeArquivo!, contaBancariaId: dto.contaBancariaId!, contaBancariaNome: dto.contaBancariaNome || CONTA_REMOVIDA,
     periodoInicio: dto.dataInicio!, periodoFim: dto.dataFim!, dataCriacao: dto.criadoEmUtc!, totalItens: dto.totalItens!,
     itensConciliados: dto.itensConciliados!, status: status(dto.status) };
 }
 export const CONTA_REMOVIDA = 'Conta removida';
 
 /**
- * Nome de cada conta bancária (um GET por id distinto). A API de conciliações ainda não
- * devolve `contaBancariaNome`; uma conta que falhe (404, sem acesso) vira "Conta removida"
- * em vez de derrubar a tela.
+ * Nome da conta bancária do detalhe (o detalhe ainda não traz `contaBancariaNome`; a listagem
+ * paginada já traz). Uma conta que falhe (404, sem acesso) vira "Conta removida".
  */
 async function nomesDasContas(ids: string[]) {
   const unicos = [...new Set(ids)];
@@ -42,16 +41,16 @@ async function detalhe(dto: ConciliacaoDetalheResponse): Promise<ConciliacaoDeta
   return { id: dto.id!, nomeArquivo: dto.nomeArquivo!, contaBancariaId: dto.contaBancariaId!, contaBancariaNome: nomes.get(dto.contaBancariaId!)!,
     periodoInicio: dto.dataInicio!, periodoFim: dto.dataFim!, totalItens: dto.totalItens!, itensConciliados: dto.itensConciliados!,
     itensIgnorados: itens.filter(i => i.status === 'Ignorado').length, itensPendentes: itens.filter(i => i.status === 'Pendente').length,
-    status: status(dto.status), itens };
+    status: status(dto.status), itens, linhasIgnoradas: dto.linhasIgnoradas ?? 0 };
 }
 export const conciliacoesApi = {
+  // PERF-08: paginação e busca (nome do arquivo) no servidor; o nome da conta vem na resposta.
   listar: async (params: { page: number; pageSize: number; search?: string }): Promise<PagedConciliacoes> => {
-    const { data } = await apiClient.get<ConciliacaoResumoResponse[]>('/conciliacoes');
-    const filtered = data.filter(x => !params.search || x.nomeArquivo?.toLocaleLowerCase().includes(params.search.toLocaleLowerCase()));
-    const start = (params.page - 1) * params.pageSize;
-    const page = filtered.slice(start, start + params.pageSize);
-    const nomes = await nomesDasContas(page.map(x => x.contaBancariaId!));
-    return { items: page.map(x => resumo(x, nomes.get(x.contaBancariaId!) ?? CONTA_REMOVIDA)), totalCount: filtered.length, page: params.page, pageSize: params.pageSize };
+    const busca = params.search?.trim();
+    const { data } = await apiClient.get<ConciliacaoResumoResponsePagedResult>('/conciliacoes/paginado', {
+      params: { page: params.page, pageSize: params.pageSize, ...(busca ? { busca } : {}) }
+    });
+    return { items: (data.items ?? []).map(resumo), totalCount: data.totalItems ?? 0, page: data.page ?? params.page, pageSize: data.pageSize ?? params.pageSize };
   },
   obterPorId: async (id: string) => detalhe((await apiClient.get<ConciliacaoDetalheResponse>(`/conciliacoes/${id}`)).data),
   criar: async (contaBancariaId: string, arquivo: File) => {
@@ -61,7 +60,7 @@ export const conciliacoesApi = {
   },
 
   conciliarItem: async (conciliacaoId: string, itemId: string, payload: ConciliarItemPayload) => {
-    const response = await apiClient.patch<void>(
+    const response = await apiClient.post<void>(
       `/conciliacoes/${conciliacaoId}/itens/${itemId}/conciliar`,
       payload
     );
@@ -69,7 +68,7 @@ export const conciliacoesApi = {
   },
 
   ignorarItem: async (conciliacaoId: string, itemId: string) => {
-    const response = await apiClient.patch<void>(
+    const response = await apiClient.post<void>(
       `/conciliacoes/${conciliacaoId}/itens/${itemId}/ignorar`
     );
     return response.data;

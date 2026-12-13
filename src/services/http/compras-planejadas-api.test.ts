@@ -68,7 +68,8 @@ describe('comprasPlanejadasApi', () => {
       quantidadeParcelas: 1,
       numeroDocumento: '',
       descricao: 'Notebook novo',
-      observacao: 'Compra executada'
+      observacao: 'Compra executada',
+      valorCompra: 3650,
     });
 
     expect(apiClient.get).toHaveBeenCalledWith('/compras-planejadas', { params: { page: 1, pageSize: 10, search: '' } });

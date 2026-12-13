@@ -128,7 +128,7 @@ export type FinanceiroModuleConfig<TSummary extends object, TDetail, TFilters> =
   }>;
   detail(id: string): Promise<TDetail>;
   create(values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
-  update(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
+  update(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean; propagarParaVinculada?: boolean }): Promise<TDetail>;
   alterarFuturas?(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
   liquidar?(id: string, values: FinanceiroLiquidacaoFormValues): Promise<TDetail>;
   estornar?(id: string): Promise<TDetail>;
@@ -427,7 +427,7 @@ async function loadRateioOptions(tipo: ContaGerencialTipo): Promise<RateioOption
   }));
 }
 
-function buildContaPagarPayload(values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): ContaPagarPayload {
+function buildContaPagarPayload(values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean; propagarParaVinculada?: boolean }): ContaPagarPayload {
   return {
     origemCompraPlanejadaId: normalizeNullableId(values.origemCompraPlanejadaId),
     numeroDocumento: normalizeNullableText(values.numeroDocumento),
@@ -453,6 +453,7 @@ function buildContaPagarPayload(values: FinanceiroFormValues, opts?: { forcarPro
     })),
     recorrencia: buildRecorrenciaPayload(values),
     forcarProximaFatura: opts?.forcarProximaFatura,
+    ...(opts?.propagarParaVinculada ? { propagarParaVinculada: true } : {}),
     ...buildPagadoresPayload(values)
   };
 }
@@ -466,7 +467,7 @@ function buildPagadoresPayload(values: FinanceiroFormValues) {
   };
 }
 
-function buildContaReceberPayload(values: FinanceiroFormValues): ContaReceberPayload {
+function buildContaReceberPayload(values: FinanceiroFormValues, opts?: { propagarParaVinculada?: boolean }): ContaReceberPayload {
   return {
     numeroDocumento: normalizeNullableText(values.numeroDocumento),
     dataEmissao: values.dataEmissao || todayIso(),
@@ -490,6 +491,7 @@ function buildContaReceberPayload(values: FinanceiroFormValues): ContaReceberPay
       valor: item.valor
     })),
     recorrencia: buildRecorrenciaPayload(values),
+    ...(opts?.propagarParaVinculada ? { propagarParaVinculada: true } : {}),
     ...buildPagadoresPayload(values)
   };
 }
@@ -683,7 +685,7 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   list: financeiroApi.contasReceber.listar,
   detail: financeiroApi.contasReceber.obterPorId,
   create: (values) => financeiroApi.contasReceber.criar(buildContaReceberPayload(values)),
-  update: (id, values) => financeiroApi.contasReceber.atualizar(id, buildContaReceberPayload(values)),
+  update: (id, values, opts) => financeiroApi.contasReceber.atualizar(id, buildContaReceberPayload(values, opts)),
   alterarFuturas: (id, values) => financeiroApi.contasReceber.alterarFuturas(id, buildContaReceberPayload(values)),
   liquidar: async (id, values) => financeiroApi.contasReceber.liquidar(id, buildLiquidacaoPayload(values)),
   estornar: financeiroApi.contasReceber.estornar,

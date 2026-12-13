@@ -50,6 +50,8 @@ export const compraPlanejadaSchema = buildCompraPlanejadaSchema();
 
 export const realizarCompraPlanejadaSchema = z.object({
   dataCompra: requiredText('Data da compra'),
+  // PROD-01: valor real pago (pré-preenchido com a estimativa); vira o valor do lançamento.
+  valorCompra: z.number().nullable().refine(value => value !== null && value > 0, { message: 'Informe o valor da compra.' }),
   dataVencimento: z.string().trim(),
   recebedorId: requiredText('Recebedor'),
   formaPagamentoId: requiredText('Forma de pagamento'),

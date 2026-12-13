@@ -1,70 +1,96 @@
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
-import { Card, Tag } from 'antd';
 import { AppDataTable, type TableColumnsType } from '../../components/data/AppDataTable';
+import { StatusBadge, type StatusTone } from '../../components/data/StatusBadge';
+import { SummaryCard } from '../../components/layout/SummaryCard';
 import { PageState } from '../../components/states/PageState';
 import { Button } from '../../components/ui/Button';
-import { pessoasApi, type ContaRecenteResumo } from '../../services/http/pessoas-api';
+import { pessoasApi, type ContaRecenteResumo, type ResumoDirecaoPessoa } from '../../services/http/pessoas-api';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import { pluralize } from '../../shared/format';
 
-function tipoTag(tipo: ContaRecenteResumo['tipo']) {
-  if (tipo === 'ContaPagar') return <Tag color="red">A pagar</Tag>;
-  return <Tag color="green">A receber</Tag>;
+function direcaoBadge(direcao: ContaRecenteResumo['direcao']) {
+  if (direcao === 'APagar') return <StatusBadge label="Deve" tone="danger" />;
+  if (direcao === 'AReceber') return <StatusBadge label="Tem a receber" tone="success" />;
+  return <StatusBadge label="—" />;
 }
+
+const STATUS_TONE: Record<string, StatusTone> = { Pendente: 'warning', Vencida: 'danger', Liquidada: 'success', Recebida: 'success' };
 
 const columns: TableColumnsType<ContaRecenteResumo> = [
   {
-    title: 'Tipo',
-    dataIndex: 'tipo',
-    key: 'tipo',
-    width: 120,
-    render: (_value, record) => tipoTag(record.tipo)
+    title: 'Direção',
+    dataIndex: 'direcao',
+    key: 'direcao',
+    width: 150,
+    render: (_value, record) => direcaoBadge(record.direcao),
+    mobileRole: 'subtitle'
   },
   {
     title: 'Descrição',
     dataIndex: 'descricao',
-    key: 'descricao'
+    key: 'descricao',
+    render: (_value, record) => (
+      <span>
+        {record.descricao}
+        <span className="block text-xs text-on-surface-variant">{record.tipo === 'ContaPagar' ? 'Conta a pagar' : 'Conta a receber'}</span>
+      </span>
+    ),
+    mobileRole: 'title'
   },
   {
     title: 'Valor',
     dataIndex: 'valor',
     key: 'valor',
     width: 150,
-    render: (_value, record) => formatCurrencyBRL(record.valor)
+    align: 'right',
+    render: (_value, record) => formatCurrencyBRL(record.valor),
+    mobileRole: 'value'
   },
   {
     title: 'Vencimento',
     dataIndex: 'dataVencimento',
     key: 'dataVencimento',
     width: 140,
-    render: (_value, record) => formatDateBR(record.dataVencimento)
+    render: (_value, record) => formatDateBR(record.dataVencimento),
+    mobileRole: 'date'
   },
   {
     title: 'Status',
     dataIndex: 'status',
     key: 'status',
-    width: 130
+    width: 130,
+    render: (_value, record) => <StatusBadge label={record.status} tone={STATUS_TONE[record.status] ?? 'neutral'} />,
+    mobileRole: 'status'
   }
 ];
 
-type SummaryCardProps = {
-  title: string;
-  value: number;
-  color?: string;
-};
-
-function SummaryCard({ title, value, color }: SummaryCardProps) {
+function DirecaoSection({ titulo, descricao, resumo, liquidadoLabel }: {
+  titulo: string;
+  descricao: string;
+  resumo: ResumoDirecaoPessoa;
+  liquidadoLabel: string;
+}) {
+  const id = `direcao-${titulo.replace(/\s+/g, '-').toLowerCase()}`;
   return (
-    <Card size="small" className="flex-1 min-w-[200px]">
-      <p className="text-sm text-on-surface-variant mb-1">{title}</p>
-      <p className={`text-xl font-bold ${color ?? 'text-on-surface'}`}>
-        {formatCurrencyBRL(value)}
-      </p>
-    </Card>
+    <section aria-labelledby={id} className="space-y-3">
+      <div>
+        <h2 id={id} className="font-headline text-lg font-bold text-on-surface">{titulo}</h2>
+        <p className="text-sm text-on-surface-variant">
+          {descricao} · {pluralize(resumo.quantidade, 'conta', 'contas')}
+        </p>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <SummaryCard label="Pendente" value={formatCurrencyBRL(resumo.pendente)} accent="warning" />
+        <SummaryCard label="Vencido" value={formatCurrencyBRL(resumo.vencido)} accent={resumo.vencido > 0 ? 'error' : 'muted'} />
+        <SummaryCard label={liquidadoLabel} value={formatCurrencyBRL(resumo.liquidado)} accent="primary" />
+      </div>
+    </section>
   );
 }
+
+const VAZIO: ResumoDirecaoPessoa = { pendente: 0, liquidado: 0, vencido: 0, quantidade: 0 };
 
 export function PessoaResumoFinanceiroPage() {
   const { id } = useParams<{ id: string }>();
@@ -100,26 +126,26 @@ export function PessoaResumoFinanceiroPage() {
           Voltar ao cadastro
         </Button>
       </div>
-      {/* API-13: a API soma contas a pagar em que a pessoa é RECEBEDORA e contas a receber em que é PAGADORA. */}
-      <p className="text-sm text-on-surface-variant">
-        A pagar: {pluralize(data.quantidadeContasPagar, 'conta', 'contas')} em que a pessoa é recebedora · A receber: {pluralize(data.quantidadeContasReceber, 'conta', 'contas')} em que a pessoa é pagadora.
-      </p>
 
-      <div className="flex flex-wrap gap-4">
-        <SummaryCard title="A pagar (pendente)" value={data.totalAPagarPendente} color="text-warning" />
-        <SummaryCard title="Pago" value={data.totalPago} color="text-primary" />
-        <SummaryCard title="A pagar (vencido)" value={data.totalAPagarVencido} color="text-error" />
-      </div>
+      {/* API-13: as duas direções, do ponto de vista da pessoa, somando contas a pagar e a receber. */}
+      <DirecaoSection
+        titulo="A pessoa deve"
+        descricao="Contas em que ela é a pagadora"
+        resumo={data.aPagar ?? VAZIO}
+        liquidadoLabel="Já pago"
+      />
+      <DirecaoSection
+        titulo="A pessoa tem a receber"
+        descricao="Contas em que ela é a recebedora"
+        resumo={data.aReceber ?? VAZIO}
+        liquidadoLabel="Já recebido"
+      />
 
-      <div className="flex flex-wrap gap-4">
-        <SummaryCard title="A receber (pendente)" value={data.totalAReceberPendente} color="text-blue-500" />
-        <SummaryCard title="Recebido" value={data.totalRecebido} color="text-primary" />
-        <SummaryCard title="A receber (vencido)" value={data.totalAReceberVencido} color="text-error" />
-      </div>
-
-      <div className="flex flex-wrap gap-4">
-        <SummaryCard title="Reembolso pendente" value={data.reembolsoPendente} color="text-orange-500" />
-      </div>
+      {data.reembolsoPendente > 0 ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <SummaryCard label="Reembolso pendente" value={formatCurrencyBRL(data.reembolsoPendente)} accent="warning" />
+        </div>
+      ) : null}
 
       <div>
         <h2 className="font-headline text-lg font-bold text-on-surface mb-3">Contas recentes</h2>

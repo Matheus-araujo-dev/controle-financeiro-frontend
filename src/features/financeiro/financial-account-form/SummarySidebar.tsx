@@ -185,13 +185,13 @@ function ContaVinculadaPropagateDialog({
   error,
   onClose,
   onPropagar,
-  onDismiss
+  onSomenteEste
 }: TwoChoiceDialogProps & {
   diff: Array<{ key: string; label: string; from: string; to: string }>;
   loading: boolean;
   error?: string;
   onPropagar: () => void;
-  onDismiss: () => void;
+  onSomenteEste: () => void;
 }) {
   return (
     <ChoiceDialog
@@ -200,11 +200,11 @@ function ContaVinculadaPropagateDialog({
       busy={loading}
       icon="sync_alt"
       tone="primary"
-      title="Propagar alterações à conta vinculada?"
-      description="Os seguintes campos foram alterados. Deseja aplicar as mesmas alterações na conta vinculada (reembolso)?"
+      title="Aplicar também à conta vinculada?"
+      description="Estes campos mudaram. Escolha se a conta vinculada (reembolso) recebe as mesmas alterações; as duas são salvas juntas."
       actions={[
-        { label: 'Não propagar', onClick: onDismiss, disabled: loading },
-        { label: 'Sim, propagar', variant: 'primary', onClick: onPropagar, loading },
+        { label: 'Só este lançamento', onClick: onSomenteEste, disabled: loading },
+        { label: 'Salvar nas duas', variant: 'primary', onClick: onPropagar, loading },
       ]}
     >
       <div className="mb-6 space-y-2">
@@ -221,7 +221,7 @@ function ContaVinculadaPropagateDialog({
       </div>
       {error ? (
         <p role="alert" className="mb-4 rounded-xl border border-error/20 bg-error/10 px-4 py-3 text-sm font-semibold text-error">
-          Não foi possível atualizar a conta vinculada: {error}
+          Nada foi salvo: {error}
         </p>
       ) : null}
     </ChoiceDialog>
@@ -312,6 +312,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
     pendingPropagation,
     propagationError,
     propagarParaVinculada,
+    salvarSemPropagar,
     dismissPropagation
   } = form;
   const submitBusy = isSubmitting || Boolean(saving);
@@ -670,9 +671,9 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
         diff={pendingPropagation?.diff ?? []}
         loading={actionLoading}
         error={propagationError}
-        onClose={() => { /* mantém aberto, só fecha com dismiss ou propagar */ }}
+        onClose={dismissPropagation}
         onPropagar={() => void propagarParaVinculada()}
-        onDismiss={dismissPropagation}
+        onSomenteEste={() => void salvarSemPropagar()}
       />
       <RecorrenciaEscopoDialog
         open={pendingValues !== null && !scopeSubmitting}
