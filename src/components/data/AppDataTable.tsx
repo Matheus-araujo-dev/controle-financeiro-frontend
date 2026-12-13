@@ -713,11 +713,13 @@ export function AppDataTable<T extends object>({
               const dateRaw = dateCol ? readColumnValue(record, dateCol.dataIndex) : undefined;
               const parsedDate = parseMobileDate(dateRaw);
 
+              // Sem overflow-hidden no card: o menu "⋯" das ações (CardActions) abre por cima dos cards
+              // seguintes e seria cortado; textos longos já quebram em `.listing-table article`.
               return (
                 <article
                   key={getRowKey(rowKey, record)}
                   {...rowInteraction(record)}
-                  className={`overflow-hidden rounded-2xl border border-on-surface/5 bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+                  className={`rounded-2xl border border-on-surface/5 bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
                 >
                   <div className="flex items-start gap-2">
                     {/* Bloco de data à esquerda */}

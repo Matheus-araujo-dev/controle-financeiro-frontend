@@ -1,6 +1,9 @@
 import { importacoesWhatsappApi } from './importacoes-whatsapp-api';
 import { apiClient } from './api-client';
 
+vi.mock('../../shared/export/workbook', () => ({ downloadBlob: vi.fn() }));
+import { downloadBlob } from '../../shared/export/workbook';
+
 vi.mock('./api-client', () => ({
   apiClient: {
     get: vi.fn(),
@@ -79,5 +82,23 @@ describe('importacoesWhatsappApi', () => {
       gerarContaReceber: false,
       marcarComoRecorrente: false
     });
+  });
+
+  it('baixa o documento original autenticado, com o nome do Content-Disposition (UX-W-23)', async () => {
+    const blob = new Blob(['pdf'], { type: 'application/pdf' });
+    vi.mocked(apiClient.get).mockResolvedValue({
+      data: blob,
+      headers: { 'content-disposition': "attachment; filename=fatura.pdf; filename*=UTF-8''fatura%20mar%C3%A7o.pdf" }
+    } as never);
+    await importacoesWhatsappApi.baixarDocumento('iw1', 'importacoes/2026/original.pdf');
+    expect(apiClient.get).toHaveBeenCalledWith('/importacoes-whatsapp/iw1/documento', { responseType: 'blob' });
+    expect(downloadBlob).toHaveBeenCalledWith(blob, 'fatura março.pdf');
+  });
+
+  it('sem Content-Disposition usa o nome do caminho salvo', async () => {
+    const blob = new Blob(['x']);
+    vi.mocked(apiClient.get).mockResolvedValue({ data: blob, headers: {} } as never);
+    await importacoesWhatsappApi.baixarDocumento('iw1', 'importacoes/2026/original.pdf');
+    expect(downloadBlob).toHaveBeenCalledWith(blob, 'original.pdf');
   });
 });

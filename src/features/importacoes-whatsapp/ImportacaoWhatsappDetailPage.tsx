@@ -4,6 +4,7 @@ import type { RevisarItemImportadoPayload } from '../../types/importacoes-whatsa
 import { Button, Card, Checkbox, Input, Modal, Select, Space, Tag, Typography } from 'antd';
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
+import { isAxiosError } from 'axios';
 import { AppDataTable } from '../../components/data/AppDataTable';
 import { IconActionButton } from '../../components/data/IconActionButton';
 import { DateInput } from '../../components/forms/DateInput';
@@ -364,6 +365,7 @@ export function ImportacaoWhatsappDetailPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [baixandoDocumento, setBaixandoDocumento] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string>();
   const [detail, setDetail] = useState<ImportacaoWhatsappDetalhe>();
   const [selectedPayload, setSelectedPayload] = useState<string>();
@@ -597,6 +599,24 @@ export function ImportacaoWhatsappDetailPage() {
   const itensProntos = importApproved
     ? []
     : detail.itens.filter((item) => item.statusCodigo === 'SUGERIDO' && podeConfirmarItem(item, getDraft(item)));
+  // UX-W-23: download com a sessão do usuário; o 404 de arquivo removido pela retenção (90 dias)
+  // traz a explicação do backend, mostrada como aviso e não como falha técnica.
+  async function baixarDocumentoOriginal() {
+    if (!detail) return;
+    setBaixandoDocumento(true);
+    try {
+      await importacoesWhatsappApi.baixarDocumento(detail.id, detail.nomeArquivo ?? detail.caminhoArquivo);
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 404) {
+        notify('warning', 'Documento original indisponível', getApiErrorMessage(error));
+      } else {
+        notify('error', 'Não foi possível baixar o documento', getApiErrorMessage(error));
+      }
+    } finally {
+      setBaixandoDocumento(false);
+    }
+  }
+
   const missingInvoiceApprovalData =
     hasConfirmedCardItems &&
     (!approvalDraft.recebedorFaturaId ||
@@ -665,6 +685,11 @@ export function ImportacaoWhatsappDetailPage() {
           {!importApproved ? (
             <Button loading={saving} onClick={() => setConfirmandoAcao('reprocessar')}>
               Reprocessar IA
+            </Button>
+          ) : null}
+          {detail.caminhoArquivo ? (
+            <Button loading={baixandoDocumento} onClick={() => void baixarDocumentoOriginal()}>
+              Baixar original
             </Button>
           ) : null}
           <Button onClick={() => navigate('/importacoes-whatsapp')}>Voltar à lista</Button>
