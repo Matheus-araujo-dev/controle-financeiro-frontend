@@ -2013,6 +2013,7 @@ export interface GerarOcorrenciasResultResponse {
 
 export interface GoogleLoginRequest {
   idToken?: string | null;
+  nonce?: string | null;
 }
 
 export interface GrupoReembolsoInfo {
@@ -3151,4 +3152,15 @@ export interface SugestaoItemConciliacaoResponse {
 
 export interface SugestoesConciliacaoResponse {
   sugestoes?: SugestaoItemConciliacaoResponse[] | null;
+}
+
+export interface ConviteRecebidoResponse {
+  /** @format uuid */
+  id?: string;
+  /** @format uuid */
+  familiaId?: string;
+  nomeFamilia?: string | null;
+  papel?: string | null;
+  /** @format date-time */
+  expiraEmUtc?: string;
 }

@@ -9,7 +9,10 @@ export const TIMEOUT_QUERY_MESSAGE = 'O servidor demorou para responder. Tente n
 export const NETWORK_ERROR_MESSAGE = 'Sem conexão com o servidor. Verifique a conexão e tente novamente.';
 export const HTML_RESPONSE_MESSAGE =
   'A API respondeu com uma página HTML em vez de dados. Verifique o endereço da API configurado (VITE_API_BASE_URL).';
+export const RATE_LIMIT_MESSAGE = 'Muitas requisições em pouco tempo. Aguarde alguns instantes e tente de novo.';
+export const PAYLOAD_TOO_LARGE_MESSAGE = 'O arquivo é maior que o limite aceito pelo servidor. Envie um arquivo menor.';
 const MAX_FIELD_MESSAGES = 3;
+const MAX_RETRY_AFTER_SECONDS = 24 * 60 * 60;
 
 const SAFE_METHODS = new Set(['get', 'head', 'options']);
 
@@ -30,6 +33,30 @@ export function getApiFieldErrors(error: unknown): Record<string, string[]> {
 }
 
 /**
+ * Segundos indicados pelo header `Retry-After` de uma resposta 429 (o backend manda o valor em
+ * segundos). Data HTTP também é aceita; valor ausente ou ilegível devolve `undefined`.
+ */
+export function getRetryAfterSeconds(error: unknown): number | undefined {
+  if (!axios.isAxiosError(error) || error.response?.status !== 429) return undefined;
+  const headers = error.response.headers as Record<string, unknown> | { get?: (name: string) => unknown } | undefined;
+  const raw = typeof (headers as { get?: unknown })?.get === 'function'
+    ? (headers as { get: (name: string) => unknown }).get('retry-after')
+    : (headers as Record<string, unknown> | undefined)?.['retry-after'];
+  if (raw === undefined || raw === null || String(raw).trim() === '') return undefined;
+  const text = String(raw).trim();
+  const seconds = /^\d+$/.test(text) ? Number(text) : Math.ceil((Date.parse(text) - Date.now()) / 1000);
+  if (!Number.isFinite(seconds) || seconds <= 0) return undefined;
+  return Math.min(seconds, MAX_RETRY_AFTER_SECONDS);
+}
+
+function retryAfterSuffix(error: unknown): string {
+  const seconds = getRetryAfterSeconds(error);
+  if (seconds === undefined) return '';
+  if (seconds >= 120) return ` Tente de novo em ${Math.ceil(seconds / 60)} minutos.`;
+  return ` Tente de novo em ${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}.`;
+}
+
+/**
  * Texto para o usuário a partir de qualquer erro de requisição: a `message` do backend
  * (com as primeiras mensagens por campo, quando houver), ou um texto em português para
  * timeout e falha de rede — nunca "Request failed with status code 4xx".
@@ -41,6 +68,10 @@ export function getApiErrorMessage(error: unknown): string {
 
   const data = backendData(error);
   const message = typeof data?.message === 'string' && data.message.trim() ? data.message.trim() : undefined;
+  const status = error.response?.status;
+  // Limite de requisições (rate limit): sempre uma frase amigável, com o tempo de espera quando houver.
+  if (status === 429) return `${message ?? RATE_LIMIT_MESSAGE}${retryAfterSuffix(error)}`;
+  if (status === 413 && !message) return PAYLOAD_TOO_LARGE_MESSAGE;
   if (message) {
     const details = [...new Set(Object.values(getApiFieldErrors(error)).flat())]
       .filter((detail) => typeof detail === 'string' && detail.trim() && detail.trim() !== message)

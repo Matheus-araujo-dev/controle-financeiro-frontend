@@ -6,7 +6,7 @@ import { navigationForPapel, navigationItems, type NavGroup, type NavItem } from
 import { usePapelAtual } from '../security/papel';
 import { bottomNavItems, isBottomNavItemActive } from './bottom-nav';
 import { useAppShellStore } from '../store/app-shell-store';
-import { useAuthStore, useCurrentUser } from '../store/auth-store';
+import { markLogoutPendente, useAuthStore, useCurrentUser } from '../store/auth-store';
 import { logoutSession } from '../services/http/auth-api';
 import { QuickLaunchButton } from '../components/quick-launch/QuickLaunchButton';
 import { Tooltip } from '../components/ui/Tooltip';
@@ -14,6 +14,7 @@ import { listarMinhasParticipacoes, selecionarWorkspace, type ParticipacaoWorksp
 import { notify } from '../store/notification-store';
 import { getApiErrorMessage } from '../services/http/api-error';
 import { OfflineIndicator } from '../components/layout/OfflineIndicator';
+import { ConvitesRecebidos } from '../features/familia/ConvitesRecebidos';
 import { RouteErrorBoundary } from '../components/ErrorBoundary';
 import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { Avatar, UserMenu } from './UserMenu';
@@ -118,6 +119,9 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [participacoes, setParticipacoes] = useState<ParticipacaoWorkspaceResponse[]>([]);
   const [headerActionsSlot, setHeaderActionsSlot] = useState<HTMLElement | null>(null);
   const [switchingWorkspace, setSwitchingWorkspace] = useState(false);
+  const [convitesFaixaMobile, setConvitesFaixaMobile] = useState<HTMLElement | null>(null);
+  // Incrementado depois de aceitar um convite: a lista de espaços do menu é recarregada.
+  const [participacoesVersao, setParticipacoesVersao] = useState(0);
   const activeWorkspaceId = currentUser?.workspace?.id ?? currentUser?.familia?.id;
   // Atalho do manifesto "Lançamento rápido" (/dashboard?lancar=1, UX-M-12).
   const [launchFromShortcut] = useState(() => new URLSearchParams(location.search).get('lancar') === '1');
@@ -181,7 +185,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     return () => {
       cancelled = true;
     };
-  }, [activeWorkspaceId, currentUserId]);
+  }, [activeWorkspaceId, currentUserId, participacoesVersao]);
 
   function toggleSidebar() {
     setSidebarCollapsed((prev) => {
@@ -210,7 +214,10 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   const handleLogout = async () => {
     const { clearSession } = useAuthStore.getState();
-    try { await logoutSession(); } catch { /* logout local acontece de qualquer forma */ }
+    // O logout local acontece de qualquer forma; se o servidor não confirmou (ex.: 403), a
+    // renovação silenciosa fica bloqueada até o próximo login.
+    const confirmado = await logoutSession().catch(() => false);
+    if (!confirmado) markLogoutPendente();
     clearSession();
     navigate('/login', { replace: true });
   };
@@ -287,6 +294,14 @@ export function AppLayout({ children }: AppLayoutProps) {
                 Lançar
               </QuickLaunchButton>
             </div>
+            {currentUser && activeWorkspaceId ? (
+              <ConvitesRecebidos
+                key={currentUser.userId}
+                onAceito={() => setParticipacoesVersao((versao) => versao + 1)}
+                onIrParaEspaco={(familiaId) => void handleSelecionarEspaco(familiaId)}
+                faixaMobile={convitesFaixaMobile}
+              />
+            ) : null}
             <Tooltip content="Notificações" side="bottom">
               <Link
                 to="/alertas"
@@ -404,6 +419,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         {/* Largura máxima centralizada em monitores largos (PROD-02). */}
         <div className="mx-auto w-full max-w-(--content-max-w)">
           <OfflineIndicator />
+          <div ref={(el) => { if (el !== null) setConvitesFaixaMobile(el); }} />
           {/* Sem eyebrow fixo (UX-M-08). No celular o título já está no header: aqui fica só para leitores de tela. */}
           <header className="mb-2 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <h1 className="max-sm:sr-only text-2xl font-black font-headline text-on-surface md:text-3xl !mb-0">{pageTitle}</h1>

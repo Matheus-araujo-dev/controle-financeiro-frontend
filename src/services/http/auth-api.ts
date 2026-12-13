@@ -2,6 +2,7 @@ import axios, { type AxiosInstance } from 'axios';
 import { apiClient } from './api-client';
 import { refreshSessionOnce } from './session-refresh';
 import type { AuthTokenResponse } from '../../types/auth';
+import type { GoogleLoginRequest } from '../../types/generated/api';
 
 // Cliente sem interceptors: evita loop de refresh dentro do próprio fluxo de auth.
 // Criado sob demanda para não depender do api-client no carregamento do módulo (testes o mockam).
@@ -15,8 +16,13 @@ function getBareClient(): AxiosInstance {
   return bareClient;
 }
 
-export async function loginWithGoogle(idToken: string): Promise<AuthTokenResponse> {
-  const { data } = await getBareClient().post<AuthTokenResponse>('/auth/google', { idToken }, { withCredentials: true });
+/**
+ * `nonce` é o valor gerado neste navegador no clique de login (SEG-03): o backend exige que seja
+ * igual à claim `nonce` do id_token assinado e aceita cada nonce uma única vez.
+ */
+export async function loginWithGoogle(idToken: string, nonce?: string): Promise<AuthTokenResponse> {
+  const body: GoogleLoginRequest = nonce ? { idToken, nonce } : { idToken };
+  const { data } = await getBareClient().post<AuthTokenResponse>('/auth/google', body, { withCredentials: true });
   return data;
 }
 
@@ -29,7 +35,17 @@ export function refreshSession(): Promise<AuthTokenResponse> {
   });
 }
 
-export async function logoutSession(): Promise<void> {
-  // Cookie é limpado pelo backend; body vazio é suficiente.
-  await apiClient.post('/auth/logout', {}, { withCredentials: true });
+/**
+ * Encerra a sessão no servidor (o backend limpa o cookie do refresh token). Nunca lança: a saída
+ * local acontece de qualquer forma. Devolve `false` quando o servidor não confirmou — 403 (o
+ * backend recusa logout vindo de origem fora do CORS, SEG-37), falha de rede ou 5xx —, caso em
+ * que o cookie pode continuar válido e quem chama deve impedir a renovação silenciosa.
+ */
+export async function logoutSession(): Promise<boolean> {
+  try {
+    await apiClient.post('/auth/logout', {}, { withCredentials: true });
+    return true;
+  } catch {
+    return false;
+  }
 }

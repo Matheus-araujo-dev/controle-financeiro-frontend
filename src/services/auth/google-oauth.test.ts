@@ -33,7 +33,7 @@ describe('login Google: state e nonce (SEG-03)', () => {
     sessionStorage.setItem(GOOGLE_REDIRECT_FROM_KEY, '/contas-pagar');
     const idToken = fakeIdToken({ nonce, sub: '1', name: 'José' });
 
-    expect(readGoogleCallback(`#id_token=${idToken}&state=${state}`)).toEqual({ ok: true, idToken, from: '/contas-pagar' });
+    expect(readGoogleCallback(`#id_token=${idToken}&state=${state}`)).toEqual({ ok: true, idToken, nonce, from: '/contas-pagar' });
     expect(sessionStorage.getItem(GOOGLE_NONCE_KEY)).toBeNull();
     expect(sessionStorage.getItem(GOOGLE_STATE_KEY)).toBeNull();
     // A mesma resposta não é aceita duas vezes.

@@ -41,7 +41,8 @@ describe('AuthCallbackPage', () => {
     renderCallback(`#id_token=${idToken}&state=${url.searchParams.get('state')}`);
 
     expect(await screen.findByText('destino')).toBeInTheDocument();
-    expect(loginWithGoogle).toHaveBeenCalledWith(idToken);
+    // O nonce vai ao backend, que o compara com a claim assinada e o aceita uma única vez (SEG-03).
+    expect(loginWithGoogle).toHaveBeenCalledWith(idToken, url.searchParams.get('nonce'));
     expect(window.location.hash).toBe('');
   });
 

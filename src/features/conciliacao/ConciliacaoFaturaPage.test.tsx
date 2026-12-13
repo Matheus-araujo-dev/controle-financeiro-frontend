@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ConciliacaoFaturaPage } from './ConciliacaoFaturaPage';
 import { conciliacaoFaturaApi } from '../../services/http/conciliacao-fatura-api';
 
-vi.mock('../../services/http/conciliacao-fatura-api', () => ({ conciliacaoFaturaApi: {
+vi.mock('../../services/http/conciliacao-fatura-api', () => ({ MAX_PDF_FATURA_MB: 20, MAX_PDF_FATURA_BYTES: 20 * 1024 * 1024, conciliacaoFaturaApi: {
   listar: vi.fn().mockResolvedValue([{ id: 's', nomeArquivo: 'fatura.pdf', status: 'EmRevisao' }]),
   obter: vi.fn().mockResolvedValue({ id: 's', faturaId: 'f', nomeArquivo: 'fatura.pdf', status: 'EmRevisao', avisoLeitura: 'Diferença de R$ 0,01. Revise.', totalDocumento: 99.99,
     itens: [{ id: 'i', data: '2026-09-01', descricaoOriginal: 'LOJA', valor: 100, numeroParcela: 1, quantidadeParcelas: 1,
@@ -90,15 +90,16 @@ it('envia a senha, limpa após sucesso e mostra aviso persistido', async () => {
   expect(screen.getByText(/Total impresso no PDF:/)).toHaveTextContent('99,99');
 });
 
-it('recusa no cliente PDF acima de 128 MB sem enviar (LMP-12)', async () => {
+it('recusa no cliente PDF acima de 20 MB sem enviar (LMP-12; limite do backend, SEG-20)', async () => {
   vi.mocked(conciliacaoFaturaApi.iniciar).mockClear();
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter initialEntries={['/faturas/f/conciliar']}><Routes><Route path="/faturas/:id/conciliar" element={<ConciliacaoFaturaPage />} /></Routes></MemoryRouter>
   </QueryClientProvider>);
   await screen.findByRole('button', { name: 'Anexar PDF da fatura' });
   const file = new File(['pdf'], 'grande.pdf', { type: 'application/pdf' });
-  Object.defineProperty(file, 'size', { value: 129 * 1024 * 1024 });
+  Object.defineProperty(file, 'size', { value: 21 * 1024 * 1024 });
   await userEvent.upload(screen.getByLabelText('PDF da fatura'), file);
   expect(conciliacaoFaturaApi.iniciar).not.toHaveBeenCalled();
-  expect(await screen.findByRole('alert')).toHaveTextContent('128 MB');
+  expect(await screen.findByRole('alert')).toHaveTextContent('O PDF passa de 20 MB. Envie um arquivo menor.');
+  expect(screen.getByText(/PDF de até 20 MB e 20 páginas/)).toBeInTheDocument();
 });
