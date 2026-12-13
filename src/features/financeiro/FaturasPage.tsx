@@ -31,6 +31,7 @@ import { STYLE } from '../../shared/export/workbook';
 import type { CartaoResumo } from '../../types/cadastros';
 import type { FaturaFilters, FaturaResumo, StatusFaturaCodigo } from '../../types/financeiro';
 import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
+import { gerarCompetencias } from './faturas-competencias';
 
 const defaultFilters: FaturaFilters = {
   page: 1,
@@ -52,19 +53,7 @@ const statusOptions: Array<{ label: string; value: StatusFaturaCodigo }> = [
   { label: 'Paga', value: 'PAGA' }
 ];
 
-function generateCompetenciaOptions() {
-  const options: Array<{ value: string; label: string }> = [];
-  const now = new Date();
-  for (let i = 0; i < 24; i++) {
-    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    options.push({ value: `${year}-${month}`, label: `${month}/${year}` });
-  }
-  return options;
-}
-
-const competenciaOptions = generateCompetenciaOptions();
+const competenciaOptions = gerarCompetencias();
 
 function toArrayFilter<T>(value?: T | T[]) {
   if (!value) {
@@ -218,9 +207,9 @@ export function FaturasPage() {
   function buildExportFilters(): Array<[string, string]> {
     const result: Array<[string, string]> = [];
     if (filters.dataVencimentoInicial || filters.dataVencimentoFinal) {
-      result.push(['Vencimento:', `${filters.dataVencimentoInicial ?? '—'} a ${filters.dataVencimentoFinal ?? '—'}`]);
+      result.push(['Vencimento:', `${filters.dataVencimentoInicial ? formatDateBR(filters.dataVencimentoInicial) : '—'} a ${filters.dataVencimentoFinal ? formatDateBR(filters.dataVencimentoFinal) : '—'}`]);
     }
-    if ((filters.competencias ?? []).length) result.push(['Competência:', (filters.competencias ?? []).join(', ')]);
+    if ((filters.competencias ?? []).length) result.push(['Competência:', (filters.competencias ?? []).map(formatMonthYearBR).join(', ')]);
     return result;
   }
 

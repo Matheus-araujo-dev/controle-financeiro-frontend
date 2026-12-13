@@ -198,7 +198,7 @@ export function MovimentacaoDetailPage() {
                 <div className="space-y-0">
                   <OrigemInfoRow
                     label="Responsável"
-                    value={mov.contaPagarId ? (origemConta as ContaPagarDetalhe).pagadorNome : (origemConta as ContaReceberDetalhe).pagadorNome}
+                    value={mov.contaPagarId ? (origemConta as ContaPagarDetalhe).pagadorNome : (origemConta as ContaReceberDetalhe).recebedorNome}
                   />
                   <OrigemInfoRow
                     label={mov.contaPagarId ? 'Recebedor' : 'Pagador'}

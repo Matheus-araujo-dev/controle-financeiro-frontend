@@ -55,6 +55,17 @@ describe('MovimentacaoDetailPage', () => {
     expect(await screen.findByText('conta a pagar aberta')).toBeInTheDocument();
   });
 
+  it('em conta a receber mostra o recebedor como responsável e o pagador à parte (UX-W-34)', async () => {
+    vi.mocked(financeiroApi.movimentacoes.obterPorId).mockResolvedValue({ ...movimentacao, tipo: 'Entrada', contaPagarId: null, contaReceberId: 'cr1' } as never);
+    vi.mocked(financeiroApi.contasReceber.obterPorId).mockResolvedValue({
+      descricao: 'Aluguel', pagadorNome: 'Inquilino', recebedorNome: 'Ana', dataVencimento: '2026-09-10',
+      valorLiquido: 900, statusNome: 'Recebida', formaPagamentoNome: 'Pix'
+    } as never);
+    renderPage();
+    expect(await screen.findByText('Inquilino')).toBeInTheDocument();
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+  });
+
   it('mostra erro com volta para a lista quando a movimentação não existe', async () => {
     vi.mocked(financeiroApi.movimentacoes.obterPorId).mockRejectedValue(new Error('404'));
     renderPage();
