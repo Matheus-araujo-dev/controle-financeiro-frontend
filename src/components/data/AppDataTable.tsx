@@ -241,13 +241,15 @@ function getSortField<T extends object>(column: AppDataColumn<T>) {
   return columnKey.length > 0 ? columnKey : undefined;
 }
 
-function nextSortOrder(current?: SortOrder): SortOrder {
+// Com ordenação controlada (feita no servidor) não existe estado "sem ordenação":
+// o servidor sempre aplica uma ordem padrão, então o ciclo alterna asc/desc.
+function nextSortOrder(current: SortOrder | undefined, controlled: boolean): SortOrder {
   if (current === 'ascend') {
     return 'descend';
   }
 
   if (current === 'descend') {
-    return undefined;
+    return controlled ? 'ascend' : undefined;
   }
 
   return 'ascend';
@@ -613,7 +615,7 @@ export function AppDataTable<T extends object>({
     }
 
     const columnKey = getColumnKey(column);
-    const order = nextSortOrder(sortState.columnKey === columnKey ? sortState.order : undefined);
+    const order = nextSortOrder(sortState.columnKey === columnKey ? sortState.order : undefined, sort !== undefined);
     const nextSort = { columnKey: order ? columnKey : undefined, order };
     setSortState(nextSort);
 

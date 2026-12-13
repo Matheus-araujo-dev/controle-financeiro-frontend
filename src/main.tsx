@@ -7,7 +7,7 @@ import { initTheme } from './store/theme-store';
 
 
 // Tema claro/escuro aplicado antes do primeiro render (data-theme no <html>). O tema do
-// Ant Design acompanha em AppProviders (dentro de App).
+// Ant Design acompanha em AntdScope, nas rotas que ainda o usam.
 initTheme();
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

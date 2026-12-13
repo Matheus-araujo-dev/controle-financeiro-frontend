@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Spin } from 'antd';
+import { FullPageSpinner } from '../components/states/Spinner';
 import { loginWithGoogle } from '../services/http/auth-api';
 import { getApiErrorMessage } from '../services/http/api-error';
 import { readGoogleCallback } from '../services/auth/google-oauth';
@@ -39,9 +39,5 @@ export function AuthCallbackPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <div className="min-h-screen bg-surface flex items-center justify-center">
-      <Spin size="large" />
-    </div>
-  );
+  return <FullPageSpinner label="Concluindo o login…" />;
 }
