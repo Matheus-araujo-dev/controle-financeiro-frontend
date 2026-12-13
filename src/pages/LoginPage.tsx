@@ -95,9 +95,6 @@ export function LoginPage() {
                   Entrar com Google
                 </button>
               )}
-              <p className="text-[11px] text-on-surface-variant text-center">
-                Ao entrar, você concorda com os termos de uso da plataforma.
-              </p>
             </div>
           ) : (
             <>

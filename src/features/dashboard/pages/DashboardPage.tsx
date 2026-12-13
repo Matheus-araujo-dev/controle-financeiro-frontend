@@ -28,6 +28,7 @@ import { formatCurrencyBRL } from '../../../shared/currency';
 import { printDashboard } from '../../../shared/export/printDashboard';
 import { formatMonthYearBR, todayIso } from '../../../shared/date';
 import { InlineError } from '../../../components/states/InlineError';
+import { anomaliesSummary, cashPulseSummary } from '../dashboard-summaries';
 
 // Calculado a cada uso (não no carregamento do módulo): um PWA aberto na virada do mês
 // precisa passar a considerar o mês novo, e no fuso de Brasília (BUG-50).
@@ -285,7 +286,7 @@ export function DashboardPage() {
         <DashboardCollapsibleSection
           title="Alertas de cobranças"
           icon="policy"
-          summary={totalSinaisCobranca === undefined ? undefined : totalSinaisCobranca === 0 ? 'Nenhum sinal' : `${totalSinaisCobranca} sinal(is)`}
+          summary={anomaliesSummary(totalSinaisCobranca)}
           className="max-md:order-9"
         >
           <DashboardAnomalies data={anomalies.data} referenceMonth={referenceMonth} loading={anomalies.isFetching} error={anomalies.isError} onRetry={() => void anomalies.refetch()} />
@@ -295,7 +296,7 @@ export function DashboardPage() {
           <DashboardCollapsibleSection
             title="Cash Pulse"
             icon="bar_chart"
-            summary={(cashFlow?.itens ?? []).length === 0 ? undefined : diasCriticos > 0 ? `${diasCriticos} dias críticos` : 'Saudável'}
+            summary={cashPulseSummary((cashFlow?.itens ?? []).length, diasCriticos)}
             className="max-md:order-9"
           >
             <DashboardCashPulse items={cashFlow?.itens ?? []} />
@@ -308,7 +309,8 @@ export function DashboardPage() {
           >
             <DashboardOperationalAgenda items={summary?.contasAVencer ?? []} referenceMonth={referenceMonth} />
           </DashboardCollapsibleSection>
-          <div className="max-md:order-4 md:contents">
+          {/* Linha inteira: antes ficava sozinha numa coluna, com 2/3 da linha vazios. */}
+          <div className="max-md:order-4 md:col-span-2 lg:col-span-3">
             <DashboardPendingActions
               vencidas={summary?.contasVencidas ?? []}
               aVencer={summary?.contasAVencer ?? []}

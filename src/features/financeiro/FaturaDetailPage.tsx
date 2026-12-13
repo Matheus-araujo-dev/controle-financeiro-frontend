@@ -432,7 +432,7 @@ export function FaturaDetailPage() {
                   value={paymentValues.observacao}
                   placeholder="Notas sobre o pagamento..."
                   onChange={(e) => setPaymentValues((c) => ({ ...c, observacao: e.target.value }))}
-                  className="h-[54px] w-full rounded-xl bg-surface-container px-4 font-medium text-on-surface ring-1 ring-on-surface/5 outline-none placeholder:text-outline/50 focus:ring-2 focus:ring-primary/40"
+                  className="h-control-lg w-full rounded-xl bg-surface-container px-4 font-medium text-on-surface ring-1 ring-on-surface/5 outline-none placeholder:text-outline/50 focus:ring-2 focus:ring-primary/40"
                 />
               </div>
             </div>

@@ -110,7 +110,7 @@ async function uploadFile(file: File) {
 
 async function selecionar(campo: string, opcao: string) {
   await userEvent.click(screen.getByRole('combobox', { name: campo }));
-  await userEvent.click(await screen.findByRole('button', { name: opcao }));
+  await userEvent.click(await screen.findByRole('option', { name: opcao }));
 }
 
 describe('ImportarFaturaPage', () => {

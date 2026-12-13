@@ -352,13 +352,24 @@ export function RealizarCompraPlanejadaPage() {
       </div>
 
       {jaRealizada ? (
-        <FormSection className="items-center text-center" icon={<span className="material-symbols-outlined text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>}>
+        <FormSection className="items-center text-center" icon={<span className="material-symbols-outlined text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>{detail.status === 'Cancelada' ? 'cancel' : 'check_circle'}</span>}>
           <div className="space-y-4">
             <div>
-              <h2 className="font-headline text-2xl font-bold">Compra já realizada</h2>
-              <p className="mx-auto mt-2 max-w-md text-on-surface-variant">
-                Esta compra planejada já foi convertida em lançamento financeiro e não pode ser realizada novamente.
-              </p>
+              {detail.status === 'Cancelada' ? (
+                <>
+                  <h2 className="font-headline text-2xl font-bold">Compra cancelada</h2>
+                  <p className="mx-auto mt-2 max-w-md text-on-surface-variant">
+                    Esta compra planejada foi cancelada e não pode ser realizada. Para comprar o item, crie um novo planejamento.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 className="font-headline text-2xl font-bold">Compra já realizada</h2>
+                  <p className="mx-auto mt-2 max-w-md text-on-surface-variant">
+                    Esta compra planejada já foi convertida em lançamento financeiro e não pode ser realizada novamente.
+                  </p>
+                </>
+              )}
             </div>
             {detail.contaPagarGeradaId ? (
               <Button type="button" onClick={() => navigate(`/contas-pagar/${detail.contaPagarGeradaId}`)} className="mt-4">

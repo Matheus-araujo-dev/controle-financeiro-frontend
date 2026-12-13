@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ComboBox } from './ComboBox';
 
@@ -29,7 +29,7 @@ describe('ComboBox', () => {
     render(<ComboBox options={OPTIONS} onChange={onChange} />);
 
     await user.click(screen.getByRole('combobox'));
-    await user.click(screen.getByRole('button', { name: 'Alimentação' }));
+    await user.click(screen.getByRole('option', { name: 'Alimentação' }));
 
     expect(onChange).toHaveBeenCalledWith('alim');
   });
@@ -134,7 +134,7 @@ describe('ComboBox', () => {
     render(<ComboBox options={OPTIONS} onChange={onChange} />);
 
     await user.click(screen.getByRole('combobox'));
-    const disabledBtn = screen.getByRole('button', { name: 'Moradia' });
+    const disabledBtn = screen.getByRole('option', { name: 'Moradia' });
     await user.click(disabledBtn);
 
     expect(onChange).not.toHaveBeenCalled();
@@ -192,7 +192,7 @@ describe('ComboBox', () => {
     );
 
     await user.click(screen.getByRole('combobox'));
-    await user.click(screen.getByRole('button', { name: 'Beta' }));
+    await user.click(screen.getByRole('option', { name: 'Beta' }));
 
     expect(onChange).toHaveBeenCalledWith('b');
   });
@@ -222,5 +222,109 @@ describe('ComboBox', () => {
     await user.click(screen.getByRole('button', { name: 'Fora' }));
     expect(input).toHaveAttribute('aria-expanded', 'false');
     expect(input).toHaveValue('Alimentação');
+  });
+
+  describe('UX-W-12', () => {
+    it('busca ignora acentos e maiúsculas', async () => {
+      const user = userEvent.setup();
+      render(<ComboBox options={[{ label: 'Crédito', value: 'c' }, { label: 'Débito', value: 'd' }]} onChange={vi.fn()} />);
+      await user.click(screen.getByRole('combobox'));
+      await user.type(screen.getByRole('combobox'), 'CREDITO');
+      expect(screen.getByRole('option', { name: 'Crédito' })).toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: 'Débito' })).not.toBeInTheDocument();
+    });
+
+    it('lista com role listbox ligada ao campo por aria-controls e aria-activedescendant', async () => {
+      const user = userEvent.setup();
+      render(<ComboBox aria-label="Categoria" options={OPTIONS} value="trans" onChange={vi.fn()} />);
+      const input = screen.getByRole('combobox');
+      await user.click(input);
+      const listbox = screen.getByRole('listbox');
+      expect(input).toHaveAttribute('aria-controls', listbox.id);
+      expect(within(listbox).getByRole('option', { name: 'Transporte' })).toHaveAttribute('aria-selected', 'true');
+      await user.keyboard('{ArrowDown}');
+      const highlighted = within(listbox).getByRole('option', { name: 'Alimentação' });
+      expect(input).toHaveAttribute('aria-activedescendant', highlighted.id);
+    });
+
+    it('clearable mostra botão para limpar a seleção', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<ComboBox aria-label="Cartão" clearable options={OPTIONS} value="trans" onChange={onChange} />);
+      await user.click(screen.getByRole('button', { name: 'Limpar Cartão' }));
+      expect(onChange).toHaveBeenCalledWith('');
+    });
+
+    it('clearable: apagar o texto e sair do campo volta para "nenhum"', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<div><ComboBox clearable options={OPTIONS} value="trans" onChange={onChange} /><button type="button">Fora</button></div>);
+      const input = screen.getByRole('combobox');
+      await user.click(input);
+      await user.type(input, 'x');
+      await user.clear(input);
+      await user.click(screen.getByRole('button', { name: 'Fora' }));
+      expect(onChange).toHaveBeenCalledWith('');
+    });
+
+    it('abrir e fechar sem digitar não limpa a seleção', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<div><ComboBox clearable options={OPTIONS} value="trans" onChange={onChange} /><button type="button">Fora</button></div>);
+      await user.click(screen.getByRole('combobox'));
+      await user.click(screen.getByRole('button', { name: 'Fora' }));
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('sem valor não mostra o botão de limpar', () => {
+      render(<ComboBox aria-label="Cartão" clearable options={OPTIONS} value="" onChange={vi.fn()} />);
+      expect(screen.queryByRole('button', { name: 'Limpar Cartão' })).not.toBeInTheDocument();
+    });
+
+    it('Tab chama onBlur uma única vez', async () => {
+      const user = userEvent.setup();
+      const onBlur = vi.fn();
+      render(<div><ComboBox options={OPTIONS} onChange={vi.fn()} onBlur={onBlur} /><input aria-label="próximo" /></div>);
+      await user.click(screen.getByRole('combobox'));
+      await user.keyboard('{Tab}');
+      expect(onBlur).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('PROD-10: no celular a lista abre em sheet', () => {
+    const original = window.matchMedia;
+    beforeEach(() => {
+      window.matchMedia = ((query: string) => ({
+        matches: true, media: query, onchange: null,
+        addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+      })) as unknown as typeof window.matchMedia;
+    });
+    afterEach(() => { window.matchMedia = original; });
+
+    it('campo não abre teclado; toque abre o sheet com opções de 48 px', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<ComboBox aria-label="Categoria" options={OPTIONS} onChange={onChange} />);
+      const input = screen.getByRole('combobox');
+      expect(input).toHaveAttribute('readonly');
+      await user.click(input);
+      const dialog = screen.getByRole('dialog', { name: 'Categoria' });
+      const option = within(dialog).getByRole('option', { name: 'Lazer' });
+      expect(option.className).toContain('min-h-12');
+      await user.click(option);
+      expect(onChange).toHaveBeenCalledWith('lazer');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('Escape e "Fechar lista" fecham o sheet', async () => {
+      const user = userEvent.setup();
+      render(<ComboBox aria-label="Categoria" options={OPTIONS} onChange={vi.fn()} />);
+      await user.click(screen.getByRole('combobox'));
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('combobox'));
+      await user.click(screen.getByRole('button', { name: 'Fechar lista' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 });

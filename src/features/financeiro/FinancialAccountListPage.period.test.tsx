@@ -125,7 +125,7 @@ describe('PROD-01: Period selector presets', () => {
     // Verify all preset options are listed
     const expectedOptions = ['Todos', 'Hoje', 'Próximos 7 dias', 'Próximos 30 dias', 'Este mês', 'Mês anterior', 'Vencidos', 'Personalizado'];
     for (const label of expectedOptions) {
-      expect(await screen.findByRole('button', { name: label })).toBeInTheDocument();
+      expect(await screen.findByRole('option', { name: label })).toBeInTheDocument();
     }
   }, 30000);
 
@@ -143,7 +143,7 @@ describe('PROD-01: Period selector presets', () => {
     await screen.findAllByText('Aluguel');
 
     await userEvent.click(screen.getAllByLabelText('Período de vencimento')[0]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoje' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Hoje' }));
 
     const today = todayIso();
     await waitFor(() =>
@@ -170,7 +170,7 @@ describe('PROD-01: Period selector presets', () => {
     await screen.findAllByText('Aluguel');
 
     await userEvent.click(screen.getAllByLabelText('Período de vencimento')[0]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Este mês' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Este mês' }));
 
     const { start: monthStart, end: monthEnd } = monthRangeIso(todayIso());
 
@@ -198,7 +198,7 @@ describe('PROD-01: Period selector presets', () => {
     await screen.findAllByText('Aluguel');
 
     await userEvent.click(screen.getAllByLabelText('Período de vencimento')[0]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Mês anterior' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Mês anterior' }));
 
     const { start: prevStart, end: prevEnd } = monthRangeIso(todayIso(), -1);
 
@@ -226,7 +226,7 @@ describe('PROD-01: Period selector presets', () => {
     await screen.findAllByText('Aluguel');
 
     await userEvent.click(screen.getAllByLabelText('Período de vencimento')[0]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Vencidos' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Vencidos' }));
 
     const today = todayIso();
 
@@ -254,7 +254,7 @@ describe('PROD-01: Period selector presets', () => {
 
     // Select "Hoje" first
     await userEvent.click(screen.getAllByLabelText('Período de vencimento')[0]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoje' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Hoje' }));
 
     const today = todayIso();
     await waitFor(() =>
@@ -265,7 +265,7 @@ describe('PROD-01: Period selector presets', () => {
 
     // Now select "Todos" to clear
     await userEvent.click(screen.getAllByLabelText('Período de vencimento')[0]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Todos' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Todos' }));
 
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
@@ -292,7 +292,7 @@ describe('PROD-01: Period selector presets', () => {
 
     const combos = screen.getAllByLabelText('Período de vencimento');
     await userEvent.click(combos[0]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Personalizado' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Personalizado' }));
 
     const today = todayIso();
     await waitFor(() =>
@@ -433,7 +433,7 @@ describe('PROD-02: Export filter parity', () => {
 
     // Select "Hoje"
     await userEvent.click(screen.getAllByLabelText('Período de vencimento')[0]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Hoje' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Hoje' }));
 
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(

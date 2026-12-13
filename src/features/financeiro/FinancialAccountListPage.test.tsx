@@ -478,7 +478,7 @@ describe('FinancialAccountListPage', () => {
     expect((await screen.findAllByText('Aluguel')).length).toBeGreaterThan(0);
 
     await userEvent.click(screen.getByRole('combobox', { name: /Per.odo de vencimento/i }));
-    await userEvent.click(screen.getByRole('button', { name: 'Próximos 7 dias' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Próximos 7 dias' }));
 
     const hoje = todayIso();
     await waitFor(() =>
@@ -495,7 +495,7 @@ describe('FinancialAccountListPage', () => {
     expect((await screen.findAllByText('Aluguel')).length).toBeGreaterThan(0);
 
     await userEvent.click(screen.getByRole('combobox', { name: /Per.odo de vencimento/i }));
-    await userEvent.click(screen.getByRole('button', { name: 'Este mês' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Este mês' }));
 
     const now = new Date();
     const firstOfMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
@@ -519,7 +519,7 @@ describe('FinancialAccountListPage', () => {
     expect(screen.getByText('Cliente XYZ')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('combobox', { name: /Recorr.ncia/i }));
-    await userEvent.click(screen.getByRole('button', { name: 'Não recorrentes' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Não recorrentes' }));
 
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
@@ -627,7 +627,7 @@ describe('FinancialAccountListPage', () => {
     expect((await screen.findAllByText('Aluguel')).length).toBeGreaterThan(0);
 
     await userEvent.click(screen.getByRole('combobox', { name: /Per.odo de vencimento/i }));
-    await userEvent.click(screen.getByRole('button', { name: 'Próximos 30 dias' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Próximos 30 dias' }));
 
     const hoje = todayIso();
     await waitFor(() =>
@@ -642,7 +642,7 @@ describe('FinancialAccountListPage', () => {
     expect((await screen.findAllByText('Aluguel')).length).toBeGreaterThan(0);
 
     await userEvent.click(screen.getByRole('combobox', { name: /Per.odo de vencimento/i }));
-    await userEvent.click(screen.getByRole('button', { name: 'Hoje' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Hoje' }));
 
     const hoje = todayIso();
     // wait for the filter state to propagate before triggering export
@@ -705,7 +705,7 @@ describe('FinancialAccountListPage', () => {
     );
 
     await userEvent.click(screen.getByRole('combobox', { name: /Recorr.ncia/i }));
-    await userEvent.click(screen.getByRole('button', { name: 'Somente recorrentes' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Somente recorrentes' }));
 
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(
@@ -716,7 +716,7 @@ describe('FinancialAccountListPage', () => {
     );
 
     await userEvent.click(screen.getByRole('combobox', { name: /Per.odo de vencimento/i }));
-    await userEvent.click(screen.getByRole('button', { name: 'Hoje' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Hoje' }));
 
     const hoje = todayIso();
     await waitFor(() =>

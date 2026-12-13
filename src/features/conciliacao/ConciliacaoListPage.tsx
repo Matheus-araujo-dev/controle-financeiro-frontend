@@ -25,13 +25,13 @@ const columns: TableColumnsType<ConciliacaoResumo> = [
     mobileRole: 'title'
   },
   {
-    title: 'Conta bancaria',
+    title: 'Conta bancária',
     dataIndex: 'contaBancariaNome',
     key: 'contaBancariaNome',
     mobileRole: 'subtitle'
   },
   {
-    title: 'Periodo',
+    title: 'Período',
     key: 'periodo',
     render: (_value, record) =>
       `${formatDateBR(record.periodoInicio)} - ${formatDateBR(record.periodoFim)}`,
@@ -93,7 +93,7 @@ export default function ConciliacaoListPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="font-headline text-xl font-bold text-on-surface">Conciliacao bancaria</h1>
+        <h1 className="font-headline text-xl font-bold text-on-surface">Conciliação bancária</h1>
         <Button onClick={() => setModalOpen(true)}>
           <PlusOutlined /> Nova conciliacao
         </Button>

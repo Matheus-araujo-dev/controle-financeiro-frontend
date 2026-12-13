@@ -284,7 +284,7 @@ describe('ImportarFaturaModal', () => {
     const recebedorInput = screen.getByRole('combobox', { name: 'Recebedor padrão' });
     await userEvent.click(recebedorInput);
 
-    const option = await screen.findByRole('button', { name: 'Mercado Extra' });
+    const option = await screen.findByRole('option', { name: 'Mercado Extra' });
     await userEvent.click(option);
 
     await uploadFile(new File(['%PDF'], 'fatura.pdf', { type: 'application/pdf' }));
@@ -359,7 +359,7 @@ describe('ImportarFaturaModal', () => {
     renderModal({ initialCartaoId: 'c1' });
     await waitFor(() => expect(cadastrosApi.cartoes.listar).toHaveBeenCalled());
     await userEvent.click(screen.getByRole('combobox', { name: 'Recebedor padrão' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Mercado Extra' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Mercado Extra' }));
     await uploadFile(new File(['%PDF'], 'bradesco.pdf', { type: 'application/pdf' }));
     await screen.findByText('Supermercado Extra');
     expect(agenteApi.categorizar).not.toHaveBeenCalled();

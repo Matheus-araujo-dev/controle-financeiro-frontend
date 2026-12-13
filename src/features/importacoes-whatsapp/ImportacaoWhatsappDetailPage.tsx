@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { formatForeignCurrency } from '../../shared/format';
 import { Button, Card, Checkbox, Input, Select, Space, Tag, Typography } from 'antd';
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import { Link, useParams } from 'react-router-dom';
@@ -311,9 +312,9 @@ function renderReviewRecordSummary(
         <Typography.Text className="review-row-summary__meta" type="secondary">
           Moeda origem: {payload.moedaOrigem}
           {payload.valorMoedaOrigem !== undefined && payload.valorMoedaOrigem !== null
-            ? ` (${formatCurrencyBRL(payload.valorMoedaOrigem)})`
+            ? ` (${formatForeignCurrency(payload.valorMoedaOrigem, payload.moedaOrigem)})`
             : ''}
-          {payload.cotacao !== undefined && payload.cotacao !== null ? ` • Cotação ${formatCurrencyBRL(payload.cotacao)}` : ''}
+          {payload.cotacao !== undefined && payload.cotacao !== null ? ` • Cotação R$ ${new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(payload.cotacao)} por ${payload.moedaOrigem}` : ''}
         </Typography.Text>
       ) : null}
 

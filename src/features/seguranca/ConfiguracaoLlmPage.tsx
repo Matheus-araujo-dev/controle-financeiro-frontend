@@ -2,15 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
 import { PageState } from '../../components/states/PageState';
+import { formatDateTimeBrasilia } from '../../shared/format';
 import { llmApi } from '../../services/http/llm-api';
 import { notify } from '../../store/notification-store';
 import { getApiErrorMessage } from '../../services/http/api-error';
 import { PROVEDORES_LLM, type ConfiguracaoLlm, type ProvedorLlm, type SalvarConfiguracaoLlmPayload } from '../../types/llm';
 
-function formatarDataHora(iso: string | null): string {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleString('pt-BR', { timeZone: 'UTC' });
-}
+// UX-W-28: antes em UTC sem indicar o fuso (12:00 aparecia para quem salvou às 09:00).
+const formatarDataHora = formatDateTimeBrasilia;
 
 const inputClass =
   'w-full rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50';

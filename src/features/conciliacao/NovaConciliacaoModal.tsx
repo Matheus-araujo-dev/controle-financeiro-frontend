@@ -51,7 +51,7 @@ export function NovaConciliacaoModal({ open, onClose, onSuccess }: Props) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['conciliacoes'] });
-      notify('success', 'Conciliacao criada com sucesso');
+      notify('success', 'Conciliação criada com sucesso');
       onSuccess();
     },
     onError: (err: Error) => {
@@ -61,7 +61,7 @@ export function NovaConciliacaoModal({ open, onClose, onSuccess }: Props) {
 
   function handleSubmit() {
     if (!contaBancariaId) {
-      setError('Selecione a conta bancaria.');
+      setError('Selecione a conta bancária.');
       return;
     }
     if (!arquivo) {
@@ -85,7 +85,7 @@ export function NovaConciliacaoModal({ open, onClose, onSuccess }: Props) {
       onSubmit={handleSubmit}
     >
       <div className={formFieldClass}>
-        <label className={formLabelClass}>Conta bancaria</label>
+        <label className={formLabelClass}>Conta bancária</label>
         <ComboBox
           value={contaBancariaId}
           options={contaOptions}

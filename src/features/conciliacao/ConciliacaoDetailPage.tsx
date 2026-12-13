@@ -32,7 +32,7 @@ export default function ConciliacaoDetailPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['conciliacoes', 'detail', id],
     queryFn: () => {
-      if (!id) throw new Error('Conciliacao nao informada.');
+      if (!id) throw new Error('Conciliação não informada.');
       return conciliacoesApi.obterPorId(id);
     },
     enabled: !!id,
@@ -41,7 +41,7 @@ export default function ConciliacaoDetailPage() {
 
   const conciliarMutation = useMutation({
     mutationFn: ({ itemId, movimentacaoId }: { itemId: string; movimentacaoId: string | null }) => {
-      if (!id) throw new Error('Conciliacao nao informada.');
+      if (!id) throw new Error('Conciliação não informada.');
       return conciliacoesApi.conciliarItem(id, itemId, { movimentacaoId });
     },
     onSuccess: () => {
@@ -56,7 +56,7 @@ export default function ConciliacaoDetailPage() {
 
   const ignorarMutation = useMutation({
     mutationFn: (itemId: string) => {
-      if (!id) throw new Error('Conciliacao nao informada.');
+      if (!id) throw new Error('Conciliação não informada.');
       return conciliacoesApi.ignorarItem(id, itemId);
     },
     onSuccess: () => {
@@ -79,7 +79,7 @@ export default function ConciliacaoDetailPage() {
       mobileRole: 'date'
     },
     {
-      title: 'Descricao',
+      title: 'Descrição',
       dataIndex: 'descricao',
       key: 'descricao',
       mobileRole: 'title'
@@ -106,7 +106,7 @@ export default function ConciliacaoDetailPage() {
       mobileRole: 'status'
     },
     {
-      title: 'Sugestao',
+      title: 'Sugestão',
       key: 'sugestao',
       width: 200,
       render: (_value, record) => {
@@ -122,7 +122,7 @@ export default function ConciliacaoDetailPage() {
       }
     },
     {
-      title: 'Acoes',
+      title: 'Ações',
       key: 'acoes',
       width: 200,
       render: (_value, record) => {
@@ -188,13 +188,13 @@ export default function ConciliacaoDetailPage() {
           </Button>
         </Link>
         <h1 className="font-headline text-xl font-bold text-on-surface">
-          Conciliacao — {data.nomeArquivo}
+          Conciliação — {data.nomeArquivo}
         </h1>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-outline-variant/10 bg-surface-container-low p-4">
-          <p className="text-sm text-on-surface-variant">Conta bancaria</p>
+          <p className="text-sm text-on-surface-variant">Conta bancária</p>
           <p className="font-bold text-on-surface">{data.contaBancariaNome}</p>
         </div>
         <div className="rounded-2xl border border-outline-variant/10 bg-surface-container-low p-4">
@@ -208,7 +208,7 @@ export default function ConciliacaoDetailPage() {
           </p>
         </div>
         <div className="rounded-2xl border border-outline-variant/10 bg-surface-container-low p-4">
-          <p className="text-sm text-on-surface-variant">Periodo</p>
+          <p className="text-sm text-on-surface-variant">Período</p>
           <p className="font-bold text-on-surface">
             {formatDateBR(data.periodoInicio)} - {formatDateBR(data.periodoFim)}
           </p>

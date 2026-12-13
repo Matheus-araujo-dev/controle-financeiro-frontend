@@ -174,7 +174,7 @@ describe('FinancialAccountFormPage', () => {
     // (dataVencimento = dataCompra) fires before we submit.
     await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Atualizar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar lançamento' }));
 
     // Recurring entry: scope dialog appears — choose "only this occurrence"
     expect(await screen.findByText(/Atualizar lançamento recorrente/i)).toBeInTheDocument();
@@ -202,7 +202,7 @@ describe('FinancialAccountFormPage', () => {
 
     await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Atualizar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar lançamento' }));
 
     expect(await screen.findByText(/Atualizar lançamento recorrente/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Esta e as futuras' }));
@@ -230,7 +230,7 @@ describe('FinancialAccountFormPage', () => {
 
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     await waitFor(() => expect(config.create).toHaveBeenCalled());
     expect(navigateMock).toHaveBeenCalledWith('/contas-pagar/1');
@@ -336,7 +336,7 @@ describe('FinancialAccountFormPage', () => {
 
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     await waitFor(() => expect(config.create).toHaveBeenCalled());
     expect(await screen.findByText('Descrição obrigatória.')).toBeInTheDocument();
@@ -357,7 +357,7 @@ describe('FinancialAccountFormPage', () => {
 
     renderWithRoute('/contas-pagar/novo', '/contas-pagar/novo', config);
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     await waitFor(() => expect(config.create).toHaveBeenCalled());
     expect((await screen.findAllByText(/Campo interno inválido\./)).length).toBeGreaterThan(0);
@@ -409,7 +409,7 @@ describe('FinancialAccountFormPage', () => {
 
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     await waitFor(() => expect(config.create).toHaveBeenCalled());
     expect(await screen.findByText('Fatura fechada ou liquidada')).toBeInTheDocument();
@@ -474,7 +474,7 @@ describe('FinancialAccountFormPage', () => {
     fireEvent.change(descricaoInput, { target: { value: 'Descrição alterada' } });
 
     await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole('button', { name: 'Atualizar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar lançamento' }));
 
     await waitFor(() => expect(config.update).toHaveBeenCalled());
 
@@ -684,7 +684,7 @@ describe('FinancialAccountFormPage', () => {
     renderWithRoute('/contas-receber/novo', '/contas-receber/novo', config);
 
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     await waitFor(() => expect(config.checkDuplicate).toHaveBeenCalled());
     expect(config.checkDuplicate).toHaveBeenCalledWith('Despesa de teste', '2026-04-20', 'p2', 100);
@@ -705,7 +705,7 @@ describe('FinancialAccountFormPage', () => {
     renderWithRoute('/contas-receber/novo', '/contas-receber/novo', config);
 
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     const criar = await screen.findByRole('button', { name: /Criar mesmo assim/i });
     fireEvent.click(criar);
@@ -736,7 +736,7 @@ describe('FinancialAccountFormPage', () => {
 
     await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('switch', { name: /reembolso/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     const modal = await screen.findByTestId('reembolso-quick-launch');
     expect(JSON.parse(modal.textContent ?? '{}')).toEqual(

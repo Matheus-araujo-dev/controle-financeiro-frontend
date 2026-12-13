@@ -84,7 +84,7 @@ async function selectCombo(label: string, option: string) {
   await userEvent.click(combo);
   await userEvent.clear(combo);
   await userEvent.type(combo, option);
-  await userEvent.click(await screen.findByRole('button', { name: option }));
+  await userEvent.click(await screen.findByRole('option', { name: option }));
 }
 
 describe('RealizarCompraPlanejadaPage', () => {
@@ -258,4 +258,11 @@ describe('RealizarCompraPlanejadaPage', () => {
       })
     );
   }, 30000);
+
+  it('compra cancelada não diz que foi convertida em lançamento (UX-W-28)', async () => {
+    vi.mocked(comprasPlanejadasApi.obterPorId).mockResolvedValue({ ...detailMock, status: 'Cancelada', contaPagarGeradaId: null } as never);
+    renderPage();
+    expect(await screen.findByRole('heading', { name: 'Compra cancelada' })).toBeInTheDocument();
+    expect(screen.queryByText(/convertida em lançamento/)).not.toBeInTheDocument();
+  });
 });

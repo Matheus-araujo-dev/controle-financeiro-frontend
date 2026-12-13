@@ -48,7 +48,7 @@ function FilterChips({ chips }: { chips: FilterChip[] }) {
               type="button"
               onClick={chip.onRemove}
               aria-label={`Remover filtro ${chip.label}`}
-              className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"
+              className="tap-44 grid size-8 shrink-0 place-items-center rounded-full hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"
             >
               <span aria-hidden="true" className="material-symbols-outlined" style={{ fontSize: '16px', lineHeight: 1 }}>close</span>
             </button>

@@ -539,7 +539,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           onClick={() => setDrawerOpen(true)}
           aria-expanded={drawerOpen}
           aria-label="Mais opções do menu"
-          className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-eyebrow font-semibold text-on-surface-variant"
+          className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 px-0 text-eyebrow font-semibold tracking-tight text-on-surface-variant"
         >
           <span aria-hidden="true" className="material-symbols-outlined">more_horiz</span>
           Mais

@@ -1,21 +1,19 @@
-import { useState } from 'react';
+import { useId, useState, type DragEvent } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Upload, Modal, Spin } from 'antd';
 import {
   PaperClipOutlined,
   DownloadOutlined,
   DeleteOutlined,
-  InboxOutlined,
   FileTextOutlined,
   FilePdfOutlined,
   FileImageOutlined
 } from '@ant-design/icons';
 import { Button } from '../ui/Button';
+import { ConfirmDialog } from '../feedback/ConfirmDialog';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { anexosApi } from '../../services/http/anexos-api';
 import { useNotificationStore } from '../../store/notification-store';
 import type { TipoEntidadeAnexo, AnexoResumo } from '../../types/anexos';
-
-const { Dragger } = Upload;
 
 const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -27,7 +25,8 @@ const ACCEPTED_TYPES = [
   'text/plain'
 ];
 
-const ACCEPT_EXTENSIONS = '.pdf,.jpg,.jpeg,.png,.webp,.txt';
+// `image/*` deixa o celular oferecer a câmera além da galeria/arquivos (UX-W-31).
+const ACCEPT_EXTENSIONS = '.pdf,.jpg,.jpeg,.png,.webp,.txt,image/*';
 
 interface AttachmentsSectionProps {
   tipoEntidade: TipoEntidadeAnexo;
@@ -59,11 +58,16 @@ function getFileIcon(mimeType: string) {
 export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSectionProps) {
   const queryClient = useQueryClient();
   const push = useNotificationStore((s) => s.push);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const inputId = useId();
+  const touch = useMediaQuery('(pointer: coarse)');
+  // "confirmando" (diálogo aberto) e "excluindo" (requisição em andamento) são estados separados:
+  // antes o id era limpo logo após `mutate` e o loading nunca aparecia.
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
 
   const queryKey = ['anexos', tipoEntidade, entidadeId];
 
-  const { data: anexos = [], isLoading, isError, error } = useQuery({
+  const { data: anexos = [], isLoading, isError } = useQuery({
     queryKey,
     queryFn: () => anexosApi.listar(tipoEntidade, entidadeId!),
     enabled: !!entidadeId
@@ -72,7 +76,7 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
   const uploadMutation = useMutation({
     mutationFn: (arquivo: File) => anexosApi.enviar(tipoEntidade, entidadeId!, arquivo),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey });
       push({ level: 'success', title: 'Anexo enviado com sucesso' });
     },
     onError: () => {
@@ -83,12 +87,13 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
   const deleteMutation = useMutation({
     mutationFn: (anexoId: string) => anexosApi.excluir(tipoEntidade, entidadeId!, anexoId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey });
       push({ level: 'success', title: 'Anexo excluído com sucesso' });
     },
     onError: () => {
       push({ level: 'error', title: 'Erro ao excluir anexo' });
-    }
+    },
+    onSettled: () => setConfirmId(null)
   });
 
   function handleDownload(anexo: AnexoResumo) {
@@ -97,20 +102,29 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
     });
   }
 
-  function handleDelete(anexoId: string) {
-    setDeletingId(anexoId);
+  function enviar(file: File | undefined) {
+    if (!file) return;
+    if (!ACCEPTED_TYPES.includes(file.type)) {
+      push({ level: 'error', title: 'Tipo de arquivo não permitido', description: 'Envie arquivos PDF, JPEG, PNG, WEBP ou TXT.' });
+      return;
+    }
+    if (file.size > MAX_SIZE_BYTES) {
+      push({ level: 'error', title: 'Arquivo muito grande', description: 'O tamanho máximo permitido é 10 MB.' });
+      return;
+    }
+    uploadMutation.mutate(file);
   }
 
-  function confirmDelete() {
-    if (deletingId) {
-      deleteMutation.mutate(deletingId);
-      setDeletingId(null);
-    }
+  function handleDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setDragOver(false);
+    if (uploadMutation.isPending) return;
+    enviar(event.dataTransfer.files?.[0]);
   }
 
   if (!entidadeId) {
     return (
-      <div className="rounded-xl border border-on-surface/10 bg-surface-container p-6 text-center">
+      <div className="rounded-card border border-on-surface/10 bg-surface-container p-6 text-center">
         <PaperClipOutlined className="mb-2 text-2xl text-on-surface-variant" />
         <p className="text-sm text-on-surface-variant">
           Salve o registro antes de anexar arquivos
@@ -120,65 +134,58 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
   }
 
   return (
-    <div className="rounded-xl border border-on-surface/10 bg-surface-container p-4">
-      <h3 className="mb-4 flex items-center gap-2 text-base font-semibold text-on-surface">
-        <PaperClipOutlined />
+    <div className="rounded-card border border-on-surface/10 bg-surface-container-low p-4 sm:p-5">
+      <h3 className="mb-4 flex items-center gap-2 font-headline text-base font-bold text-on-surface">
+        <PaperClipOutlined aria-hidden="true" />
         Anexos
       </h3>
 
-      <Dragger
-        accept={ACCEPT_EXTENSIONS}
-        showUploadList={false}
-        multiple={false}
-        disabled={uploadMutation.isPending}
-        beforeUpload={(file) => {
-          if (!ACCEPTED_TYPES.includes(file.type)) {
-            push({
-              level: 'error',
-              title: 'Tipo de arquivo não permitido',
-              description: 'Envie arquivos PDF, JPEG, PNG, WEBP ou TXT.'
-            });
-            return Upload.LIST_IGNORE;
-          }
-          if (file.size > MAX_SIZE_BYTES) {
-            push({
-              level: 'error',
-              title: 'Arquivo muito grande',
-              description: 'O tamanho máximo permitido é 10 MB.'
-            });
-            return Upload.LIST_IGNORE;
-          }
-          uploadMutation.mutate(file);
-          return false;
-        }}
-        className="mb-4"
+      <label
+        htmlFor={inputId}
+        onDragOver={(event) => { event.preventDefault(); setDragOver(true); }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleDrop}
+        className={`mb-4 flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-control border-2 border-dashed px-4 py-5 text-center transition-colors focus-within:outline-2 focus-within:outline-primary ${
+          dragOver ? 'border-primary bg-primary/10' : 'border-on-surface/15 hover:border-primary/50 hover:bg-primary/5'
+        } ${uploadMutation.isPending ? 'pointer-events-none opacity-60' : ''}`}
       >
-        <p className="text-3xl text-on-surface-variant">
-          {uploadMutation.isPending ? <Spin /> : <InboxOutlined />}
-        </p>
-        <p className="text-sm text-on-surface-variant">
-          Arraste um arquivo ou clique para selecionar
-        </p>
-        <p className="text-xs text-on-surface-variant/60">
-          PDF, JPEG, PNG, WEBP ou TXT (max. 10 MB)
-        </p>
-      </Dragger>
+        <input
+          id={inputId}
+          type="file"
+          className="sr-only"
+          accept={ACCEPT_EXTENSIONS}
+          disabled={uploadMutation.isPending}
+          aria-label="Anexar arquivo"
+          onChange={(event) => {
+            enviar(event.target.files?.[0]);
+            event.target.value = '';
+          }}
+        />
+        <span aria-hidden="true" className="material-symbols-outlined text-3xl text-primary">
+          {uploadMutation.isPending ? 'hourglass_top' : 'upload_file'}
+        </span>
+        <span className="text-sm font-semibold text-on-surface">
+          {uploadMutation.isPending ? 'Enviando…' : touch ? 'Toque para anexar (arquivo ou foto)' : 'Arraste um arquivo ou clique para selecionar'}
+        </span>
+        <span className="text-xs text-on-surface-variant">PDF, JPEG, PNG, WEBP ou TXT (máx. 10 MB)</span>
+      </label>
 
       {isLoading && (
-        <div className="flex items-center justify-center py-6">
-          <Spin />
-        </div>
+        <p role="status" className="flex items-center justify-center gap-2 py-6 text-sm text-on-surface-variant">
+          <span aria-hidden="true" className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-primary border-r-transparent motion-reduce:animate-none" />
+          Carregando anexos…
+        </p>
       )}
 
       {isError && (
-        <p className="py-4 text-center text-sm text-error">
-          Erro ao carregar anexos: {(error as Error)?.message ?? 'Erro desconhecido'}
+        <p role="alert" className="py-4 text-center text-sm text-error">
+          Não foi possível carregar os anexos.
         </p>
       )}
 
       {!isLoading && !isError && anexos.length === 0 && (
         <p className="py-4 text-center text-sm text-on-surface-variant">
-          Nenhum anexo encontrado.
+          Nenhum anexo ainda.
         </p>
       )}
 
@@ -187,9 +194,9 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
           {anexos.map((anexo) => (
             <li
               key={anexo.id}
-              className="flex items-center gap-3 rounded-lg border border-on-surface/5 bg-surface-container-high px-3 py-2"
+              className="flex items-center gap-3 rounded-control border border-on-surface/5 bg-surface-container px-3 py-2"
             >
-              <span className="text-lg">{getFileIcon(anexo.mimeType)}</span>
+              <span aria-hidden="true" className="text-lg">{getFileIcon(anexo.mimeType)}</span>
 
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-on-surface" title={anexo.nomeArquivo}>
@@ -209,6 +216,7 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
                 <Button
                   variant="ghost"
                   size="sm"
+                  className="max-lg:!min-h-11 max-lg:!min-w-11"
                   icon={<DownloadOutlined />}
                   title="Baixar"
                   aria-label={`Baixar ${anexo.nomeArquivo}`}
@@ -217,11 +225,12 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
                 <Button
                   variant="ghost"
                   size="sm"
+                  className="max-lg:!min-h-11 max-lg:!min-w-11"
                   icon={<DeleteOutlined />}
                   title="Excluir"
                   aria-label={`Excluir ${anexo.nomeArquivo}`}
-                  onClick={() => handleDelete(anexo.id)}
-                  loading={deleteMutation.isPending && deletingId === anexo.id}
+                  onClick={() => setConfirmId(anexo.id)}
+                  loading={deleteMutation.isPending && deleteMutation.variables === anexo.id}
                 />
               </div>
             </li>
@@ -229,18 +238,17 @@ export function AttachmentsSection({ tipoEntidade, entidadeId }: AttachmentsSect
         </ul>
       )}
 
-      <Modal
+      <ConfirmDialog
+        open={!!confirmId}
         title="Excluir anexo"
-        open={!!deletingId}
-        onOk={confirmDelete}
-        onCancel={() => setDeletingId(null)}
-        okText="Excluir"
-        cancelText="Cancelar"
-        okButtonProps={{ danger: true }}
-        confirmLoading={deleteMutation.isPending}
-      >
-        <p>Tem certeza que deseja excluir este anexo? Esta ação não pode ser desfeita.</p>
-      </Modal>
+        icon="delete"
+        body="Tem certeza que deseja excluir este anexo? Esta ação não pode ser desfeita."
+        confirmLabel="Excluir"
+        confirmVariant="danger"
+        loading={deleteMutation.isPending}
+        onClose={() => { if (!deleteMutation.isPending) setConfirmId(null); }}
+        onConfirm={() => { if (confirmId) deleteMutation.mutate(confirmId); }}
+      />
     </div>
   );
 }

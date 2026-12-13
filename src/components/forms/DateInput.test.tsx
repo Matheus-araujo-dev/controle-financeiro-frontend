@@ -161,9 +161,9 @@ describe('DateInput', () => {
     expect(screen.queryByRole('button', { name: 'Mês anterior' })).not.toBeInTheDocument();
   });
 
-  it('renders compact mode with h-11 class', () => {
+  it('renders compact mode with h-control (44 px) class', () => {
     const { container } = setup({ value: '', compact: true });
-    expect(container.querySelector('.h-11')).toBeTruthy();
+    expect(container.querySelector('.h-control')).toBeTruthy();
   });
 
   it('renders month mode with year navigation', async () => {
@@ -215,5 +215,31 @@ describe('DateInput', () => {
   it('shows month mode placeholder mm/aaaa when no value', () => {
     render(<DateInput ariaLabel="Mês vazio" value="" onChange={vi.fn()} mode="month" />);
     expect(screen.getByPlaceholderText('mm/aaaa')).toBeInTheDocument();
+  });
+});
+
+describe('PROD-10: data nativa em tela de toque', () => {
+  const original = window.matchMedia;
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('pointer: coarse'), media: query, onchange: null,
+      addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+  });
+  afterEach(() => { window.matchMedia = original; });
+
+  it('usa o seletor de data do sistema e devolve ISO', () => {
+    const onChange = vi.fn();
+    render(<DateInput aria-label="Vencimento" value="2026-12-10" onChange={onChange} />);
+    const input = screen.getByLabelText('Vencimento');
+    expect(input).toHaveAttribute('type', 'date');
+    expect(input).toHaveValue('2026-12-10');
+    fireEvent.change(input, { target: { value: '2026-12-20' } });
+    expect(onChange).toHaveBeenCalledWith('2026-12-20');
+  });
+
+  it('modo mês segue com o calendário próprio', () => {
+    render(<DateInput aria-label="Mês" mode="month" value="2026-12" onChange={vi.fn()} />);
+    expect(screen.getByLabelText('Mês')).toHaveAttribute('type', 'text');
   });
 });

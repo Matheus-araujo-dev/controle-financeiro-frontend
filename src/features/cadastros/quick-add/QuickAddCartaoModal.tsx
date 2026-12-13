@@ -73,7 +73,7 @@ export function QuickAddCartaoModal({ open, onClose, onSuccess }: Props) {
   return (
     <QuickAddModal
       open={open}
-      title="Novo Cartao"
+      title="Novo cartão"
       icon="credit_card"
       error={error}
       loading={loading}
@@ -82,7 +82,7 @@ export function QuickAddCartaoModal({ open, onClose, onSuccess }: Props) {
       onSubmit={handleSave}
     >
       <div className="space-y-2">
-        <label className={formLabelClass}>Nome do Cartao</label>
+        <label className={formLabelClass}>Nome do cartão</label>
         <input autoFocus value={nome} onChange={(event) => setNome(event.target.value)} placeholder="Ex: Nubank Roxinho" className={formFieldClass} />
       </div>
 
@@ -92,7 +92,7 @@ export function QuickAddCartaoModal({ open, onClose, onSuccess }: Props) {
           <input value={bandeira} onChange={(event) => setBandeira(event.target.value)} placeholder="Visa, Mastercard..." className={formFieldClass} />
         </div>
         <div className="space-y-2">
-          <label className={formLabelClass}>4 Ãšltimos DÃ­gitos</label>
+          <label className={formLabelClass}>4 últimos dígitos</label>
           <input
             value={numeroFinal}
             onChange={(event) => setNumeroFinal(event.target.value.replace(/\D/g, '').slice(0, 4))}

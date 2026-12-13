@@ -57,7 +57,7 @@ function renderModal(props: Partial<typeof defaultProps> = {}) {
 async function selectComboOption(user: ReturnType<typeof userEvent.setup>, ariaLabel: RegExp | string, optionText: string) {
   const input = screen.getByRole('combobox', { name: ariaLabel });
   await user.click(input);
-  const option = await screen.findByRole('button', { name: optionText });
+  const option = await screen.findByRole('option', { name: optionText });
   await user.click(option);
 }
 
@@ -184,8 +184,8 @@ describe('ReembolsoModal', () => {
     // Open conta gerencial, wait for async load, then select
     const cgInput = screen.getByRole('combobox', { name: /Conta gerencial/i });
     await user.click(cgInput);
-    await screen.findByRole('button', { name: 'Receita Geral' });
-    await user.click(screen.getByRole('button', { name: 'Receita Geral' }));
+    await screen.findByRole('option', { name: 'Receita Geral' });
+    await user.click(screen.getByRole('option', { name: 'Receita Geral' }));
 
     await user.click(screen.getByRole('button', { name: /Gerar Reembolso/i }));
 
@@ -209,8 +209,8 @@ describe('ReembolsoModal', () => {
 
     const cgInput = screen.getByRole('combobox', { name: /Conta gerencial/i });
     await user.click(cgInput);
-    await screen.findByRole('button', { name: 'Receita Geral' });
-    await user.click(screen.getByRole('button', { name: 'Receita Geral' }));
+    await screen.findByRole('option', { name: 'Receita Geral' });
+    await user.click(screen.getByRole('option', { name: 'Receita Geral' }));
 
     await user.click(screen.getByRole('button', { name: /Gerar Reembolso/i }));
 

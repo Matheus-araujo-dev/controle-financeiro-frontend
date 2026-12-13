@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { formatCurrencyBRL } from '../../../shared/currency';
+import { formatMonthYearBR } from '../../../shared/date';
 import type { DashboardAnomalias } from '../../../types/dashboard';
 
 const labels: Record<string, string> = {
@@ -34,7 +35,7 @@ export function DashboardAnomalies({ referenceMonth, data, loading, error, onRet
       </ul>}
   </>;
   return <section aria-label="Alertas de cobranças" className="rounded-2xl bg-surface-container-low p-5">
-    <h2 className="mb-3 text-lg font-semibold">Alertas de cobranças · {referenceMonth}</h2>
+    <h3 className="mb-3 text-lg font-headline font-bold">Alertas de cobranças · {formatMonthYearBR(referenceMonth)}</h3>
     {content}
   </section>;
 }

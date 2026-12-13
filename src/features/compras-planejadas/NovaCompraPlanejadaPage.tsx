@@ -55,7 +55,7 @@ const defaultValues: CompraPlanejadaPayload = {
 
 const labelClassName = 'block text-[10px] font-bold text-on-surface-variant uppercase tracking-widest ml-1';
 const fieldClassName =
-  'cf-form-control w-full min-h-[54px] bg-surface-container border-none rounded-xl px-4 py-3 text-on-surface focus:ring-2 focus:ring-primary/40 transition-all font-medium placeholder:text-outline/40 outline-none';
+  'cf-form-control w-full min-h-control-lg bg-surface-container border-none rounded-xl px-4 py-3 text-on-surface focus:ring-2 focus:ring-primary/40 transition-all font-medium placeholder:text-outline/40 outline-none';
 const textAreaClassName = `${fieldClassName} resize-none`;
 
 /** Carga única das opções de pagador (inicial e após cadastro rápido). */

@@ -865,7 +865,8 @@ export function QuickLaunchModal({
 
                   return (
                     <>
-                      <div className="col-span-2 grid grid-cols-1 gap-4 md:grid-cols-3">
+                      {/* UX-W-01: Recebedor | Categoria lado a lado e Pagador em linha própria (3 colunas truncavam). */}
+                      <div className="col-span-2 grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div className="space-y-2">
                           <label className={formLabelClass}>Recebedor</label>
                           <ComboBox
@@ -893,7 +894,7 @@ export function QuickLaunchModal({
                           />
                         </div>
 
-                        <div className="space-y-2">
+                        <div className="space-y-2 md:col-span-2">
                           <label className={formLabelClass}>
                             {`Pagador${pagadoresAdicionaisIds.length > 0 ? 'es' : ''}`}
                           </label>

@@ -36,7 +36,7 @@ describe('MasterDataFormPage', () => {
 
   async function selectCombo(label: string, option: string) {
     await userEvent.click(await screen.findByRole('combobox', { name: label }));
-    await userEvent.click(await screen.findByRole('button', { name: option }));
+    await userEvent.click(await screen.findByRole('option', { name: option }));
   }
 
   it('mantém o salvar habilitado e mostra os erros ao enviar vazio (UX-W-09)', async () => {
@@ -492,8 +492,8 @@ describe('MasterDataFormPage', () => {
 
     await userEvent.click(await screen.findByRole('combobox', { name: 'Conta gerencial' }));
 
-    expect(await screen.findByRole('button', { name: 'TEC - Tecnologia' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'MOR - Moradia' })).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'TEC - Tecnologia' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'MOR - Moradia' })).toBeInTheDocument();
   });
 
   it('campo select nullable oferece "Sem seleção" e usa o placeholder declarado (ARQ-04)', async () => {
@@ -592,7 +592,7 @@ describe('MasterDataFormPage', () => {
     resolvers[1]([{ label: 'Reembolso receita', value: 'r1' }]);
     resolvers[0]([{ label: 'Reembolso despesa', value: 'd1' }]);
     await userEvent.click(await screen.findByRole('combobox', { name: 'Conta de reembolso' }));
-    expect(await screen.findByRole('button', { name: 'Reembolso receita' })).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'Reembolso receita' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reembolso despesa' })).not.toBeInTheDocument();
   });
 
@@ -739,7 +739,7 @@ describe('MasterDataFormPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Algumas listas de opções não puderam ser carregadas');
     await userEvent.click(screen.getByLabelText('Campo A'));
-    expect(await screen.findByRole('button', { name: 'Opção boa' })).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'Opção boa' })).toBeInTheDocument();
   });
 
   it('applies server validation errors to the form', async () => {

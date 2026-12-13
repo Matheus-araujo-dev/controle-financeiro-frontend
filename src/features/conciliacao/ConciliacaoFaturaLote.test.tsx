@@ -9,7 +9,7 @@ const item = { id: 'i', data: '2026-09-10', descricaoOriginal: 'Compra', valor: 
 
 async function escolher(label: string, opcao: string) {
   await userEvent.click(screen.getByRole('combobox', { name: label }));
-  await userEvent.click(await screen.findByRole('button', { name: opcao }));
+  await userEvent.click(await screen.findByRole('option', { name: opcao }));
 }
 
 describe('ConciliacaoFaturaLote', () => {

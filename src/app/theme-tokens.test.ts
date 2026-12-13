@@ -28,6 +28,17 @@ describe('tokens de tema (UX-W-03/PROD-07)', () => {
     }
   });
 
+  it('ícone com nome fora do subset não estoura a largura do layout (vira texto longo)', () => {
+    const icon = block('  .material-symbols-outlined');
+    expect(icon).toContain('max-width: 1em;');
+    expect(icon).toContain('overflow: hidden;');
+  });
+
+  it('ação do Alert empilha abaixo do texto no celular (UX-M-10)', () => {
+    expect(css).toMatch(/@media \(max-width: 639px\) \{\s*\.ant-alert:has/);
+    expect(css).toContain('min-height: 44px;');
+  });
+
   it('não há bloco :root duplicado redefinindo os tokens do tema escuro (LMP-01)', () => {
     expect(css.match(/--color-primary:/g)).toHaveLength(2);
   });

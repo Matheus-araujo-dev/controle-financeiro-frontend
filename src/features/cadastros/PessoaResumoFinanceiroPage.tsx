@@ -23,7 +23,7 @@ const columns: TableColumnsType<ContaRecenteResumo> = [
     render: (_value, record) => tipoTag(record.tipo)
   },
   {
-    title: 'Descricao',
+    title: 'Descrição',
     dataIndex: 'descricao',
     key: 'descricao'
   },
@@ -72,7 +72,7 @@ export function PessoaResumoFinanceiroPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['pessoas', 'resumo-financeiro', id],
     queryFn: () => {
-      if (!id) throw new Error('Pessoa nao informada.');
+      if (!id) throw new Error('Pessoa não informada.');
       return pessoasApi.obterResumoFinanceiro(id);
     },
     enabled: !!id,
