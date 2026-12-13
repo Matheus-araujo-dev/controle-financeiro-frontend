@@ -13,6 +13,7 @@ import { openMobilePrintReport } from '../../../shared/export/printReportMobile'
 import { prefersCompactReport } from '../../../shared/export/prefersCompactReport';
 import { STYLE } from '../../../shared/export/workbook';
 import type { OrcamentoCompetencia, OrcamentoItem } from '../../../types/orcamento';
+import { formatPercent } from '../../../shared/format';
 
 function getCurrentCompetencia() {
   const now = new Date();
@@ -134,7 +135,7 @@ function OrcamentoRow({ item, saving, onSalvarMeta }: OrcamentoRowProps) {
             />
           </div>
           <span className={`text-xs font-bold w-14 text-right ${getProgressTextColor(percentual)}`}>
-            {percentual.toFixed(0)}%
+            {formatPercent(percentual, 0)}
           </span>
         </div>
       ) : (
@@ -270,7 +271,7 @@ export function OrcamentoPage() {
     { header: 'Categoria', value: (r) => r.contaGerencialDescricao, cellStyle: STYLE.DATA_TEXT, width: 42 },
     { header: 'Meta (R$)', value: (r) => r.valorMeta ?? 0, cellStyle: STYLE.DATA_CURRENCY, totalValue: (rows) => rows.reduce((s, r) => s + (r.valorMeta ?? 0), 0), width: 16 },
     { header: 'Realizado (R$)', value: (r) => r.valorRealizado, cellStyle: STYLE.DATA_CURRENCY, totalValue: (rows) => rows.reduce((s, r) => s + r.valorRealizado, 0), width: 16 },
-    { header: 'Consumo (%)', value: (r) => r.percentualConsumido != null ? `${r.percentualConsumido.toFixed(1)}%` : '—', cellStyle: STYLE.DATA_TEXT, width: 14 },
+    { header: 'Consumo (%)', value: (r) => formatPercent(r.percentualConsumido), cellStyle: STYLE.DATA_TEXT, width: 14 },
     { header: 'Estourou', value: (r) => r.estourado ? 'Sim' : 'Não', cellStyle: STYLE.DATA_TEXT, width: 10 },
   ];
 
@@ -278,7 +279,7 @@ export function OrcamentoPage() {
     { header: 'Categoria', value: (r) => (r.contaGerencialCodigo ? `${r.contaGerencialCodigo} · ` : '') + r.contaGerencialDescricao },
     { header: 'Meta (R$)', value: (r) => r.valorMeta != null ? formatCurrencyBRL(r.valorMeta) : '—', align: 'right', totalValue: (rows) => formatCurrencyBRL(rows.reduce((s, r) => s + (r.valorMeta ?? 0), 0)) },
     { header: 'Realizado (R$)', value: (r) => formatCurrencyBRL(r.valorRealizado), align: 'right', totalValue: (rows) => formatCurrencyBRL(rows.reduce((s, r) => s + r.valorRealizado, 0)) },
-    { header: 'Consumo (%)', value: (r) => r.percentualConsumido != null ? `${r.percentualConsumido.toFixed(1)}%` : '—', align: 'right' },
+    { header: 'Consumo (%)', value: (r) => formatPercent(r.percentualConsumido), align: 'right' },
   ];
 
   function handleXlsxExport() {
@@ -405,7 +406,7 @@ export function OrcamentoPage() {
             </p>
             {orcamento.percentualConsumido !== null && (
               <p className="text-xs text-on-surface-variant mt-1">
-                {orcamento.percentualConsumido.toFixed(1)}% do orçamento consumido
+                {formatPercent(orcamento.percentualConsumido)} do orçamento consumido
               </p>
             )}
           </div>

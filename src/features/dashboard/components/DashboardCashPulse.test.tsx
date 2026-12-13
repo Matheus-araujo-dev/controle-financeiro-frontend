@@ -84,8 +84,18 @@ describe('DashboardCashPulse', () => {
   it('generates label indices for 7+ items', () => {
     const items = makeItems(15);
     const { container } = render(<DashboardCashPulse items={items} />);
-    const labels = container.querySelectorAll('.text-\\[8px\\]');
+    const labels = container.querySelectorAll('[data-day-label]');
     expect(labels.length).toBeGreaterThan(2);
+  });
+
+  it('rótulos de dia legíveis (≥ 10 px) e centralizados na barra', () => {
+    const items = makeItems(10);
+    const { container } = render(<DashboardCashPulse items={items} />);
+    const labels = [...container.querySelectorAll<HTMLElement>('[data-day-label]')];
+    expect(labels[0].className).toContain('text-[10px]');
+    // 1ª barra de 10: centro em 5%; última em 95% (antes 0% e 100%, saindo do card).
+    expect(labels[0].style.left).toBe('5%');
+    expect(labels[labels.length - 1].style.left).toBe('95%');
   });
 
   it('generates single label for 1 item', () => {

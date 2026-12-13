@@ -765,7 +765,7 @@ describe('RelatoriosPage', () => {
     // Should show despesa item
     expect(await screen.findByText('Moradia')).toBeInTheDocument();
     // Percentage shown
-    expect(screen.getByText('100.0%')).toBeInTheDocument();
+    expect(screen.getByText('100,0%')).toBeInTheDocument();
   });
 
   it('renders analises tab empty state when no Despesa items', async () => {

@@ -61,6 +61,7 @@ describe('fontes e precache do PWA (PERF-07)', () => {
 
 describe('manifesto e ícones do PWA (UX-M-12)', () => {
   const manifest = JSON.parse(read('public/manifest.json')) as Record<string, unknown> & {
+    screenshots?: unknown[];
     icons: { src: string; purpose: string; type: string }[];
     shortcuts: { url: string }[];
   };
@@ -78,6 +79,31 @@ describe('manifesto e ícones do PWA (UX-M-12)', () => {
     const any = readFileSync(resolve(root, 'public/icons/icon-512.png'));
     const maskable = readFileSync(resolve(root, 'public/icons/icon-maskable-512.png'));
     expect(any.equals(maskable)).toBe(false);
+  });
+
+  it('tem capturas de tela reais (estreita e larga) em JPEG, fora do precache, com tamanho declarado correto', () => {
+    const shots = (manifest.screenshots ?? []) as { src: string; sizes: string; type: string; form_factor?: string; label?: string }[];
+    expect(shots.map((s) => s.form_factor ?? 'narrow').sort()).toEqual(expect.arrayContaining(['narrow', 'wide']));
+    for (const shot of shots) {
+      expect(shot.type).toBe('image/jpeg');
+      expect(shot.label).toBeTruthy();
+      const file = readFileSync(resolve(root, 'public', shot.src.replace(/^\//, '')));
+      // Dimensões lidas do marcador SOF do JPEG.
+      let i = 2;
+      let size = '';
+      while (i < file.length) {
+        const marker = file[i + 1];
+        const len = file.readUInt16BE(i + 2);
+        if (marker >= 0xc0 && marker <= 0xc2) {
+          size = `${file.readUInt16BE(i + 7)}x${file.readUInt16BE(i + 5)}`;
+          break;
+        }
+        i += 2 + len;
+      }
+      expect(size).toBe(shot.sizes);
+    }
+    // JPEG não entra no precache do service worker (só baixa quando o navegador mostra a instalação).
+    expect(read('vite.config.ts')).not.toMatch(/globPatterns:[^\n]*jpe?g/);
   });
 
   it('index.html: apple-touch-icon em PNG, título "Finanças" e theme-color por esquema de cor', () => {

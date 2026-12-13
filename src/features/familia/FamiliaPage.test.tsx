@@ -74,6 +74,26 @@ describe('FamiliaPage', () => {
     expect(await screen.findByText(/https:\/\/app\.exemplo\.com\/convite\/tok-123/)).toBeInTheDocument();
   });
 
+  it('avisa quando não consegue copiar o link do convite (UX-W-29)', async () => {
+    const { notify } = await import('../../store/notification-store');
+    vi.mocked(obterMinhaFamilia).mockResolvedValue(familia('Administrador') as never);
+    vi.mocked(criarConvite).mockResolvedValue({ token: 'tok-123' } as never);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error('negado')) } });
+    renderPage();
+    await userEvent.type(await screen.findByPlaceholderText('email@exemplo.com'), 'nova@exemplo.com');
+    await userEvent.click(screen.getByRole('button', { name: /Gerar convite/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Copiar link' }));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('error', 'Não foi possível copiar o link', expect.any(String)));
+    expect(notify).not.toHaveBeenCalledWith('success', 'Link copiado');
+  });
+
+  it('renomear o espaço tem rótulo acessível e fica visível no toque (UX-M-14)', async () => {
+    vi.mocked(obterMinhaFamilia).mockResolvedValue(familia('Administrador') as never);
+    renderPage();
+    const botao = await screen.findByRole('button', { name: 'Renomear espaço' });
+    expect(botao.className).toContain('[@media(hover:none)]:opacity-100');
+  });
+
   it('membro comum não vê convites nem ações de gestão', async () => {
     vi.mocked(obterMinhaFamilia).mockResolvedValue(familia('Membro') as never);
     renderPage();

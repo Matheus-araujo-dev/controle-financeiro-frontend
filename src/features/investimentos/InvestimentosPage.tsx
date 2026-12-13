@@ -1,4 +1,5 @@
 import { AppDataTable } from '../../components/data/AppDataTable';
+import { formatPercent, formatSignedPercent } from '../../shared/format';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
@@ -28,10 +29,6 @@ import {
 } from '../../types/investimentos';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function formatPercent(v: number) {
-  return `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`;
-}
 
 const tipoOptions = (Object.entries(TipoInvestimentoLabels) as [string, string][]).map(([v, l]) => ({ value: v, label: l }));
 const liquidezOptions = (Object.entries(LiquidezInvestimentoLabels) as [string, string][]).map(([v, l]) => ({ value: v, label: l }));
@@ -151,18 +148,19 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-lg rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 py-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby="investimento-modal-titulo-1" className="mx-4 w-full max-w-lg rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
         <div className="mb-5 flex items-center justify-between">
-          <h2 className="font-headline text-xl font-extrabold text-on-surface">
+          <h2 id="investimento-modal-titulo-1" className="font-headline text-xl font-extrabold text-on-surface">
             {isEditing ? 'Editar investimento' : 'Novo investimento'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="grid h-9 w-9 place-items-center rounded-xl text-on-surface-variant hover:bg-on-surface/10"
+            aria-label="Fechar"
+            className="grid h-11 w-11 place-items-center rounded-xl text-on-surface-variant hover:bg-on-surface/10"
           >
-            <span className="material-symbols-outlined text-lg">close</span>
+            <span aria-hidden="true" className="material-symbols-outlined text-lg">close</span>
           </button>
         </div>
 
@@ -216,7 +214,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
                 value={form.valorInvestido}
                 onChange={(v) => setForm((f) => ({ ...f, valorInvestido: v }))}
                 placeholder="R$ 0,00"
-                className="h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+                className="h-11 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
               />
             </div>
           )}
@@ -227,7 +225,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
                 <DateInput
                   value={form.dataAplicacao}
                   onChange={(v) => setForm((f) => ({ ...f, dataAplicacao: v ?? '' }))}
-                  className="h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+                  className="h-11 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
                 />
               </div>
             )}
@@ -236,7 +234,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
               <DateInput
                 value={form.dataVencimento}
                 onChange={(v) => setForm((f) => ({ ...f, dataVencimento: v ?? '' }))}
-                className="h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+                className="h-11 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
               />
             </div>
           </div>
@@ -249,7 +247,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
               value={form.taxaAnual ?? ''}
               onChange={(e) => setForm((f) => ({ ...f, taxaAnual: e.target.value ? Number(e.target.value) : null }))}
               placeholder="Ex: 11.75"
-              className="h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+              className="h-11 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
             />
           </div>
           {!isEditing && (
@@ -293,9 +291,9 @@ function AtualizarValorModal({ inv, onClose, onSaved }: { inv: InvestimentoResum
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-sm rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl">
-        <h2 className="mb-4 font-headline text-lg font-extrabold text-on-surface">Atualizar valor atual</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 py-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby="investimento-modal-titulo-2" className="mx-4 w-full max-w-sm rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
+        <h2 id="investimento-modal-titulo-2" className="mb-4 font-headline text-lg font-extrabold text-on-surface">Atualizar valor atual</h2>
         <p className="mb-4 text-sm text-on-surface-variant">
           Aplicado: <span className="font-bold text-primary">{formatCurrencyBRL(inv.valorInvestido)}</span>
         </p>
@@ -303,7 +301,7 @@ function AtualizarValorModal({ inv, onClose, onSaved }: { inv: InvestimentoResum
         <CurrencyInput
           value={valor}
           onChange={setValor}
-          className="mb-4 h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+          className="mb-4 h-11 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
         />
         <div className="flex gap-3">
           <Button type="button" variant="ghost" onClick={onClose} className="flex-1">
@@ -343,15 +341,15 @@ function EncerrarModal({ inv, onClose, onSaved }: { inv: InvestimentoResumo; onC
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-sm rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl">
-        <h2 className="mb-1 font-headline text-lg font-extrabold text-on-surface">Encerrar investimento</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 py-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby="investimento-modal-titulo-3" className="mx-4 w-full max-w-sm rounded-3xl border border-on-surface/10 bg-surface-container-low p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
+        <h2 id="investimento-modal-titulo-3" className="mb-1 font-headline text-lg font-extrabold text-on-surface">Encerrar investimento</h2>
         <p className="mb-4 text-xs text-on-surface-variant">Informe o valor de resgate para encerrar definitivamente.</p>
         {error && <div className="mb-3 rounded-xl border border-error/20 bg-error/10 p-3 text-sm text-error">{error}</div>}
         <CurrencyInput
           value={valor}
           onChange={setValor}
-          className="mb-4 h-10 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+          className="mb-4 h-11 w-full rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
         />
         <div className="flex gap-3">
           <Button type="button" variant="ghost" onClick={onClose} className="flex-1">
@@ -448,7 +446,7 @@ function IndicadoresBcbBanner() {
         <div key={item.label} className="flex items-center gap-1.5">
           <span className="material-symbols-outlined text-sm text-primary">{item.icon}</span>
           <span className="text-xs font-bold text-on-surface">{item.label}</span>
-          <span className="text-xs font-extrabold text-primary">{item.valor!.toFixed(2)}% a.a.</span>
+          <span className="text-xs font-extrabold text-primary">{formatPercent(item.valor!, 2)} a.a.</span>
         </div>
       ))}
     </div>
@@ -512,8 +510,8 @@ export function InvestimentosPage() {
       totalValue: (rows) => rows.reduce((s, r) => s + r.rendimento, 0),
       width: 16
     },
-    { header: 'Rendimento (%)', value: (r) => `${r.rendimentoPercent.toFixed(2)}%`, cellStyle: STYLE.DATA_TEXT, width: 14 },
-    { header: 'Taxa a.a.', value: (r) => (r.taxaAnual ? `${r.taxaAnual.toFixed(2)}%` : ''), cellStyle: STYLE.DATA_TEXT, width: 12 },
+    { header: 'Rendimento (%)', value: (r) => formatPercent(r.rendimentoPercent, 2), cellStyle: STYLE.DATA_TEXT, width: 14 },
+    { header: 'Taxa a.a.', value: (r) => (r.taxaAnual ? formatPercent(r.taxaAnual, 2) : ''), cellStyle: STYLE.DATA_TEXT, width: 12 },
     { header: 'Aplicação', value: (r) => formatDateBR(r.dataAplicacao), cellStyle: STYLE.DATA_TEXT, width: 12 },
     { header: 'Vencimento', value: (r) => (r.dataVencimento ? formatDateBR(r.dataVencimento) : ''), cellStyle: STYLE.DATA_TEXT, width: 12 },
     { header: 'Conta vinculada', value: (r) => r.contaBancariaNome, cellStyle: STYLE.DATA_TEXT, width: 22 },
@@ -535,7 +533,7 @@ export function InvestimentosPage() {
       align: 'right',
       totalValue: (rows) => formatCurrencyBRL(rows.reduce((s, r) => s + r.valorAtual, 0))
     },
-    { header: 'Rendimento', value: (r) => `${r.rendimentoPercent >= 0 ? '+' : ''}${r.rendimentoPercent.toFixed(2)}%`, align: 'right' },
+    { header: 'Rendimento', value: (r) => formatSignedPercent(r.rendimentoPercent), align: 'right' },
     { header: 'Aplicação', value: (r) => formatDateBR(r.dataAplicacao) },
     { header: 'Conta', value: (r) => r.contaBancariaNome },
     { header: 'Situação', value: (r) => (r.encerrado ? 'Encerrado' : 'Ativo') }
@@ -667,7 +665,7 @@ export function InvestimentosPage() {
             />
             <SummaryCard
               label="Rendimento total"
-              value={`${formatCurrencyBRL(rendimentoTotal)} (${formatPercent(totalAplicado > 0 ? (rendimentoTotal / totalAplicado) * 100 : 0)})`}
+              value={`${formatCurrencyBRL(rendimentoTotal)} (${formatSignedPercent(totalAplicado > 0 ? (rendimentoTotal / totalAplicado) * 100 : 0)})`}
               accent={rendimentoTotal >= 0 ? 'primary' : 'error'}
               icon={<span className="material-symbols-outlined text-base">percent</span>}
             />
@@ -682,12 +680,12 @@ export function InvestimentosPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar investimento..."
-                className="h-10 min-w-[200px] flex-1 rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
+                className="h-11 min-w-[200px] flex-1 rounded-xl border border-on-surface/10 bg-surface-container px-4 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary/50 focus:outline-none"
               />
               <select
                 value={tipoFiltro}
                 onChange={(e) => setTipoFiltro(e.target.value)}
-                className="h-10 rounded-xl border border-on-surface/10 bg-surface-container px-3 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
+                className="h-11 rounded-xl border border-on-surface/10 bg-surface-container px-3 text-sm text-on-surface focus:border-primary/50 focus:outline-none"
               >
                 <option value="">Todos os tipos</option>
                 {tipoOptions.map((o) => (
@@ -771,7 +769,7 @@ export function InvestimentosPage() {
                 sorter: false,
                 render: (_value, inv) => (
                   <span className={inv.rendimento >= 0 ? 'text-primary font-bold' : 'text-error font-bold'}>
-                    {formatPercent(inv.rendimentoPercent)}
+                    {formatSignedPercent(inv.rendimentoPercent)}
                   </span>
                 )
               },
@@ -779,12 +777,17 @@ export function InvestimentosPage() {
                 key: 'detalhes',
                 title: 'Condições',
                 sorter: false,
+                // Uma linha só: no card do celular o rótulo "Condições:" fica alinhado com o texto.
                 render: (_value, inv) => (
-                  <div>
-                    {inv.dataVencimento && <p>{formatDateBR(inv.dataVencimento)}</p>}
-                    {inv.taxaAnual ? <p>{inv.taxaAnual.toFixed(2)}% a.a.</p> : null}
-                    <span>{inv.liquidezLabel}</span>
-                  </div>
+                  <span>
+                    {[
+                      inv.dataVencimento ? `Vence ${formatDateBR(inv.dataVencimento)}` : null,
+                      inv.taxaAnual ? `${formatPercent(inv.taxaAnual, 2)} a.a.` : null,
+                      inv.liquidezLabel || null
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
                 )
               },
               {

@@ -25,17 +25,18 @@ const columns: TableColumnsType<ConciliacaoResumo> = [
     mobileRole: 'title'
   },
   {
-    title: 'Conta bancaria',
+    title: 'Conta bancária',
     dataIndex: 'contaBancariaNome',
     key: 'contaBancariaNome',
     mobileRole: 'subtitle'
   },
   {
-    title: 'Periodo',
+    title: 'Período',
     key: 'periodo',
     render: (_value, record) =>
-      `${formatDateBR(record.periodoInicio)} - ${formatDateBR(record.periodoFim)}`,
-    mobileRole: 'date'
+      `${formatDateBR(record.periodoInicio)} – ${formatDateBR(record.periodoFim)}`,
+    // No card do celular o período vai como subtítulo; o bloco de data (estreito) mostra a importação.
+    mobileRole: 'subtitle'
   },
   {
     title: 'Total itens',
@@ -62,7 +63,8 @@ const columns: TableColumnsType<ConciliacaoResumo> = [
     dataIndex: 'dataCriacao',
     key: 'dataCriacao',
     width: 140,
-    render: (_value, record) => formatDateBR(record.dataCriacao)
+    render: (_value, record) => formatDateBR(record.dataCriacao),
+    mobileRole: 'date'
   }
 ];
 
@@ -92,10 +94,10 @@ export default function ConciliacaoListPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="font-headline text-xl font-bold text-on-surface">Conciliacao bancaria</h1>
+      {/* O título vem do cabeçalho do app (UX-M-08); aqui só a ação principal. */}
+      <div className="flex items-center justify-end">
         <Button onClick={() => setModalOpen(true)}>
-          <PlusOutlined /> Nova conciliacao
+          <PlusOutlined /> Nova conciliação
         </Button>
       </div>
 

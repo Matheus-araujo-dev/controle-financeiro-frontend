@@ -110,6 +110,11 @@ describe('PlanosPage', () => {
     expect(await screen.findByText(/Nenhum plano encontrado/)).toBeInTheDocument();
     await userEvent.click(screen.getAllByRole('button', { name: /Novo plano/i })[0]);
     expect(screen.getByText('Novo plano de poupança')).toBeInTheDocument();
+    // UX-M-05/UX-M-14: diálogo nomeado, rolável em tela baixa e com "Fechar" acessível de 44 px.
+    const dialog = screen.getByRole('dialog', { name: 'Novo plano de poupança' });
+    expect(dialog.className).toContain('max-h-[90dvh]');
+    expect(dialog.className).toContain('overflow-y-auto');
+    expect(screen.getByRole('button', { name: 'Fechar' }).className).toContain('h-11');
   });
 
   it('busca todas as páginas: o 51º plano aparece na lista (BUG-20)', async () => {

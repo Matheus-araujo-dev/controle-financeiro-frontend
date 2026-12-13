@@ -25,3 +25,8 @@ export function showPendingFlashMessage() {
     /* ignora */
   }
 }
+
+/** Navegação com recarga completa (limpa caches/estado do espaço anterior). */
+export function reloadInto(path: string) {
+  window.location.assign(path);
+}

@@ -122,14 +122,16 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-4 md:gap-6">
+      {/* UX-W-01: datas lado a lado só com largura para "dd/mm/aaaa" inteiro (container query). */}
+      <div className="@container">
+      <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2 md:gap-6">
         {!ehCartao ? (
           <div className="space-y-2.5">
             <label className={fieldLabelClass}>Data Emissão</label>
             <Controller
               control={control}
               name="dataEmissao"
-              render={({ field }) => <DateInput mode="date" value={field.value} onChange={field.onChange} disabled={!canEdit} />}
+              render={({ field }) => <DateInput mode="date" aria-label="Data de emissão" value={field.value} onChange={field.onChange} disabled={!canEdit} />}
             />
             {errors.dataEmissao ? <span className={errorTextClass}>{errors.dataEmissao.message}</span> : null}
           </div>
@@ -145,6 +147,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
                 <div className={errors.dataVencimento ? 'rounded-xl ring-1 ring-error' : ''}>
                   <DateInput
                     mode="date"
+                    aria-label={labelData}
                     value={field.value}
                     onChange={(v) => handleDataChange(v, field.onChange)}
                     disabled={!canEdit}
@@ -165,6 +168,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
               <input
                 name={field.name}
                 ref={field.ref}
+                aria-label="Parcelas"
                 inputMode="numeric"
                 value={String(field.value ?? 1)}
                 onBlur={field.onBlur}
@@ -208,11 +212,11 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
               control={control}
               name="valorOriginal"
               render={({ field }) => (
-                <CurrencyInput value={field.value} onChange={handleValorOriginalChange} disabled={!canEdit} className={nativeCompactFieldClass} />
+                <CurrencyInput aria-label={qtdParcelas > 1 ? 'Valor total' : 'Valor'} value={field.value} onChange={handleValorOriginalChange} disabled={!canEdit} className={nativeCompactFieldClass} />
               )}
             />
           ) : (
-            <CurrencyInput value={parcelaFixa ?? valorParcela} onChange={handleValorParcelaChange} disabled={!canEdit} className={nativeCompactFieldClass} />
+            <CurrencyInput aria-label="Valor da parcela" value={parcelaFixa ?? valorParcela} onChange={handleValorParcelaChange} disabled={!canEdit} className={nativeCompactFieldClass} />
           )}
           {qtdParcelas > 1 ? (
             <p className="text-[11px] text-on-surface-variant/70">
@@ -222,6 +226,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
             </p>
           ) : null}
         </div>
+      </div>
       </div>
     </FormSection>
   );

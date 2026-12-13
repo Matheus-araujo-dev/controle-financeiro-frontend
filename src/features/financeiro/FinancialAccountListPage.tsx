@@ -869,6 +869,10 @@ export function FinancialAccountListPage({
         loading={isFetching}
         errorMessage={errorMessage}
         emptyMessage={`Nenhuma ${config.singularTitle.toLowerCase()} encontrada.`}
+        emptyDescription={config.key === 'contas-receber'
+          ? 'Registre o que você tem a receber (salário, aluguel, reembolsos) para ver no fluxo de caixa.'
+          : 'Registre o que você tem a pagar (contas, boletos, compras) para acompanhar vencimentos.'}
+        emptyAction={{ label: `Nova ${config.singularTitle.toLowerCase()}`, onClick: onCreate }}
         onRetry={() => void queryClient.invalidateQueries({ queryKey: [config.key, 'list'] })}
         dataSource={(data?.items ?? []) as FinancialRecord[]}
         columns={columns}

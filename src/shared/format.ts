@@ -32,3 +32,26 @@ export function formatCompactCurrency(value: number): string {
   if (!Number.isFinite(value)) return '—';
   return compactCurrency.format(value).replace(/\u00a0/g, ' ');
 }
+
+/** Texto para busca: sem acentos e em minúsculas ("credito" encontra "Crédito" — UX-W-12). */
+export function normalizeSearchText(text: string): string {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+/** Valor em moeda estrangeira (ex.: compra em USD na fatura) no formato pt-BR da própria moeda. */
+export function formatForeignCurrency(value: number, currencyCode: string): string {
+  try {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: currencyCode.toUpperCase() }).format(value);
+  } catch {
+    return `${new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} ${currencyCode}`;
+  }
+}
+
+/** Data/hora de auditoria no fuso do app (America/Sao_Paulo), com o fuso explícito. */
+export function formatDateTimeBrasilia(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const text = new Date(iso).toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+  return `${text} (horário de Brasília)`;
+}

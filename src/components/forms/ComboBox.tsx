@@ -2,15 +2,17 @@ import { createPortal } from 'react-dom';
 import {
   Children,
   isValidElement,
-  type CSSProperties,
   type ReactElement,
   type ReactNode,
   useEffect,
-  useLayoutEffect,
+  useId,
   useMemo,
   useRef,
   useState
 } from 'react';
+import { usePopoverPosition } from '../../hooks/usePopoverPosition';
+import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+import { normalizeSearchText } from '../../shared/format';
 
 export type ComboBoxOption = {
   label: ReactNode;
@@ -40,10 +42,12 @@ export type ComboBoxProps = {
   addNewLabel?: string;
   children?: ReactNode;
   className?: string;
-  /** Reduz a altura para h-11 (contexto de filtros) em vez de h-[54px] (formulários). */
+  /** Reduz a altura para h-control (44 px, filtros) em vez de h-control-lg (52 px, formulários). */
   compact?: boolean;
   /** Limita opções exibidas sem pesquisa ativa; digitando mostra todos os matches. */
   maxVisible?: number;
+  /** Campo opcional: botão × e "apagar o texto" voltam para nenhum valor (`onChange('')`) — UX-W-12. */
+  clearable?: boolean;
 };
 
 function getTextFromNode(node: ReactNode): string {
@@ -114,12 +118,18 @@ export function ComboBox({
   children,
   className,
   compact = false,
-  maxVisible
+  maxVisible,
+  clearable = false
 }: ComboBoxProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [dropdownStyle, setDropdownStyle] = useState<CSSProperties>({});
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  // Só "apagar o texto" (digitado pela pessoa) limpa a seleção; abrir e fechar não.
+  const typedRef = useRef(false);
+  const listboxId = useId();
+  const optionIdPrefix = useId();
+  // PROD-10: no celular a lista abre num sheet (sem teclado cobrindo as opções).
+  const sheetMode = useMediaQuery(COMPACT_VIEWPORT_QUERY);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -134,10 +144,10 @@ export function ComboBox({
   const hasAddNewAction = Boolean(onAddNew);
 
   const filteredOptions = useMemo(() => {
-    const search = query.trim().toLowerCase();
+    const search = normalizeSearchText(query.trim());
     if (!open) return normalizedOptions;
     if (search === '') return maxVisible ? normalizedOptions.slice(0, maxVisible) : normalizedOptions;
-    return normalizedOptions.filter((option) => getTextFromNode(option.label).toLowerCase().includes(search));
+    return normalizedOptions.filter((option) => normalizeSearchText(getTextFromNode(option.label)).includes(search));
   }, [normalizedOptions, open, query, maxVisible]);
 
   const hiddenCount = open && !query.trim() && maxVisible && normalizedOptions.length > maxVisible
@@ -160,14 +170,13 @@ export function ComboBox({
     function handlePointerDown(event: MouseEvent) {
       const target = event.target as Node;
       if (!rootRef.current?.contains(target) && !dropdownRef.current?.contains(target)) {
-        setOpen(false);
-        setQuery(selectedLabel);
+        closeRef.current();
       }
     }
 
     document.addEventListener('mousedown', handlePointerDown);
     return () => document.removeEventListener('mousedown', handlePointerDown);
-  }, [selectedLabel]);
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -175,27 +184,47 @@ export function ComboBox({
     }
   }, [open, selectedLabel]);
 
-  useLayoutEffect(() => {
-    if (!open || !rootRef.current) return;
+  useEffect(() => {
+    if (!open || !sheetMode) return undefined;
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.stopImmediatePropagation();
+        closeRef.current();
+      }
+    }
+    document.addEventListener('keydown', handleKey, true);
+    return () => document.removeEventListener('keydown', handleKey, true);
+  }, [open, sheetMode]);
 
-    const rect = rootRef.current.getBoundingClientRect();
-    const viewportHeight = window.innerHeight;
+  const optionCount = normalizedOptions.length + (onAddNew ? 1 : 0);
+  const dropdownStyle = usePopoverPosition(open && !sheetMode, rootRef, (rect, _width, viewportHeight) => {
     const gap = 6;
-    const optionCount = (options ?? parsed.options).length + (onAddNew ? 1 : 0);
     const estimatedHeight = Math.min(optionCount * 44 + 24, 260);
     const showAbove = rect.bottom + estimatedHeight + gap > viewportHeight && rect.top > estimatedHeight + gap;
+    return showAbove
+      ? { position: 'fixed', bottom: viewportHeight - rect.top + gap, top: 'auto', left: rect.left, width: rect.width, zIndex: 9999 }
+      : { position: 'fixed', top: rect.bottom + gap, bottom: 'auto', left: rect.left, width: rect.width, zIndex: 9999 };
+  });
 
-    setDropdownStyle(
-      showAbove
-        ? { position: 'fixed', bottom: viewportHeight - rect.top + gap, top: 'auto', left: rect.left, width: rect.width, zIndex: 9999 }
-        : { position: 'fixed', top: rect.bottom + gap, bottom: 'auto', left: rect.left, width: rect.width, zIndex: 9999 }
-    );
-  }, [open, options, parsed.options, onAddNew]);
-
+  /** Fecha a lista; se a pessoa apagou o texto de um campo opcional, volta para "nenhum". */
   function close() {
+    if (clearable && typedRef.current && query.trim() === '' && value) {
+      onChange?.('');
+      setQuery('');
+    } else {
+      setQuery(selectedLabel);
+    }
+    typedRef.current = false;
     setOpen(false);
-    setQuery(selectedLabel);
-    onBlur?.();
+  }
+  const closeRef = useRef(close);
+  closeRef.current = close;
+
+  function openList() {
+    if (disabled) return;
+    typedRef.current = false;
+    setOpen(true);
+    setQuery('');
   }
 
   function selectOption(option: ComboBoxOption, fromKeyboard = false) {
@@ -205,6 +234,7 @@ export function ComboBox({
 
     onChange?.(option.value);
     setQuery(option.displayText ?? getTextFromNode(option.label));
+    typedRef.current = false;
     setOpen(false);
     // Ao selecionar via teclado, mantém foco no input para o Tab seguinte funcionar
     if (!fromKeyboard) inputRef.current?.blur();
@@ -229,8 +259,7 @@ export function ComboBox({
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       if (!open) {
-        setOpen(true);
-        setQuery('');
+        openList();
         return;
       }
       const next = findNextEnabled(filteredOptions, highlightedIndex, 1);
@@ -258,42 +287,54 @@ export function ComboBox({
     }
   }
 
-  const dropdown = open && !disabled ? createPortal(
+  const activeDescendant = open && highlightedIndex >= 0 ? `${optionIdPrefix}-${highlightedIndex}` : undefined;
+
+  const optionList = filteredOptions.length === 0 && !onAddNew ? (
+    <div className="px-4 py-3 text-sm font-medium text-on-surface-variant">Nenhuma opção disponível</div>
+  ) : (
     <div
-      ref={dropdownRef}
-      style={dropdownStyle}
-      className="overflow-hidden rounded-xl border border-on-surface/10 bg-surface-container-high shadow-2xl"
+      ref={listRef}
+      id={listboxId}
+      role="listbox"
+      aria-label={ariaLabel}
+      className={sheetMode ? 'flex-1 overflow-y-auto overscroll-contain p-2' : 'max-h-60 overflow-auto p-2'}
     >
-      {filteredOptions.length === 0 && !onAddNew ? (
-        <div className="px-4 py-3 text-sm font-medium text-on-surface-variant">Nenhuma opção disponível</div>
-      ) : (
-        <div ref={listRef} className="max-h-60 overflow-auto p-2">
-          {filteredOptions.map((option, index) => {
-            const isSelected = option.value === value;
-            const isHighlighted = index === highlightedIndex;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                disabled={option.disabled}
-                onMouseDown={(event) => event.preventDefault()}
-                onMouseEnter={() => setHighlightedIndex(index)}
-                onMouseLeave={() => setHighlightedIndex(-1)}
-                onClick={() => selectOption(option)}
-                className={`block w-full rounded-lg px-3 py-2 text-left text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                  isSelected
-                    ? 'bg-primary/20 text-primary'
-                    : isHighlighted
-                      ? 'bg-primary/15 text-primary'
-                      : 'text-on-surface hover:bg-primary/15 hover:text-primary'
-                }`}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {filteredOptions.map((option, index) => {
+        const isSelected = option.value === value;
+        const isHighlighted = index === highlightedIndex;
+        return (
+          <div
+            key={option.value}
+            id={`${optionIdPrefix}-${index}`}
+            role="option"
+            aria-selected={isSelected}
+            aria-disabled={option.disabled || undefined}
+            onMouseDown={(event) => event.preventDefault()}
+            onMouseEnter={() => setHighlightedIndex(index)}
+            onMouseLeave={() => setHighlightedIndex(-1)}
+            onClick={() => selectOption(option)}
+            className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 text-left text-sm font-bold transition-colors ${
+              sheetMode ? 'min-h-12' : 'min-h-9 py-2'
+            } ${option.disabled ? 'cursor-not-allowed opacity-50' : ''} ${
+              isSelected
+                ? 'bg-primary/20 text-primary'
+                : isHighlighted
+                  ? 'bg-primary/15 text-primary'
+                  : 'text-on-surface hover:bg-primary/15 hover:text-primary'
+            }`}
+          >
+            <span className="min-w-0 flex-1">{option.label}</span>
+            {isSelected && sheetMode ? (
+              <span aria-hidden="true" className="material-symbols-outlined text-lg">check</span>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const extras = (
+    <>
       {hiddenCount > 0 ? (
         <p className="px-4 py-2 text-[11px] text-on-surface-variant/60">
           + {hiddenCount} itens — digite para filtrar
@@ -303,22 +344,72 @@ export function ComboBox({
         <button
           type="button"
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => { onAddNew(); setOpen(false); }}
-          className="flex w-full items-center gap-2 border-t border-on-surface/6 px-4 py-2.5 text-left text-sm font-bold text-primary transition-colors hover:bg-primary/10"
+          onClick={() => { onAddNew(); typedRef.current = false; setOpen(false); }}
+          className="flex min-h-11 w-full shrink-0 items-center gap-2 border-t border-on-surface/6 px-4 py-2.5 text-left text-sm font-bold text-primary transition-colors hover:bg-primary/10"
         >
-          <span className="material-symbols-outlined text-base">add_circle</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-base">add_circle</span>
           {addNewLabel}
         </button>
       ) : null}
+    </>
+  );
+
+  const dropdown = open && !disabled && !sheetMode ? createPortal(
+    <div
+      ref={dropdownRef}
+      style={dropdownStyle}
+      className="overflow-hidden rounded-xl border border-on-surface/10 bg-surface-container-high shadow-2xl"
+    >
+      {optionList}
+      {extras}
     </div>,
     document.body
   ) : null;
+
+  const sheet = open && !disabled && sheetMode ? createPortal(
+    <div ref={dropdownRef} className="fixed inset-0 z-[9999]" role="dialog" aria-modal="true" aria-label={ariaLabel ?? resolvedPlaceholder}>
+      <div aria-hidden="true" className="absolute inset-0 bg-black/60" onClick={close} />
+      <div className="absolute inset-x-0 bottom-0 flex max-h-[80dvh] flex-col rounded-t-3xl border-t border-on-surface/10 bg-surface-container-high pb-safe-2 shadow-2xl">
+        <div className="flex shrink-0 items-center gap-2 border-b border-on-surface/6 px-4 py-2">
+          <p className="m-0 min-w-0 flex-1 truncate text-sm font-bold text-on-surface">{ariaLabel ?? resolvedPlaceholder}</p>
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Fechar lista"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-on-surface-variant hover:bg-on-surface/5"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        {normalizedOptions.length > 7 ? (
+          <div className="shrink-0 px-4 pt-3">
+            <input
+              type="search"
+              aria-label={`Buscar ${ariaLabel ?? ''}`.trim()}
+              placeholder="Buscar…"
+              enterKeyHint="search"
+              autoComplete="off"
+              value={query}
+              onChange={(event) => { typedRef.current = true; setQuery(event.target.value); }}
+              onKeyDown={handleKeyDown}
+              className="h-11 w-full rounded-xl bg-surface-container px-4 text-base text-on-surface outline-none ring-1 ring-on-surface/5 focus:ring-2 focus:ring-primary/40"
+            />
+          </div>
+        ) : null}
+        {optionList}
+        {extras}
+      </div>
+    </div>,
+    document.body
+  ) : null;
+
+  const showClear = clearable && !disabled && Boolean(value);
 
   return (
     <div ref={rootRef} className={`relative w-full ${className ?? ''}`}>
       <input type="hidden" name={name} value={value ?? ''} />
       <div
-        className={`flex items-stretch overflow-hidden rounded-xl bg-surface-container ring-1 ring-on-surface/5 transition-all ${compact ? 'h-11' : 'h-[54px]'} ${
+        className={`flex items-stretch overflow-hidden rounded-xl bg-surface-container ring-1 ring-on-surface/5 transition-all ${compact ? 'h-control' : 'h-control-lg'} ${
           open ? 'ring-2 ring-primary/40' : ''
         } ${disabled ? 'opacity-60' : ''}`}
       >
@@ -329,28 +420,44 @@ export function ComboBox({
           aria-label={ariaLabel}
           role="combobox"
           aria-expanded={open}
+          aria-controls={open ? listboxId : undefined}
+          aria-activedescendant={activeDescendant}
           aria-autocomplete="list"
+          aria-haspopup={sheetMode ? 'dialog' : 'listbox'}
           autoComplete="off"
           disabled={disabled}
+          readOnly={sheetMode}
+          inputMode={sheetMode ? 'none' : undefined}
           placeholder={resolvedPlaceholder}
-          value={open ? query : selectedLabel}
+          value={open && !sheetMode ? query : selectedLabel}
           title={!open && selectedLabel ? selectedLabel : undefined}
-          onFocus={() => {
-            if (disabled) return;
-            setOpen(true);
-            setQuery('');
-          }}
+          onFocus={() => { if (!sheetMode) openList(); }}
+          onClick={() => { if (sheetMode && !open) openList(); }}
           onBlur={onBlur}
           onChange={(event) => {
             if (disabled) return;
+            typedRef.current = true;
             setQuery(event.target.value);
             setOpen(true);
           }}
           onKeyDown={handleKeyDown}
           className={`min-w-0 flex-1 bg-transparent px-4 text-left font-medium text-on-surface outline-none placeholder:text-outline/50 disabled:cursor-not-allowed ${
-            hasAddNewAction ? 'pr-24' : 'pr-10'
-          }`}
+            compact ? 'text-sm' : ''
+          } ${hasAddNewAction ? (showClear ? 'pr-32' : 'pr-24') : showClear ? 'pr-20' : 'pr-10'}`}
         />
+        {showClear ? (
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => { onChange?.(''); setQuery(''); typedRef.current = false; setOpen(false); }}
+            aria-label={`Limpar ${ariaLabel ?? 'seleção'}`}
+            className={`absolute top-1/2 z-[1] flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-on-surface-variant hover:bg-on-surface/8 hover:text-on-surface ${
+              hasAddNewAction ? 'right-[5.25rem]' : 'right-10'
+            }`}
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-base">close</span>
+          </button>
+        ) : null}
         <span
           aria-hidden="true"
           className={`pointer-events-none absolute top-1/2 -translate-y-1/2 material-symbols-outlined text-base text-on-surface-variant ${
@@ -365,7 +472,7 @@ export function ComboBox({
             disabled={disabled}
             onClick={onAddNew}
             aria-label={addNewLabel}
-            className="flex w-10 shrink-0 items-center justify-center border-l border-on-surface/5 bg-surface-container text-primary transition-all hover:bg-primary/15 hover:text-primary disabled:cursor-not-allowed"
+            className="flex w-11 shrink-0 items-center justify-center border-l border-on-surface/5 bg-surface-container text-primary transition-all hover:bg-primary/15 hover:text-primary disabled:cursor-not-allowed"
           >
             <span aria-hidden="true" className="material-symbols-outlined block text-xl leading-none">
               add
@@ -374,6 +481,7 @@ export function ComboBox({
         )}
       </div>
       {dropdown}
+      {sheet}
     </div>
   );
 }

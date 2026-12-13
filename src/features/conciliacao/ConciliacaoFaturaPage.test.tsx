@@ -10,7 +10,7 @@ vi.mock('../../services/http/conciliacao-fatura-api', () => ({ MAX_PDF_FATURA_MB
   obter: vi.fn().mockResolvedValue({ id: 's', faturaId: 'f', nomeArquivo: 'fatura.pdf', status: 'EmRevisao', avisoLeitura: 'Diferença de R$ 0,01. Revise.', totalDocumento: 99.99,
     itens: [{ id: 'i', data: '2026-09-01', descricaoOriginal: 'LOJA', valor: 100, numeroParcela: 1, quantidadeParcelas: 1,
       status: 'Pendente', contaPagarVinculadaId: null, valorAnteriorSistema: null, candidatos: [], atualizadoEmUtc: '2026-09-14T00:00:00Z' }], contasSistema: [] }),
-  iniciar: vi.fn(), criar: vi.fn(), vincular: vi.fn(), salvarRascunho: vi.fn().mockResolvedValue({ atualizadoEmUtc: '2026-09-15T00:00:00Z' })
+  iniciar: vi.fn(), criar: vi.fn(), vincular: vi.fn(), sugerir: vi.fn(), salvarRascunho: vi.fn().mockResolvedValue({ atualizadoEmUtc: '2026-09-15T00:00:00Z' })
 } }));
 vi.mock('../../services/http/financeiro-api', () => ({ financeiroApi: { faturas: { obterPorId: vi.fn().mockResolvedValue({ dataVencimento: '2026-09-20', cartaoNome: 'Meu cartão' }) } } }));
 vi.mock('../financeiro/module-config', () => {
@@ -102,4 +102,18 @@ it('recusa no cliente PDF acima de 20 MB sem enviar (LMP-12; limite do backend, 
   expect(conciliacaoFaturaApi.iniciar).not.toHaveBeenCalled();
   expect(await screen.findByRole('alert')).toHaveTextContent('O PDF passa de 20 MB. Envie um arquivo menor.');
   expect(screen.getByText(/PDF de até 20 MB e 20 páginas/)).toBeInTheDocument();
+});
+
+it('Sugerir com IA não sobrescreve o que foi editado e marca alterações não salvas (UX-W-20)', async () => {
+  vi.mocked(conciliacaoFaturaApi.sugerir).mockResolvedValue({ sugestoes: [{ itemId: 'i', descricao: 'Sugestão IA', recebedorId: null, pagadorId: null, contaGerencialId: null, confianca: 0.8 }] } as never);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={['/faturas/f/conciliar']}><Routes><Route path="/faturas/:id/conciliar" element={<ConciliacaoFaturaPage />} /></Routes></MemoryRouter>
+  </QueryClientProvider>);
+  await userEvent.click(await screen.findByRole('button', { name: /Retomar fatura.pdf/ }));
+  const descricao = await screen.findByRole('textbox', { name: 'Descrição de LOJA' });
+  await userEvent.clear(descricao);
+  await userEvent.type(descricao, 'Minha descrição');
+  await userEvent.click(screen.getByRole('button', { name: 'Sugerir com IA' }));
+  expect(await screen.findByText(/IA sugeriu campos para 1 item \(só nos campos vazios\)/)).toBeInTheDocument();
+  expect(descricao).toHaveValue('Minha descrição');
 });

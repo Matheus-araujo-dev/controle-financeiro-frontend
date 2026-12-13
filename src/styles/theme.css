@@ -181,12 +181,35 @@
     letter-spacing: normal;
     text-transform: none;
     display: inline-block;
+    /* Nome fora do subset vira texto: corta em 1 glifo em vez de alargar a página. */
+    max-width: 1em;
+    overflow: hidden;
     white-space: nowrap;
     word-wrap: normal;
     direction: ltr;
     -webkit-font-smoothing: antialiased;
     font-feature-settings: 'liga';
     font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+}
+
+/* UX-M-10: no celular a ação do Alert (antd) vai para baixo do texto, em largura total —
+   na mesma linha o texto ficava numa coluna de ~90 px (uma palavra por linha). */
+@media (max-width: 639px) {
+  .ant-alert:has(> .ant-alert-actions),
+  .ant-alert:has(> .ant-alert-action) {
+    flex-wrap: wrap;
+  }
+  .ant-alert > .ant-alert-actions,
+  .ant-alert > .ant-alert-action {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+    margin-top: 0.75rem;
+  }
+  .ant-alert > .ant-alert-actions .ant-btn,
+  .ant-alert > .ant-alert-action .ant-btn {
+    width: 100%;
+    min-height: 44px;
   }
 }
 

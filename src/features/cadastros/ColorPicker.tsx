@@ -18,9 +18,10 @@ type ColorPickerProps = {
   onChange: (value: string) => void;
 };
 
+/** Cores pré-definidas como botões alternáveis (UX-W-27): rótulo acessível, estado e opção "Sem cor". */
 export function ColorPicker({ value, onChange }: ColorPickerProps) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div role="group" aria-label="Cor" className="flex flex-wrap gap-2">
       {PRESET_COLORS.map((color) => {
         const selected = value === color.value;
         return (
@@ -28,15 +29,31 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
             key={color.value}
             type="button"
             title={color.label}
-            onClick={() => onChange(color.value)}
-            className={[
-              'h-8 w-8 rounded-full border-2 transition-transform',
-              selected ? 'scale-110 border-white' : 'border-transparent hover:scale-105',
-            ].join(' ')}
-            style={{ backgroundColor: color.value }}
-          />
+            aria-label={color.label}
+            aria-pressed={selected}
+            onClick={() => onChange(selected ? '' : color.value)}
+            className="grid h-11 w-11 place-items-center rounded-full"
+          >
+            <span
+              aria-hidden="true"
+              className={[
+                'h-8 w-8 rounded-full border-2 transition-transform',
+                selected ? 'scale-110 border-on-surface ring-2 ring-surface' : 'border-transparent hover:scale-105',
+              ].join(' ')}
+              style={{ backgroundColor: color.value }}
+            />
+          </button>
         );
       })}
+      {value ? (
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          className="tap-44 rounded-full px-3 text-sm font-medium text-on-surface-variant hover:text-on-surface"
+        >
+          Sem cor
+        </button>
+      ) : null}
     </div>
   );
 }

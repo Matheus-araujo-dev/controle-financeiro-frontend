@@ -297,6 +297,7 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
       sorter: false,
       render: (_, row) => (
         <Checkbox
+          className="tap-44"
           aria-label={`Importar ${row.descricao}`}
           checked={selecionados.has(row.chaveImportacao)}
           disabled={!itemImportavel(row)}
@@ -335,7 +336,7 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
               </Tooltip>
             )}
             <Select
-              size="small"
+              aria-label={`Categoria de ${row.descricao}`}
               variant="borderless"
               placeholder="Sobrescrever..."
               value={cat?.fonte === 'usuario' ? cat.contaGerencialId : undefined}
@@ -385,6 +386,7 @@ export function useImportarFatura({ ativo, initialCartaoId, onSuccess, onAviso }
                 <Tag color="orange">Possível duplicata</Tag>
               </Tooltip>
               <Checkbox
+                className="min-h-11"
                 checked={selecionados.has(row.chaveImportacao)}
                 onChange={e => alternarSelecao(row.chaveImportacao, e.target.checked)}
               >

@@ -73,10 +73,7 @@ export function FechamentoPage() {
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-headline font-bold text-on-surface flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary">fact_check</span>Fechamento do mês
-          </h1>
-          <p className="text-xs text-on-surface-variant mt-1">Valide as pendências e registre o encerramento auditável da competência.</p>
+          <p className="text-sm text-on-surface-variant">Valide as pendências e registre o encerramento auditável da competência.</p>
         </div>
         <div className="w-[200px]">
           <DateInput

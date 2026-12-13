@@ -126,4 +126,10 @@ describe('DashboardSaldoPorConta', () => {
     expect(screen.getByText('Poupança XP')).toBeInTheDocument();
     expect(screen.getByText('XP Investimentos')).toBeInTheDocument();
   });
+
+  it('saldo total não quebra o sinal em outra linha', () => {
+    render(<DashboardSaldoPorConta contas={[makeConta({ saldoAtual: -4252.38 })]} />);
+    const totals = screen.getAllByText(/4\.252,38/);
+    expect(totals[0].className).toContain('whitespace-nowrap');
+  });
 });

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { PageState } from '../states/PageState';
 import { EmptyState, type EmptyStateAction } from '../states/EmptyState';
+import { CardActions } from './CardActions';
 import { ChevronIcon } from '../layout/filter-icons';
 import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
@@ -615,7 +616,9 @@ export function AppDataTable<T extends object>({
           <td
             key={getColumnKey(column)}
             data-layout={resolveColumnLayout(column).role}
-            className={`whitespace-nowrap ${cellPadding} text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
+            // Texto quebra linha dentro da coluna (a utility venceria a regra de table-layout.css e o
+            // conteúdo invadia a coluna vizinha); datas, valores e status seguem numa linha só.
+            className={`${['text', 'compact'].includes(resolveColumnLayout(column).role) ? 'whitespace-normal break-words' : 'whitespace-nowrap'} ${cellPadding} text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
               column.fixed === 'right' ? 'sticky right-0 z-10 bg-surface-container-low shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.25)] group-hover:bg-surface-container' : ''
             } ${column.className ?? ''}`}
           >
@@ -666,7 +669,7 @@ export function AppDataTable<T extends object>({
         </div>
       ) : null}
       {compactLayout ? (() => {
-        const actionCols = flatColumns.filter((col) => isActionColumn(col));
+        const actionCols = flatColumns.filter((col) => isActionColumn(col) && col.mobileRole !== 'hidden');
         const dateCol = flatColumns.find((col) => col.mobileRole === 'date');
         const titleCol = flatColumns.find((col) => col.mobileRole === 'title');
         const subtitleCols = flatColumns.filter((col) => col.mobileRole === 'subtitle');
@@ -759,19 +762,21 @@ export function AppDataTable<T extends object>({
                     <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-on-surface/5 pt-2">
                       <div className="flex min-w-[160px] flex-1 flex-wrap gap-x-3 gap-y-0.5">
                         {detailCols.map((col) => (
-                          <span key={getColumnKey(col)} className="flex items-center gap-1 text-xs text-on-surface-variant">
-                            <span className="text-[9px] font-black uppercase tracking-widest">{col.title}:</span>
+                          <span key={getColumnKey(col)} className="flex items-baseline gap-1 text-xs text-on-surface-variant">
+                            <span className="shrink-0 whitespace-nowrap text-[9px] font-black uppercase tracking-widest">{col.title}:</span>
                             {renderCell(col, record, rowIndex)}
                           </span>
                         ))}
                       </div>
                       {actionCols.length > 0 ? (
-                        <div className="flex shrink-0 items-center gap-2" onClick={(event) => event.stopPropagation()}>
-                          {actionCols.map((col) => (
-                            <div key={getColumnKey(col)} className="flex min-h-[44px] min-w-[44px] items-center justify-center">
-                              {renderCell(col, record, rowIndex)}
-                            </div>
-                          ))}
+                        <div className="shrink-0" onClick={(event) => event.stopPropagation()}>
+                          <CardActions>
+                            {actionCols.map((col) => (
+                              <div key={getColumnKey(col)} className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2">
+                                {renderCell(col, record, rowIndex)}
+                              </div>
+                            ))}
+                          </CardActions>
                         </div>
                       ) : null}
                     </div>

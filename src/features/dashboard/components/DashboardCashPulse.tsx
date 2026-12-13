@@ -151,12 +151,14 @@ export const DashboardCashPulse: React.FC<DashboardCashPulseProps> = ({ items })
         {/* Day labels */}
         <div className="relative h-4">
           {[...labelIndices].map(index => {
-            const pct = safeItems.length > 1 ? (index / (safeItems.length - 1)) * 100 : 0;
+            // Centro da barra (as barras dividem a largura igualmente), não a borda.
+            const pct = Math.round(((index + 0.5) / safeItems.length) * 1000) / 10;
             const day = parseLocalDate(safeItems[index].data).getDate();
             return (
               <span
                 key={index}
-                className="absolute text-[8px] text-on-surface-variant -translate-x-1/2 select-none"
+                data-day-label
+                className="absolute text-[10px] tabular-nums text-on-surface-variant -translate-x-1/2 select-none"
                 style={{ left: `${pct}%` }}
               >
                 {day}

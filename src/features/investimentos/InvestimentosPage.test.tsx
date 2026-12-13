@@ -117,12 +117,12 @@ describe('InvestimentosPage', () => {
     expect(screen.getByRole('table', { name: 'Investimentos' })).toBeVisible();
     expect(screen.getByText('Tesouro Nacional')).toBeInTheDocument();
     // taxaAnual is shown
-    expect(screen.getByText(/11\.75%/)).toBeInTheDocument();
+    expect(screen.getByText(/11,75%/)).toBeInTheDocument();
     // dataVencimento is shown (date format depends on locale/timezone)
     // Use a regex that matches the date format XX/XX/2027 but not the investment name
     expect(screen.getByText(/\d{2}\/\d{2}\/2027/)).toBeInTheDocument();
-    // positive rendimento → '+5.00%'
-    expect(screen.getByText('+5.00%')).toBeInTheDocument();
+    // positive rendimento → '+5,00%'
+    expect(screen.getByText('+5,00%')).toBeInTheDocument();
   });
 
   it('exibe datas puras sem deslocar um dia (BUG-28)', async () => {
@@ -130,7 +130,7 @@ describe('InvestimentosPage', () => {
     renderPage();
     expect(await screen.findByText('Tesouro SELIC 2027')).toBeInTheDocument();
     expect(screen.getAllByText('15/01/2026').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('15/01/2027').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Vence 15\/01\/2027/).length).toBeGreaterThan(0);
   });
 
   it('busca todas as páginas para listar e totalizar a carteira inteira (BUG-20)', async () => {
@@ -157,8 +157,8 @@ describe('InvestimentosPage', () => {
     expect(await screen.findByText('CDB Banco X')).toBeInTheDocument();
     // encerrado badge visible
     expect(screen.getByText('Encerrado')).toBeInTheDocument();
-    // negative rendimento → '-2.00%'
-    expect(screen.getByText('-2.00%')).toBeInTheDocument();
+    // negative rendimento → '-2,00%'
+    expect(screen.getByText('-2,00%')).toBeInTheDocument();
     // No emissor → doesn't render emissor text
     expect(screen.queryByText('Tesouro Nacional')).not.toBeInTheDocument();
     // No Atualizar/Editar/Encerrar buttons for encerrado cards
@@ -172,7 +172,7 @@ describe('InvestimentosPage', () => {
     // Wait for card to render, then check negative rendimento text
     await screen.findByText('Tesouro SELIC 2027');
     // formatPercent(-5) = '-5.00%' — appears in the rendimento cell
-    const rendEls = screen.getAllByText(/[−-]5\.00%/);
+    const rendEls = screen.getAllByText(/[−-]5,00%/);
     expect(rendEls.length).toBeGreaterThan(0);
   });
 
@@ -358,7 +358,7 @@ describe('InvestimentosPage', () => {
     investimentosApiMock.listar.mockResolvedValue({ items: [positivo], page: 1, pageSize: 50, totalItems: 1, totalPages: 1 });
     renderPage();
     await screen.findByText('Tesouro SELIC 2027');
-    expect(screen.getByText('+5.00%')).toBeInTheDocument();
+    expect(screen.getByText('+5,00%')).toBeInTheDocument();
   });
 
   it('shows "Todos os tipos" option in tipo select', async () => {
@@ -514,7 +514,7 @@ describe('InvestimentosPage', () => {
     renderPage();
     await screen.findByText('Tesouro SELIC 2027');
     // -10.00% appears in both the card and the summary card
-    const els = screen.getAllByText(/-10\.00%/);
+    const els = screen.getAllByText(/-10,00%/);
     expect(els.length).toBeGreaterThan(0);
   });
 

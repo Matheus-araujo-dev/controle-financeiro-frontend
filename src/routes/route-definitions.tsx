@@ -298,13 +298,13 @@ export const financialRouteObjects: RouteObject[] = [
     path: 'conciliacoes',
     element: <ConciliacaoListPage />,
     handle: {
-      title: 'Conciliacao bancaria'
+      title: 'Conciliação bancária'
     }
   },
   {
     path: 'conciliacoes/:id',
     element: <ConciliacaoDetailPage />,
     handle: {
-      title: 'Detalhe de conciliacao'
+      title: 'Detalhe da conciliação'
     }
   }];

@@ -20,7 +20,7 @@ type BankIconPickerProps = {
 
 export function BankIconPicker({ value, onChange }: BankIconPickerProps) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div role="group" aria-label="Ícone" className="flex flex-wrap gap-2">
       {ICONS.map((icon) => {
         const selected = value === icon.value;
         return (
@@ -30,7 +30,7 @@ export function BankIconPicker({ value, onChange }: BankIconPickerProps) {
             title={icon.label}
             aria-label={icon.label}
             aria-pressed={selected}
-            onClick={() => onChange(icon.value)}
+            onClick={() => onChange(selected ? '' : icon.value)}
             className={[
               'flex h-11 w-11 items-center justify-center rounded-lg border transition-colors',
               selected
@@ -48,6 +48,15 @@ export function BankIconPicker({ value, onChange }: BankIconPickerProps) {
           </button>
         );
       })}
+      {value ? (
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          className="tap-44 rounded-lg px-3 text-sm font-medium text-on-surface-variant hover:text-on-surface"
+        >
+          Sem ícone
+        </button>
+      ) : null}
     </div>
   );
 }

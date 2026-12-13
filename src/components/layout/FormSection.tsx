@@ -29,7 +29,7 @@ function SectionHeader({ title, eyebrow, icon }: Pick<FormSectionProps, 'title' 
       )}
       <div className="min-w-0">
         {eyebrow && <p className="text-[10px] font-bold text-on-surface-variant uppercase tracking-widest">{eyebrow}</p>}
-        {title && <h3 className="font-headline font-bold text-on-surface uppercase tracking-tight">{title}</h3>}
+        {title && <h3 className="font-headline text-base font-bold text-on-surface">{title}</h3>}
       </div>
     </>
   );

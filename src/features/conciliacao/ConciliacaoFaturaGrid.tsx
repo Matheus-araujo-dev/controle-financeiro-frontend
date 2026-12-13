@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { StatusBadge } from '../../components/data/StatusBadge';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
+import { pluralize } from '../../shared/format';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import type { ConciliacaoFatura, ItemFaturaConciliacao, VincularItemFatura, ContaConciliacao } from '../../types/conciliacao-fatura';
@@ -87,8 +89,24 @@ export function ConciliacaoFaturaGrid({
   const [page, setPage] = useState(1);
   const totalPages = Math.max(1, Math.ceil(session.itens.length / pageSize));
   const paginados = session.itens.slice((page - 1) * pageSize, page * pageSize);
+  const idsDaPagina = new Set(paginados.map((item) => item.id));
+  const selecionadosNaPagina = selecionados.filter((item) => idsDaPagina.has(item.id)).length;
+  const selecionadosForaDaPagina = selecionados.length - selecionadosNaPagina;
+  const [confirmandoLote, setConfirmandoLote] = useState(false);
+  const [resumoLote, setResumoLote] = useState('');
+  const irParaItem = (itemId: string) => {
+    const index = session.itens.findIndex((i) => i.id === itemId);
+    if (index >= 0) setPage(Math.floor(index / pageSize) + 1);
+    setExpandedId(itemId);
+  };
+  function pedirConfirmacao() {
+    if (selecionadosForaDaPagina > 0) setConfirmandoLote(true);
+    else void confirmar();
+  }
 
   async function confirmar() {
+    setConfirmandoLote(false);
+    setResumoLote('');
     setSalvando(true);
     onBusyChange?.(true);
     try {
@@ -115,7 +133,12 @@ export function ConciliacaoFaturaGrid({
         }
         validItems.push({ item, action: 'vincular', conta });
       }
-      if (!validItems.length) return;
+      const falhas: string[] = selecionados.filter((item) => !validItems.some((v) => v.item.id === item.id)).map((item) => item.id);
+      if (!validItems.length) {
+        if (falhas.length) irParaItem(falhas[0]);
+        setResumoLote(`${pluralize(falhas.length, 'linha precisa', 'linhas precisam')} de ajuste antes de conciliar.`);
+        return;
+      }
       const batchSize = 5;
       const processedIds = new Set<string>();
       for (let start = 0; start < validItems.length; start += batchSize) {
@@ -150,6 +173,7 @@ export function ConciliacaoFaturaGrid({
             });
           } else {
             const reason = (results[i] as PromiseRejectedResult).reason;
+            falhas.push(item.id);
             atualizar(item.id, { erro: reason instanceof Error ? reason.message : 'Não foi possível processar esta linha.' });
           }
         }
@@ -159,8 +183,17 @@ export function ConciliacaoFaturaGrid({
       } catch {
         /* page handles */
       }
-      const next = session.itens.find((i) => i.status === 'Pendente' && !escolhas[i.id]?.concluido && !processedIds.has(i.id));
-      if (next) setExpandedId(next.id);
+      const concluidos = validItems.length - validItems.filter((v) => falhas.includes(v.item.id)).length;
+      if (falhas.length) {
+        // Leva o usuário até a primeira linha com erro, mesmo que esteja em outra página (UX-W-21).
+        const primeira = session.itens.find((i) => falhas.includes(i.id));
+        if (primeira) irParaItem(primeira.id);
+        setResumoLote(`${pluralize(concluidos, 'linha conciliada', 'linhas conciliadas')}; ${pluralize(falhas.length, 'linha com erro', 'linhas com erro')}.`);
+      } else {
+        setResumoLote(`${pluralize(concluidos, 'linha conciliada', 'linhas conciliadas')}.`);
+        const next = session.itens.find((i) => i.status === 'Pendente' && !escolhas[i.id]?.concluido && !processedIds.has(i.id));
+        if (next) setExpandedId(next.id);
+      }
     } finally {
       setSalvando(false);
       onBusyChange?.(false);
@@ -377,9 +410,22 @@ export function ConciliacaoFaturaGrid({
           </div>
         </div>
       )}
-      <Button disabled={salvando || selecionados.length === 0} loading={salvando} onClick={() => void confirmar()}>
+      {resumoLote && (
+        <p role="status" className="text-sm text-on-surface-variant">
+          {resumoLote}
+        </p>
+      )}
+      <Button disabled={salvando || selecionados.length === 0} loading={salvando} onClick={pedirConfirmacao}>
         Conciliar selecionados ({selecionados.length})
       </Button>
+      <ConfirmDialog
+        open={confirmandoLote}
+        title="Conciliar itens de outras páginas?"
+        body={`${pluralize(selecionadosNaPagina, 'item selecionado está', 'itens selecionados estão')} nesta página e ${pluralize(selecionadosForaDaPagina, 'em outra página', 'em outras páginas')}, que você pode não ter revisado.`}
+        confirmLabel={`Conciliar ${pluralize(selecionados.length, 'item', 'itens')}`}
+        onClose={() => setConfirmandoLote(false)}
+        onConfirm={() => void confirmar()}
+      />
     </div>
   );
 }

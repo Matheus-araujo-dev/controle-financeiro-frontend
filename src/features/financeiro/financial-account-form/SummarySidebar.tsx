@@ -63,11 +63,11 @@ function RecorrenciaCancelDialog({
       onClose={onClose}
       icon="repeat"
       tone="danger"
-      title="Cancelar lancamento recorrente"
-      description="Este lancamento esta vinculado a uma recorrencia ativa. Deseja pausar a recorrencia para que novas contas nao sejam geradas?"
+      title="Cancelar lançamento recorrente"
+      description="Este lançamento está vinculado a uma recorrência ativa. Deseja pausar a recorrência para que novas contas não sejam geradas?"
       actions={[
-        { label: 'Nao, manter recorrencia', onClick: onCancelarApenas },
-        { label: 'Sim, pausar recorrencia', variant: 'danger', onClick: onCancelarEPausar },
+        { label: 'Não, manter recorrência', onClick: onCancelarApenas },
+        { label: 'Sim, pausar recorrência', variant: 'danger', onClick: onCancelarEPausar },
       ]}
     />
   );
@@ -93,7 +93,7 @@ function ParcelasCancelDialog({
       icon="payments"
       tone="danger"
       title="Cancelar parcela"
-      description={`Este titulo faz parte de um parcelamento${numeroParcela && totalParcelas > 1 ? ` (parcela ${numeroParcela} de ${totalParcelas})` : ''}. Deseja cancelar apenas este registro ou cancelar em cascata as parcelas seguintes ainda pendentes?`}
+      description={`Este título faz parte de um parcelamento${numeroParcela && totalParcelas > 1 ? ` (parcela ${numeroParcela} de ${totalParcelas})` : ''}. Deseja cancelar apenas este registro ou cancelar em cascata as parcelas seguintes ainda pendentes?`}
       actions={[
         { label: 'Apenas esta parcela', onClick: onCancelarApenas },
         { label: 'Cancelar em cascata', variant: 'danger', onClick: onCancelarFuturas },
@@ -144,9 +144,9 @@ function PlannedPurchaseCancelDialog({
       icon="sync_problem"
       tone="warning"
       title="Cancelar titulo originado de compra planejada"
-      description="Esta conta nasceu de uma compra planejada. Ao cancelar o titulo, voce pode cancelar tambem o planejamento ou devolver a compra ao status planejada."
+      description="Esta conta nasceu de uma compra planejada. Ao cancelar o título, você pode cancelar também o planejamento ou devolver a compra ao status planejada."
       actions={[
-        { label: 'Nao, manter planejamento', onClick: onKeepPlanning },
+        { label: 'Não, manter planejamento', onClick: onKeepPlanning },
         { label: 'Sim, cancelar planejamento', variant: 'danger', onClick: onCancelPlanning },
       ]}
     />
@@ -389,7 +389,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
         ) : null}
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-surface-container-low/95 px-4 py-3 shadow-[0_-4px_32px_rgba(0,0,0,0.55)] backdrop-blur-xl">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Valor Liquido</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Valor líquido</p>
             <p className="truncate text-xl font-black" style={{ color: 'var(--color-primary)' }}>
               {formatCurrencyBRL(valorLiquido)}
             </p>
@@ -410,18 +410,18 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
       <FormActionPanel
         title="Pronto para salvar?"
         eyebrow="Resumo Financeiro"
-        submitLabel={id ? 'Atualizar Lançamento' : 'Confirmar Lançamento'}
+        submitLabel={id ? 'Atualizar lançamento' : 'Confirmar lançamento'}
         submitDisabled={submitBusy}
         submitting={submitBusy}
         error={errorMessage}
         onCancel={onCancel}
-        cancelLabel="Descartar Alterações"
+        cancelLabel="Descartar alterações"
         items={[
-          { label: 'Valor Liquido', value: formatCurrencyBRL(valorLiquido), accent: true },
-          { label: 'Valor Original', value: formatCurrencyBRL(valorOriginal) },
+          { label: 'Valor líquido', value: formatCurrencyBRL(valorLiquido), accent: true },
+          { label: 'Valor original', value: formatCurrencyBRL(valorOriginal) },
           { label: 'Desconto', value: formatCurrencyBRL(valorDesconto) },
-          { label: 'Juros / Multa', value: formatCurrencyBRL(valorJurosMulta) },
-          { label: 'Total Rateado', value: formatCurrencyBRL(totalRateios), accent: Math.abs(totalRateios - valorLiquido) < 0.01 },
+          { label: 'Juros / multa', value: formatCurrencyBRL(valorJurosMulta) },
+          { label: 'Total rateado', value: formatCurrencyBRL(totalRateios), accent: Math.abs(totalRateios - valorLiquido) < 0.01 },
           { label: 'Parcelas', value: watchedValues.quantidadeParcelas || 1 }
         ]}
       >

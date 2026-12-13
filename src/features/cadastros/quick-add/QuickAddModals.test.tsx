@@ -54,7 +54,7 @@ describe('quick add modals', () => {
 
     fireEvent.change(screen.getByPlaceholderText(/Nome completo/i), { target: { value: '  Pessoa Teste  ' } });
     fireEvent.focus(screen.getByRole('combobox', { name: 'Tipo' }));
-    fireEvent.click(screen.getByRole('button', { name: /jur/i }));
+    fireEvent.click(screen.getByRole('option', { name: /jur/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar Cadastro' }));
 
     await waitFor(() =>
@@ -201,7 +201,7 @@ describe('quick add modals', () => {
 
     fireEvent.change(screen.getByPlaceholderText(/Pix Pessoal/i), { target: { value: '  Debito Teste  ' } });
     fireEvent.focus(screen.getByRole('combobox', { name: 'Tipo' }));
-    fireEvent.click(screen.getByRole('button', { name: /D.bito/i }));
+    fireEvent.click(screen.getByRole('option', { name: /D.bito/i }));
     // BUG-26: "é cartão" deriva do tipo, igual ao formulário completo (sem toggle livre).
     expect(screen.queryByRole('switch', { name: /cart.o de cr.dito/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('switch', { name: /Baixa autom.tica/i }));

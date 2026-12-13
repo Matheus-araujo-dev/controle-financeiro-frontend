@@ -91,5 +91,35 @@
         }
       ]
     }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/dashboard-estreito.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Painel com saldo, contas a pagar e a receber e pendências do mês"
+    },
+    {
+      "src": "/screenshots/contas-pagar-estreito.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Contas a pagar com filtros e totais"
+    },
+    {
+      "src": "/screenshots/dashboard-largo.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Painel financeiro no computador"
+    },
+    {
+      "src": "/screenshots/contas-pagar-largo.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Lista de contas a pagar no computador"
+    }
   ]
 }

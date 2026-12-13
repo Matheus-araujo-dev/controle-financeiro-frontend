@@ -12,8 +12,8 @@ export function DashboardSaldoPorConta({ contas }: Props) {
 
   return (
     <div className="flex flex-col gap-4 rounded-3xl border border-on-surface/5 bg-surface-container-low p-4 sm:p-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <div className="grid h-10 w-10 place-items-center rounded-xl border border-on-surface/5 bg-surface-container text-primary">
             <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>account_balance</span>
           </div>
@@ -22,7 +22,7 @@ export function DashboardSaldoPorConta({ contas }: Props) {
             <p className="font-headline text-base font-bold text-on-surface">Contas bancárias</p>
           </div>
         </div>
-        <span className={`text-sm font-bold tabular-nums ${saldoTotal >= 0 ? 'text-primary' : 'text-error'}`}>
+        <span className={`whitespace-nowrap text-sm font-bold tabular-nums ${saldoTotal >= 0 ? 'text-primary' : 'text-error'}`}>
           {formatCurrencyBRL(saldoTotal)}
         </span>
       </div>
@@ -53,7 +53,7 @@ export function DashboardSaldoPorConta({ contas }: Props) {
                   <p className="truncate text-sm font-semibold text-on-surface">{conta.nome}</p>
                   <p className="text-xs text-on-surface-variant">{conta.banco}</p>
                 </div>
-                <span className={`shrink-0 text-sm font-bold tabular-nums ${isPositive ? 'text-primary' : 'text-error'}`}>
+                <span className={`shrink-0 whitespace-nowrap text-sm font-bold tabular-nums ${isPositive ? 'text-primary' : 'text-error'}`}>
                   {formatCurrencyBRL(conta.saldoAtual)}
                 </span>
               </li>

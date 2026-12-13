@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { DateInput } from '../../components/forms/DateInput';
 import { Button } from '../../components/ui/Button';
 import { PageState } from '../../components/states/PageState';
 import { apiKeysApi } from '../../services/http/api-keys-api';
@@ -147,8 +148,7 @@ export function ApiKeysPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-headline text-2xl font-bold text-on-surface">Chaves de API</h1>
-        <p className="mt-1 max-w-2xl text-sm text-on-surface-variant">
+        <p className="max-w-2xl text-sm text-on-surface-variant">
           Chaves de API permitem que agentes e automações operem o sistema em nome do seu espaço.
           Somente administradores do espaço podem criar, listar e revogar chaves.
         </p>
@@ -214,19 +214,15 @@ export function ApiKeysPage() {
             <label htmlFor="api-key-expiracao" className="mb-1 block text-sm font-medium text-on-surface">
               Expiração (opcional)
             </label>
-            <input
+            <DateInput
               id="api-key-expiracao"
-              type="date"
               value={expiracao}
               min={limites.min}
               max={limites.max}
-              aria-invalid={erroExpiracao ? true : undefined}
-              aria-describedby="api-key-expiracao-ajuda"
-              onChange={(e) => { setExpiracao(e.target.value); setErroExpiracao(null); }}
-              className="rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50"
+              onChange={(valor) => { setExpiracao(valor); setErroExpiracao(null); }}
             />
             <p id="api-key-expiracao-ajuda" className="mt-1 text-xs text-on-surface-variant">
-              Se não informar, a chave {validadeDescricao}. A validade é de no máximo 1 ano.
+              {expiracao ? `A chave ${validadeDescricao}.` : `Se não informar, a chave ${validadeDescricao}.`} A validade é de no máximo 1 ano.
             </p>
             {erroExpiracao ? (
               <p role="alert" className="mt-1 text-xs text-error">{erroExpiracao}</p>

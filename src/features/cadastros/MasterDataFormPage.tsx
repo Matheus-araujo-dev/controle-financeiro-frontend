@@ -579,7 +579,7 @@ export function MasterDataFormPage({
               return (
                 <BankIconPicker
                   value={controlledField.value as string | null | undefined}
-                  onChange={controlledField.onChange}
+                  onChange={(next) => controlledField.onChange(next || null)}
                 />
               );
             }
@@ -588,7 +588,7 @@ export function MasterDataFormPage({
               return (
                 <ColorPicker
                   value={controlledField.value as string | null | undefined}
-                  onChange={controlledField.onChange}
+                  onChange={(next) => controlledField.onChange(next || null)}
                 />
               );
             }
@@ -604,7 +604,7 @@ export function MasterDataFormPage({
   if (loading) return <PageState state="loading" title="Carregando cadastro..." />;
   if (loadError) return <PageState state="error" title="Falha ao carregar cadastro" subtitle={loadError} />;
 
-  const summaryTitle = getSummaryTitle(watchedValues, id ? config.singularTitle : config.createLabel ?? `Novo ${config.singularTitle.toLowerCase()}`);
+  const summaryTitle = getSummaryTitle(watchedValues, id ? config.singularTitle : config.createLabel ?? 'Novo cadastro');
   const ativoValue = typeof watchedValues.ativo === 'boolean' ? (watchedValues.ativo ? 'Ativo' : 'Inativo') : 'Pronto';
 
   return (

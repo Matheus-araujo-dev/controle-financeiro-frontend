@@ -72,10 +72,10 @@ describe('QuickAddContaGerencialModal', () => {
     fireEvent.change(document.querySelector('input')!, { target: { value: 'Bônus' } });
 
     fireEvent.focus(screen.getByRole('combobox', { name: 'Conta pai' }));
-    fireEvent.click(await screen.findByRole('button', { name: /Moradia/ }));
+    fireEvent.click(await screen.findByRole('option', { name: /Moradia/ }));
 
     fireEvent.focus(screen.getByRole('combobox', { name: 'Natureza' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Receita' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Receita' }));
     await waitFor(() => expect(cadastrosApi.contasGerenciais.listar).toHaveBeenLastCalledWith(expect.objectContaining({ tipo: 'Receita' })));
 
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar Cadastro' }));

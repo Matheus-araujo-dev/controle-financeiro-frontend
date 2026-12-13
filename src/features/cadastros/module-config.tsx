@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { enumLabel, enumOptions, TIPO_FORMA_PAGAMENTO_LABELS, TIPO_PESSOA_LABELS } from '../../shared/enum-labels';
 import type { TableColumnsType } from '../../components/data/AppDataTable';
 import type { ZodType } from 'zod';
 import {
@@ -129,9 +130,12 @@ export type MasterDataModuleConfig<
   key: string;
   title: string;
   singularTitle: string;
+  /** Rótulo de criação com o gênero certo ("Nova pessoa", "Novo cartão"); sem ele, "Novo cadastro" (UX-W-27). */
   createLabel?: string;
   routeBase: string;
   emptyMessage: string;
+  /** Orientação do estado vazio: para que serve o cadastro (UX-W-18). */
+  emptyDescription?: string;
   columns: TableColumnsType<TSummary>;
   filters: FilterFieldConfig<TFilters>[];
   fields: FormFieldConfig<TPayload>[];
@@ -160,19 +164,13 @@ const yesNoOptions: SelectOption[] = [
   { label: 'Não', value: false }
 ];
 
-const pessoaTipoOptions: SelectOption[] = [
-  { label: 'Física', value: 'Fisica' },
-  { label: 'Jurídica', value: 'Juridica' }
-];
+const pessoaTipoOptions: SelectOption[] = enumOptions(TIPO_PESSOA_LABELS);
 
-const formaPagamentoTipoOptions: SelectOption[] = [
-  { label: 'Dinheiro', value: 'Dinheiro' },
-  { label: 'Pix', value: 'Pix' },
-  { label: 'Boleto', value: 'Boleto' },
-  { label: 'Transferência', value: 'Transferencia' },
-  { label: 'Débito', value: 'Debito' },
-  { label: 'Crédito', value: 'Credito' },
-  { label: 'Outro', value: 'Outro' }
+const formaPagamentoTipoOptions: SelectOption[] = enumOptions(TIPO_FORMA_PAGAMENTO_LABELS);
+
+const usoContaGerencialOptions: SelectOption[] = [
+  { label: 'Lançável', value: true },
+  { label: 'Estrutural', value: false }
 ];
 
 const contaGerencialTipoOptions: SelectOption[] = [
@@ -278,9 +276,10 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
   createLabel: 'Nova pessoa',
   routeBase: '/pessoas',
   emptyMessage: 'Nenhuma pessoa cadastrada.',
+  emptyDescription: 'Cadastre quem paga e quem recebe: membros da família, lojas, empregadores.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
-    { title: 'Tipo', dataIndex: 'tipoPessoa', key: 'tipoPessoa', mobileRole: 'subtitle' },
+    { title: 'Tipo', dataIndex: 'tipoPessoa', key: 'tipoPessoa', mobileRole: 'subtitle', render: (value: string) => enumLabel(TIPO_PESSOA_LABELS, value) },
     { title: 'Documento', dataIndex: 'cpfCnpj', key: 'cpfCnpj', render: (value) => (value ? applyCpfCnpjMask(String(value)) : '-') },
     { title: 'Contato', dataIndex: 'email', key: 'email', render: (value) => value ?? '-' },
     { title: 'Status', dataIndex: 'ativo', key: 'ativo', mobileRole: 'status', render: (_, record) => renderStatusTag(record.ativo) }
@@ -295,7 +294,7 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
   ],
   exportColumns: [
     { header: 'Nome', value: (p: PessoaResumo) => p.nome },
-    { header: 'Tipo', value: (p: PessoaResumo) => p.tipoPessoa },
+    { header: 'Tipo', value: (p: PessoaResumo) => p.tipoPessoa && enumLabel(TIPO_PESSOA_LABELS, p.tipoPessoa) },
     { header: 'Documento', value: (p: PessoaResumo) => (p.cpfCnpj ? applyCpfCnpjMask(p.cpfCnpj) : '') },
     { header: 'E-mail', value: (p: PessoaResumo) => p.email ?? '' },
     { header: 'Telefone', value: (p: PessoaResumo) => p.telefone ?? '' },
@@ -404,9 +403,10 @@ export const formasPagamentoModuleConfig: MasterDataModuleConfig<
   createLabel: 'Nova forma de pagamento',
   routeBase: '/formas-pagamento',
   emptyMessage: 'Nenhuma forma de pagamento cadastrada.',
+  emptyDescription: 'Pix, boleto, cartão: cada conta a pagar ou a receber usa uma forma de pagamento.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
-    { title: 'Tipo', dataIndex: 'tipo', key: 'tipo', mobileRole: 'subtitle' },
+    { title: 'Tipo', dataIndex: 'tipo', key: 'tipo', mobileRole: 'subtitle', render: (value: string) => enumLabel(TIPO_FORMA_PAGAMENTO_LABELS, value) },
     { title: 'Cartão', dataIndex: 'ehCartao', key: 'ehCartao', render: (_, record) => renderBooleanTag(record.ehCartao, 'Sim', 'Não') },
     {
       title: 'Baixa automática',
@@ -457,7 +457,7 @@ export const formasPagamentoModuleConfig: MasterDataModuleConfig<
   }),
   exportColumns: [
     { header: 'Nome', value: (r: FormaPagamentoResumo) => r.nome },
-    { header: 'Tipo', value: (r: FormaPagamentoResumo) => r.tipo },
+    { header: 'Tipo', value: (r: FormaPagamentoResumo) => enumLabel(TIPO_FORMA_PAGAMENTO_LABELS, r.tipo) },
     { header: 'É cartão', value: (r: FormaPagamentoResumo) => (r.ehCartao ? 'Sim' : 'Não') },
     { header: 'Baixa automática', value: (r: FormaPagamentoResumo) => (r.baixarAutomaticamente ? 'Sim' : 'Não') },
     { header: 'Status', value: (r: FormaPagamentoResumo) => (r.ativo ? 'Ativo' : 'Inativo') }
@@ -485,6 +485,7 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
   createLabel: 'Nova conta bancária',
   routeBase: '/contas-bancarias',
   emptyMessage: 'Nenhuma conta bancária cadastrada.',
+  emptyDescription: 'Cadastre as contas de onde saem e para onde vão os pagamentos.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Banco', dataIndex: 'banco', key: 'banco', mobileRole: 'subtitle' },
@@ -593,6 +594,7 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
   createLabel: 'Novo cartão',
   routeBase: '/cartoes',
   emptyMessage: 'Nenhum cartão cadastrado.',
+  emptyDescription: 'Cadastre os cartões de crédito para controlar faturas e parcelas.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Bandeira', dataIndex: 'bandeira', key: 'bandeira', mobileRole: 'subtitle' },
@@ -744,6 +746,7 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
   createLabel: 'Nova conta gerencial',
   routeBase: '/contas-gerenciais',
   emptyMessage: 'Nenhuma conta gerencial cadastrada.',
+  emptyDescription: 'As categorias que organizam despesas e receitas nos relatórios. O dashboard oferece um plano padrão pronto.',
   columns: [
     { title: 'Código', dataIndex: 'codigo', key: 'codigo', mobileRole: 'subtitle', render: (value) => value ?? '-' },
     { title: 'Descrição', dataIndex: 'descricao', key: 'descricao', mobileRole: 'title' },
@@ -771,7 +774,7 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
     { name: 'tipos', label: 'Tipo', kind: 'multiselect', options: contaGerencialTipoOptions },
     { name: 'contaPai', label: 'Conta pai', kind: 'text' },
     { name: 'membroPadrao', label: 'Membro padrão', kind: 'text' },
-    { name: 'aceitaLancamentos', label: 'Uso', kind: 'multiselect', options: yesNoOptions },
+    { name: 'aceitaLancamentos', label: 'Uso', kind: 'multiselect', options: usoContaGerencialOptions },
     { name: 'ehPadraoRecebimentoFaturaCartao', label: 'Receb. fatura', kind: 'multiselect', options: yesNoOptions },
     { name: 'ativo', label: 'Status', kind: 'multiselect', options: statusOptions }
   ],

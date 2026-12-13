@@ -31,3 +31,24 @@ describe('formatCompactCurrency (UX-W-10)', () => {
     expect(formatCompactCurrency(-2000000)).toMatch(/^-R\$ 2 mi$/);
   });
 });
+
+describe('formatForeignCurrency (UX-W-28)', () => {
+  it('formata na moeda de origem, não em R$', async () => {
+    const { formatForeignCurrency } = await import('./format');
+    expect(formatForeignCurrency(12.5, 'USD')).toMatch(/US\$\s?12,50/);
+    expect(formatForeignCurrency(10, 'EUR')).toMatch(/€\s?10,00/);
+  });
+
+  it('código desconhecido mostra o número com o código', async () => {
+    const { formatForeignCurrency } = await import('./format');
+    expect(formatForeignCurrency(3, 'XYZ1')).toBe('3,00 XYZ1');
+  });
+});
+
+describe('formatDateTimeBrasilia (UX-W-28)', () => {
+  it('mostra no fuso de Brasília e indica o fuso', async () => {
+    const { formatDateTimeBrasilia } = await import('./format');
+    expect(formatDateTimeBrasilia('2026-12-09T12:00:00Z')).toBe('09/12/2026, 09:00 (horário de Brasília)');
+    expect(formatDateTimeBrasilia(null)).toBe('—');
+  });
+});

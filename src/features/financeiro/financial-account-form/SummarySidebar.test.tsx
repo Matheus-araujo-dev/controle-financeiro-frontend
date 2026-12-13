@@ -216,9 +216,9 @@ describe('SummarySidebar', () => {
       savedOrigins: { ehRecorrente: true },
     });
     await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
-    expect(screen.getByText(/Cancelar lancamento recorrente/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Nao, manter recorrencia/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Sim, pausar recorrencia/i })).toBeInTheDocument();
+    expect(screen.getByText(/Cancelar lançamento recorrente/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Não, manter recorrência/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sim, pausar recorrência/i })).toBeInTheDocument();
   });
 
   it('calls cancelar with pausarRecorrenciaRelacionada=false from RecorrenciaCancelDialog', async () => {
@@ -231,7 +231,7 @@ describe('SummarySidebar', () => {
       cancelar,
     });
     await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
-    await userEvent.click(screen.getByRole('button', { name: /Nao, manter recorrencia/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Não, manter recorrência/i }));
     await waitFor(() => expect(cancelar).toHaveBeenCalledWith({ pausarRecorrenciaRelacionada: false }));
   });
 
@@ -245,7 +245,7 @@ describe('SummarySidebar', () => {
       cancelar,
     });
     await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
-    await userEvent.click(screen.getByRole('button', { name: /Sim, pausar recorrencia/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Sim, pausar recorrência/i }));
     await waitFor(() => expect(cancelar).toHaveBeenCalledWith({ pausarRecorrenciaRelacionada: true }));
   });
 
@@ -257,7 +257,7 @@ describe('SummarySidebar', () => {
       savedOrigins: { ehRecorrente: false },
     });
     await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
-    expect(screen.queryByText(/Cancelar lancamento recorrente/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cancelar lançamento recorrente/i)).not.toBeInTheDocument();
     expect(screen.getByText('Confirmar Cancelamento')).toBeInTheDocument();
   });
 
@@ -276,7 +276,7 @@ describe('SummarySidebar', () => {
     await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
     await userEvent.click(screen.getByRole('button', { name: /Sim, cancelar planejamento/i }));
     expect(cancelar).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole('button', { name: /Sim, pausar recorrencia/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Sim, pausar recorrência/i }));
     expect(cancelar).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: /Cancelar em cascata/i }));
     await waitFor(() =>
@@ -323,7 +323,7 @@ describe('SummarySidebar', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
     expect(screen.getByText(/Cancelar titulo originado de compra planejada/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Nao, manter planejamento/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Não, manter planejamento/i })).toBeInTheDocument();
   });
 
   it('calls cancelar with cancelarPlanejamentoRelacionado=false from PlannedPurchaseCancelDialog', async () => {
@@ -336,7 +336,7 @@ describe('SummarySidebar', () => {
       cancelar,
     });
     await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
-    await userEvent.click(screen.getByRole('button', { name: /Nao, manter planejamento/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Não, manter planejamento/i }));
     await waitFor(() => expect(cancelar).toHaveBeenCalledWith({ cancelarPlanejamentoRelacionado: false }));
   });
 

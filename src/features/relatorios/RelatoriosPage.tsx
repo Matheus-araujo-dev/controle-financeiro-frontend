@@ -5,7 +5,7 @@ import { pickSingleSelection } from './report-data';
 import { useReportSearch } from './use-report-search';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { CHART_COLORS, chartAxisTick, chartTooltipLabelStyle, chartTooltipStyle } from './chart-theme';
-import { formatCompactCurrency, formatSignedPercent } from '../../shared/format';
+import { formatCompactCurrency, formatPercent, formatSignedPercent } from '../../shared/format';
 import { Button } from '../../components/ui/Button';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
@@ -1128,7 +1128,7 @@ export function RelatoriosPage() {
                           <span className="text-sm font-semibold text-on-surface">{item.descricao}</span>
                           <div className="text-right">
                             <span className="text-sm font-bold text-error">{formatCurrencyBRL(item.valorTotal)}</span>
-                            <span className="ml-2 text-xs text-on-surface-variant">{pct.toFixed(1)}%</span>
+                            <span className="ml-2 text-xs text-on-surface-variant">{formatPercent(pct)}</span>
                           </div>
                         </div>
                         <div className="h-2 overflow-hidden rounded-full bg-on-surface/5">

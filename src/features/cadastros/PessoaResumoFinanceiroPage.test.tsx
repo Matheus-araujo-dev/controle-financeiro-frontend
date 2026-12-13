@@ -42,17 +42,17 @@ describe('PessoaResumoFinanceiroPage (API-13)', () => {
     vi.mocked(pessoasApi.obterResumoFinanceiro).mockResolvedValue(resumo);
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: 'Resumo financeiro — Mercado Central' })).toBeInTheDocument();
+    expect(await screen.findByText('Mercado Central')).toBeInTheDocument();
     expect(screen.getAllByText('A pagar').length).toBeGreaterThan(0);
     expect(screen.getAllByText('A receber').length).toBeGreaterThan(0);
-    expect(screen.getByText(/3 conta\(s\) em que a pessoa é recebedora/)).toBeInTheDocument();
+    expect(screen.getByText(/3 contas em que a pessoa é recebedora/)).toBeInTheDocument();
   });
 
   it('não mostra travessão solto quando o nome vem vazio', async () => {
     vi.mocked(pessoasApi.obterResumoFinanceiro).mockResolvedValue({ ...resumo, nome: '' });
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: 'Resumo financeiro' })).toBeInTheDocument();
+    expect(await screen.findByText('Pessoa sem nome')).toBeInTheDocument();
     expect(screen.queryByText(/Resumo financeiro —/)).not.toBeInTheDocument();
   });
 });

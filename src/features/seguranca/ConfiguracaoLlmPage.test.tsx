@@ -57,7 +57,8 @@ describe('ConfiguracaoLlmPage', () => {
 
     renderPage();
 
-    expect(await screen.findByRole('heading', { name: 'Configuração da LLM' })).toBeInTheDocument();
+    expect(await screen.findByText(/Define qual provedor de IA/)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(screen.getByText('salva neste espaço (prevalece sobre o padrão do servidor)')).toBeInTheDocument();
     expect(screen.getByText(/termina em ••••abcd/)).toBeInTheDocument();
     expect(screen.getByDisplayValue('claude-haiku-4-5-20251001')).toBeInTheDocument();

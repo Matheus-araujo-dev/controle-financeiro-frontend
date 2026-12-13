@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
+import { enumLabel, NATUREZA_MOVIMENTACAO_LABELS } from '../../shared/enum-labels';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeftOutlined, CreditCardOutlined, DollarCircleOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import { PageState } from '../../components/states/PageState';
@@ -10,10 +11,7 @@ import { formatDateBR } from '../../shared/date';
 import type { ContaPagarDetalhe, ContaReceberDetalhe, MovimentacaoDetalhe } from '../../types/financeiro';
 
 function naturezaLabel(natureza: string) {
-  if (natureza === 'Realizada') return 'Realizada';
-  if (natureza === 'Prevista') return 'Prevista';
-  if (natureza === 'Economica') return 'Econômica';
-  return natureza;
+  return enumLabel(NATUREZA_MOVIMENTACAO_LABELS, natureza);
 }
 
 function originInfo(mov: MovimentacaoDetalhe): { icon: React.ReactNode; label: string; route: string } | null {
@@ -200,7 +198,7 @@ export function MovimentacaoDetailPage() {
                 <div className="space-y-0">
                   <OrigemInfoRow
                     label="Responsável"
-                    value={mov.contaPagarId ? (origemConta as ContaPagarDetalhe).pagadorNome : (origemConta as ContaReceberDetalhe).pagadorNome}
+                    value={mov.contaPagarId ? (origemConta as ContaPagarDetalhe).pagadorNome : (origemConta as ContaReceberDetalhe).recebedorNome}
                   />
                   <OrigemInfoRow
                     label={mov.contaPagarId ? 'Recebedor' : 'Pagador'}

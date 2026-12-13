@@ -28,6 +28,8 @@ import { formatCurrencyBRL } from '../../../shared/currency';
 import { printDashboard } from '../../../shared/export/printDashboard';
 import { formatMonthYearBR, todayIso } from '../../../shared/date';
 import { InlineError } from '../../../components/states/InlineError';
+import { anomaliesSummary, cashPulseSummary } from '../dashboard-summaries';
+import { DashboardPrimeirosPassos } from '../components/DashboardPrimeirosPassos';
 
 // Calculado a cada uso (não no carregamento do módulo): um PWA aberto na virada do mês
 // precisa passar a considerar o mês novo, e no fuso de Brasília (BUG-50).
@@ -149,6 +151,9 @@ export function DashboardPage() {
   return (
     <>
       <div className="flex flex-col gap-3 md:gap-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="empty:hidden max-md:order-1">
+          <DashboardPrimeirosPassos />
+        </div>
         <div className="flex items-center gap-2 max-md:order-1 md:flex-wrap md:justify-end md:gap-3">
           {contaBancariaOptions.length > 0 && (
             <div className="min-w-0 flex-1 md:w-[220px] md:flex-none md:shrink-0">
@@ -285,7 +290,7 @@ export function DashboardPage() {
         <DashboardCollapsibleSection
           title="Alertas de cobranças"
           icon="policy"
-          summary={totalSinaisCobranca === undefined ? undefined : totalSinaisCobranca === 0 ? 'Nenhum sinal' : `${totalSinaisCobranca} sinal(is)`}
+          summary={anomaliesSummary(totalSinaisCobranca)}
           className="max-md:order-9"
         >
           <DashboardAnomalies data={anomalies.data} referenceMonth={referenceMonth} loading={anomalies.isFetching} error={anomalies.isError} onRetry={() => void anomalies.refetch()} />
@@ -295,7 +300,7 @@ export function DashboardPage() {
           <DashboardCollapsibleSection
             title="Cash Pulse"
             icon="bar_chart"
-            summary={(cashFlow?.itens ?? []).length === 0 ? undefined : diasCriticos > 0 ? `${diasCriticos} dias críticos` : 'Saudável'}
+            summary={cashPulseSummary((cashFlow?.itens ?? []).length, diasCriticos)}
             className="max-md:order-9"
           >
             <DashboardCashPulse items={cashFlow?.itens ?? []} />
@@ -308,7 +313,8 @@ export function DashboardPage() {
           >
             <DashboardOperationalAgenda items={summary?.contasAVencer ?? []} referenceMonth={referenceMonth} />
           </DashboardCollapsibleSection>
-          <div className="max-md:order-4 md:contents">
+          {/* Linha inteira: antes ficava sozinha numa coluna, com 2/3 da linha vazios. */}
+          <div className="max-md:order-4 md:col-span-2 lg:col-span-3">
             <DashboardPendingActions
               vencidas={summary?.contasVencidas ?? []}
               aVencer={summary?.contasAVencer ?? []}

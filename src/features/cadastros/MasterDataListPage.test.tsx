@@ -197,7 +197,7 @@ describe('MasterDataListPage', () => {
     );
 
     expect(await screen.findByText('Falha ao carregar dados')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Nova forma' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Novo cadastro' })).toBeInTheDocument();
   });
 
   it('reloads data when the module config changes', async () => {
