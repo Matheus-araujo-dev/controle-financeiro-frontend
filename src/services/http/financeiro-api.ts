@@ -22,6 +22,7 @@ import type {
   CancelarContaPagarPayload,
   CancelarContaReceberPayload,
   CriarReembolsoPayload,
+  CancelarReembolsoResponse,
   CriarReembolsoResponse,
   MovimentacaoDetalhe,
   MovimentacaoFilters,
@@ -153,7 +154,9 @@ export const financeiroApi = {
     },
   },
   reembolsos: {
-    criar: (payload: CriarReembolsoPayload) => post<CriarReembolsoResponse>('/reembolsos/contas-pagar', payload)
+    criar: (payload: CriarReembolsoPayload) => post<CriarReembolsoResponse>('/reembolsos/contas-pagar', payload),
+    // PRD-02: cancela as contas a receber do reembolso e libera a conta de origem para um novo.
+    cancelar: (grupoReembolsoId: string) => post<CancelarReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/cancelar`)
   },
   transferencias: {
     listar: (params: TransferenciaFilters) =>

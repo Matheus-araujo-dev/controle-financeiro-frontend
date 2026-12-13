@@ -56,6 +56,7 @@ function makeMockForm(overrides: Partial<Record<string, unknown>> = {}): Financi
     propagarParaVinculada: vi.fn().mockResolvedValue(undefined),
     salvarSemPropagar: vi.fn().mockResolvedValue(undefined),
     dismissPropagation: vi.fn(),
+    cancelarReembolso: vi.fn().mockResolvedValue(undefined),
     control: {} as never,
     handleSubmit: vi.fn() as never,
     errors: {} as never,
@@ -526,6 +527,34 @@ describe('SummarySidebar', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: /Só este lançamento/i }));
     expect(salvarSemPropagar).toHaveBeenCalled();
+  });
+
+  const grupoAtivo = {
+    grupoReembolsoId: 'gr1',
+    contas: [{ id: 'cr1', tipo: 'Receber', descricao: 'Reembolso', valorLiquido: 50, numeroParcela: 1, quantidadeParcelas: 1, statusCodigo: 'PENDENTE', statusNome: 'Pendente', pessoaNome: 'Alice' }]
+  };
+
+  it('oferece "Cancelar reembolso" com confirmação e chama a ação do formulário (PRD-02)', async () => {
+    const cancelarReembolso = vi.fn().mockResolvedValue(undefined);
+    renderSidebar({ id: 'c1', detailStatus: 'PENDENTE', grupoReembolsoId: 'gr1', grupoReembolso: grupoAtivo, cancelarReembolso });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar reembolso' }));
+    expect(await screen.findByText(/As contas a receber do reembolso serão canceladas/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, cancelar reembolso' }));
+    await waitFor(() => expect(cancelarReembolso).toHaveBeenCalled());
+  });
+
+  it('com o reembolso todo cancelado, volta a oferecer "Gerar Reembolso" e não "Cancelar reembolso" (PRD-02)', () => {
+    const cancelado = { ...grupoAtivo, contas: grupoAtivo.contas.map((c) => ({ ...c, statusCodigo: 'CANCELADA', statusNome: 'Cancelada' })) };
+    renderSidebar({ id: 'c1', detailStatus: 'PENDENTE', isPagar: true, grupoReembolsoId: 'gr1', grupoReembolso: cancelado });
+    expect(screen.queryByRole('button', { name: 'Cancelar reembolso' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Gerar Reembolso/ })).toBeInTheDocument();
+  });
+
+  it('não oferece cancelar reembolso que já tem recebimento', () => {
+    const recebido = { ...grupoAtivo, contas: grupoAtivo.contas.map((c) => ({ ...c, statusCodigo: 'LIQUIDADA', statusNome: 'Recebida' })) };
+    renderSidebar({ id: 'c1', detailStatus: 'PENDENTE', grupoReembolsoId: 'gr1', grupoReembolso: recebido });
+    expect(screen.queryByRole('button', { name: 'Cancelar reembolso' })).not.toBeInTheDocument();
   });
 
   it('shows RecorrenciaEscopoDialog when pendingValues is set', () => {

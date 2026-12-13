@@ -7,6 +7,7 @@ import { AppDataTable, type AppTableChange } from '../../components/data/AppData
 import { ComboBox } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
 import { StatusBadge, type StatusTone } from '../../components/data/StatusBadge';
+import { loadAllItems } from '../../shared/load-all-pages';
 import { pluralize } from '../../shared/format';
 import { PageState } from '../../components/states/PageState';
 import { Button } from '../../components/ui/Button';
@@ -66,6 +67,7 @@ function signedItemValue(item: Pick<FaturaItem, 'valorLiquido' | 'ehEstorno'>) {
 function accountStatusBadgeTone(statusCodigo: string): StatusTone {
   if (statusCodigo === 'LIQUIDADA') return 'success';
   if (statusCodigo === 'VENCIDA') return 'danger';
+  if (statusCodigo === 'CANCELADA') return 'neutral';
   return 'warning';
 }
 
@@ -260,8 +262,8 @@ export function FaturaDetailPage() {
 
   async function fetchAllItems(): Promise<FaturaItem[]> {
     if (!id) return [];
-    const result = await financeiroApi.faturas.listarItens(id, { page: 1, pageSize: 1000 });
-    return result.items;
+    // 1000 é o máximo que o backend aceita por página; faturas maiores vêm em várias páginas.
+    return loadAllItems((page) => financeiroApi.faturas.listarItens(id, { page, pageSize: 1000 }));
   }
 
   async function handleXlsxExport() {
@@ -522,9 +524,10 @@ export function FaturaDetailPage() {
               mobileRole: 'title',
               render: (value, record) => (
                 <div>
-                  <p className={`font-bold ${record.ehEstorno ? 'text-primary' : 'text-on-surface'}`}>{String(value)}</p>
+                  {/* PRD-01: compra cancelada + linha de estorno (valor negativo) somam zero, como no total da fatura. */}
+                  <p className={`font-bold ${record.ehEstorno ? 'text-primary' : record.statusCodigo === 'CANCELADA' ? 'text-on-surface-variant line-through' : 'text-on-surface'}`}>{String(value)}</p>
                   <p className="text-xs text-on-surface-variant">
-                    {record.ehEstorno ? 'Crédito de estorno' : record.quantidadeParcelas > 1 ? 'Compra parcelada' : 'Lançamento avulso'}
+                    {record.ehEstorno ? 'Crédito de estorno' : record.statusCodigo === 'CANCELADA' ? 'Compra cancelada' : record.quantidadeParcelas > 1 ? 'Compra parcelada' : 'Lançamento avulso'}
                   </p>
                 </div>
               )

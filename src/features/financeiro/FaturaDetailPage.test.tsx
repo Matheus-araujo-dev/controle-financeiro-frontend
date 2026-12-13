@@ -57,6 +57,35 @@ describe('FaturaDetailPage', () => {
     } as never);
   });
 
+  it('mostra a compra cancelada e o estorno como par que soma zero (PRD-01)', async () => {
+    const base = { contaPagarId: 'cp-cancelada', recebedorNome: 'Loja', pagadorNome: null, dataCompra: '2026-04-05', numeroParcela: 1, quantidadeParcelas: 1 };
+    const itens = [
+      { ...base, descricao: 'Fone', valorLiquido: 250, statusCodigo: 'CANCELADA', ehEstorno: false },
+      { ...base, descricao: 'Estorno: Fone', valorLiquido: -250, statusCodigo: 'ESTORNO', ehEstorno: true }
+    ];
+    vi.mocked(cadastrosApi.contasBancarias.listar).mockResolvedValue({ items: [] } as never);
+    vi.mocked(financeiroApi.faturas.obterPorId).mockResolvedValue({
+      id: 'f1', cartaoNome: 'Visa', competencia: '2026-04', dataFechamento: '2026-04-10',
+      dataVencimento: '2026-04-20', valorTotal: 0, quantidadeItens: 2,
+      statusCodigo: 'ABERTA', statusNome: 'Aberta', itens
+    } as never);
+    vi.mocked(financeiroApi.faturas.listarItens).mockResolvedValue({ items: itens, page: 1, pageSize: 50, totalItems: 2, totalPages: 1 });
+    render(
+      <MemoryRouter initialEntries={['/faturas/f1']}>
+        <Routes>
+          <Route path="/faturas/:id" element={<FaturaDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: TestWrapper }
+    );
+    expect((await screen.findAllByText('Estorno: Fone')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Fone').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Cancelada').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Crédito de estorno').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Compra cancelada').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/-R\$\s?250,00/).length).toBeGreaterThan(0);
+  });
+
   it.each([false, true])('opens the payable account from an invoice item (refund: %s)', async (ehEstorno) => {
     const item = {
       contaPagarId: 'conta-original', descricao: ehEstorno ? 'Estorno: Compra' : 'Compra de tênis',

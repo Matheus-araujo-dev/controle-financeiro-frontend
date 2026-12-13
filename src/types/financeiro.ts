@@ -29,6 +29,8 @@ export type CriarReembolsoPayload = Omit<ApiContract<Api.CriarReembolsoContaPaga
 
 export type ReembolsoContaResumo = ApiContract<Api.ReembolsoContaResumo>;
 
+export type CancelarReembolsoResponse = ApiContract<Api.CancelarReembolsoResponse>;
+
 export type CriarReembolsoResponse = Omit<ApiContract<Api.CriarReembolsoContaPagarResponse>, 'contasReceber'> & {
   contasReceber: ReembolsoContaResumo[];
 };

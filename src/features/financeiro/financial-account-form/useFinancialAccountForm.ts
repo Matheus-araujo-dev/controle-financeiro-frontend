@@ -20,6 +20,9 @@ import { formatMonthYearBR, todayIso } from '../../../shared/date';
 import { extractCardInvoicePreview, type CardInvoicePreview } from './card-invoice';
 import type { CancelarContaPagarPayload, ContaPagarDetalhe, ContaReceberDetalhe, ContaVinculadaResumo, GrupoReembolsoInfo, GrupoPagadoresInfo } from '../../../types/financeiro';
 import type { DuplicateItemSummary } from '../financial-rules';
+import { financeiroApi } from '../../../services/http/financeiro-api';
+import { notify } from '../../../store/notification-store';
+import { pluralize } from '../../../shared/format';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR } from '../../../shared/date';
 
@@ -505,6 +508,26 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     }
   }, [id, config, navigate]);
 
+  /** PRD-02: cancela o reembolso desta conta (as contas a receber) e libera a conta para um novo. */
+  const cancelarReembolso = useCallback(async () => {
+    if (!grupoReembolsoId) return;
+    setActionLoading(true);
+    setErrorMessage(undefined);
+    try {
+      const resultado = await financeiroApi.reembolsos.cancelar(grupoReembolsoId);
+      setGrupoReembolsoId(null);
+      setGrupoReembolso(null);
+      notify('success', 'Reembolso cancelado',
+        resultado.contasReceberCanceladas > 0
+          ? `${pluralize(resultado.contasReceberCanceladas, 'conta a receber cancelada', 'contas a receber canceladas')}.`
+          : undefined);
+    } catch (error) {
+      setErrorMessage(getApiErrorMessage(error));
+    } finally {
+      setActionLoading(false);
+    }
+  }, [grupoReembolsoId]);
+
   const removerDaFatura = useCallback(async () => {
     if (!id || !config.removerDaFatura) return;
     setActionLoading(true);
@@ -666,6 +689,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     contaVinculada,
     grupoReembolsoId,
     grupoReembolso,
+    cancelarReembolso,
     grupoResponsaveisId,
     grupoResponsaveis,
     isPagar: config.tipo === 'pagar',

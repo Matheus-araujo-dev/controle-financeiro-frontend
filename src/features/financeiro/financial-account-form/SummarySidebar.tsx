@@ -305,6 +305,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
     contaVinculada,
     grupoReembolsoId,
     grupoReembolso,
+    cancelarReembolso,
     grupoResponsaveis,
     isPagar,
     pessoaOptions,
@@ -318,6 +319,12 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
   const submitBusy = isSubmitting || Boolean(saving);
   const showSubmitError = Boolean(errorMessage) && !submitBusy;
 
+  // PRD-02: com todas as contas a receber canceladas, a conta pode gerar outro reembolso; com
+  // alguma ativa e nenhuma recebida, o reembolso pode ser cancelado.
+  const contasDoReembolso = grupoReembolso?.contas ?? [];
+  const reembolsoTodoCancelado = contasDoReembolso.length > 0 && contasDoReembolso.every((c) => c.statusCodigo === 'CANCELADA');
+  const reembolsoCancelavel = !!grupoReembolsoId && !reembolsoTodoCancelado
+    && !contasDoReembolso.some((c) => c.statusCodigo === 'LIQUIDADA' || c.statusCodigo === 'PARCIAL');
   const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [reembolsoModalOpen, setReembolsoModalOpen] = useState(false);
   const [reembolsoResult, setReembolsoResult] = useState<CriarReembolsoResponse | null>(null);
@@ -489,7 +496,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-base text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>receipt_long</span>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-secondary">Reembolso Gerado</span>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-secondary">{reembolsoTodoCancelado ? 'Reembolso cancelado' : 'Reembolso Gerado'}</span>
                 </div>
                 <span className="text-[10px] font-bold text-secondary/70">{grupoReembolso.contas.length} conta{grupoReembolso.contas.length !== 1 ? 's' : ''}</span>
               </div>
@@ -514,6 +521,23 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
               <p className="text-xs text-secondary/70 font-semibold text-right">
                 Total: {formatCurrencyBRL(grupoReembolso.contas.reduce((s, c) => s + c.valorLiquido, 0))}
               </p>
+              {reembolsoCancelavel ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full"
+                  disabled={actionLoading}
+                  onClick={() => setConfirm({
+                    title: 'Cancelar reembolso',
+                    message: 'As contas a receber do reembolso serão canceladas e esta conta fica livre para gerar um novo reembolso.',
+                    confirmLabel: 'Sim, cancelar reembolso',
+                    tone: 'danger',
+                    onConfirm: () => void cancelarReembolso()
+                  })}
+                >
+                  Cancelar reembolso
+                </Button>
+              ) : null}
             </div>
           ) : null}
 
@@ -544,7 +568,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
 
           <div className="flex flex-col gap-3">
             {/* Botão "Gerar Reembolso" — só para ContasPagar sem reembolso existente */}
-            {isPagar && id && !grupoReembolsoId && !reembolsoResult &&
+            {isPagar && id && (!grupoReembolsoId || reembolsoTodoCancelado) && !reembolsoResult &&
               (detailStatus === 'PENDENTE' || detailStatus === 'VENCIDA' || detailStatus === 'EM_FATURA' || detailStatus === 'LIQUIDADA') ? (
               <Button
                 type="button"
