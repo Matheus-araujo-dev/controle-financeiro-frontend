@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { usePessoasOptions, useContasBancariasOptions } from '../../hooks/useCadastroOptions';
 import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery } from '@tanstack/react-query';
@@ -31,10 +32,9 @@ import {
   SelectFilter,
   SummaryCard
 } from '../../components/layout';
-import { cadastrosApi } from '../../services/http/cadastros-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
-import { formatDateBR } from '../../shared/date';
+import { currentMonthIso, formatDateBR, monthRange } from '../../shared/date';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
@@ -100,16 +100,13 @@ function getMovementDescriptor(item: MovimentacaoResumo) {
 }
 
 function getDefaultMovimentacaoFilters(): MovimentacaoFilters {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const lastDay = new Date(year, now.getMonth() + 1, 0).getDate();
+  const { start, end } = monthRange(currentMonthIso());
   return {
     page: 1,
     pageSize: 50,
     search: '',
-    dataInicial: `${year}-${month}-01`,
-    dataFinal: `${year}-${month}-${String(lastDay).padStart(2, '0')}`,
+    dataInicial: start,
+    dataFinal: end,
     sortBy: 'dataMovimentacao',
     sortDirection: 'Desc',
     contaBancariaIds: undefined,
@@ -152,21 +149,13 @@ export function MovimentacoesPage() {
     placeholderData: (prev) => prev
   });
 
-  const { data: contasBancariasData } = useQuery({
-    queryKey: ['contas-bancarias', 'options'],
-    queryFn: () => cadastrosApi.contasBancarias.listar({ page: 1, pageSize: 100, search: '', ativo: true }),
-    staleTime: 5 * 60_000
-  });
+  const { data: contasBancariasData } = useContasBancariasOptions();
   const contaBancariaOptions: FilterOption[] = (contasBancariasData?.items ?? []).map((item) => ({
     label: `${item.nome} - ${item.banco}`,
     value: item.id
   }));
 
-  const { data: pessoasData } = useQuery({
-    queryKey: ['pessoas', 'options'],
-    queryFn: () => cadastrosApi.pessoas.listar({ page: 1, pageSize: 500, search: '', ativo: true }),
-    staleTime: 5 * 60_000
-  });
+  const { data: pessoasData } = usePessoasOptions();
   const responsavelOptions: FilterOption[] = (pessoasData?.items ?? []).map((item) => ({
     label: item.nome,
     value: item.id

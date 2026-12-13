@@ -72,6 +72,7 @@ describe('anexosApi', () => {
         href: '',
         download: '',
         click: clickSpy,
+        remove: vi.fn(),
         style: {}
       } as unknown as HTMLAnchorElement);
 
@@ -80,7 +81,8 @@ describe('anexosApi', () => {
       expect(apiClient.get).toHaveBeenCalledWith('/anexos/anexo-1/conteudo', { responseType: 'blob' });
       expect(createObjectURL).toHaveBeenCalledWith(blob);
       expect(clickSpy).toHaveBeenCalled();
-      expect(revokeObjectURL).toHaveBeenCalledWith('blob:http://localhost/fake-url');
+      // Revogar no mesmo tick cancela o download no Safari/iOS (R2-FE-19): fica para depois.
+      expect(revokeObjectURL).not.toHaveBeenCalled();
 
       appendSpy.mockRestore();
       removeSpy.mockRestore();

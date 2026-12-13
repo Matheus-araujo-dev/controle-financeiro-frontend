@@ -427,7 +427,22 @@ describe('AppLayout', () => {
     await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
     await waitFor(() => expect(useAuthStore.getState().currentUser).toBeNull());
-    expect(isLogoutPendente()).toBe(false);
+    await waitFor(() => expect(isLogoutPendente()).toBe(false));
+  });
+
+  it('sai na hora, sem esperar a resposta do servidor (R2-FE-23)', async () => {
+    setUser();
+    let confirmar: (ok: boolean) => void = () => {};
+    mockLogoutSession.mockReturnValueOnce(new Promise<boolean>((resolve) => { confirmar = resolve; }));
+    renderLayout();
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    // A requisição ainda está pendente e o usuário já saiu, com a renovação bloqueada.
+    expect(useAuthStore.getState().currentUser).toBeNull();
+    expect(mockNavigate).toHaveBeenCalledWith('/login', { replace: true });
+    expect(isLogoutPendente()).toBe(true);
+    confirmar(true);
+    await waitFor(() => expect(isLogoutPendente()).toBe(false));
   });
 
   it('sem convites recebidos, o shell não mostra o aviso (SEG-22)', async () => {

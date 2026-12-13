@@ -8,11 +8,9 @@ import { getApiErrorMessage } from '../../services/http/api-error';
 import { notify } from '../../store/notification-store';
 import type { FechamentoMensalItem } from '../../types/fechamento';
 import { formatCurrencyBRL } from '../../shared/currency';
+import { currentMonthIso } from '../../shared/date';
 
-function getCurrentMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-}
+const getCurrentMonth = currentMonthIso;
 const money = formatCurrencyBRL;
 
 function ChecklistRow({ item }: { item: FechamentoMensalItem }) {

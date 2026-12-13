@@ -4,7 +4,9 @@ import type { AuthUser } from '../types/auth';
 
 const scope = (user: AuthUser | null) => JSON.stringify([user?.userId, user?.workspace?.id ?? user?.familia?.id]);
 const createClient = () => new QueryClient({ defaultOptions: { queries: {
-  staleTime: 1000 * 60 * 5, gcTime: 1000 * 60 * 10, retry: 1, refetchOnWindowFocus: false,
+  staleTime: 1000 * 60 * 5, gcTime: 1000 * 60 * 10, retry: 1,
+  // Um PWA instalado fica dias em segundo plano: ao voltar, o que estiver vencido (staleTime) é rebuscado.
+  refetchOnWindowFocus: true,
 } } });
 
 /** A separate client prevents late query and mutation callbacks from repopulating another session. */

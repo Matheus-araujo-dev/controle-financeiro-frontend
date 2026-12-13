@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm';
 import './agent-markdown.css';
 import { agenteApi, isAbortError, type AgenteStreamEvent, type AgentFileOutputDto, type ConversaResumo } from '../../services/http/agente-api';
 import { apiClient } from '../../services/http/api-client';
+import { downloadBlob } from '../../shared/export/workbook';
 import { API_ERROR_FALLBACK_MESSAGE, getApiErrorMessage, isLlmUnavailableError, LLM_INDISPONIVEL_MESSAGE } from '../../services/http/api-error';
 import { resolveApiUrl, resolveSafeImageSrc } from './markdown-safety';
 import { pedeConfirmacao } from './agente-confirmacao';
@@ -214,14 +215,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
   const baixarArquivo = async (url: string, nome: string) => {
     try {
       const { data } = await apiClient.get<Blob>(url, { responseType: 'blob' });
-      const objectUrl = URL.createObjectURL(data);
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = nome;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      downloadBlob(data, nome);
     } catch (err) {
       setErro(getApiErrorMessage(err));
     }

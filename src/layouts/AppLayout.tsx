@@ -6,7 +6,7 @@ import { navigationForPapel, navigationItems, type NavGroup, type NavItem } from
 import { usePapelAtual } from '../security/papel';
 import { bottomNavItems, isBottomNavItemActive } from './bottom-nav';
 import { useAppShellStore } from '../store/app-shell-store';
-import { markLogoutPendente, useAuthStore, useCurrentUser } from '../store/auth-store';
+import { clearLogoutPendente, markLogoutPendente, useAuthStore, useCurrentUser } from '../store/auth-store';
 import { logoutSession } from '../services/http/auth-api';
 import { QuickLaunchButton } from '../components/quick-launch/QuickLaunchButton';
 import { Tooltip } from '../components/ui/Tooltip';
@@ -97,6 +97,9 @@ interface AppLayoutProps {
  * desktop, drawer + barra inferior no celular. Alturas e larguras vêm das variáveis
  * `--header-h`/`--shell-header-h`/`--sidebar-w` de `styles/theme.css` (PROD-02).
  */
+// O POST de logout segue em segundo plano com prazo curto.
+const LOGOUT_TIMEOUT_MS = 8000;
+
 export function AppLayout({ children }: AppLayoutProps) {
   const matches = useMatches();
   const location = useLocation();
@@ -212,12 +215,18 @@ export function AppLayout({ children }: AppLayoutProps) {
     });
   }
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
     const { clearSession } = useAuthStore.getState();
-    // O logout local acontece de qualquer forma; se o servidor não confirmou (ex.: 403), a
-    // renovação silenciosa fica bloqueada até o próximo login.
-    const confirmado = await logoutSession().catch(() => false);
-    if (!confirmado) markLogoutPendente();
+    // Sai na hora (R2-FE-23): a tela não fica com os dados à mostra esperando a rede. A marca
+    // otimista bloqueia a renovação silenciosa até o servidor confirmar; se ele não confirmar
+    // (ex.: 403 ou sem rede), o bloqueio vale até o próximo login.
+    markLogoutPendente();
+    void logoutSession(LOGOUT_TIMEOUT_MS)
+      .catch(() => false)
+      .then((confirmado) => {
+        // Se o usuário já entrou de novo, o login limpou a marca e não há nada a fazer.
+        if (confirmado && !useAuthStore.getState().currentUser) clearLogoutPendente();
+      });
     clearSession();
     navigate('/login', { replace: true });
   };

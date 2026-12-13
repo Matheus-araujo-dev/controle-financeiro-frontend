@@ -1,4 +1,5 @@
 import { AppDataTable } from '../../components/data/AppDataTable';
+import { usePessoasOptions, useContasBancariasOptions } from '../../hooks/useCadastroOptions';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
@@ -65,11 +66,7 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
   const [form, setForm] = useState<PlanoFormData>(plano ? planoToForm(plano) : emptyForm());
   const [error, setError] = useState<string>();
 
-  const { data: contasData } = useQuery({
-    queryKey: ['contas-bancarias', 'options'],
-    queryFn: () => loadAllPages((page) => cadastrosApi.contasBancarias.listar({ page, pageSize: 200, search: '', ativo: true })),
-    staleTime: 10 * 60_000
-  });
+  const { data: contasData } = useContasBancariasOptions();
 
   const { data: formasData } = useQuery({
     queryKey: ['formas-pagamento', 'options'],
@@ -77,11 +74,7 @@ function PlanoModal({ plano, onClose, onSaved }: PlanoModalProps) {
     staleTime: 10 * 60_000
   });
 
-  const { data: pessoasData } = useQuery({
-    queryKey: ['pessoas', 'options'],
-    queryFn: () => loadAllPages((page) => cadastrosApi.pessoas.listar({ page, pageSize: 200, search: '', ativo: true })),
-    staleTime: 10 * 60_000
-  });
+  const { data: pessoasData } = usePessoasOptions();
 
   const { data: contasGerenciaisData } = useQuery({
     queryKey: ['contas-gerenciais', 'options'],

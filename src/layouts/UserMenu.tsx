@@ -24,12 +24,23 @@ type UserMenuProps = {
 
 export function Avatar({ displayName, avatarUrl, size = 'md' }: { displayName: string; avatarUrl?: string | null; size?: 'sm' | 'md' }) {
   const box = size === 'sm' ? 'h-8 w-8 text-sm' : 'h-10 w-10';
+  // Imagem quebrada (URL expirada, bloqueio de rede) cai na inicial do nome.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showImage = Boolean(avatarUrl) && failedUrl !== avatarUrl;
   return (
     <span
       className={`${box} flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-primary/30 bg-surface-container font-bold text-primary`}
     >
-      {avatarUrl ? (
-        <img alt="" src={avatarUrl} className="h-full w-full object-cover" />
+      {showImage ? (
+        <img
+          alt=""
+          src={avatarUrl ?? undefined}
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedUrl(avatarUrl ?? null)}
+          className="h-full w-full object-cover"
+        />
       ) : (
         <span aria-hidden="true">{(displayName || '?').charAt(0).toUpperCase()}</span>
       )}
