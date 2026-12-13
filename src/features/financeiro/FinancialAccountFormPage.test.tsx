@@ -189,6 +189,34 @@ describe('FinancialAccountFormPage', () => {
     );
   }, 30000);
 
+  it('R2-FE-42: salvar com valor zerado mostra o motivo no campo e no resumo de validação', async () => {
+    const config = createConfig();
+    config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false, valorOriginal: 0, rateios: [{ contaGerencialId: '', valor: 0 }] });
+    renderWithRoute('/contas-pagar/123', '/contas-pagar/:id', config);
+    expect(await screen.findByDisplayValue('Despesa de teste')).toBeInTheDocument();
+    await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar lançamento' }));
+
+    const resumo = await screen.findByRole('alert');
+    expect(resumo).toHaveTextContent('Informe um valor maior que zero');
+    expect(resumo).toHaveTextContent('Conta gerencial obrigatória');
+    // A mensagem também aparece junto do campo (além do resumo).
+    expect(screen.getAllByText('Conta gerencial obrigatória').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('Informe um valor maior que zero').length).toBeGreaterThan(1);
+    expect(config.update).not.toHaveBeenCalled();
+  }, 30000);
+
+  it('R2-FE-41: compra no cartão com emissão posterior à compra é salva (campos ocultos não travam)', async () => {
+    const config = createConfig();
+    config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false, dataEmissao: '2026-04-20' });
+    renderWithRoute('/contas-pagar/123', '/contas-pagar/:id', config);
+    expect(await screen.findByDisplayValue('Despesa de teste')).toBeInTheDocument();
+    await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar lançamento' }));
+    await waitFor(() => expect(config.update).toHaveBeenCalled());
+  }, 30000);
+
   it('R2-FE-02: salvar invalida as consultas financeiras (listas, dashboard, extrato)', async () => {
     const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
     const config = createConfig();
@@ -358,7 +386,7 @@ describe('FinancialAccountFormPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     await waitFor(() => expect(config.create).toHaveBeenCalled());
-    expect(await screen.findByText('Descrição obrigatória.')).toBeInTheDocument();
+    expect((await screen.findAllByText('Descrição obrigatória.')).length).toBeGreaterThan(0);
     expect(navigateMock).not.toHaveBeenCalled();
   }, 20000);
 

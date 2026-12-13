@@ -1,3 +1,4 @@
+import { cancelarPushDoAparelho } from '../shared/push-cleanup';
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, Outlet, useLocation, useMatches, useNavigate } from 'react-router-dom';
@@ -256,6 +257,8 @@ export function AppLayout({ children }: AppLayoutProps) {
     // otimista bloqueia a renovação silenciosa até o servidor confirmar; se ele não confirmar
     // (ex.: 403 ou sem rede), o bloqueio vale até o próximo login.
     markLogoutPendente();
+    // Aparelho compartilhado: quem sai não deve continuar recebendo alertas aqui (R2-FE-43).
+    void cancelarPushDoAparelho();
     void logoutSession(LOGOUT_TIMEOUT_MS)
       .catch(() => false)
       .then((confirmado) => {

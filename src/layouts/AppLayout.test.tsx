@@ -31,6 +31,10 @@ vi.mock('../store/app-shell-store', () => ({
 
 // ── Mock auth API ───────────────────────────────────────────────────────────
 const mockLogoutSession = vi.fn().mockResolvedValue(true);
+const mockCancelarPush = vi.fn().mockResolvedValue(true);
+vi.mock('../shared/push-cleanup', () => ({
+  cancelarPushDoAparelho: () => mockCancelarPush()
+}));
 vi.mock('../services/http/auth-api', () => ({
   logoutSession: (...args: unknown[]) => mockLogoutSession(...args)
 }));
@@ -402,6 +406,7 @@ describe('AppLayout', () => {
     await userEvent.click(logoutBtn);
     await waitFor(() => {
       expect(mockLogoutSession).toHaveBeenCalled();
+      expect(mockCancelarPush).toHaveBeenCalled();
     });
     await waitFor(() => {
       expect(useAuthStore.getState().currentUser).toBeNull();

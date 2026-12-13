@@ -252,6 +252,9 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
               />
             )}
           />
+          {errors.rateios?.[0]?.contaGerencialId ? (
+            <span className={errorTextClass}>{errors.rateios[0].contaGerencialId.message}</span>
+          ) : null}
 
           {aiSugestao && !categoriaAtual ? (
             <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/8 px-3 py-2 animate-in fade-in duration-300">

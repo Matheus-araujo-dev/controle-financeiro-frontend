@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { Controller } from 'react-hook-form';
+import { FormErrorSummary } from './financial-account-form/FormErrorSummary';
 
 import { PageState } from '../../components/states/PageState';
 import { FormSection } from '../../components/layout';
@@ -31,6 +33,7 @@ export function FinancialAccountFormPage({
     watchedValues, errors, fields
   } = form;
   const isReceita = config.tipo === 'receber';
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
 
   // UX-W-19: seções secundárias recolhidas quando não há o que ver nelas; com erro, abrem.
   const rateioDividido = fields.length > 1;
@@ -60,7 +63,17 @@ export function FinancialAccountFormPage({
       ) : null}
 
       {unsavedGuard.dialog}
-      <form onSubmit={handleSubmit(onSubmit)} {...unsavedGuard.formProps}>
+      <form
+        onSubmit={handleSubmit(onSubmit, () => {
+          // Leva o usuário até o motivo: no celular o campo com erro pode estar fora da tela.
+          window.setTimeout(() => {
+            errorSummaryRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+            errorSummaryRef.current?.focus({ preventScroll: true });
+          }, 0);
+        })}
+        {...unsavedGuard.formProps}
+      >
+        <FormErrorSummary ref={errorSummaryRef} errors={errors} />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
           <div className="lg:col-span-7 space-y-8">
             <GeneralInfoSection form={form} personLabel={config.formPersonLabel ?? config.personLabel} personRole={config.personRole} />
