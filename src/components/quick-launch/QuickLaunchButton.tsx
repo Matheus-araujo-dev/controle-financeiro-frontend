@@ -24,6 +24,8 @@ import { handleIntegerPaste, keepOnlyDigits, preventScientificNotation } from '.
 import type { ComboBoxOption } from '../forms/ComboBox';
 import { todayIso } from '../../shared/date';
 import { loadAllPages } from '../../shared/load-all-pages';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useVisualViewport } from '../../hooks/useVisualViewport';
 
 /** Valor por pagador: o `CurrencyInput` comum, confirmando só ao sair do campo (CC-07). */
 function QLValorInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
@@ -135,6 +137,7 @@ export function QuickLaunchModal({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
+  const viewportBox = useVisualViewport(useMediaQuery('(max-width: 639px)'));
 
   useEffect(() => {
     void queryClient.invalidateQueries({ queryKey: ['ql-pessoas'] });
@@ -725,7 +728,11 @@ export function QuickLaunchModal({
   const vencimentoLabel = exigeCartao ? 'Data da compra' : 'Vencimento';
 
   const modal = (
-    <div className="fixed inset-0 z-[1000] bg-black/80 sm:px-4 sm:py-6">
+    <div
+      className="fixed inset-0 z-[1000] bg-black/80 sm:px-4 sm:py-6"
+      // No celular, o sheet acompanha a área visível: com o teclado aberto o rodapé fica acima dele (PROD-09).
+      style={viewportBox ? { top: viewportBox.top, height: viewportBox.height, bottom: 'auto' } : undefined}
+    >
       <div className="flex h-full items-center justify-center">
         <div
           ref={dialogRef}
@@ -733,9 +740,11 @@ export function QuickLaunchModal({
           aria-modal="true"
           aria-labelledby={titleId}
           className="relative flex h-dvh max-h-dvh w-full max-w-3xl flex-col overflow-hidden bg-surface-container-low pt-safe shadow-2xl sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:rounded-3xl sm:border sm:border-on-surface/10 sm:pt-0"
+          style={viewportBox ? { height: '100%', maxHeight: '100%' } : undefined}
         >
-          <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-4 sm:p-7 sm:pb-0">
-            <div className="mb-4 flex items-center gap-3 sm:mb-6">
+          {/* Cabeçalho e tipo (pagar/receber/transferir) fixos: não rolam com os campos (PROD-09). */}
+          <div className="shrink-0 px-4 pt-4 sm:px-7 sm:pt-7">
+            <div className="mb-3 flex items-center gap-3 sm:mb-6">
               <div className="grid h-10 w-10 place-items-center rounded-xl border border-on-surface/5 bg-surface-container text-primary shadow sm:h-12 sm:w-12">
                 <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>bolt</span>
               </div>
@@ -745,7 +754,7 @@ export function QuickLaunchModal({
               </div>
             </div>
 
-            <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl bg-surface-container p-1 sm:mb-6">
+            <div role="group" aria-label="Tipo de lançamento" className="mb-3 grid grid-cols-3 gap-2 rounded-xl bg-surface-container p-1 sm:mb-6">
               {[
                 { label: 'Vou pagar', sublabel: 'Despesa', value: 'pagar' as const, icon: 'payments' },
                 { label: 'Vou receber', sublabel: 'Receita', value: 'receber' as const, icon: 'account_balance_wallet' },
@@ -765,7 +774,9 @@ export function QuickLaunchModal({
                 </button>
               ))}
             </div>
+          </div>
 
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-7">
             {tipo === 'transferencia' ? (
               <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-6">
                 <div className="col-span-2 space-y-2 md:col-span-1">
