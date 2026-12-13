@@ -751,7 +751,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 ### 3.7 Layout e UX — Web
 
 #### UX-W-01 — Formulário de conta no desktop: selects truncados a 4 caracteres e datas cortadas
-**Severidade:** ALTO · **Status:** Corrigido no PR #PRNUM (formulário de conta e grade do lançamento rápido sem campos truncados; seção de pagamento por container query: 2 colunas só quando cabem) · **Origem:** telas
+**Severidade:** ALTO · **Status:** Corrigido no PR #521 (formulário de conta e grade do lançamento rápido sem campos truncados; seção de pagamento por container query: 2 colunas só quando cabem) · **Origem:** telas
 - **Onde:** `FAF/GeneralInfoSection.tsx:179` (`md:grid-cols-3` em card de ~660 px, cada select com botão "+"); `FAF/TermsValueSection.tsx` (4 colunas); `components/quick-launch/QuickLaunchButton.tsx` (mesma grade no modal).
 - **Problema:** em 1440 px sobra largura, mas Recebedor/Categoria/Membro ficam em três colunas estreitas.
 - **Impacto:** o valor já selecionado fica ilegível ("Supe" para "Supermercado Pão de Açúcar", "2.12."); não dá para conferir recebedor/categoria sem abrir o select.
@@ -830,7 +830,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** manter dados anteriores com overlay + `aria-busy` (`placeholderData: keepPreviousData`), skeleton só na primeira carga; fundo na célula sticky; "Ordenar por" acima dos cards; unificar `renderRow`; aceitar `emptyAction`/`emptyIcon`.
 
 #### UX-W-12 — `ComboBox`: não dá para limpar a seleção; popup não acompanha scroll; busca sensível a acento; ARIA incompleta
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRNUM (`clearable` com ×, busca sem acento, `role=listbox/option` + `aria-controls`/`aria-activedescendant`, posição acompanha rolagem via `usePopoverPosition`, lista em sheet no celular; cartão e conta bancária do pagamento limpáveis) · **Origem:** ui-base
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #521 (`clearable` com ×, busca sem acento, `role=listbox/option` + `aria-controls`/`aria-activedescendant`, posição acompanha rolagem via `usePopoverPosition`, lista em sheet no celular; cartão e conta bancária do pagamento limpáveis) · **Origem:** ui-base
 - **Onde:** `components/forms/ComboBox.tsx:65-91, 201-211, 344-348` (apagar o texto não chama `onChange('')`), `:178-193` (posição `fixed` calculada uma vez; idem `components/forms/DateInput.tsx:154-174`), `:136-141` (filtro sem normalizar acentos), `:330-333` (`role="combobox"` sem `aria-controls`/`aria-activedescendant`; lista sem `role="listbox"`/`option`), `:198` + `:343` (`onBlur` duas vezes no Tab).
 - **Impacto:** campo opcional (cartão, conta bancária em `FAF/PaymentSection.tsx`) não volta a "nenhum"; ao rolar o modal a lista fica descolada do campo; "credito" não encontra "Crédito"; no celular a lista pode ficar coberta pelo teclado (não verificado em dispositivo).
 - **Correção:** prop `clearable` com botão ×; reposicionar em `scroll`/`resize`/`visualViewport.resize` (ou fechar ao rolar); `normalize('NFD')`; completar ARIA; extrair `usePopoverPosition` compartilhado com `DateInput`.
@@ -866,14 +866,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-contas-pagar-desktop.png`, `x-drawer-menu-mobile.png`, `x-sidebar-colapsada-desktop.png`.
 
 #### UX-W-17 — Três famílias visuais convivendo; telas com vocabulário diferente do restante
-**Severidade:** MÉDIO · **Status:** Parcial (PR #PRNUM: ApiKeys com `DateInput` (min/max), AccessDenied, conciliação bancária com `StatusBadge`/`ConfirmDialog`, revisão do WhatsApp e ImportarFatura com alvos e rótulos do padrão, modais de planos/investimentos no padrão. Ainda em antd puro: formulários de importações, família e vínculo do WhatsApp; trocar exige reescrever esses formulários e fica para uma rodada dedicada) · **Origem:** telas (MÉDIO), features-c (BAIXO), financeiro, features-b
+**Severidade:** MÉDIO · **Status:** Parcial (PR #521: ApiKeys com `DateInput` (min/max), AccessDenied, conciliação bancária com `StatusBadge`/`ConfirmDialog`, revisão do WhatsApp e ImportarFatura com alvos e rótulos do padrão, modais de planos/investimentos no padrão. Ainda em antd puro: formulários de importações, família e vínculo do WhatsApp; trocar exige reescrever esses formulários e fica para uma rodada dedicada) · **Origem:** telas (MÉDIO), features-c (BAIXO), financeiro, features-b
 - **Onde:** `features/pendencias/PendingCenterPage.tsx`; `features/seguranca/ApiKeysPage.tsx:203` (`type="date"` nativo); `features/seguranca/ConfiguracaoLlmPage.tsx`; `features/simulador/SimuladorCompraPage.tsx`; `features/cadastros/PessoaResumoFinanceiroPage.tsx:3, 60-67, 108-120` (antd `Card`/`Tag`, `text-green-600`/`text-amber-500`); `routes/NotFoundPage.tsx` (antd `Result` claro em fundo escuro); importações/família/WhatsApp/convite em antd puro (`Card`, `Space`, `Typography`, `Form`); `fin/ImportarFatura*.tsx` com `Modal/Select/Tag/Checkbox/Spin/Upload` do antd; planos/investimentos/segurança/simulador com `<input>`/`<select>` crus (mesma string de classe 12+ vezes em `InvestimentosPage`/`PlanosPage`); `features/conciliacao/NovaConciliacaoModal.tsx:86, 96` (`formFieldClass` em `<div>`); `features/alertas/AlertasConfigPage.tsx:268` (`p-6` próprio); cores fixas `emerald-500`/`amber-500`/`text-white`/`#2bf58e`; `features/dashboard/components/DashboardCashHealth.tsx` (card fora do padrão; `h2` enquanto os outros usam `h3`).
 - **Problema:** essas telas não usam `SelectFilter`, `DateInput`, `SummaryCard`, `StatusBadge` nem os tokens; parecem de outro produto (data nativa "mm/dd/yyyy" enquanto o resto usa "dd/mm/aaaa").
 - **Correção:** padronizar em `FormPrimitives` + `QuickAddModal` + componentes de `components/{forms,layout,data}`; 404 com ícone Material + "Página não encontrada".
 - **Evidência:** `a-pendencias-desktop.png`, `a-pendencias-mobile.png`, `b-api-keys-mobile.png`, `b-pessoa-resumo-mobile.png`, `b-not-found-mobile.png`.
 
 #### UX-W-18 — Estados vazios sem orientação nem ação; dois componentes diferentes
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRNUM (checklist "Primeiros passos" no dashboard com plano de contas padrão via `seed-plano-inicial`; listas de cadastros e de contas a pagar/receber com frase específica e botão de criação no estado vazio) · **Origem:** telas
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #521 (checklist "Primeiros passos" no dashboard com plano de contas padrão via `seed-plano-inicial`; listas de cadastros e de contas a pagar/receber com frase específica e botão de criação no estado vazio) · **Origem:** telas
 - **Onde:** `components/data/AppDataTable.tsx:390` (`'Nenhum registro encontrado.'`); páginas de Planos/Investimentos/Pendências (outro componente).
 - **Problema:** um espaço novo não tem contas, pessoas, formas nem plano de contas, e nada diz por onde começar; o dashboard vazio mostra 15 blocos zerados; `POST /contas-gerenciais/seed-plano-inicial` existe sem convite visível nas telas vazias capturadas.
 - **Correção:** checklist de primeiros passos no dashboard vazio (conta bancária, plano de contas padrão, forma de pagamento, primeiro lançamento); cada lista vazia com frase específica + botão primário; um componente `EmptyState`.
@@ -887,28 +887,28 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-contas-pagar-novo-desktop-full.png`, `a-contas-receber-novo-desktop.png`.
 
 #### UX-W-20 — Conciliação de fatura: "Sugerir com IA" sobrescreve o que o usuário já preencheu
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRNUM (`aplicarSugestaoIA` só preenche campos vazios e não troca rateios já definidos; sugestão e lote marcam `dirty`; recarregar mantém `dirty` se há rascunho não salvo) · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #521 (`aplicarSugestaoIA` só preenche campos vazios e não troca rateios já definidos; sugestão e lote marcam `dirty`; recarregar mantém `dirty` se há rascunho não salvo) · **Origem:** features-c
 - **Onde:** `features/conciliacao/ConciliacaoFaturaPage.tsx:38-44, 101, 129-143, 206-209`.
 - **Problema:** o patch é aplicado sem checar se o campo tem valor; `rateios` vira um único rateio; nem a sugestão nem o lote marcam `dirty`; `recarregarSessao` zera `dirty` com rascunhos não salvos.
 - **Impacto:** 10 linhas ajustadas à mão são reescritas e o rateio duplo vira um só; o aviso de saída não protege.
 - **Correção:** aplicar sugestão só em campos vazios (regra de `applySmartFill`); `setDirty(true)` nos dois caminhos.
 
 #### UX-W-21 — Conciliação de fatura: "Conciliar selecionados" age sobre itens de páginas não visíveis
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRNUM (confirmação quando a seleção inclui itens de outras páginas, com contagem por página; após o lote vai para a página do primeiro erro e mostra resumo de sucesso/erro) · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #521 (confirmação quando a seleção inclui itens de outras páginas, com contagem por página; após o lote vai para a página do primeiro erro e mostra resumo de sucesso/erro) · **Origem:** features-c
 - **Onde:** `features/conciliacao/ConciliacaoFaturaGrid.tsx:21-27, 36-37, 50-53, 71, 181, 209-211`.
 - **Problema:** seleção global em lista paginada de 25, com pré-seleção automática.
 - **Impacto:** "Conciliar selecionados (41)" confirma vínculos das páginas 2 e 3 sem terem sido vistos; erros dessas páginas ficam fora da vista (se todos falharem, nenhum feedback).
 - **Correção:** resumo antes de confirmar ("X nesta página, Y em outras") e, após o lote, ir à página do primeiro erro.
 
 #### UX-W-22 — Conciliação bancária: usuário confirma sugestão às cegas e não tem alternativa a ela
-**Severidade:** MÉDIO · **Status:** Parcial (PR #PRNUM: a sugestão mostra data, valor e status da movimentação, buscados na conta do extrato; "Escolher" vincula outra movimentação manualmente; "Ignorar" pede confirmação; paginação de 25. Depende do backend: a sugestão traz só `movimentacaoId`/`score` (o ideal é vir com descrição/valor/data) e não há endpoint para criar o lançamento a partir do item do extrato) · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Parcial (PR #521: a sugestão mostra data, valor e status da movimentação, buscados na conta do extrato; "Escolher" vincula outra movimentação manualmente; "Ignorar" pede confirmação; paginação de 25. Depende do backend: a sugestão traz só `movimentacaoId`/`score` (o ideal é vir com descrição/valor/data) e não há endpoint para criar o lançamento a partir do item do extrato) · **Origem:** features-c
 - **Onde:** `features/conciliacao/ConciliacaoDetailPage.tsx:108-123, 128-161`; `types/conciliacao.ts:17-20`.
 - **Problema:** a sugestão traz só `movimentacaoId` e `score` ("82% Movimentação sugerida" sem descrição/valor/data); item sem sugestão só pode ser ignorado; `pagination={false}` com extratos de centenas de linhas.
 - **Impacto:** vínculo com movimentação não vista; itens sem sugestão viram "Ignorado", esvaziando a conciliação.
 - **Correção:** descrição/valor/data na sugestão; seletor manual de movimentação; "criar lançamento a partir deste item".
 
 #### UX-W-23 — Revisão de importação WhatsApp: tabela de 1.866 px, um item por vez, payload abre fora da vista
-**Severidade:** MÉDIO · **Status:** Parcial (PR #PRNUM: tabela sem largura mínima de 2.140 px e cards no celular; salvamento e erro por linha; "Confirmar prontos (N)" em lote; payload em diálogo; confirmação em "Reprocessar IA" e "Reabrir". Depende do backend: não há endpoint para baixar o documento original, só `caminhoArquivo`) · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Parcial (PR #521: tabela sem largura mínima de 2.140 px e cards no celular; salvamento e erro por linha; "Confirmar prontos (N)" em lote; payload em diálogo; confirmação em "Reprocessar IA" e "Reabrir". Depende do backend: não há endpoint para baixar o documento original, só `caminhoArquivo`) · **Origem:** features-c
 - **Onde:** `features/importacoes-whatsapp/ImportacaoWhatsappDetailPage.tsx:777-1059` (larguras 64+78+132+520+980+92), `:465, 1002, 1037` (`saving` global), `:1064-1077`, `:566-573`, `:579`.
 - **Problema:** (1) inutilizável no celular (rolagem horizontal de ~5 telas); (2) um clique e uma ida ao servidor por item, com todos os botões girando; sem "confirmar todos"; (3) "Ver payload bruto" renderiza no fim da página; (4) "Reprocessar IA" e "Reabrir para edição" sem confirmação; (5) erro no topo, longe da linha; (6) não há como ver o documento original.
 - **Impacto:** fatura com 80 compras = 80 cliques + 80 respostas com o detalhe completo.
@@ -932,7 +932,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** remover ou ligar.
 
 #### UX-W-27 — Textos sem acento, mojibake, enums crus e formatos numéricos divergentes
-**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (percentuais em pt-BR em Orçamento, Investimentos, Relatórios e dashboard; mojibake e acentos de cadastros/conciliação; rótulos de enums; `ColorPicker`/`BankIconPicker` com `aria-label`/`aria-pressed` e opção de limpar; "Novo cadastro" como rótulo neutro) · **Origem:** features-b, telas, core, financeiro, features-c, ui-base
+**Severidade:** BAIXO · **Status:** Corrigido no PR #521 (percentuais em pt-BR em Orçamento, Investimentos, Relatórios e dashboard; mojibake e acentos de cadastros/conciliação; rótulos de enums; `ColorPicker`/`BankIconPicker` com `aria-label`/`aria-pressed` e opção de limpar; "Novo cadastro" como rótulo neutro) · **Origem:** features-b, telas, core, financeiro, features-c, ui-base
 - **Onde:**
   - Mojibake e sem acento: `features/cadastros/quick-add/QuickAddCartaoModal.tsx:107` ("4 Ãšltimos DÃ­gitos"), `:30, 34, 38, 88, 97`; `features/cadastros/schemas.ts:88-96` ("numerico"); `features/cadastros/PessoaResumoFinanceiroPage.tsx:26, 75`; `FAF/SummarySidebar.tsx:79-81, 90, 93, 126-128, 213-215, 224, 227, 482, 510, 694-695`; `services/http/api-client.ts:111` ("Falha na comunicacao"); `routes/route-definitions.tsx:302,309`; `features/conciliacao/ConciliacaoListPage.tsx:96,98`, `ConciliacaoDetailPage.tsx`, `NovaConciliacaoModal.tsx:77` ("Conciliacao", "Periodo", "Descricao", "Acoes"); `layouts/NeonLedgerLayout.tsx:167, 171, 174, 239, 241, 242` ("Espaco", "Nao foi possivel", "Espacos").
   - Enums crus: `features/cadastros/module-config.tsx:258, 390` ("Fisica", "Transferencia", "Debito" na tabela e no Excel), `:796` (filtro "Uso" com Sim/Não em vez de Lançável/Estrutural).
@@ -942,7 +942,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-orcamento-mobile.png`, `b-investimentos-mobile.png`, `a-fechamento-mobile.png`, `b-pessoas-desktop.png`, `b-formas-pagamento-desktop.png`.
 
 #### UX-W-28 — Textos incorretos, invertidos ou de fases antigas
-**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (validade da chave de API, compra cancelada, AccessDenied, moeda estrangeira e cotação na importação, fuso na configuração LLM. Termos de uso do login: o texto foi removido junto com o novo fluxo de login) · **Origem:** features-c, core, telas
+**Severidade:** BAIXO · **Status:** Corrigido no PR #521 (validade da chave de API, compra cancelada, AccessDenied, moeda estrangeira e cotação na importação, fuso na configuração LLM. Termos de uso do login: o texto foi removido junto com o novo fluxo de login) · **Origem:** features-c, core, telas
 - **Onde:**
   - `features/investimentos/InvestimentosPage.tsx:633` e `features/planos/PlanosPage.tsx:497` — com o filtro ligado o botão diz "Ocultando encerrados/cancelados" quando está mostrando.
   - `features/seguranca/ApiKeysPage.tsx:137, 209` — com data escolhida: "Se não informar, a chave expira em 10/01/2027".
@@ -956,7 +956,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** ajustes de texto.
 
 #### UX-W-29 — Convite: sem `token` o spinner é infinito; após aceitar, "faça login novamente" com sessão ativa
-**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: sem spinner infinito sem `token`; após aceitar entra direto no espaço; "Link copiado" só quando a cópia funciona. "Copiar link" nos convites pendentes depende do backend: `ConviteFamiliaResponse` não traz o `token`) · **Origem:** features-c
+**Severidade:** BAIXO · **Status:** Parcial (PR #521: sem spinner infinito sem `token`; após aceitar entra direto no espaço; "Link copiado" só quando a cópia funciona. "Copiar link" nos convites pendentes depende do backend: `ConviteFamiliaResponse` não traz o `token`) · **Origem:** features-c
 - **Onde:** `features/familia/AceitarConvitePage.tsx:19-28, 54-66`; `features/familia/FamiliaPage.tsx:405-424, 438-442`.
 - **Problema:** retorno antecipado sem `setLoading(false)`; após aceitar envia ao `/login` sem encerrar a sessão nem selecionar o novo espaço; o link do convite só aparece uma vez (sem "copiar link" nos pendentes) e "Link copiado" aparece mesmo se `clipboard.writeText` falhar.
 - **Correção:** após aceitar, `selecionarWorkspace(familia.id)` + `applyTokenResponse` e ir ao dashboard; tratar falha de clipboard como em `features/seguranca/ApiKeysPage.tsx:91-100`.
@@ -968,12 +968,12 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** mensagem amigável fixa (detalhe só em `import.meta.env.DEV`); segundo boundary em volta do `<Outlet />` com `key={location.pathname}`.
 
 #### UX-W-31 — `AttachmentsSection` fora do padrão visual e com loading que nunca aparece
-**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (`ConfirmDialog` danger, estados separados de confirmar/excluir, "Toque para anexar" no celular, erro amigável) · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Corrigido no PR #521 (`ConfirmDialog` danger, estados separados de confirmar/excluir, "Toque para anexar" no celular, erro amigável) · **Origem:** ui-base
 - **Onde:** `components/attachments/AttachmentsSection.tsx:232-243` (`Modal` do antd em vez de `ConfirmDialog`), `:104-108` + `:224` (`setDeletingId(null)` logo após `mutate`), `:129-165` (`Dragger`: "arraste um arquivo" não se aplica ao celular; `accept` sem câmera), `:175` (erro técnico exposto).
 - **Correção:** `ConfirmDialog` com `confirmVariant="danger"`; estados separados para "confirmando" e "excluindo"; "Toque para anexar" no mobile.
 
 #### UX-W-32 — Investimentos desktop: coluna de ações cortada na borda direita
-**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (Investimentos em `AppDataTable` com largura fixa de ações; no celular, cards com condições em uma linha) · **Origem:** telas
+**Severidade:** BAIXO · **Status:** Corrigido no PR #521 (Investimentos em `AppDataTable` com largura fixa de ações; no celular, cards com condições em uma linha) · **Origem:** telas
 - **Onde:** `features/investimentos/InvestimentosPage.tsx` (tabela própria, não usa `AppDataTable`).
 - **Correção:** migrar para `AppDataTable` ou largura fixa na última coluna e `min-width:0` nas demais.
 - **Evidência:** `b-investimentos-desktop.png`.
@@ -986,7 +986,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** todas as capturas desktop.
 
 #### UX-W-34 — Pequenos pontos de consistência no módulo financeiro
-**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (competências 24 meses para trás e 12 à frente; filtros do export em pt-BR; `recebedorNome` como responsável na conta a receber) · **Origem:** financeiro
+**Severidade:** BAIXO · **Status:** Corrigido no PR #521 (competências 24 meses para trás e 12 à frente; filtros do export em pt-BR; `recebedorNome` como responsável na conta a receber) · **Origem:** financeiro
 - **Onde:** `fin/FaturasPage.tsx:53-65` (competências só dos últimos 24 meses, sem meses futuros — faturas abertas de parcelas futuras não são filtráveis), `:232` (exporta datas em ISO); `fin/MovimentacaoDetailPage.tsx:216-223` (em conta a receber, "Responsável" e "Pagador" mostram o mesmo `pagadorNome`); `fin/FaturaDetailPage.tsx:305-313` (`<Link><Button>` aninha interativos).
 - **Correção:** incluir competências futuras; datas em pt-BR no export; `recebedorNome` no campo certo; `Button` como link.
 
@@ -1016,7 +1016,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-dashboard-mobile.png`, `a-dashboard-mobile-full.png`, `empty-dashboard-mobile-full.png`, `a-dashboard-desktop-full.png`.
 
 #### UX-M-04 — Alvos de toque abaixo de 44 px em ações frequentes
-**Severidade:** ALTO · **Status:** Corrigido no PR #PRNUM (além dos PRs #500/#507: ImportarFatura, modais de planos/investimentos, chat, seletores de cor/ícone e menu de ações dos cards com 44 px. A alça de recolher da sidebar existe só no desktop) · **Origem:** telas (ALTO), ui-base, financeiro
+**Severidade:** ALTO · **Status:** Corrigido no PR #521 (além dos PRs #500/#507: ImportarFatura, modais de planos/investimentos, chat, seletores de cor/ícone e menu de ações dos cards com 44 px. A alça de recolher da sidebar existe só no desktop) · **Origem:** telas (ALTO), ui-base, financeiro
 - **Onde:** `components/data/IconActionButton.tsx:26` (28×28: Liquidar, Editar, Detalhar, Inativar); `layouts/NeonLedgerLayout.tsx:197` (hambúrguer 36×36), `:259` (Sair 36×36), `:274-281` (alça de recolher com 16 px); `components/layout/FilterCard.tsx:22` (36 px); toggles 44×24 e switches de 20 px (`components/quick-launch/QuickLaunchButton.tsx:1142-1153, 1212-1223`); remover chip/pagador com 14 px (`FAF/ResponsaveisChipsSection.tsx:137`, `QuickLaunchButton.tsx:995`); alternador ÷/× (`FAF/TermsValueSection.tsx:174-190`); "×" de limpar busca (`fin/MovimentacoesPage.tsx:505-510`); setas de mês da Agenda 26×36; links "Ver todas" com 16 px de altura.
 - **Problema:** "Liquidar" e "Editar" têm 28 px e ficam a ~8 px uma da outra; vários alvos abaixo de 24 px (mínimo WCAG 2.2).
 - **Impacto:** liquidar a conta errada, abrir edição por engano, logout acidental.
@@ -1024,7 +1024,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-contas-pagar-mobile-full.png`, `sheet-m-06.png`, `sheet-m-08.png`, `_report-a-mobile.json`, `_report-b-mobile.json`.
 
 #### UX-M-05 — Modais que não rolam em telas pequenas (quick-add, plano, `ConfirmDialog`)
-**Severidade:** ALTO · **Status:** Corrigido no PR #PRNUM (modais de plano e investimento com overlay rolável e `max-h-[90dvh]`) · **Origem:** features-b (ALTO), features-c (MÉDIO), ui-base
+**Severidade:** ALTO · **Status:** Corrigido no PR #521 (modais de plano e investimento com overlay rolável e `max-h-[90dvh]`) · **Origem:** features-b (ALTO), features-c (MÉDIO), ui-base
 - **Onde:** `features/cadastros/quick-add/QuickAddModal.tsx:46-47` (trava scroll do body), `:112-120` (overlay `fixed inset-0 flex items-center` sem `overflow-y-auto`, diálogo sem `max-h`); `features/cadastros/quick-add/QuickAddCartaoModal.tsx:96-155`; `features/planos/PlanosPage.tsx:142-143` (compare com `features/investimentos/InvestimentosPage.tsx:151`); `components/feedback/ConfirmDialog.tsx:95,103` (sem `max-height`/`overflow`); `components/forms/FormPrimitives.tsx:96` (`max-h-[calc(100vh-8rem)]`).
 - **Problema:** o conteúdo do modal de cartão (5 campos + seletor de ícone + seletor de cor + 2 botões) e o do plano (~8 campos + dois cards) passam da altura de um celular, sem área rolável.
 - **Impacto:** "Cancelar/Confirmar" ficam fora da tela e o topo é cortado; não dá para concluir o cadastro (vale também para Conta bancária com teclado aberto). Conclusão a partir das classes CSS; não testado em dispositivo.
@@ -1038,7 +1038,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** `--safe-top: env(safe-area-inset-top, 0px)`; header com `padding-top: calc(1rem + var(--safe-top))`; `--header-h` em sidebar/main/drawer/modais; safe-area inferior na bottom nav, sheets, FAB e barra fixa do formulário.
 
 #### UX-M-07 — Modal de lançamento rápido: botões de ação fora da área visível; `100vh` com teclado
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRNUM (cabeçalho e tipo fixos no topo; no celular o sheet acompanha o teclado pelo `visualViewport`) · **Origem:** telas, ui-base
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #521 (cabeçalho e tipo fixos no topo; no celular o sheet acompanha o teclado pelo `visualViewport`) · **Origem:** telas, ui-base
 - **Onde:** `components/quick-launch/QuickLaunchButton.tsx:787-796` (`fixed inset-0 … px-4 py-6`, `max-h-[calc(100vh-3rem)]`, rodapé dentro da área rolável).
 - **Problema:** `100vh` no iOS/Android inclui a área atrás das barras e do teclado; outros modais do projeto já usam `dvh` (`fin/LiquidarModal.tsx:138`, `fin/ReembolsoModal.tsx:128`).
 - **Impacto:** o fluxo mais frequente do app exige rolar o modal para achar "Lançar", em notebook 1440x900 e no celular.
@@ -1046,7 +1046,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `x-modal-quicklaunch-desktop.png`, `x-modal-quicklaunch-mobile.png`.
 
 #### UX-M-08 — Cabeçalho de página gasta ~190 px no mobile e repete o título
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRNUM (títulos internos removidos de Conciliação, Fechamento, ApiKeys, LLM e PessoaResumo) · **Origem:** telas, ui-base (proposta web 4)
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #521 (títulos internos removidos de Conciliação, Fechamento, ApiKeys, LLM e PessoaResumo) · **Origem:** telas, ui-base (proposta web 4)
 - **Onde:** `layouts/NeonLedgerLayout.tsx:374-385` (eyebrow fixo "Inteligência financeira" + `h1`); títulos internos em `features/conciliacao/ConciliacaoListPage.tsx:96`, `features/fechamento/FechamentoPage.tsx`, `features/seguranca/ApiKeysPage.tsx`, `features/seguranca/ConfiguracaoLlmPage.tsx`, `features/agenda/AgendaPage.tsx:240`, `features/cadastros/PessoaResumoFinanceiroPage.tsx:103`.
 - **Problema:** o eyebrow é idêntico em todas as telas; seis páginas renderizam um segundo título igual ao do shell (dois `h1` em Conciliação).
 - **Impacto:** conteúdo útil começa em y≈190 no mobile.
@@ -1054,14 +1054,14 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-fechamento-mobile.png`, `b-api-keys-mobile.png`, `b-seguranca-llm-mobile.png`, `a-conciliacoes-mobile.png`, `a-agenda-mobile.png`.
 
 #### UX-M-09 — Chat do agente: área de digitação espremida, conversa sem altura útil e tabelas que estouram o balão
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRNUM (altura medida pela posição real do chat até a barra inferior; compositor fixo; balões `max-w-[90%]`; tabelas em contêiner rolável; sem id da sessão) · **Origem:** telas (MÉDIO), features-c (BAIXO)
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #521 (altura medida pela posição real do chat até a barra inferior; compositor fixo; balões `max-w-[90%]`; tabelas em contêiner rolável; sem id da sessão) · **Origem:** telas (MÉDIO), features-c (BAIXO)
 - **Onde:** `features/agente/AgenteChatPage.tsx:108` (`h-full` sem pai com altura), `:110, 138, 184` (`px-6`, `max-w-[75%]`), `:117` (id da sessão em `font-mono`), `:284-312`; `styles/theme.css:3098-3103` (`.agent-markdown table { width: 100% }` sem contêiner rolável).
 - **Problema:** no mobile o `textarea` fica com ~160 px (placeholder em 5 linhas); a conversa não ocupa a tela (metade inferior vazia e coberta pelo FAB); cabeçalho mostra "#c7d210"; no desktop o input fica no meio da página; tabela de 4 colunas vaza do balão em 360 px.
 - **Correção:** `height: calc(100dvh - header - bottomnav)`, lista `flex-1 overflow-y-auto`, compositor fixo embaixo com textarea `flex-1` e botão de enviar com ícone (44 px), sugestões como chips roláveis, FAB oculto nessa rota, remover o id; `components.table` em `<div class="overflow-x-auto">`; `max-w-[90%] px-3` em telas pequenas.
 - **Evidência:** `b-agente-chat-mobile.png`, `x-chat-mensagem-mobile.png`, `b-agente-chat-desktop.png`, `x-chat-mensagem-desktop.png`.
 
 #### UX-M-10 — Alertas com botão de ação espremem o texto em uma coluna de ~90 px
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRNUM (alertas com ação empilham texto e botão abaixo de `sm`) · **Origem:** telas
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #521 (alertas com ação empilham texto e botão abaixo de `sm`) · **Origem:** telas
 - **Onde:** `features/agente/WhatsappVinculoPage.tsx:57-66`; `features/familia/FamiliaPage.tsx:~322`.
 - **Problema:** o `action` do `Alert` fica na mesma linha do texto em 390 px (uma palavra por linha; título do card truncado em "Meus...").
 - **Correção:** empilhar (`flex-col`) abaixo de `sm`, botão em largura total sob o texto. (Texto que expõe infraestrutura: SEG-02.)
@@ -1075,7 +1075,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-agenda-mobile.png`, `empty-agenda-mobile.png`.
 
 #### UX-M-12 — PWA: instalabilidade e detalhes de plataforma
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRNUM (quatro capturas reais em JPEG no manifesto, duas `narrow` e duas `wide`, fora do precache; teste confere as dimensões) · **Origem:** telas (MÉDIO), core (BAIXO), ui-base (proposta PWA 6)
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #521 (quatro capturas reais em JPEG no manifesto, duas `narrow` e duas `wide`, fora do precache; teste confere as dimensões) · **Origem:** telas (MÉDIO), core (BAIXO), ui-base (proposta PWA 6)
 - **Onde:** `/index.html:15` (`apple-touch-icon` em SVG; iOS exige PNG 180×180); `/public/manifest.json:8` (`orientation: portrait-primary`), `:25-30` (`icon-maskable-512.png` byte a byte igual a `icon-512.png`, sem zona de segurança), `:37-42` (SVG declarado como `any` e `maskable`); `short_name: "CF"` e `apple-mobile-web-app-title: "CF"`; manifesto sem `id` e sem `screenshots`; `theme-color` fixo.
 - **Impacto:** no iPhone o atalho fica com captura de tela ou ícone genérico e o nome "CF"; no Android o ícone adaptativo pode cortar o desenho; tablets ficam travados em retrato; sem ficha de instalação rica.
 - **Correção:** PNG 180×180; maskable com padding de ~20% e remoção da entrada SVG maskable; remover `orientation`; `short_name: "Finanças"`; `id: "/"`, `display_override: ["standalone"]`, `categories`, 2 screenshots (um `form_factor: "wide"`), atalho "Lançamento rápido" (`/dashboard?lancar=1`); `scripts/check-pwa-assets.mjs` pode ganhar o teste "maskable ≠ any". (Fontes/ícones offline: PERF-07.)
@@ -1088,7 +1088,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** `bottom: calc(5.5rem + env(safe-area-inset-bottom))` abaixo de `lg`; não exibir com modal aberto (`body.quick-launch-open`); reload por conta do `updateServiceWorker(true)` com timeout só como fallback longo; intervalo de 15–30 min + `visibilitychange`.
 
 #### UX-M-14 — Ações só visíveis em hover ficam inacessíveis no toque; download que abre em vez de baixar
-**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (renomear espaço visível em `hover: none`; downloads do chat via blob autenticado com `aria-label`; fechar dos modais de planos/investimentos com 44 px e rótulo) · **Origem:** features-c
+**Severidade:** BAIXO · **Status:** Corrigido no PR #521 (renomear espaço visível em `hover: none`; downloads do chat via blob autenticado com `aria-label`; fechar dos modais de planos/investimentos com 44 px e rótulo) · **Origem:** features-c
 - **Onde:** `features/familia/FamiliaPage.tsx:229-234` (renomear espaço, `opacity-0 group-hover`), `:218`; `features/agente/AgenteChatPage.tsx:219-226` (baixar imagem), `:221, 234` (atributo `download` ignorado em link cross-origin), `:276-281` e `:296-303` (sem `aria-label`); botão fechar dos modais de planos/investimentos.
 - **Impacto:** no celular o admin não consegue renomear o espaço nem baixar a imagem gerada pelo agente.
 - **Correção:** ícones sempre visíveis em `@media (hover: none)`; `aria-label`; download via blob autenticado (já existe `anexos-api.baixar`).
@@ -1100,7 +1100,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Evidência:** `a-contas-pagar-mobile.png` (5 cards em 2 colunas), `b-planos-mobile.png`, `b-investimentos-mobile.png`, `a-movimentacoes-mobile-full.png`, `a-faturas-desktop.png` (cards de 140 px para um número).
 
 #### UX-M-16 — Extrato no mobile: sem acesso ao detalhe pelo card, área vazia e paginação quebrando linha
-**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (card abre o detalhe; ação oculta não ocupa linha; "Carregar mais" no lugar da paginação no celular) · **Origem:** telas, financeiro
+**Severidade:** BAIXO · **Status:** Corrigido no PR #521 (card abre o detalhe; ação oculta não ocupa linha; "Carregar mais" no lugar da paginação no celular) · **Origem:** telas, financeiro
 - **Onde:** `fin/MovimentacoesPage.tsx:625` (ação "Detalhar" com `mobileRole: 'hidden'` e sem `onRowClick`).
 - **Problema:** card com ~130 px vazios e só o ícone de olho; o relatório de leitura estática aponta que, com a ação oculta e sem clique no card, não há como abrir o detalhe no celular; "Próxima" cai para a linha de baixo na paginação.
 - **Correção:** card inteiro clicável e remoção da linha do ícone; paginação mobile "‹ 1/1 ›" (seletor de tamanho no sheet de filtros).
@@ -1293,7 +1293,7 @@ Os itens PROD-02 a PROD-11 são as "Propostas de layout" do relatório `ui-base`
 - **Correção:** chips dos filtros ativos + "Limpar"; cabeçalho da tabela `sticky`; densidade configurável (o `size` já existe na assinatura); skeleton na primeira carga e overlay nas seguintes; estado vazio com ação (UX-W-11, UX-W-14, UX-W-18).
 
 #### PROD-06 — `FormField` único e alturas de controle padronizadas
-**Severidade:** BAIXO · **Status:** Parcial (PR #PRNUM: alturas por token — 52 px em formulários e 44 px em filtros. A migração dos formulários restantes para `FormField` acompanha A11Y-02) · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Parcial (PR #521: alturas por token — 52 px em formulários e 44 px em filtros. A migração dos formulários restantes para `FormField` acompanha A11Y-02) · **Origem:** ui-base
 - **Onde:** `components/forms/FormPrimitives.tsx`.
 - **Correção:** `FormField` (label + controle + erro + hint, com `id` automático) no lugar dos `<div className="space-y-2"><label>` repetidos; uma altura por contexto (44 px filtros, 52 px formulários) (A11Y-02).
 
@@ -1308,17 +1308,17 @@ Os itens PROD-02 a PROD-11 são as "Propostas de layout" do relatório `ui-base`
 - **Correção:** Início · Lançamentos (Movimentações, com abas Pagar/Receber) · **＋ Lançar** (central, substitui o FAB) · Faturas · **Mais** (abre o drawer); rótulos em 11–12 px sem maiúsculas, `aria-current`, alvo ≥ 48 px; elimina o hambúrguer duplicado (UX-M-01, UX-M-02). O relatório `telas` sugere variante Home · Pagar · + Lançar · Receber/Cartões · Mais.
 
 #### PROD-09 — Modais como sheets no mobile
-**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (lançamento rápido em tela cheia com tipo fixo e ajuste ao teclado via `visualViewport`) · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Corrigido no PR #521 (lançamento rápido em tela cheia com tipo fixo e ajuste ao teclado via `visualViewport`) · **Origem:** ui-base
 - **Onde:** `components/quick-launch/QuickLaunchButton.tsx`; `components/layout/FilterCard.tsx`.
 - **Correção:** lançamento rápido em tela cheia com `dvh`, ações fixas acima do teclado (`visualViewport`), tipo (pagar/receber/transferir) como segmented control fixo; filtros em sheet com opções inline e contador no botão (UX-M-07, BUG-37, A11Y-04).
 
 #### PROD-10 — Campos pensados para toque
-**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (data nativa em `pointer: coarse`; `ComboBox` em sheet no celular) · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Corrigido no PR #521 (data nativa em `pointer: coarse`; `ComboBox` em sheet no celular) · **Origem:** ui-base
 - **Onde:** `components/forms/DateInput.tsx` (`inputMode="none"`); `components/forms/ComboBox.tsx`.
 - **Correção:** considerar `<input type="date">` nativo em `pointer: coarse`; `ComboBox` com lista em sheet no mobile; `enterKeyHint`/`autoComplete` adequados (`inputMode="decimal"` já está correto em `CurrencyInput`).
 
 #### PROD-11 — Cards de listagem no mobile: ordenar, menu de ações e "carregar mais"; offline e movimento reduzido
-**Severidade:** BAIXO · **Status:** Corrigido no PR #PRNUM (menu "⋯" quando o card tem mais de duas ações) · **Origem:** ui-base
+**Severidade:** BAIXO · **Status:** Corrigido no PR #521 (menu "⋯" quando o card tem mais de duas ações) · **Origem:** ui-base
 - **Onde:** `components/data/AppDataTable.tsx:478-615`; `components/layout/ListPageShell.tsx:41`; `styles/theme.css:168-172`.
 - **Correção:** "Ordenar por"; ações por swipe ou menu "⋯" em vez de 3–4 ícones de 28 px; "Carregar mais"/scroll infinito no lugar de Anterior/Próxima + seletor de tamanho; indicador "sem conexão" no shell; `overscroll-behavior-y: contain` no `body`; respeitar `prefers-reduced-motion` nas animações `animate-in` e no `blur` do fundo.
 
