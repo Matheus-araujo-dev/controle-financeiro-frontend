@@ -238,7 +238,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** alinhar `SameSite` e `withCredentials` (ou não emitir cookie nesse endpoint); resolve-se em conjunto com ARQ-01.
 
 #### API-13 — "Resumo financeiro —" sem o nome da pessoa e com todos os valores zerados
-**Severidade:** BAIXO · **Status:** Corrigido no PR #PRN (o resumo usa `aPagar`/`aReceber` do novo contrato, do ponto de vista da pessoa — "A pessoa deve" quando é pagadora e "A pessoa tem a receber" quando é recebedora, contando as duas direções em contas a pagar e a receber; contas recentes mostram a direção. Antes: PR #516 com título sem travessão quando o nome vem vazio) · **Origem:** telas
+**Severidade:** BAIXO · **Status:** Corrigido no PR #522 (o resumo usa `aPagar`/`aReceber` do novo contrato, do ponto de vista da pessoa — "A pessoa deve" quando é pagadora e "A pessoa tem a receber" quando é recebedora, contando as duas direções em contas a pagar e a receber; contas recentes mostram a direção. Antes: PR #516 com título sem travessão quando o nome vem vazio) · **Origem:** telas
 - **Onde:** `features/cadastros/PessoaResumoFinanceiroPage.tsx:103` (`Resumo financeiro — {data.nomePessoa}`).
 - **Problema:** `nomePessoa` veio vazio da API para pessoa existente; todos os valores vieram R$0,00 embora a pessoa seja pagadora de 10+ contas (pode ser regra de negócio; backend não investigado).
 - **Impacto:** tela sem utilidade aparente.
@@ -262,7 +262,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** `todayLocalIso()` único em `shared/date.ts` (ano/mês/dia locais), substituir todas as ocorrências e testes; montar o range do mês por string, sem `toISOString`.
 
 #### BUG-02 — Propagar alteração de valor para a conta vinculada sempre falha, sem mensagem
-**Severidade:** ALTO · **Status:** Corrigido no PR #514 (paliativo) e no PR #PRN (a propagação passa a ser feita pelo backend numa única chamada com `propagarParaVinculada: true`, que redistribui os rateios da vinculada; o diálogo pergunta antes de salvar e, se a API recusar, nada é salvo) · **Origem:** financeiro
+**Severidade:** ALTO · **Status:** Corrigido no PR #514 (paliativo) e no PR #522 (a propagação passa a ser feita pelo backend numa única chamada com `propagarParaVinculada: true`, que redistribui os rateios da vinculada; o diálogo pergunta antes de salvar e, se a API recusar, nada é salvo) · **Origem:** financeiro
 - **Onde:** `FAF/useFinancialAccountForm.ts:547-564`; `FAF/SummarySidebar.tsx:777`; `backend:Common/Validation/ContaPagarValidator.cs:70-79`.
 - **Problema:** `mergedValues` mistura rateios antigos da vinculada com valores novos; a soma deixa de fechar e o validator rejeita. `try/finally` sem `catch`.
 - **Impacto:** conta de R$ 100 com reembolso vinculado editada para R$ 120 → "Sim, propagar" → 400, diálogo continua aberto, origem com 120 e vinculada com 100.
@@ -388,7 +388,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** um `saving` próprio do hook, ligado em todos os caminhos de escrita, usado em `submitDisabled` e nos modais.
 
 #### BUG-20 — Resumos e totais calculados só com a página atual
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRN (Movimentações usa `summary.porContaBancaria` no cabeçalho de cada conta; "Saldo nesta página" fica só como fallback se o resumo não trouxer a conta). Antes: PR #513 (Investimentos, Planos, Agenda, Faturas) e PR #517 (Recorrências) · **Origem:** financeiro, features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #522 (Movimentações usa `summary.porContaBancaria` no cabeçalho de cada conta; "Saldo nesta página" fica só como fallback se o resumo não trouxer a conta). Antes: PR #513 (Investimentos, Planos, Agenda, Faturas) e PR #517 (Recorrências) · **Origem:** financeiro, features-c
 - **Onde:** `fin/RecurrenceListPage.tsx:83-99, 153-156` (`summary.valorTotal` da API não é usado; pausadas/encerradas entram na soma "mensal"); `fin/MovimentacoesPage.tsx:182-204` ("Saldo" por conta soma só os 50 visíveis); `fin/FaturasPage.tsx:168-172`; `features/investimentos/InvestimentosPage.tsx:423-429, 526-528` (pageSize 50, sem paginação); `features/planos/PlanosPage.tsx:400-405, 426-428`; `features/agenda/AgendaPage.tsx:127, 133` (pageSize 300).
 - **Problema:** cards somam os itens recebidos; `totalItems` é ignorado.
 - **Impacto:** com 30 recorrências os cards mostram o total de 20 e mudam ao trocar de página; o 51º investimento não aparece nem entra no total.
@@ -614,7 +614,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Correção:** API same-origin via rewrite antes do catch-all (`/api/:path*` → backend) e `VITE_API_BASE_URL=/api/v1`; cookie passa a first-party (`SameSite=Lax/Strict`), somem os preflights e `connect-src` vira `'self'`. Atenção: `buildContentSecurityPolicy` faz `new URL(apiBaseUrl)` e lança com URL relativa. Testar callback OAuth, upload de 128 MB pelo proxy e timeouts em rotas longas (OCR/agente, até 240 s).
 
 #### ARQ-02 — Regras de negócio multi-entidade orquestradas no cliente, sem atomicidade
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRN (cancelar envia `cancelarContaVinculada: true` e atualizar envia `propagarParaVinculada: true` numa única chamada atômica no backend; o front não lê nem regrava mais a vinculada, e `propagation.ts` foi removido). Antes: PR #516 · **Origem:** financeiro
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #522 (cancelar envia `cancelarContaVinculada: true` e atualizar envia `propagarParaVinculada: true` numa única chamada atômica no backend; o front não lê nem regrava mais a vinculada, e `propagation.ts` foi removido). Antes: PR #516 · **Origem:** financeiro
 - **Onde:** `FAF/useFinancialAccountForm.ts:461-482` (cancela a conta e depois a vinculada em duas chamadas), `:547-564` (lê a vinculada e faz PUT completo), `:328-356` (salva e só depois pergunta se propaga).
 - **Problema:** falha na 2ª chamada deixa estado parcial com mensagem genérica; o PUT da vinculada passa por `toFormValues`→`buildPayload`, que zera `responsaveisAdicionaisIds` e `origemCompraPlanejadaId` (campos fora do form são reescritos).
 - **Impacto:** inconsistência entre conta e vinculada; perda silenciosa de campos.
@@ -737,7 +737,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 - **Medição de bundle (build local):** `index` 435 kB (131 gzip), `RelatoriosPage` 416 kB (118 gzip, recharts), `ColorPresets` (antd) 185 kB, `AgenteChatPage` 167 kB, CSS 144 kB.
 
 #### PERF-08 — `conciliacoesApi.listar`: paginação no cliente + N+1 + falha total por uma conta
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRN (`GET /conciliacoes/paginado` com `page`/`pageSize`/`busca`; o nome da conta vem em `contaBancariaNome`, sem GET por conta; busca por nome do arquivo no servidor). Antes: PR #516 com `Promise.allSettled` · **Origem:** core
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #522 (`GET /conciliacoes/paginado` com `page`/`pageSize`/`busca`; o nome da conta vem em `contaBancariaNome`, sem GET por conta; busca por nome do arquivo no servidor). Antes: PR #516 com `Promise.allSettled` · **Origem:** core
 - **Onde:** `services/http/conciliacoes-api.ts:33-42`, `:19-20`.
 - **Problema:** baixa todas as conciliações, pagina/filtra no cliente e faz um GET por conta bancária; `nomes.get(...)!` e `Promise.all` sem tratamento.
 - **Impacto:** uma conta bancária com 404 derruba a listagem inteira; tudo é rebaixado a cada troca de página.
@@ -1265,7 +1265,7 @@ Os relatórios de origem somam 178 achados com severidade (30 + 27 + 37 + 33 + 1
 Os itens PROD-02 a PROD-11 são as "Propostas de layout" do relatório `ui-base`; não tinham severidade na origem e vários dependem de achados acima (indicados em cada um).
 
 #### PROD-01 — Realizar compra planejada não permite informar o valor real pago
-**Severidade:** MÉDIO · **Status:** Corrigido no PR #PRN (campo "Valor da compra" pré-preenchido com o valor planejado e obrigatório; a prévia de parcelas usa esse valor e o request envia `valorCompra`) · **Origem:** features-c
+**Severidade:** MÉDIO · **Status:** Corrigido no PR #522 (campo "Valor da compra" pré-preenchido com o valor planejado e obrigatório; a prévia de parcelas usa esse valor e o request envia `valorCompra`) · **Origem:** features-c
 - **Onde:** `features/compras-planejadas/RealizarCompraPlanejadaPage.tsx:331-342, 621`; `backend:ComprasPlanejadasContracts.cs:60-70` (request sem campo de valor).
 - **Problema:** a conta a pagar é gerada sempre com o `valorEstimado`.
 - **Impacto:** planejou R$ 4.000, comprou por R$ 3.650 → lançamento sai com R$ 4.000 e precisa ser corrigido depois (ou na fatura, parcela por parcela).
