@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { useUnsavedChangesGuard } from '../../../hooks/useUnsavedChangesGuard';
 
 import { applyApiErrorToForm } from '../../../services/forms/applyServerValidationErrors';
 
@@ -74,7 +75,10 @@ function faturaStatusOf(detail: ContaPagarDetalhe | ContaReceberDetalhe): string
 
 export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const { id } = useParams();
-  const navigate = useNavigate();
+  // `navigate` do guard: as saídas do próprio formulário (salvar, cancelar) não pedem confirmação.
+  const [guardDirty, setGuardDirty] = useState(false);
+  const unsavedGuard = useUnsavedChangesGuard(guardDirty);
+  const navigate = unsavedGuard.navigate;
   // Toda gravação muda listas, extrato, agenda e dashboard (R2-FE-02).
   const invalidate = useInvalidateFinanceiro();
   const invalidateRef = useRef(invalidate);
@@ -136,7 +140,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     setError,
     setValue,
     watch,
-    formState: { errors, isSubmitting, isValid, touchedFields }
+    formState: { errors, isSubmitting, isValid, isDirty, touchedFields }
   } = useForm<FinanceiroFormValues>({
     resolver: zodResolver(financialAccountFormSchema),
     defaultValues: normalizeRecurringFormValues(config.defaultValues),
@@ -168,6 +172,9 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const exibeRecorrencia = watchedValues.ehRecorrente;
   const faturaLocked = detailFaturaStatus === 'FECHADA' || detailFaturaStatus === 'PAGA';
   const canEdit = detailStatus !== 'LIQUIDADA' && detailStatus !== 'CANCELADA' && !faturaLocked;
+  useEffect(() => {
+    setGuardDirty(isDirty && canEdit);
+  }, [isDirty, canEdit]);
   const canAlterarFuturas = Boolean(id) && exibeRecorrencia && canEdit && Boolean(config.alterarFuturas);
 
   const recurringStartDatePreview = useMemo(
@@ -636,6 +643,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   }, []);
 
   return {
+    unsavedGuard,
     id,
     control,
     handleSubmit,

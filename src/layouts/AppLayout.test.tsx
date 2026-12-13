@@ -16,7 +16,8 @@ vi.mock('react-router-dom', () => ({
   Outlet: () => <div data-testid="outlet" />,
   useLocation: vi.fn(() => mockLocation),
   useMatches: vi.fn(() => [{ handle: { title: 'Dashboard' }, id: 'root', data: null, params: {}, pathname: '/dashboard' }]),
-  useNavigate: vi.fn(() => mockNavigate)
+  useNavigate: vi.fn(() => mockNavigate),
+  matchRoutes: vi.fn(() => [])
 }));
 
 // ── Mock app-shell-store ────────────────────────────────────────────────────
@@ -72,8 +73,17 @@ vi.mock('../services/http/api-error', () => ({
 }));
 
 vi.mock('../components/quick-launch/QuickLaunchButton', () => ({
-  QuickLaunchButton: ({ children, className, autoOpen }: { children?: React.ReactNode; className?: string; autoOpen?: boolean }) => (
-    <button type="button" data-testid="quick-launch" data-auto-open={String(Boolean(autoOpen))} className={className}>{children ?? 'Lançar'}</button>
+  QuickLaunchButton: ({ children, className, autoOpen, autoOpenTipo, listenRequests }: { children?: React.ReactNode; className?: string; autoOpen?: boolean; autoOpenTipo?: string; listenRequests?: boolean }) => (
+    <button
+      type="button"
+      data-testid="quick-launch"
+      data-auto-open={String(Boolean(autoOpen))}
+      data-auto-open-tipo={autoOpenTipo ?? ''}
+      data-listen={String(Boolean(listenRequests))}
+      className={className}
+    >
+      {children ?? 'Lançar'}
+    </button>
   )
 }));
 
@@ -515,3 +525,117 @@ describe('AppLayout', () => {
     }
   });
 });
+
+describe('AppLayout — rodada 2', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    clearUser();
+    mockListarParticipacoes.mockResolvedValue([]);
+    mockListarConvitesRecebidos.mockResolvedValue([]);
+  });
+
+  it('põe o nome da tela no título do documento (R2-FE-16)', () => {
+    const { unmount } = renderLayout();
+    expect(document.title).toBe('Dashboard · Controle Financeiro');
+    unmount();
+    expect(document.title).toBe('Controle Financeiro');
+  });
+
+  it('move o foco para o título ao trocar de tela, não na primeira carga (R2-FE-16)', async () => {
+    const { useLocation } = await import('react-router-dom');
+    const { rerender } = renderLayout();
+    const heading = screen.getByRole('heading', { name: 'Dashboard' });
+    expect(heading).not.toHaveFocus();
+    vi.mocked(useLocation).mockReturnValue({ ...mockLocation, pathname: '/agenda' });
+    rerender(<AppLayout />);
+    expect(heading).toHaveFocus();
+    vi.mocked(useLocation).mockReturnValue(mockLocation);
+  });
+
+  it('atalho do app ?lancar=receber abre o lançamento rápido já no tipo (S13)', async () => {
+    const { useLocation } = await import('react-router-dom');
+    vi.mocked(useLocation).mockReturnValue({ ...mockLocation, search: '?lancar=receber' });
+    renderLayout();
+    const aberto = screen.getAllByTestId('quick-launch').find((b) => b.getAttribute('data-auto-open') === 'true');
+    expect(aberto).toHaveAttribute('data-auto-open-tipo', 'receber');
+    expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/dashboard', search: '' }, { replace: true });
+    vi.mocked(useLocation).mockReturnValue(mockLocation);
+  });
+
+  it('só um dos botões de lançamento atende aos pedidos externos (S5)', () => {
+    renderLayout();
+    expect(screen.getAllByTestId('quick-launch').filter((b) => b.getAttribute('data-listen') === 'true')).toHaveLength(1);
+  });
+
+  it('atalhos: N pede o lançamento rápido, ? abre a ajuda e G+P navega (S5)', async () => {
+    const { useQuickLaunchStore } = await import('../store/quick-launch-store');
+    useQuickLaunchStore.getState().consume();
+    setUser();
+    renderLayout();
+    await userEvent.keyboard('n');
+    expect(useQuickLaunchStore.getState().request).not.toBeNull();
+    useQuickLaunchStore.getState().consume();
+
+    await userEvent.keyboard('gp');
+    expect(mockNavigate).toHaveBeenCalledWith('/contas-pagar');
+
+    await userEvent.keyboard('?');
+    const ajuda = await screen.findByRole('dialog', { name: 'Atalhos de teclado' });
+    expect(ajuda).toHaveTextContent('Abrir o lançamento rápido');
+    // Com diálogo aberto os atalhos ficam suspensos.
+    await userEvent.keyboard('n');
+    expect(useQuickLaunchStore.getState().request).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Atalhos de teclado' })).not.toBeInTheDocument());
+  });
+
+  it('a ajuda de atalhos fica no menu da conta (S5)', async () => {
+    setUser();
+    renderLayout();
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Atalhos de teclado/ }));
+    expect(await screen.findByRole('dialog', { name: 'Atalhos de teclado' })).toBeInTheDocument();
+  });
+
+  it('Ctrl+K abre a paleta, filtra sem acento e navega com Enter (S5)', async () => {
+    setUser();
+    renderLayout();
+    await userEvent.keyboard('{Control>}k{/Control}');
+    const campo = await screen.findByRole('combobox', { name: 'Buscar tela ou ação' });
+    expect(campo).toHaveFocus();
+    await userEvent.type(campo, 'orcamento');
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+    await userEvent.keyboard('{Enter}');
+    expect(mockNavigate).toHaveBeenCalledWith('/orcamento');
+    expect(screen.queryByRole('combobox', { name: 'Buscar tela ou ação' })).not.toBeInTheDocument();
+  });
+
+  it('paleta: setas percorrem, Esc fecha e busca sem resultado avisa', async () => {
+    renderLayout();
+    await userEvent.keyboard('{Control>}k{/Control}');
+    const campo = await screen.findByRole('combobox', { name: 'Buscar tela ou ação' });
+    await userEvent.keyboard('{ArrowDown}{ArrowUp}{ArrowUp}');
+    expect(screen.getAllByRole('option').at(-1)).toHaveAttribute('aria-selected', 'true');
+    await userEvent.type(campo, 'zzzz');
+    expect(screen.getByText('Nenhuma tela encontrada.')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('combobox', { name: 'Buscar tela ou ação' })).not.toBeInTheDocument();
+  });
+
+  it('atalhos não disparam enquanto o usuário digita num campo', async () => {
+    const { useQuickLaunchStore } = await import('../store/quick-launch-store');
+    useQuickLaunchStore.getState().consume();
+    renderLayout(<input aria-label="campo livre" />);
+    await userEvent.type(screen.getByLabelText('campo livre'), 'n?g');
+    expect(useQuickLaunchStore.getState().request).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Atalhos de teclado' })).not.toBeInTheDocument();
+  });
+
+  it('"/" leva o foco para a busca da lista', async () => {
+    renderLayout(<input type="search" aria-label="Buscar na lista" />);
+    await userEvent.keyboard('/');
+    expect(screen.getByLabelText('Buscar na lista')).toHaveFocus();
+  });
+});
+

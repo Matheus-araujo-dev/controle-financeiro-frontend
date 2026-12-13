@@ -24,7 +24,7 @@ export function FinancialAccountFormPage({
 }) {
   const form = useFinancialAccountForm(config);
   const {
-    id, control, canEdit, loading, errorMessage, isLoadError, isSubmitting, saving, handleSubmit, onSubmit,
+    unsavedGuard, id, control, canEdit, loading, errorMessage, isLoadError, isSubmitting, saving, handleSubmit, onSubmit,
     pendingDuplicateValues, duplicateItems, createDespiteDuplicate, cancelDuplicateCheck,
     faturaIndisponivelMessage, confirmarProximaFatura, cancelarFaturaIndisponivel,
     gerarReembolso, setGerarReembolso, reembolsoData, clearReembolso, optionsLoadError,
@@ -59,7 +59,8 @@ export function FinancialAccountFormPage({
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      {unsavedGuard.dialog}
+      <form onSubmit={handleSubmit(onSubmit)} {...unsavedGuard.formProps}>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
           <div className="lg:col-span-7 space-y-8">
             <GeneralInfoSection form={form} personLabel={config.formPersonLabel ?? config.personLabel} personRole={config.personRole} />

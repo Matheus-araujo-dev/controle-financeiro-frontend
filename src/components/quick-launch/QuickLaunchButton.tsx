@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { DateInput } from '../forms/DateInput';
@@ -567,7 +568,9 @@ export function QuickLaunchModal({
     if (jaLiquidada && !contaBancariaLiquidacaoId) faltando.push('Conta para liquidação');
     if (!divisaoFecha) faltando.push('divisão entre pagadores igual ao valor');
   }
-  const podeSalvar = faltando.length === 0;
+  // Sem conexão o envio falharia depois de tudo digitado: bloqueia e explica (S12).
+  const online = useOnlineStatus();
+  const podeSalvar = faltando.length === 0 && online;
 
   async function buildOnSuccess(createdId?: string) {
     if (!isReembolso && gerarReembolso && onGerarReembolso && createdId) {
@@ -1320,7 +1323,7 @@ export function QuickLaunchModal({
 
             {!podeSalvar ? (
               <p id={hintId} className="mt-4 text-right text-xs text-on-surface-variant">
-                Falta preencher: {faltando.join(', ')}.
+                {faltando.length > 0 ? `Falta preencher: ${faltando.join(', ')}.` : 'Sem conexão: o lançamento poderá ser salvo quando a internet voltar.'}
               </p>
             ) : null}
 

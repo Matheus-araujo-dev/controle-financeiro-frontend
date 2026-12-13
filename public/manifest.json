@@ -58,7 +58,7 @@
     {
       "name": "Nova Conta a Pagar",
       "short_name": "A Pagar",
-      "url": "/contas-pagar/novo",
+      "url": "/dashboard?lancar=pagar",
       "icons": [
         {
           "src": "/icons/icon-192.png",
@@ -70,7 +70,7 @@
     {
       "name": "Nova Conta a Receber",
       "short_name": "A Receber",
-      "url": "/contas-receber/novo",
+      "url": "/dashboard?lancar=receber",
       "icons": [
         {
           "src": "/icons/icon-192.png",

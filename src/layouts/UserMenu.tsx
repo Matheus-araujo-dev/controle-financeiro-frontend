@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { NavItem } from '../constants/navigation';
 import type { ParticipacaoWorkspaceResponse } from '../features/familia/familia-api';
 import { useThemeStore, type ThemePreference } from '../store/theme-store';
+import { useInstallPrompt } from '../shared/install-prompt';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; icon: string }[] = [
   { value: 'light', label: 'Claro', icon: 'light_mode' },
@@ -20,6 +21,8 @@ type UserMenuProps = {
   accountItems: NavItem[];
   selectedKey: string;
   onLogout: () => void;
+  /** Abre a lista de atalhos de teclado (só no desktop). */
+  onShowShortcuts?: () => void;
 };
 
 export function Avatar({ displayName, avatarUrl, size = 'md' }: { displayName: string; avatarUrl?: string | null; size?: 'sm' | 'md' }) {
@@ -63,6 +66,7 @@ export function UserMenu({
   accountItems,
   selectedKey,
   onLogout,
+  onShowShortcuts,
 }: UserMenuProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -70,6 +74,7 @@ export function UserMenu({
   const panelRef = useRef<HTMLDivElement>(null);
   const themePreference = useThemeStore((state) => state.preference);
   const setThemePreference = useThemeStore((state) => state.setPreference);
+  const install = useInstallPrompt();
   const activeWorkspace = participacoes.find((item) => item.id === activeWorkspaceId);
 
   useEffect(() => {
@@ -204,6 +209,38 @@ export function UserMenu({
               })}
             </div>
           </div>
+
+          {onShowShortcuts || install.available ? (
+            <div className="border-b border-on-surface/5 px-2 py-2">
+              {install.available ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    void install.prompt();
+                  }}
+                  className="flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-sm text-on-surface transition-colors hover:bg-on-surface/5"
+                >
+                  <span aria-hidden="true" className="material-symbols-outlined text-xl text-on-surface-variant">install_mobile</span>
+                  Instalar app
+                </button>
+              ) : null}
+              {onShowShortcuts ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    onShowShortcuts();
+                  }}
+                  className="flex min-h-11 w-full items-center gap-3 rounded-control px-2 text-sm text-on-surface transition-colors hover:bg-on-surface/5"
+                >
+                  <span aria-hidden="true" className="material-symbols-outlined text-xl text-on-surface-variant">keyboard</span>
+                  <span className="flex-1 text-left">Atalhos de teclado</span>
+                  <kbd className="rounded-md border border-on-surface/15 px-1.5 py-0.5 text-xs font-bold text-on-surface-variant">?</kbd>
+                </button>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="px-2 py-2">
             <button

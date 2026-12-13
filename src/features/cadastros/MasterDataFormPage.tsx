@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useFieldArray, useForm, useWatch, type Control, type FieldErrors } from 'react-hook-form';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { useQueryClient } from '@tanstack/react-query';
 import { DateInput } from '../../components/forms/DateInput';
 import { ComboBox, type ComboBoxOption } from '../../components/forms/ComboBox';
@@ -268,7 +269,9 @@ export function MasterDataFormPage({
 }) {
   type TPayload = Record<string, unknown>;
   const { id } = useParams();
-  const navigate = useNavigate();
+  const [guardDirty, setGuardDirty] = useState(false);
+  const unsavedGuard = useUnsavedChangesGuard(guardDirty);
+  const navigate = unsavedGuard.navigate;
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(Boolean(id));
   const [loadError, setLoadError] = useState<string>();
@@ -286,13 +289,16 @@ export function MasterDataFormPage({
     reset,
     setError,
     setValue,
-    formState: { errors, isSubmitting }
+    formState: { errors, isSubmitting, isDirty }
   } = useForm<TPayload>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(config.schema as any) as never,
     defaultValues: config.defaultValues as TPayload,
     mode: 'onTouched'
   });
+  useEffect(() => {
+    setGuardDirty(isDirty);
+  }, [isDirty]);
 
   const watchedValues = useWatch({ control }) as Record<string, unknown>;
   const isContaGerencial = config.key === 'contas-gerenciais';
@@ -615,7 +621,8 @@ export function MasterDataFormPage({
             {optionsLoadError}
           </div>
         ) : null}
-        <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-8 pb-24 lg:grid-cols-12">
+        {unsavedGuard.dialog}
+        <form onSubmit={handleSubmit(onSubmit)} {...unsavedGuard.formProps} className="grid grid-cols-1 gap-8 pb-24 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-7">
           {sections.map((section) => {
             const fields = section.fields.map((fieldName) => fieldByName.get(fieldName)).filter((field): field is FormFieldConfig<TPayload> => Boolean(field));

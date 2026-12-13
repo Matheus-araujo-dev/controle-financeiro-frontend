@@ -1,8 +1,8 @@
-import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createElement, memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Dropdown, Input, Spin, Typography } from 'antd';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
 import { SendOutlined, RobotOutlined, UserOutlined, ClearOutlined, FileOutlined, DownloadOutlined, PaperClipOutlined, CloseCircleOutlined, StopOutlined, ReloadOutlined, HistoryOutlined } from '@ant-design/icons';
-import Markdown from 'react-markdown';
+import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import './agent-markdown.css';
 import { agenteApi, isAbortError, type AgenteStreamEvent, type AgentFileOutputDto, type ConversaResumo } from '../../services/http/agente-api';
@@ -11,6 +11,7 @@ import { downloadBlob } from '../../shared/export/workbook';
 import { API_ERROR_FALLBACK_MESSAGE, getApiErrorMessage, isLlmUnavailableError, LLM_INDISPONIVEL_MESSAGE } from '../../services/http/api-error';
 import { resolveApiUrl, resolveSafeImageSrc } from './markdown-safety';
 import { pedeConfirmacao } from './agente-confirmacao';
+import { validarTamanhoAnexo } from './agente-anexo';
 import { useCurrentUser } from '../../store/auth-store';
 import { agenteChatStorageKeys, clearLegacyAgenteChatStorage, type AgenteChatStorageKeys } from '../../shared/agente-chat-storage';
 
@@ -52,6 +53,138 @@ function progressoDoEvento(evento: AgenteStreamEvent): string | null {
   return null;
 }
 
+const REMARK_PLUGINS = [remarkGfm];
+const apiBaseUrl = apiClient.defaults.baseURL;
+
+// Fora do render (R2-FE-21): com o objeto recriado a cada tecla, o Markdown de todas as
+// mensagens era reprocessado enquanto o usuário digitava ou a resposta chegava em partes.
+const MARKDOWN_COMPONENTS: Components = {
+                    // SEG-04: imagens só da própria API ou data:; o resto vira texto (sem GET automático).
+                    img: ({ src, alt }) => {
+                      const seguro = resolveSafeImageSrc(typeof src === 'string' ? src : '', apiBaseUrl);
+                      return seguro ? (
+                        <img src={seguro} alt={alt ?? ''} className="max-w-full rounded-lg" />
+                      ) : (
+                        <span className="text-xs opacity-70" title="Imagem externa não carregada por segurança">
+                          [imagem externa bloqueada{alt ? `: ${alt}` : ''}]
+                        </span>
+                      );
+                    },
+                    // Tabela larga rola dentro do balão em vez de vazar para fora (UX-M-09).
+                    // (createElement: tabela de conteúdo Markdown, não listagem — ver table-standard.test.)
+                    table: ({ children }) => (
+                      <div className="agent-markdown__table-scroll overflow-x-auto">{createElement('table', null, children)}</div>
+                    ),
+                    // Links para fora da API ficam como texto: o endereço pode carregar dados no query string.
+                    a: ({ href, children }) => {
+                      const seguro = resolveApiUrl(href, apiBaseUrl);
+                      if (seguro) {
+                        return (
+                          <a href={seguro} target="_blank" rel="noopener noreferrer">
+                            {children}
+                          </a>
+                        );
+                      }
+                      const endereco = /^https?:\/\//i.test(href ?? '') ? href : undefined;
+                      return (
+                        <span title="Link externo desativado por segurança">
+                          {children}
+                          {endereco && textoDoLink(children) !== endereco ? <span className="break-all opacity-70"> ({endereco})</span> : null}
+                        </span>
+                      );
+                    },
+};
+
+/** Uma mensagem da conversa; só rerenderiza quando a própria mensagem muda. */
+const MensagemItem = memo(function MensagemItem({ msg, onBaixar }: { msg: Mensagem; onBaixar: (url: string, nome: string) => void }) {
+  return (
+          <div
+            className={`flex gap-3 ${msg.papel === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
+          >
+            {/* Avatar */}
+            <div
+              className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm ${
+                msg.papel === 'user'
+                  ? 'bg-secondary-container text-on-secondary-container'
+                  : 'bg-primary-container text-on-primary-container'
+              }`}
+            >
+              {msg.papel === 'user' ? <UserOutlined /> : <RobotOutlined />}
+            </div>
+
+            {/* Balão */}
+            <div
+              className={`min-w-0 max-w-[90%] rounded-2xl px-3 py-2.5 text-sm leading-relaxed sm:max-w-[75%] sm:px-4 ${
+                msg.papel === 'user'
+                  ? 'bg-secondary-container text-on-secondary-container rounded-tr-sm whitespace-pre-wrap'
+                  : 'bg-surface-container text-on-surface rounded-tl-sm agent-markdown'
+              }`}
+            >
+              {msg.nomeArquivoEnviado && (
+                <div className="flex items-center gap-1.5 mb-1.5 text-xs opacity-70">
+                  <PaperClipOutlined />
+                  <span className="truncate">{msg.nomeArquivoEnviado}</span>
+                </div>
+              )}
+              {msg.papel === 'assistant' ? (
+                <Markdown
+                  remarkPlugins={REMARK_PLUGINS}
+                  components={MARKDOWN_COMPONENTS}
+                >{msg.conteudo}</Markdown>
+              ) : (
+                msg.conteudo
+              )}
+              {msg.arquivos && msg.arquivos.length > 0 && (
+                <div className="mt-2 flex flex-col gap-1.5">
+                  {msg.arquivos.map((arq, i) => {
+                    const url = resolveApiUrl(arq.url, apiBaseUrl);
+                    if (!url) {
+                      return (
+                        <span key={i} className="text-xs opacity-70">
+                          <FileOutlined /> {arq.nome} (endereço fora da API, não carregado)
+                        </span>
+                      );
+                    }
+                    return arq.mimeType.startsWith('image/') ? (
+                      <div key={i} className="relative group">
+                        <img src={url} alt={arq.nome} className="max-w-full rounded-lg" />
+                        <button
+                          type="button"
+                          onClick={() => onBaixar(url, arq.nome)}
+                          aria-label={`Baixar imagem ${arq.nome}`}
+                          title="Baixar imagem"
+                          className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-surface/80 text-on-surface opacity-0 transition-opacity hover:bg-surface focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                        >
+                          <DownloadOutlined />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => onBaixar(url, arq.nome)}
+                        aria-label={`Baixar ${arq.nome}`}
+                        className="flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-left text-xs text-on-surface transition-colors hover:border-primary"
+                      >
+                        <FileOutlined className="text-primary shrink-0" />
+                        <span className="truncate flex-1">{arq.nome}</span>
+                        <DownloadOutlined className="text-on-surface-variant shrink-0" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {msg.tokensUsados !== undefined && (
+                <div className="mt-1 text-xs opacity-40 text-right">{msg.tokensUsados} tokens</div>
+              )}
+            </div>
+          </div>
+  );
+});
+
+/** Teto do histórico guardado no aparelho; o restante continua no servidor ("Conversas anteriores"). */
+const MAX_MENSAGENS_LOCAIS = 50;
+
 export function AgenteChatPage() {
   const currentUser = useCurrentUser();
   const userId = currentUser?.userId;
@@ -92,7 +225,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
   useEffect(() => {
     if (!storageKeys) return;
     try {
-      localStorage.setItem(storageKeys.mensagens, JSON.stringify(mensagens));
+      localStorage.setItem(storageKeys.mensagens, JSON.stringify(mensagens.slice(-MAX_MENSAGENS_LOCAIS)));
       if (conversaId) localStorage.setItem(storageKeys.conversaId, JSON.stringify(conversaId));
       else localStorage.removeItem(storageKeys.conversaId);
     } catch { /* quota exceeded — ignore */ }
@@ -191,7 +324,6 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
     }
   };
 
-  const apiBaseUrl = apiClient.defaults.baseURL;
   const ultima = mensagens[mensagens.length - 1];
   const aguardandoConfirmacao = !enviando && ultima?.papel === 'assistant' && pedeConfirmacao(ultima.conteudo);
 
@@ -212,14 +344,12 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
    * Baixa o arquivo gerado pelo agente com a sessão da API (UX-M-14): o atributo `download` é ignorado
    * em link de outra origem e abriria o arquivo em vez de salvar.
    */
-  const baixarArquivo = async (url: string, nome: string) => {
-    try {
-      const { data } = await apiClient.get<Blob>(url, { responseType: 'blob' });
-      downloadBlob(data, nome);
-    } catch (err) {
-      setErro(getApiErrorMessage(err));
-    }
-  };
+  const baixarArquivo = useCallback((url: string, nome: string) => {
+    void apiClient
+      .get<Blob>(url, { responseType: 'blob' })
+      .then(({ data }) => downloadBlob(data, nome))
+      .catch((err: unknown) => setErro(getApiErrorMessage(err)));
+  }, []);
 
   // Altura pela posição real do chat (avisos acima dele, como o de convites, mudam o topo): a conversa
   // termina logo acima da barra inferior no celular e do rodapé no desktop.
@@ -336,123 +466,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
         )}
 
         {mensagens.map((msg, idx) => (
-          <div
-            key={idx}
-            className={`flex gap-3 ${msg.papel === 'user' ? 'flex-row-reverse' : 'flex-row'}`}
-          >
-            {/* Avatar */}
-            <div
-              className={`shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm ${
-                msg.papel === 'user'
-                  ? 'bg-secondary-container text-on-secondary-container'
-                  : 'bg-primary-container text-on-primary-container'
-              }`}
-            >
-              {msg.papel === 'user' ? <UserOutlined /> : <RobotOutlined />}
-            </div>
-
-            {/* Balão */}
-            <div
-              className={`min-w-0 max-w-[90%] rounded-2xl px-3 py-2.5 text-sm leading-relaxed sm:max-w-[75%] sm:px-4 ${
-                msg.papel === 'user'
-                  ? 'bg-secondary-container text-on-secondary-container rounded-tr-sm whitespace-pre-wrap'
-                  : 'bg-surface-container text-on-surface rounded-tl-sm agent-markdown'
-              }`}
-            >
-              {msg.nomeArquivoEnviado && (
-                <div className="flex items-center gap-1.5 mb-1.5 text-xs opacity-70">
-                  <PaperClipOutlined />
-                  <span className="truncate">{msg.nomeArquivoEnviado}</span>
-                </div>
-              )}
-              {msg.papel === 'assistant' ? (
-                <Markdown
-                  remarkPlugins={[remarkGfm]}
-                  components={{
-                    // SEG-04: imagens só da própria API ou data:; o resto vira texto (sem GET automático).
-                    img: ({ src, alt }) => {
-                      const seguro = resolveSafeImageSrc(typeof src === 'string' ? src : '', apiBaseUrl);
-                      return seguro ? (
-                        <img src={seguro} alt={alt ?? ''} className="max-w-full rounded-lg" />
-                      ) : (
-                        <span className="text-xs opacity-70" title="Imagem externa não carregada por segurança">
-                          [imagem externa bloqueada{alt ? `: ${alt}` : ''}]
-                        </span>
-                      );
-                    },
-                    // Tabela larga rola dentro do balão em vez de vazar para fora (UX-M-09).
-                    // (createElement: tabela de conteúdo Markdown, não listagem — ver table-standard.test.)
-                    table: ({ children }) => (
-                      <div className="agent-markdown__table-scroll overflow-x-auto">{createElement('table', null, children)}</div>
-                    ),
-                    // Links para fora da API ficam como texto: o endereço pode carregar dados no query string.
-                    a: ({ href, children }) => {
-                      const seguro = resolveApiUrl(href, apiBaseUrl);
-                      if (seguro) {
-                        return (
-                          <a href={seguro} target="_blank" rel="noopener noreferrer">
-                            {children}
-                          </a>
-                        );
-                      }
-                      const endereco = /^https?:\/\//i.test(href ?? '') ? href : undefined;
-                      return (
-                        <span title="Link externo desativado por segurança">
-                          {children}
-                          {endereco && textoDoLink(children) !== endereco ? <span className="break-all opacity-70"> ({endereco})</span> : null}
-                        </span>
-                      );
-                    },
-                  }}
-                >{msg.conteudo}</Markdown>
-              ) : (
-                msg.conteudo
-              )}
-              {msg.arquivos && msg.arquivos.length > 0 && (
-                <div className="mt-2 flex flex-col gap-1.5">
-                  {msg.arquivos.map((arq, i) => {
-                    const url = resolveApiUrl(arq.url, apiBaseUrl);
-                    if (!url) {
-                      return (
-                        <span key={i} className="text-xs opacity-70">
-                          <FileOutlined /> {arq.nome} (endereço fora da API, não carregado)
-                        </span>
-                      );
-                    }
-                    return arq.mimeType.startsWith('image/') ? (
-                      <div key={i} className="relative group">
-                        <img src={url} alt={arq.nome} className="max-w-full rounded-lg" />
-                        <button
-                          type="button"
-                          onClick={() => void baixarArquivo(url, arq.nome)}
-                          aria-label={`Baixar imagem ${arq.nome}`}
-                          title="Baixar imagem"
-                          className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-surface/80 text-on-surface opacity-0 transition-opacity hover:bg-surface focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
-                        >
-                          <DownloadOutlined />
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => void baixarArquivo(url, arq.nome)}
-                        aria-label={`Baixar ${arq.nome}`}
-                        className="flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-left text-xs text-on-surface transition-colors hover:border-primary"
-                      >
-                        <FileOutlined className="text-primary shrink-0" />
-                        <span className="truncate flex-1">{arq.nome}</span>
-                        <DownloadOutlined className="text-on-surface-variant shrink-0" />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              {msg.tokensUsados !== undefined && (
-                <div className="mt-1 text-xs opacity-40 text-right">{msg.tokensUsados} tokens</div>
-              )}
-            </div>
-          </div>
+          <MensagemItem key={idx} msg={msg} onBaixar={baixarArquivo} />
         ))}
 
         {enviando && (
@@ -520,7 +534,9 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
             accept="image/*,.pdf,.csv,.xlsx,.xls,.json,.txt"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) setArquivo(f);
+              const problema = f ? validarTamanhoAnexo(f) : null;
+              if (problema) setErro(problema);
+              else if (f) setArquivo(f);
               e.target.value = '';
             }}
           />

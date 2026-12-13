@@ -1,4 +1,5 @@
-import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
+import { createBrowserRouter, Navigate, ScrollRestoration, type RouteObject } from 'react-router-dom';
+import { registerRoutesForPreload } from './route-preload';
 import { PendingCenterRoute } from './PendingCenterRoute';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RouteErrorPage } from './RouteErrorPage';
@@ -32,9 +33,13 @@ export const appRoutes: RouteObject[] = [
   {
     path: '/',
     element: (
-      <ProtectedRoute>
-        <AppLayout />
-      </ProtectedRoute>
+      <>
+        <ProtectedRoute>
+          <AppLayout />
+        </ProtectedRoute>
+        {/* Volta à posição anterior no "voltar" e começa no topo em tela nova (R2-FE-16). */}
+        <ScrollRestoration />
+      </>
     ),
     errorElement: <RouteErrorPage />,
     handle: {
@@ -162,5 +167,7 @@ export const appRoutes: RouteObject[] = [
     element: <NotFoundPage />
   }
 ];
+
+registerRoutesForPreload(appRoutes);
 
 export const appRouter = createBrowserRouter(appRoutes);

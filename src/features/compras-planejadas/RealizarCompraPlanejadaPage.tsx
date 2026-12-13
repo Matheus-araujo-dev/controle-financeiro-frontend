@@ -3,7 +3,8 @@ import { useInvalidateFinanceiro } from '../../shared/invalidate-financeiro';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm } from 'react-hook-form';
 import { AxiosError } from 'axios';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { DateInput } from '../../components/forms/DateInput';
 import { ComboBox } from '../../components/forms/ComboBox';
 import {
@@ -111,7 +112,9 @@ function formatCompetenciaMes(data: string) {
 
 export function RealizarCompraPlanejadaPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const [guardDirty, setGuardDirty] = useState(false);
+  const unsavedGuard = useUnsavedChangesGuard(guardDirty);
+  const navigate = unsavedGuard.navigate;
   const invalidateFinanceiro = useInvalidateFinanceiro();
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
@@ -130,7 +133,7 @@ export function RealizarCompraPlanejadaPage() {
     setValue,
     reset,
     watch,
-    formState: { errors, isSubmitting, isValid }
+    formState: { errors, isSubmitting, isValid, isDirty }
   } = useForm<RealizarCompraPlanejadaFormValues>({
     resolver: zodResolver(realizarCompraPlanejadaSchema),
     defaultValues: {
@@ -151,6 +154,9 @@ export function RealizarCompraPlanejadaPage() {
     },
     mode: 'onChange'
   });
+  useEffect(() => {
+    setGuardDirty(isDirty);
+  }, [isDirty]);
 
   const watchedValues = watch();
   const formaSelecionada = useMemo(
@@ -387,7 +393,8 @@ export function RealizarCompraPlanejadaPage() {
           </div>
         </FormSection>
       ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-7 lg:grid-cols-12">
+        <form onSubmit={handleSubmit(onSubmit)} {...unsavedGuard.formProps} className="grid grid-cols-1 gap-7 lg:grid-cols-12">
+          {unsavedGuard.dialog}
           <div className="space-y-8 lg:col-span-7">
             <FormSection title="Realizar Compra" eyebrow="Passo 1" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>shopping_bag</span>}>
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
