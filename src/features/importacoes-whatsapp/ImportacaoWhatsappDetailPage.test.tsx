@@ -82,6 +82,32 @@ describe('ImportacaoWhatsappDetailPage', () => {
     );
   });
 
+  it('confirma em lote os itens prontos e mostra o erro na própria linha (UX-W-23)', async () => {
+    const itens = Array.from({ length: 3 }, (_, index) =>
+      makeItem({ id: `lote-${index}`, tipoSugestaoCodigo: 'MOVIMENTACAO', tipoSugestaoNome: 'Movimentação',
+        payloadSugeridoJson: `{"descricao":"Compra ${index}","valor":${index + 1}}` }));
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(makeImportacao({ itens }));
+    vi.mocked(importacoesWhatsappApi.confirmarItem).mockImplementation(async (id: string) => {
+      if (id === 'lote-1') throw new AxiosError('Item já revisado por outra pessoa.');
+      return makeImportacao({ itens });
+    });
+
+    renderPage('iw1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirmar prontos (3)' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirmar 3 itens' }));
+    await waitFor(() => expect(importacoesWhatsappApi.confirmarItem).toHaveBeenCalledTimes(3));
+    expect((await screen.findAllByRole('alert')).some((el) => el.textContent?.includes('Item já revisado'))).toBe(true);
+  });
+
+  it('pede confirmação antes de reprocessar com IA (UX-W-23)', async () => {
+    vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(makeImportacao());
+    renderPage('iw1');
+    await userEvent.click(await screen.findByRole('button', { name: /Reprocessar IA/ }));
+    expect(await screen.findByRole('dialog', { name: 'Reprocessar com IA?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(importacoesWhatsappApi.reprocessar).not.toHaveBeenCalled();
+  });
+
   it('loads detail, pre-fills prediction, confirms an item, approves and reopens the import', async () => {
     vi.mocked(importacoesWhatsappApi.obterPorId).mockResolvedValue(makeImportacao({
       id: 'iw1',
@@ -388,6 +414,8 @@ describe('ImportacaoWhatsappDetailPage', () => {
     expect(screen.getByRole('button', { name: 'Reabrir para edição' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Reabrir para edição' }));
+    expect(importacoesWhatsappApi.reabrirImportacao).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole('button', { name: 'Reabrir' }));
     await waitFor(() => expect(importacoesWhatsappApi.reabrirImportacao).toHaveBeenCalledWith('iw1'));
     expect((await screen.findAllByText('Pendente revisão')).length).toBeGreaterThan(0);
 
@@ -397,6 +425,7 @@ describe('ImportacaoWhatsappDetailPage', () => {
     expect(screen.getByDisplayValue('Compra para terceiro')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /Reprocessar IA/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Reprocessar' }));
 
     await waitFor(() => expect(importacoesWhatsappApi.reprocessar).toHaveBeenCalledWith('iw1'));
     expect((await screen.findAllByText('Pendente revisão')).length).toBeGreaterThan(0);
@@ -506,6 +535,8 @@ describe('ImportacaoWhatsappDetailPage', () => {
     expect(screen.getByRole('button', { name: 'Reabrir para edição' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Reabrir para edição' }));
+    expect(importacoesWhatsappApi.reabrirImportacao).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole('button', { name: 'Reabrir' }));
 
     await waitFor(() => expect(importacoesWhatsappApi.reabrirImportacao).toHaveBeenCalledWith('iw2'));
     expect(await screen.findByPlaceholderText('Adicionar observação interna')).toBeInTheDocument();
