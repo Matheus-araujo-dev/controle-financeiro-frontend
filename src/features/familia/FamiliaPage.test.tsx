@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { FamiliaPage } from './FamiliaPage';
-import { criarConvite, listarMinhasParticipacoes, obterMinhaFamilia, selecionarWorkspace } from './familia-api';
+import { criarConvite, listarMinhasParticipacoes, obterMinhaFamilia, regenerarLinkConvite, selecionarWorkspace } from './familia-api';
 
 const authMocks = vi.hoisted(() => ({ applyTokenResponse: vi.fn() }));
 
@@ -14,6 +14,7 @@ vi.mock('./familia-api', () => ({
   obterMinhaFamilia: vi.fn(),
   removerMembro: vi.fn(),
   renomearFamilia: vi.fn(),
+  regenerarLinkConvite: vi.fn(),
   revogarConvite: vi.fn(),
   selecionarWorkspace: vi.fn()
 }));
@@ -85,6 +86,46 @@ describe('FamiliaPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Copiar link' }));
     await waitFor(() => expect(notify).toHaveBeenCalledWith('error', 'Não foi possível copiar o link', expect.any(String)));
     expect(notify).not.toHaveBeenCalledWith('success', 'Link copiado');
+  });
+
+  it('administrador gera um novo link para convite pendente e copia (UX-W-29)', async () => {
+    const { notify } = await import('../../store/notification-store');
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    vi.mocked(obterMinhaFamilia).mockResolvedValue({
+      ...familia('Administrador'),
+      convitesPendentes: [{ id: 'cv1', emailConvidado: 'pendente@exemplo.com', papel: 'Membro', status: 'Pendente', expiraEmUtc: '2026-12-20T12:00:00Z' }]
+    } as never);
+    vi.mocked(regenerarLinkConvite).mockResolvedValue({ id: 'cv1', token: 'tok-novo' } as never);
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Gerar novo link e copiar o convite de pendente@exemplo.com' }));
+    const dialogo = await screen.findByRole('dialog', { name: 'Gerar um novo link?' });
+    expect(dialogo).toHaveTextContent('O link enviado antes para pendente@exemplo.com deixa de valer.');
+    expect(regenerarLinkConvite).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Gerar novo link e copiar' }));
+    await waitFor(() => expect(regenerarLinkConvite).toHaveBeenCalledWith('cv1'));
+    expect(writeText).toHaveBeenCalledWith('https://app.exemplo.com/convite/tok-novo');
+    expect(notify).toHaveBeenCalledWith('success', 'Link copiado');
+    expect(await screen.findByText('Novo link do convite')).toBeInTheDocument();
+    expect(screen.getByText(/https:\/\/app\.exemplo\.com\/convite\/tok-novo/)).toBeInTheDocument();
+  });
+
+  it('erro ao gerar novo link é mostrado e não copia nada (UX-W-29)', async () => {
+    const { notify } = await import('../../store/notification-store');
+    const writeText = vi.fn();
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    vi.mocked(obterMinhaFamilia).mockResolvedValue({
+      ...familia('Administrador'),
+      convitesPendentes: [{ id: 'cv1', emailConvidado: 'pendente@exemplo.com', papel: 'Membro', status: 'Pendente', expiraEmUtc: '2026-12-20T12:00:00Z' }]
+    } as never);
+    vi.mocked(regenerarLinkConvite).mockRejectedValue(new Error('Convite já aceito.'));
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: /Gerar novo link e copiar o convite/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Gerar novo link e copiar' }));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('error', 'Não foi possível gerar um novo link', 'Convite já aceito.'));
+    expect(writeText).not.toHaveBeenCalled();
   });
 
   it('renomear o espaço tem rótulo acessível e fica visível no toque (UX-M-14)', async () => {

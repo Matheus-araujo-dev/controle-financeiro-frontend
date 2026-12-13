@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { AppDataTable, type TableColumnsType } from '../../components/data/AppDataTable';
+import { IconActionButton } from '../../components/data/IconActionButton';
 import { StatusBadge, type StatusTone } from '../../components/data/StatusBadge';
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { ComboBox } from '../../components/forms/ComboBox';
@@ -196,58 +197,44 @@ export default function ConciliacaoDetailPage() {
     {
       title: 'Ações',
       key: 'acoes',
-      width: 360,
+      width: 170,
+      align: 'right',
+      sorter: false,
       render: (_value, record) => {
         if (record.status !== 'Pendente') return null;
+        const icone = (nome: string) => <span aria-hidden="true" className="material-symbols-outlined text-lg">{nome}</span>;
         return (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex justify-end gap-1">
             {record.sugestao && (
-              <Button
-                variant="secondary"
-                aria-label={`Conciliar ${record.descricao} com a sugestão`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  conciliarMutation.mutate({ itemId: record.id, movimentacaoId: record.sugestao!.movimentacaoId });
-                }}
+              <IconActionButton
+                label={`Conciliar ${record.descricao} com a sugestão`}
+                icon={icone('check_circle')}
+                onClick={() => conciliarMutation.mutate({ itemId: record.id, movimentacaoId: record.sugestao!.movimentacaoId })}
                 disabled={isProcessing}
-              >
-                Conciliar
-              </Button>
+              />
             )}
-            <Button
-              variant="ghost"
-              aria-label={`Escolher movimentação para ${record.descricao}`}
-              onClick={(e) => {
-                e.stopPropagation();
+            <IconActionButton
+              label={`Escolher movimentação para ${record.descricao}`}
+              icon={icone('link')}
+              onClick={() => {
                 setMovimentacaoEscolhida(record.sugestao?.movimentacaoId ?? '');
                 setEscolhendo(record);
               }}
               disabled={isProcessing}
-            >
-              Escolher
-            </Button>
-            <Button
-              variant="ghost"
-              aria-label={`Criar lançamento para ${record.descricao}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setCriandoLancamento(record);
-              }}
+            />
+            <IconActionButton
+              label={`Criar lançamento para ${record.descricao}`}
+              icon={icone('receipt_long')}
+              onClick={() => setCriandoLancamento(record)}
               disabled={isProcessing}
-            >
-              Criar lançamento
-            </Button>
-            <Button
-              variant="ghost"
-              aria-label={`Ignorar ${record.descricao}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setIgnorando(record);
-              }}
+            />
+            <IconActionButton
+              label={`Ignorar ${record.descricao}`}
+              icon={icone('block')}
+              danger
+              onClick={() => setIgnorando(record)}
               disabled={isProcessing}
-            >
-              Ignorar
-            </Button>
+            />
           </div>
         );
       }

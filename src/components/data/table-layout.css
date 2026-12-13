@@ -15,10 +15,11 @@
   .listing-table td[data-layout="text"] > div > .flex { flex-wrap: wrap; }
   .listing-table article { min-width: 0; overflow-wrap: anywhere; }
   /* Menu "⋯" dos cards (PROD-11): cada ação ocupa a linha toda e mostra o nome do aria-label. */
-  .card-actions-menu div:not([style]) { display: contents; }
+  .card-actions-menu div:not([style]) { display: contents !important; }
+  /* `!important` porque o IconActionButton traz utilities de tamanho (h-11 w-11), que venceriam esta camada. */
   .card-actions-menu :is(button, a[href]) {
-    display: flex; width: 100%; height: auto; min-height: 44px; justify-content: flex-start;
-    gap: 12px; padding: 0 12px; border-radius: 12px; text-decoration: none;
+    display: flex !important; width: 100% !important; height: auto !important; min-height: 44px; justify-content: flex-start !important;
+    gap: 12px; padding: 0 12px !important; border-radius: 12px; text-decoration: none; text-align: left;
   }
   .card-actions-menu :is(button, a[href])[aria-label]::after {
     content: attr(aria-label); font-size: 14px; font-weight: 600; color: var(--color-on-surface);

@@ -156,7 +156,7 @@ export function CriarLancamentoItemDialog({
     <ConfirmDialog
       open={open}
       eyebrow="Item do extrato"
-      icon="add_card"
+      icon="receipt_long"
       title="Criar lançamento"
       body={
         item ? (

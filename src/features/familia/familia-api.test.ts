@@ -10,6 +10,7 @@ import {
   obterMinhaFamilia,
   removerMembro,
   renomearFamilia,
+  regenerarLinkConvite,
   revogarConvite,
   selecionarWorkspace
 } from './familia-api';
@@ -136,5 +137,11 @@ describe('familia-api', () => {
     vi.mocked(apiClient.post).mockResolvedValueOnce({ data: familia });
     await expect(aceitarConviteRecebido('c 1')).resolves.toEqual(familia);
     expect(apiClient.post).toHaveBeenCalledWith('/familias/convites-recebidos/c%201/aceitar');
+  });
+
+  it('gera um novo link para o convite (UX-W-29)', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { id: 'cv1', token: 'tok-novo' } } as never);
+    await expect(regenerarLinkConvite('cv1')).resolves.toMatchObject({ token: 'tok-novo' });
+    expect(apiClient.post).toHaveBeenCalledWith('/familias/convites/cv1/regenerar-link');
   });
 });

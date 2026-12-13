@@ -78,6 +78,15 @@ export async function revogarConvite(id: string): Promise<void> {
   await apiClient.delete(`/familias/convites/${id}`);
 }
 
+/**
+ * UX-W-29: o backend guarda só o hash do token, então o link de um convite pendente não pode ser
+ * reexibido. Só o administrador gera um token novo; o link anterior deixa de valer e a validade recomeça.
+ */
+export async function regenerarLinkConvite(id: string): Promise<ConviteCriadoResponse> {
+  const { data } = await apiClient.post<ConviteCriadoResponse>(`/familias/convites/${id}/regenerar-link`);
+  return data;
+}
+
 export async function obterConvite(token: string): Promise<ConviteDetalhePublicoResponse> {
   const { data } = await apiClient.get<ConviteDetalhePublicoResponse>(`/familias/convites/${token}`);
   return data;
