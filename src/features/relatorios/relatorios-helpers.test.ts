@@ -422,6 +422,24 @@ describe('buildAlertas', () => {
     expect(alertas.some((a) => a.id === 'sem-contas-vencidas' && a.severity === 'info')).toBe(true);
   });
 
+  it('sem resumo carregado não afirma "Nenhuma conta vencida" (UX-W-05)', () => {
+    const alertas = buildAlertas({});
+    expect(alertas.some((a) => a.id === 'sem-contas-vencidas')).toBe(false);
+  });
+
+  it('usa plural correto e moeda padrão nos títulos (UX-W-27)', () => {
+    const alertas = buildAlertas({
+      resumo: {
+        contasVencidas: [{ descricao: 'Aluguel', pessoaNome: 'João', dataVencimento: '2026-06-01', statusNome: 'Vencida', valor: 1000 }],
+        saldoAtual: 500,
+        movimentacoesRecentes: []
+      } as never
+    });
+    const vencidas = alertas.find((a) => a.id === 'contas-vencidas');
+    expect(vencidas?.title).toBe('1 conta vencida');
+    expect(vencidas?.description).toContain('R$1.000,00');
+  });
+
   it('pushes danger alert for negative saldo', () => {
     const alertas = buildAlertas({
       resumo: { contasVencidas: [], saldoAtual: -100, movimentacoesRecentes: [] } as never
@@ -506,7 +524,7 @@ describe('buildAlertas', () => {
       } as never
     });
     const alerta = alertas.find((a) => a.id === 'recorrencias-ativas');
-    expect(alerta?.title).toBe('1 despesa(s) recorrente(s) ativa(s)');
+    expect(alerta?.title).toBe('1 despesa recorrente ativa');
     expect(alerta?.description).toContain('200,00');
   });
 
@@ -535,9 +553,7 @@ describe('buildAlertas', () => {
     if (warningIdx >= 0 && infoIdx >= 0) expect(warningIdx).toBeLessThan(infoIdx);
   });
 
-  it('returns only the sem-contas-vencidas info when state is empty', () => {
-    const alertas = buildAlertas({});
-    expect(alertas).toHaveLength(1);
-    expect(alertas[0].id).toBe('sem-contas-vencidas');
+  it('returns no alerts when state is empty (nothing loaded yet)', () => {
+    expect(buildAlertas({})).toHaveLength(0);
   });
 });

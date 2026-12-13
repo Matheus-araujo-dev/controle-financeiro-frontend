@@ -29,11 +29,20 @@ describe('RouteErrorPage', () => {
     });
   });
 
-  it('mostra a mensagem de um Error comum', () => {
+  it('mostra mensagem amigável; o detalhe técnico só aparece em desenvolvimento (UX-W-30)', () => {
     mockError.mockReturnValue(new Error('Boom qualquer'));
     render(<RouteErrorPage />);
     expect(screen.getByText('Algo deu errado')).toBeInTheDocument();
-    expect(screen.getByText('Boom qualquer')).toBeInTheDocument();
+    expect(screen.getByText(/Ocorreu um erro inesperado ao carregar esta página/)).toBeInTheDocument();
+    expect(screen.getByText('Boom qualquer').closest('details')).not.toBeNull();
+  });
+
+  it('em produção não exibe a mensagem técnica', () => {
+    vi.stubEnv('DEV', false);
+    mockError.mockReturnValue(new Error('Boom qualquer'));
+    render(<RouteErrorPage />);
+    expect(screen.queryByText('Boom qualquer')).not.toBeInTheDocument();
+    vi.unstubAllEnvs();
   });
 
   it('trata erro de chunk (deploy novo) com mensagem dedicada', () => {

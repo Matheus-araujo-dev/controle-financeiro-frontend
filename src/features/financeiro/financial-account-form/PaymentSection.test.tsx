@@ -72,34 +72,34 @@ describe('PaymentSection', () => {
 
   it('renders Forma de Pagamento field', () => {
     render(<PaymentWrapper />);
-    expect(screen.getByText('Forma de Pagamento')).toBeInTheDocument();
+    expect(screen.getByText('Forma de pagamento')).toBeInTheDocument();
   });
 
   it('does not show Cartão or Conta fields for non-cartão payment', () => {
     render(<PaymentWrapper />);
-    expect(screen.queryByText('Cartão de Crédito')).not.toBeInTheDocument();
-    expect(screen.queryByText('Data da Compra')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cartão de crédito')).not.toBeInTheDocument();
+    expect(screen.queryByText('Data da compra')).not.toBeInTheDocument();
   });
 
   it('shows Cartão de Crédito and Data da Compra fields when ehCartao=true', () => {
     render(<PaymentWrapper ehCartao />);
-    expect(screen.getByText('Cartão de Crédito')).toBeInTheDocument();
-    expect(screen.getByText('Data da Compra')).toBeInTheDocument();
+    expect(screen.getByText('Cartão de crédito')).toBeInTheDocument();
+    expect(screen.getByText('Data da compra')).toBeInTheDocument();
   });
 
   it('shows Conta para Baixa field when baixarAutomaticamente=true', () => {
     render(<PaymentWrapper baixarAutomaticamente />);
-    expect(screen.getByText('Conta para Baixa')).toBeInTheDocument();
+    expect(screen.getByText('Conta para baixa')).toBeInTheDocument();
   });
 
   it('shows Conta de Liquidação field when dataLiquidacao is set (non-cartão)', () => {
     render(<PaymentWrapper dataLiquidacao="2026-08-01" />);
-    expect(screen.getByText('Conta de Liquidação')).toBeInTheDocument();
+    expect(screen.getByText('Conta de liquidação')).toBeInTheDocument();
   });
 
   it('shows Data Liquidação field when baixarAutomaticamente=true (non-cartão)', () => {
     render(<PaymentWrapper baixarAutomaticamente />);
-    expect(screen.getByText('Data Liquidação')).toBeInTheDocument();
+    expect(screen.getByText('Data da liquidação')).toBeInTheDocument();
   });
 
   it('opens QuickAddFormaPagamento modal when Adicionar Forma is clicked', async () => {

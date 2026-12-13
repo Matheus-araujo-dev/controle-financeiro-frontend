@@ -20,6 +20,9 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
   const { id, control, errors, canEdit, watchedValues, setValue, formaPagamentoBehavior } = form;
   const [jaLiquidada, setJaLiquidada] = useState(false);
   const [parcelamentoMode, setParcelamentoMode] = useState<ParcelamentoMode>('total');
+  // UX-W-25: no modo "valor da parcela" a parcela digitada é a referência; mudar a quantidade
+  // recalcula o total (antes a parcela era derivada do total e "mudava sozinha").
+  const [parcelaFixa, setParcelaFixa] = useState<number | null>(null);
 
   const ehCartao = formaPagamentoBehavior.ehCartao;
 
@@ -71,14 +74,26 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
     setValue('valorOriginal', val ?? 0);
   }
 
+  useEffect(() => {
+    if (parcelamentoMode !== 'parcela' || parcelaFixa === null || qtdParcelas <= 1) return;
+    const total = roundCurrency(parcelaFixa * qtdParcelas);
+    if (total !== valorOriginal) setValue('valorOriginal', total);
+  }, [qtdParcelas]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function handleModeChange(mode: ParcelamentoMode) {
+    setParcelamentoMode(mode);
+    setParcelaFixa(mode === 'parcela' ? roundCurrency(valorParcela) : null);
+  }
+
   function handleValorParcelaChange(val: number | null) {
     const parcela = val ?? 0;
+    setParcelaFixa(parcela);
     // 16,67 × 6 = 100.02000000000001 em float: o total vai arredondado em centavos.
     setValue('valorOriginal', roundCurrency(parcela * qtdParcelas));
   }
 
   return (
-    <FormSection title="Prazos e Valor" eyebrow="Passo 3" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>calendar_month</span>}>
+    <FormSection title="Prazos e Valor" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>calendar_month</span>}>
       {!id && !ehCartao ? (
         <div className="mb-4 flex items-center gap-3">
           <button
@@ -88,7 +103,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
             onClick={() => handleToggleLiquidada(!jaLiquidada)}
             className={[
               'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors',
-              jaLiquidada ? 'bg-primary border-transparent' : 'bg-white/10 border-white/25',
+              jaLiquidada ? 'bg-primary border-transparent' : 'bg-on-surface/10 border-on-surface/25',
             ].join(' ')}
           >
             <span
@@ -107,14 +122,16 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-4 md:gap-6">
+      {/* UX-W-01: datas lado a lado só com largura para "dd/mm/aaaa" inteiro (container query). */}
+      <div className="@container">
+      <div className="grid grid-cols-1 gap-4 @sm:grid-cols-2 md:gap-6">
         {!ehCartao ? (
           <div className="space-y-2.5">
             <label className={fieldLabelClass}>Data Emissão</label>
             <Controller
               control={control}
               name="dataEmissao"
-              render={({ field }) => <DateInput mode="date" value={field.value} onChange={field.onChange} disabled={!canEdit} />}
+              render={({ field }) => <DateInput mode="date" aria-label="Data de emissão" value={field.value} onChange={field.onChange} disabled={!canEdit} />}
             />
             {errors.dataEmissao ? <span className={errorTextClass}>{errors.dataEmissao.message}</span> : null}
           </div>
@@ -130,6 +147,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
                 <div className={errors.dataVencimento ? 'rounded-xl ring-1 ring-error' : ''}>
                   <DateInput
                     mode="date"
+                    aria-label={labelData}
                     value={field.value}
                     onChange={(v) => handleDataChange(v, field.onChange)}
                     disabled={!canEdit}
@@ -150,6 +168,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
               <input
                 name={field.name}
                 ref={field.ref}
+                aria-label="Parcelas"
                 inputMode="numeric"
                 value={String(field.value ?? 1)}
                 onBlur={field.onBlur}
@@ -168,10 +187,10 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
           <div className="flex items-center gap-2">
             <label className={fieldLabelClass}>{parcelamentoMode === 'parcela' && qtdParcelas > 1 ? 'Valor Parcela' : qtdParcelas > 1 ? 'Valor Total' : 'Valor'}</label>
             {qtdParcelas > 1 ? (
-              <div className="ml-auto flex rounded-lg border border-white/10 bg-surface-container p-0.5 text-xs font-medium">
+              <div className="ml-auto flex rounded-lg border border-on-surface/10 bg-surface-container p-0.5 text-xs font-medium">
                 <button
                   type="button"
-                  onClick={() => setParcelamentoMode('total')}
+                  onClick={() => handleModeChange('total')}
                   className={['tap-44 rounded-md px-2.5 py-1 transition-colors', parcelamentoMode === 'total' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:text-on-surface'].join(' ')}
                   title={`Total ÷ ${qtdParcelas}x`}
                 >
@@ -179,7 +198,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
                 </button>
                 <button
                   type="button"
-                  onClick={() => setParcelamentoMode('parcela')}
+                  onClick={() => handleModeChange('parcela')}
                   className={['tap-44 rounded-md px-2.5 py-1 transition-colors', parcelamentoMode === 'parcela' ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:text-on-surface'].join(' ')}
                   title={`Parcela × ${qtdParcelas}x`}
                 >
@@ -193,11 +212,11 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
               control={control}
               name="valorOriginal"
               render={({ field }) => (
-                <CurrencyInput value={field.value} onChange={handleValorOriginalChange} disabled={!canEdit} className={nativeCompactFieldClass} />
+                <CurrencyInput aria-label={qtdParcelas > 1 ? 'Valor total' : 'Valor'} value={field.value} onChange={handleValorOriginalChange} disabled={!canEdit} className={nativeCompactFieldClass} />
               )}
             />
           ) : (
-            <CurrencyInput value={valorParcela} onChange={handleValorParcelaChange} disabled={!canEdit} className={nativeCompactFieldClass} />
+            <CurrencyInput aria-label="Valor da parcela" value={parcelaFixa ?? valorParcela} onChange={handleValorParcelaChange} disabled={!canEdit} className={nativeCompactFieldClass} />
           )}
           {qtdParcelas > 1 ? (
             <p className="text-[11px] text-on-surface-variant/70">
@@ -207,6 +226,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
             </p>
           ) : null}
         </div>
+      </div>
       </div>
     </FormSection>
   );

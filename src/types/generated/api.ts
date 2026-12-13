@@ -300,6 +300,7 @@ export interface AtualizarContaPagarRequest {
   /** @format date */
   dataCompra?: string | null;
   forcarProximaFatura?: boolean;
+  propagarParaVinculada?: boolean;
 }
 
 export interface AtualizarContaReceberRequest {
@@ -336,6 +337,8 @@ export interface AtualizarContaReceberRequest {
   observacao?: string | null;
   rateios?: RateioRequest[] | null;
   recorrencia?: RecorrenciaConfigRequest;
+  atualizarParcelasFuturas?: boolean;
+  propagarParaVinculada?: boolean;
 }
 
 export interface AtualizarFormaPagamentoRequest {
@@ -447,11 +450,13 @@ export interface CancelarContaPagarRequest {
   cancelarPlanejamentoRelacionado?: boolean | null;
   pausarRecorrenciaRelacionada?: boolean | null;
   cancelarParcelasFuturas?: boolean | null;
+  cancelarContaVinculada?: boolean | null;
 }
 
 export interface CancelarContaReceberRequest {
   pausarRecorrenciaRelacionada?: boolean | null;
   cancelarParcelasFuturas?: boolean | null;
+  cancelarContaVinculada?: boolean | null;
 }
 
 export interface CandidatoConciliacaoResponse {
@@ -636,6 +641,8 @@ export interface ConciliacaoDetalheResponse {
   itensConciliados?: number;
   status?: string | null;
   itens?: ItemConciliacaoResponse[] | null;
+  /** @format int32 */
+  linhasIgnoradas?: number;
 }
 
 export interface ConciliacaoFaturaResponse {
@@ -670,6 +677,7 @@ export interface ConciliacaoResumoResponse {
   status?: string | null;
   /** @format date-time */
   criadoEmUtc?: string;
+  contaBancariaNome?: string | null;
 }
 
 export interface ConciliarItemRequest {
@@ -2416,6 +2424,7 @@ export interface MovimentacaoListSummaryResponse {
   totalSaidas?: number;
   /** @format double */
   saldoLiquido?: number;
+  porContaBancaria?: MovimentacaoResumoContaBancariaResponse[] | null;
 }
 
 export interface MovimentacaoResumoResponse {
@@ -2509,6 +2518,7 @@ export interface PessoaContaResumoResponse {
   /** @format double */
   valor?: number;
   status?: string | null;
+  direcao?: string | null;
 }
 
 export interface PessoaDetalheResponse {
@@ -2583,6 +2593,8 @@ export interface PessoaResumoFinanceiroResponse {
   /** @format double */
   reembolsoPendente?: number;
   contasRecentes?: PessoaContaResumoResponse[] | null;
+  aPagar?: PessoaResumoDirecaoResponse;
+  aReceber?: PessoaResumoDirecaoResponse;
 }
 
 export interface PessoaResumoResponse {
@@ -2784,6 +2796,8 @@ export interface RealizarCompraPlanejadaRequest {
   numeroDocumento?: string | null;
   descricao?: string | null;
   observacao?: string | null;
+  /** @format double */
+  valorCompra?: number | null;
 }
 
 export interface ReceberImportacaoWhatsappWebhookRequest {
@@ -3163,4 +3177,50 @@ export interface ConviteRecebidoResponse {
   papel?: string | null;
   /** @format date-time */
   expiraEmUtc?: string;
+}
+
+export interface CancelarReembolsoResponse {
+  /** @format uuid */
+  grupoReembolsoId?: string;
+  /** @format int32 */
+  contasReceberCanceladas?: number;
+  /** @format int32 */
+  contasPagarLiberadas?: number;
+}
+
+export interface ConciliacaoResumoResponsePagedResult {
+  items?: ConciliacaoResumoResponse[] | null;
+  /** @format int32 */
+  page?: number;
+  /** @format int32 */
+  pageSize?: number;
+  /** @format int32 */
+  totalItems?: number;
+  /** @format int32 */
+  totalPages?: number;
+}
+
+export interface MovimentacaoResumoContaBancariaResponse {
+  /** @format uuid */
+  contaBancariaId?: string | null;
+  contaBancariaNome?: string | null;
+  /** @format int32 */
+  totalRegistros?: number;
+  /** @format double */
+  totalEntradas?: number;
+  /** @format double */
+  totalSaidas?: number;
+  /** @format double */
+  saldo?: number;
+}
+
+export interface PessoaResumoDirecaoResponse {
+  /** @format double */
+  pendente?: number;
+  /** @format double */
+  liquidado?: number;
+  /** @format double */
+  vencido?: number;
+  /** @format int32 */
+  quantidade?: number;
 }

@@ -129,7 +129,7 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
           {allSelected.map((chip, i) => (
             <div
               key={chip.id}
-              className="flex items-center gap-2 rounded-xl border border-white/8 bg-surface-container px-3 py-2"
+              className="flex items-center gap-2 rounded-xl border border-on-surface/8 bg-surface-container px-3 py-2"
             >
               <span className="flex-1 truncate text-xs font-medium text-on-surface">{chip.label}</span>
 
@@ -139,7 +139,7 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
                   value={getValorForIndex(i)}
                   onChange={(v) => handleValorChange(i, v ?? 0)}
                   disabled={!canEdit}
-                  className="w-24 min-w-0 shrink rounded-xl bg-surface-container ring-1 ring-white/5 px-2 py-1 text-right text-xs font-medium text-on-surface outline-none transition-all focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-24 min-w-0 shrink rounded-xl bg-surface-container ring-1 ring-on-surface/5 px-2 py-1 text-right text-xs font-medium text-on-surface outline-none transition-all focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60"
                 />
               )}
 
@@ -161,7 +161,7 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
           {count > 1 && (
             <div className="flex items-center justify-between px-1 text-[11px]">
               <span className="text-on-surface-variant/60">Total distribuído</span>
-              <span className={totalFecha ? 'font-medium text-primary' : 'font-medium text-red-400'}>
+              <span className={totalFecha ? 'font-medium text-primary' : 'font-medium text-error'}>
                 {formatCurrencyBRL(totalValores)}
                 {totalFecha
                   ? ' ✓'

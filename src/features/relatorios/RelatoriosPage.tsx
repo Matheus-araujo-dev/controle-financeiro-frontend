@@ -3,7 +3,9 @@ import { useReportUrlState, useReportUrlTextState } from './use-report-url-state
 import { useReportData } from './use-report-data';
 import { pickSingleSelection } from './report-data';
 import { useReportSearch } from './use-report-search';
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CHART_COLORS, chartAxisTick, chartTooltipLabelStyle, chartTooltipStyle } from './chart-theme';
+import { formatCompactCurrency, formatPercent, formatSignedPercent } from '../../shared/format';
 import { Button } from '../../components/ui/Button';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
@@ -132,7 +134,9 @@ export function RelatoriosPage() {
     deferredLancamentosSearch
   });
   const searchPending = contasGerenciaisSearch !== deferredContasGerenciaisSearch || responsaveisSearch !== deferredResponsaveisSearch || inadimplenciaSearch !== deferredInadimplenciaSearch || faturaSearch !== deferredFaturaSearch || recorrenciaSearch !== deferredRecorrenciaSearch || compraSearch !== deferredCompraSearch || lancamentosSearch !== deferredLancamentosSearch;
-  const errorMessage = errors.length ? errors.map(error => error instanceof Error ? error.message : 'Falha ao carregar relatórios.').join("; ") : undefined;
+  // UX-W-05: uma única mensagem em português; o detalhe técnico das fontes não ajuda o usuário.
+  const errorMessage = errors.length ? 'Não foi possível carregar todas as fontes deste relatório.' : undefined;
+  const money = (value: number | undefined) => (data.resumo ? formatCurrencyBRL(value ?? 0) : '—');
 
   const responsaveis = useMemo(() => data.responsaveis?.itens ?? [], [data.responsaveis]);
   const contasGerenciais = useMemo(() => data.contasGerenciais?.itens ?? [], [data.contasGerenciais]);
@@ -343,22 +347,25 @@ export function RelatoriosPage() {
       </div>
 
       {errorMessage ? (
-        <div className="rounded-2xl border border-error/30 bg-error/10 p-4 text-sm font-bold text-error">{errorMessage}<p>Dados incompletos: a exportação ficará disponível após atualizar todas as fontes deste relatório.</p></div>
+        <div role="alert" className="rounded-2xl border border-error/30 bg-error/10 p-4 text-sm font-bold text-error">
+          <p className="m-0">{errorMessage}</p>
+          <p className="m-0 mt-1 font-medium">Dados incompletos: a exportação ficará disponível após atualizar todas as fontes deste relatório.</p>
+        </div>
       ) : null}
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <MetricCard label="Saldo atual" value={formatCurrencyBRL(data.resumo?.saldoAtual ?? 0)} tone="success" />
-        <MetricCard label="A pagar" value={formatCurrencyBRL(data.resumo?.totalAPagar ?? 0)} tone="danger" />
-        <MetricCard label="A receber" value={formatCurrencyBRL(data.resumo?.totalAReceber ?? 0)} tone="success" />
+        <MetricCard label="Saldo atual" value={money(data.resumo?.saldoAtual)} tone={(data.resumo?.saldoAtual ?? 0) < 0 ? 'danger' : 'success'} />
+        <MetricCard label="A pagar" value={money(data.resumo?.totalAPagar)} tone="danger" />
+        <MetricCard label="A receber" value={money(data.resumo?.totalAReceber)} tone="success" />
         <MetricCard
           label="Saldo projetado"
-          value={formatCurrencyBRL(data.resumo?.saldoProjetado ?? 0)}
+          value={money(data.resumo?.saldoProjetado)}
           tone={data.resumo?.riscoSaldoNegativo ? 'danger' : 'neutral'}
           hint={data.resumo?.riscoSaldoNegativo ? 'Há risco de saldo negativo.' : undefined}
         />
       </div>
 
-      <div className="report-tabs rounded-2xl border border-white/5 bg-surface-container-low p-4 space-y-4">
+      <div className="report-tabs rounded-2xl border border-on-surface/5 bg-surface-container-low p-4 space-y-4">
         {reportGroups.map((group) => (
           <div key={group.group}>
             <div className="flex items-center gap-2 mb-2 px-1">
@@ -374,7 +381,7 @@ export function RelatoriosPage() {
                   onClick={() => setActiveReport(tab.key)}
                   className={`inline-flex flex-col items-start gap-0.5 rounded-xl px-3 py-2.5 text-left transition-colors ${
                     activeReport === tab.key
-                      ? 'bg-primary/20 text-primary shadow-[0_0_18px_rgba(43,245,142,0.12)]'
+                      ? 'bg-primary/20 text-primary'
                       : 'text-on-surface-variant hover:bg-primary/10 hover:text-primary'
                   }`}
                 >
@@ -437,7 +444,7 @@ export function RelatoriosPage() {
             <PageState state="empty" title="Nenhum lançamento no período" subtitle="Ajuste o mês de referência ou registre lançamentos com responsável." />
           ) : (
             responsaveisFiltrados.map((item) => (
-              <div key={item.responsavelId ?? 'sem-responsavel'} className="space-y-3 rounded-2xl border border-white/5 bg-surface-container px-5 py-4">
+              <div key={item.responsavelId ?? 'sem-responsavel'} className="space-y-3 rounded-2xl border border-on-surface/5 bg-surface-container px-5 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/15 font-black text-primary">
@@ -455,7 +462,7 @@ export function RelatoriosPage() {
                     <MetricInline label="Saldo" value={formatCurrencyBRL(item.saldoLiquido)} />
                   </div>
                 </div>
-                <div className="flex h-2 overflow-hidden rounded-full bg-white/5">
+                <div className="flex h-2 overflow-hidden rounded-full bg-on-surface/5">
                   <div className="h-full bg-tertiary" style={{ width: `${(item.totalDespesasCartao / maiorDespesaResponsavel) * 100}%` }} />
                   <div
                     className="h-full bg-primary/70"
@@ -502,7 +509,7 @@ export function RelatoriosPage() {
               />
             ) : (
               contasGerenciaisFiltradas.map((item) => (
-                <div key={item.contaGerencialId} className="rounded-2xl border border-white/5 bg-surface-container p-5">
+                <div key={item.contaGerencialId} className="rounded-2xl border border-on-surface/5 bg-surface-container p-5">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <div className="font-bold text-on-surface">
@@ -517,7 +524,7 @@ export function RelatoriosPage() {
                       {formatCurrencyBRL(item.valorTotal)}
                     </div>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-white/5">
+                  <div className="h-2 overflow-hidden rounded-full bg-on-surface/5">
                     <div
                       className={item.tipo === 'Receita' ? 'h-full bg-primary' : 'h-full bg-error'}
                       style={{ width: `${(item.valorTotal / maiorContaGerencial) * 100}%` }}
@@ -699,7 +706,7 @@ export function RelatoriosPage() {
                     ? 'text-error'
                     : 'text-tertiary';
                 return (
-                  <div key={cartao.id} className="rounded-2xl border border-white/5 bg-surface-container p-5 space-y-4">
+                  <div key={cartao.id} className="rounded-2xl border border-on-surface/5 bg-surface-container p-5 space-y-4">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <div className="font-bold text-on-surface">{cartao.nome}</div>
@@ -717,7 +724,7 @@ export function RelatoriosPage() {
 
                     {limite > 0 ? (
                       <>
-                        <div className="flex h-2 overflow-hidden rounded-full bg-white/5">
+                        <div className="flex h-2 overflow-hidden rounded-full bg-on-surface/5">
                           <div
                             className={`h-full rounded-full transition-all ${pct > 85 ? 'bg-error' : pct > 60 ? 'bg-tertiary' : 'bg-primary'}`}
                             style={{ width: `${pct}%` }}
@@ -948,21 +955,28 @@ export function RelatoriosPage() {
           ) : (
             <>
               {/* Gráfico: Receitas vs Despesas */}
-              <div className="rounded-2xl border border-white/5 bg-surface-container-low p-5 space-y-3">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Receitas vs Despesas</p>
+              <div className="rounded-2xl border border-on-surface/5 bg-surface-container-low p-5 space-y-3">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Receitas, despesas e saldo</p>
                 <ResponsiveContainer width="100%" height={260}>
-                  <BarChart data={data.comparativo?.itens} margin={{ top: 4, right: 8, left: 8, bottom: 4 }} barGap={4}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                    <XAxis dataKey="competenciaLabel" tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.5)' }} />
-                    <YAxis tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.5)' }} tickFormatter={(v: number) => `R$${(v / 1000).toFixed(0)}k`} />
+                  <BarChart
+                    data={data.comparativo?.itens}
+                    margin={{ top: 4, right: 8, left: 8, bottom: 4 }}
+                    barGap={4}
+                    accessibilityLayer
+                    aria-label="Receitas, despesas e saldo por mês"
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
+                    <XAxis dataKey="competenciaLabel" tick={chartAxisTick} />
+                    <YAxis tick={chartAxisTick} tickFormatter={(v: number) => formatCompactCurrency(v)} width={80} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#1a1f26', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12 }}
-                      labelStyle={{ color: 'rgba(255,255,255,0.8)', fontWeight: 'bold' }}
+                      contentStyle={chartTooltipStyle}
+                      labelStyle={chartTooltipLabelStyle}
                       formatter={(value) => formatCurrencyBRL(value as number)}
                     />
                     <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
-                    <Bar dataKey="receitas" name="Receitas" fill="#2bf58e" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="despesas" name="Despesas" fill="#f0857f" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="receitas" name="Receitas" fill={CHART_COLORS.receitas} radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="despesas" name="Despesas" fill={CHART_COLORS.despesas} radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="saldo" name="Saldo" fill={CHART_COLORS.saldo} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -974,13 +988,13 @@ export function RelatoriosPage() {
                           <span key="cell1" className="text-primary font-bold">{formatCurrencyBRL(item.receitas)}</span>,
                           <span key="cell2" className="text-xs">
                                                   {item.variacaoReceitas !== null ? (<span className={item.variacaoReceitas >= 0 ? 'text-primary' : 'text-error'}>
-                                                      {item.variacaoReceitas >= 0 ? '+' : ''}{item.variacaoReceitas.toFixed(1)}%
+                                                      {formatSignedPercent(item.variacaoReceitas, 1)}
                                                     </span>) : '—'}
                                                 </span>,
                           <span key="cell3" className="text-error font-bold">{formatCurrencyBRL(item.despesas)}</span>,
                           <span key="cell4" className="text-xs">
                                                   {item.variacaoDespesas !== null ? (<span className={item.variacaoDespesas <= 0 ? 'text-primary' : 'text-error'}>
-                                                      {item.variacaoDespesas >= 0 ? '+' : ''}{item.variacaoDespesas.toFixed(1)}%
+                                                      {formatSignedPercent(item.variacaoDespesas, 1)}
                                                     </span>) : '—'}
                                                 </span>,
                           <span key="cell5" className={`font-extrabold ${item.saldo >= 0 ? 'text-primary' : 'text-error'}`}>
@@ -989,30 +1003,6 @@ export function RelatoriosPage() {
                       ]
                   })))}/>
 
-              {/* Gráfico: Receitas / Despesas / Saldo */}
-              <div className="rounded-2xl border border-white/5 bg-surface-container-low p-5 space-y-3">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Balanço mensal — Receitas, Despesas e Saldo</p>
-                <ResponsiveContainer width="100%" height={280}>
-                  <BarChart
-                    data={(data.comparativo?.itens ?? []).map((item) => ({
-                      mes: item.competenciaLabel,
-                      Receitas: item.receitas,
-                      Despesas: item.despesas,
-                      Saldo: item.saldo
-                    }))}
-                    margin={{ top: 8, right: 0, left: 0, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                    <XAxis dataKey="mes" tick={{ fill: 'var(--color-on-surface-variant)', fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis tickFormatter={(v) => formatCurrencyBRL(v)} tick={{ fill: 'var(--color-on-surface-variant)', fontSize: 10 }} axisLine={false} tickLine={false} width={90} />
-                    <Tooltip formatter={(v) => formatCurrencyBRL(Number(v))} contentStyle={{ background: '#1a1f2c', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12 }} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="Receitas" fill="#2bf58e" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Despesas" fill="#ef4444" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Saldo" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
             </>
           )}
         </div>
@@ -1038,9 +1028,9 @@ export function RelatoriosPage() {
             />
           </div>
 
-          <div className="space-y-1 rounded-2xl border border-white/5 bg-surface-container-low overflow-hidden">
+          <div className="space-y-1 rounded-2xl border border-on-surface/5 bg-surface-container-low overflow-hidden">
             <div className="bg-surface-container px-6 py-3">
-              <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: '#2bf58e' }}>Receitas</span>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-primary">Receitas</span>
             </div>
             {(data.contasGerenciais?.itens.filter((i) => i.tipo === 'Receita') ?? []).map((item) => (
               <div key={item.contaGerencialId} className="flex items-center justify-between px-6 py-3 hover:bg-primary/5">
@@ -1053,7 +1043,7 @@ export function RelatoriosPage() {
             {(data.contasGerenciais?.itens.filter((i) => i.tipo === 'Receita') ?? []).length === 0 && (
               <p className="px-6 py-3 text-sm text-on-surface-variant italic">Nenhuma receita no período.</p>
             )}
-            <div className="flex items-center justify-between border-t border-white/10 bg-surface-container px-6 py-3">
+            <div className="flex items-center justify-between border-t border-on-surface/10 bg-surface-container px-6 py-3">
               <span className="text-sm font-bold text-on-surface">Total Receitas</span>
               <span className="font-headline text-lg font-extrabold text-primary">{formatCurrencyBRL(data.contasGerenciais?.totalReceitas ?? 0)}</span>
             </div>
@@ -1072,7 +1062,7 @@ export function RelatoriosPage() {
             {(data.contasGerenciais?.itens.filter((i) => i.tipo === 'Despesa') ?? []).length === 0 && (
               <p className="px-6 py-3 text-sm text-on-surface-variant italic">Nenhuma despesa no período.</p>
             )}
-            <div className="flex items-center justify-between border-t border-white/10 bg-surface-container px-6 py-3">
+            <div className="flex items-center justify-between border-t border-on-surface/10 bg-surface-container px-6 py-3">
               <span className="text-sm font-bold text-on-surface">Total Despesas</span>
               <span className="font-headline text-lg font-extrabold text-error">{formatCurrencyBRL(data.contasGerenciais?.totalDespesas ?? 0)}</span>
             </div>
@@ -1119,7 +1109,7 @@ export function RelatoriosPage() {
             />
           </div>
 
-          <div className="rounded-3xl border border-white/5 bg-surface-container-low p-6 space-y-4">
+          <div className="rounded-3xl border border-on-surface/5 bg-surface-container-low p-6 space-y-4">
             <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Despesas por categoria</p>
             {contasGerenciais.filter((c) => c.tipo === 'Despesa').length === 0 ? (
               <PageState state="empty" title="Sem despesas no período" subtitle="Nenhuma despesa foi lançada neste mês." />
@@ -1138,10 +1128,10 @@ export function RelatoriosPage() {
                           <span className="text-sm font-semibold text-on-surface">{item.descricao}</span>
                           <div className="text-right">
                             <span className="text-sm font-bold text-error">{formatCurrencyBRL(item.valorTotal)}</span>
-                            <span className="ml-2 text-xs text-on-surface-variant">{pct.toFixed(1)}%</span>
+                            <span className="ml-2 text-xs text-on-surface-variant">{formatPercent(pct)}</span>
                           </div>
                         </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-white/5">
+                        <div className="h-2 overflow-hidden rounded-full bg-on-surface/5">
                           <div className="h-full bg-error/70" style={{ width: `${pct}%` }} />
                         </div>
                       </div>
@@ -1151,7 +1141,7 @@ export function RelatoriosPage() {
             )}
           </div>
 
-          <div className="rounded-3xl border border-white/5 bg-surface-container-low p-6 space-y-4">
+          <div className="rounded-3xl border border-on-surface/5 bg-surface-container-low p-6 space-y-4">
             <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Receitas vs Despesas — gráfico</p>
             <ResponsiveContainer width="100%" height={260}>
               <BarChart
@@ -1160,12 +1150,18 @@ export function RelatoriosPage() {
                   { name: 'Despesas', valor: data.contasGerenciais?.totalDespesas ?? 0 }
                 ]}
                 margin={{ top: 8, right: 0, left: 0, bottom: 0 }}
+                accessibilityLayer
+                aria-label="Receitas e despesas do período"
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="name" tick={{ fill: 'var(--color-on-surface-variant)', fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis tickFormatter={(v) => formatCurrencyBRL(v)} tick={{ fill: 'var(--color-on-surface-variant)', fontSize: 11 }} axisLine={false} tickLine={false} width={90} />
-                <Tooltip formatter={(v) => formatCurrencyBRL(Number(v))} contentStyle={{ background: '#1a1f2c', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12 }} />
-                <Bar dataKey="valor" radius={[6, 6, 0, 0]} fill="#2bf58e" />
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
+                <XAxis dataKey="name" tick={{ ...chartAxisTick, fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={(v: number) => formatCompactCurrency(v)} tick={chartAxisTick} axisLine={false} tickLine={false} width={80} />
+                <Tooltip formatter={(v) => formatCurrencyBRL(Number(v))} contentStyle={chartTooltipStyle} labelStyle={chartTooltipLabelStyle} />
+                {/* Receitas verdes e despesas vermelhas (antes as duas barras eram verdes). */}
+                <Bar dataKey="valor" radius={[6, 6, 0, 0]}>
+                  <Cell fill={CHART_COLORS.receitas} />
+                  <Cell fill={CHART_COLORS.despesas} />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>

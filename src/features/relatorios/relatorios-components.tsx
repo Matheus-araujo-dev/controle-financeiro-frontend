@@ -21,7 +21,7 @@ export function FilterInput({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="cf-form-control h-11 w-full rounded-xl border border-white/5 bg-surface-container px-4 text-sm font-semibold text-on-surface outline-none transition-colors placeholder:text-on-surface-variant focus:border-primary/40"
+        className="cf-form-control h-11 w-full rounded-xl border border-on-surface/5 bg-surface-container px-4 text-sm font-semibold text-on-surface outline-none transition-colors placeholder:text-on-surface-variant focus:border-primary/40"
       />
     </div>
   );
@@ -67,7 +67,7 @@ export function MetricCard({
   }[tone];
 
   return (
-    <div className="rounded-2xl border border-white/5 bg-surface-container p-5">
+    <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-5">
       <span className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">{label}</span>
       <span className={`block font-headline text-2xl font-extrabold ${toneClass}`}>{value}</span>
       {hint ? <span className="mt-2 block text-xs text-on-surface-variant">{hint}</span> : null}

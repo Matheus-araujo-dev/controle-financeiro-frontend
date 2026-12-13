@@ -9,6 +9,7 @@ import { cadastrosApi } from '../../services/http/cadastros-api';
 import { conciliacoesApi } from '../../services/http/conciliacoes-api';
 import { notify } from '../../store/notification-store';
 import { loadAllPages } from '../../shared/load-all-pages';
+import { pluralize } from '../../shared/format';
 
 const { Dragger } = Upload;
 
@@ -49,9 +50,19 @@ export function NovaConciliacaoModal({ open, onClose, onSuccess }: Props) {
       if (!arquivo) throw new Error('Selecione um arquivo.');
       return conciliacoesApi.criar(contaBancariaId, arquivo);
     },
-    onSuccess: () => {
+    onSuccess: (conciliacao) => {
       queryClient.invalidateQueries({ queryKey: ['conciliacoes'] });
-      notify('success', 'Conciliacao criada com sucesso');
+      // LOG-09: o backend descarta linhas que não consegue ler e diz quantas na resposta da importação.
+      const ignoradas = conciliacao.linhasIgnoradas;
+      if (ignoradas > 0) {
+        notify(
+          'warning',
+          `Extrato importado com ${pluralize(ignoradas, 'linha ignorada', 'linhas ignoradas')}`,
+          `${ignoradas === 1 ? 'Uma linha do arquivo ficou' : `${ignoradas} linhas do arquivo ficaram`} de fora por estar sem data ou valor legível. Confira o extrato no banco.`
+        );
+      } else {
+        notify('success', 'Conciliação criada');
+      }
       onSuccess();
     },
     onError: (err: Error) => {
@@ -61,7 +72,7 @@ export function NovaConciliacaoModal({ open, onClose, onSuccess }: Props) {
 
   function handleSubmit() {
     if (!contaBancariaId) {
-      setError('Selecione a conta bancaria.');
+      setError('Selecione a conta bancária.');
       return;
     }
     if (!arquivo) {
@@ -75,7 +86,7 @@ export function NovaConciliacaoModal({ open, onClose, onSuccess }: Props) {
   return (
     <QuickAddModal
       open={open}
-      title="Nova conciliacao"
+      title="Nova conciliação"
       icon="account_balance"
       submitLabel="Importar extrato"
       error={error}
@@ -85,8 +96,9 @@ export function NovaConciliacaoModal({ open, onClose, onSuccess }: Props) {
       onSubmit={handleSubmit}
     >
       <div className={formFieldClass}>
-        <label className={formLabelClass}>Conta bancaria</label>
+        <label className={formLabelClass}>Conta bancária</label>
         <ComboBox
+          aria-label="Conta bancária"
           value={contaBancariaId}
           options={contaOptions}
           placeholder="Selecione a conta"
@@ -110,7 +122,7 @@ export function NovaConciliacaoModal({ open, onClose, onSuccess }: Props) {
             <InboxOutlined />
           </p>
           <p className="text-sm text-on-surface-variant">
-            Clique ou arraste o arquivo OFX ou CSV do extrato bancario
+            Toque ou arraste o arquivo OFX ou CSV do extrato bancário
           </p>
         </Dragger>
       </div>

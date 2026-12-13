@@ -10,9 +10,10 @@ import { formatCurrencyBRL } from '../../../shared/currency';
 import { downloadRichExport, type RichColumn } from '../../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../../shared/export/printReport';
 import { openMobilePrintReport } from '../../../shared/export/printReportMobile';
-import { isPwa } from '../../../shared/export/isPwa';
+import { prefersCompactReport } from '../../../shared/export/prefersCompactReport';
 import { STYLE } from '../../../shared/export/workbook';
 import type { OrcamentoCompetencia, OrcamentoItem } from '../../../types/orcamento';
+import { formatPercent } from '../../../shared/format';
 
 function getCurrentCompetencia() {
   const now = new Date();
@@ -71,7 +72,7 @@ function OrcamentoRow({ item, saving, onSalvarMeta }: OrcamentoRowProps) {
   const metaCalculada = !item.aceitaLancamentos;
 
   return (
-    <div className="bg-surface-container border border-white/5 rounded-2xl p-4 flex flex-col gap-3">
+    <div className="bg-surface-container border border-on-surface/5 rounded-2xl p-4 flex flex-col gap-3">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-bold text-on-surface truncate">
@@ -134,7 +135,7 @@ function OrcamentoRow({ item, saving, onSalvarMeta }: OrcamentoRowProps) {
             />
           </div>
           <span className={`text-xs font-bold w-14 text-right ${getProgressTextColor(percentual)}`}>
-            {percentual.toFixed(0)}%
+            {formatPercent(percentual, 0)}
           </span>
         </div>
       ) : (
@@ -270,7 +271,7 @@ export function OrcamentoPage() {
     { header: 'Categoria', value: (r) => r.contaGerencialDescricao, cellStyle: STYLE.DATA_TEXT, width: 42 },
     { header: 'Meta (R$)', value: (r) => r.valorMeta ?? 0, cellStyle: STYLE.DATA_CURRENCY, totalValue: (rows) => rows.reduce((s, r) => s + (r.valorMeta ?? 0), 0), width: 16 },
     { header: 'Realizado (R$)', value: (r) => r.valorRealizado, cellStyle: STYLE.DATA_CURRENCY, totalValue: (rows) => rows.reduce((s, r) => s + r.valorRealizado, 0), width: 16 },
-    { header: 'Consumo (%)', value: (r) => r.percentualConsumido != null ? `${r.percentualConsumido.toFixed(1)}%` : '—', cellStyle: STYLE.DATA_TEXT, width: 14 },
+    { header: 'Consumo (%)', value: (r) => formatPercent(r.percentualConsumido), cellStyle: STYLE.DATA_TEXT, width: 14 },
     { header: 'Estourou', value: (r) => r.estourado ? 'Sim' : 'Não', cellStyle: STYLE.DATA_TEXT, width: 10 },
   ];
 
@@ -278,7 +279,7 @@ export function OrcamentoPage() {
     { header: 'Categoria', value: (r) => (r.contaGerencialCodigo ? `${r.contaGerencialCodigo} · ` : '') + r.contaGerencialDescricao },
     { header: 'Meta (R$)', value: (r) => r.valorMeta != null ? formatCurrencyBRL(r.valorMeta) : '—', align: 'right', totalValue: (rows) => formatCurrencyBRL(rows.reduce((s, r) => s + (r.valorMeta ?? 0), 0)) },
     { header: 'Realizado (R$)', value: (r) => formatCurrencyBRL(r.valorRealizado), align: 'right', totalValue: (rows) => formatCurrencyBRL(rows.reduce((s, r) => s + r.valorRealizado, 0)) },
-    { header: 'Consumo (%)', value: (r) => r.percentualConsumido != null ? `${r.percentualConsumido.toFixed(1)}%` : '—', align: 'right' },
+    { header: 'Consumo (%)', value: (r) => formatPercent(r.percentualConsumido), align: 'right' },
   ];
 
   function handleXlsxExport() {
@@ -345,15 +346,15 @@ export function OrcamentoPage() {
               <button
                 type="button"
                 onClick={handleXlsxExport}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-container px-3 py-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant hover:border-primary/20 hover:text-primary transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-on-surface/10 bg-surface-container px-3 py-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant hover:border-primary/20 hover:text-primary transition-colors"
                 aria-label="Exportar XLSX"
               >
                 XLSX
               </button>
               <button
                 type="button"
-                onClick={() => isPwa() ? handleMobileExport() : handlePdfExport()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-surface-container px-3 py-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant hover:border-primary/20 hover:text-primary transition-colors"
+                onClick={() => prefersCompactReport() ? handleMobileExport() : handlePdfExport()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-on-surface/10 bg-surface-container px-3 py-2 text-xs font-bold uppercase tracking-wider text-on-surface-variant hover:border-primary/20 hover:text-primary transition-colors"
                 aria-label="Exportar PDF"
               >
                 PDF
@@ -366,7 +367,7 @@ export function OrcamentoPage() {
             className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${
               multiPeriodo
                 ? 'border-primary/30 bg-primary/15 text-primary'
-                : 'border-white/10 bg-surface-container text-on-surface-variant hover:text-primary hover:border-primary/20'
+                : 'border-on-surface/10 bg-surface-container text-on-surface-variant hover:text-primary hover:border-primary/20'
             }`}
           >
             <span className="material-symbols-outlined text-sm">calendar_view_month</span>
@@ -392,24 +393,24 @@ export function OrcamentoPage() {
 
       {orcamento && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="totalizador-card p-5">
+          <div className="rounded-card border border-on-surface/5 bg-surface-container-low transition-colors hover:border-on-surface/10 p-5">
             <p className="text-xs text-on-surface-variant uppercase tracking-widest font-medium">Total orçado</p>
             <p className="text-2xl font-headline font-extrabold text-on-surface mt-1">
               {formatCurrencyBRL(orcamento.totalMeta)}
             </p>
           </div>
-          <div className="totalizador-card p-5">
+          <div className="rounded-card border border-on-surface/5 bg-surface-container-low transition-colors hover:border-on-surface/10 p-5">
             <p className="text-xs text-on-surface-variant uppercase tracking-widest font-medium">Total realizado</p>
             <p className={`text-2xl font-headline font-extrabold mt-1 ${getProgressTextColor(totalPercentual)}`}>
               {formatCurrencyBRL(orcamento.totalRealizado)}
             </p>
             {orcamento.percentualConsumido !== null && (
               <p className="text-xs text-on-surface-variant mt-1">
-                {orcamento.percentualConsumido.toFixed(1)}% do orçamento consumido
+                {formatPercent(orcamento.percentualConsumido)} do orçamento consumido
               </p>
             )}
           </div>
-          <div className="totalizador-card p-5">
+          <div className="rounded-card border border-on-surface/5 bg-surface-container-low transition-colors hover:border-on-surface/10 p-5">
             <p className="text-xs text-on-surface-variant uppercase tracking-widest font-medium">Saldo disponível</p>
             <p className={`text-2xl font-headline font-extrabold mt-1 ${saldoDisponivel < 0 ? 'text-error' : 'text-primary'}`}>
               {formatCurrencyBRL(saldoDisponivel)}

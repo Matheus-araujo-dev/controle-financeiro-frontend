@@ -3,6 +3,7 @@
  *
  * - SEG-06: o login Google é por redirect de página inteira (`services/auth/google-oauth.ts`), que a CSP
  *   não restringe; não há Google Identity Services, então `accounts.google.com` não entra em nenhuma diretiva.
+ *   Fontes são auto-hospedadas (PERF-07): `style-src`/`font-src` não liberam o Google Fonts.
  *   `img-src` aceita só o próprio app, `data:`/`blob:`, a API (arquivos do agente) e os avatares do Google.
  * - ARQ-01: `VITE_API_BASE_URL` relativa (`/api/v1`, API atrás do rewrite do host estático) é same-origin:
  *   `connect-src` fica em `'self'`.
@@ -19,8 +20,8 @@ export function buildContentSecurityPolicy(development: boolean, apiBaseUrl?: st
   const sources = (...values: string[]) => values.filter(Boolean).join(' ');
   return [
     "default-src 'self'", "base-uri 'self'", "object-src 'none'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     development ? "script-src 'self' 'unsafe-inline'" : "script-src 'self'",
     `connect-src ${sources("'self'", apiOrigin, local)}`,
     "frame-src 'none'",

@@ -43,7 +43,7 @@ export function DuplicateAlertModal({ open, loading, duplicates = [], onConfirm,
           {duplicates.map((item) => (
             <div
               key={item.id}
-              className="rounded-2xl border border-white/6 bg-surface-container p-3"
+              className="rounded-2xl border border-on-surface/6 bg-surface-container p-3"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

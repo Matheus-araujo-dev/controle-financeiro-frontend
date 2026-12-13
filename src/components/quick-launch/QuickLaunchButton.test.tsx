@@ -333,6 +333,9 @@ describe('QuickLaunchButton', () => {
     expect(receber).toHaveAttribute('aria-pressed', 'false');
     await user.click(receber);
     expect(receber).toHaveAttribute('aria-pressed', 'true');
+    // PROD-09: o seletor de tipo fica fora da área rolável dos campos.
+    const grupo = within(dialog).getByRole('group', { name: 'Tipo de lançamento' });
+    expect(grupo.closest('.overflow-y-auto')).toBeNull();
   });
 
   it('novo onClose do pai não refaz foco nem scroll-lock com o modal aberto (CC-02)', async () => {

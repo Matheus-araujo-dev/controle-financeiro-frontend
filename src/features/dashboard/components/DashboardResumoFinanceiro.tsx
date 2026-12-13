@@ -21,9 +21,9 @@ export function DashboardResumoFinanceiro({ data, referenceMonth }: Props) {
   const saldoPositivo = saldo >= 0;
 
   return (
-    <div className="flex flex-col gap-5 rounded-3xl border border-white/5 bg-surface-container-low p-6">
+    <div className="flex flex-col gap-5 rounded-3xl border border-on-surface/5 bg-surface-container-low p-6">
       <div className="flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-xl border border-white/5 bg-surface-container text-primary">
+        <div className="grid h-10 w-10 place-items-center rounded-xl border border-on-surface/5 bg-surface-container text-primary">
           <span className="material-symbols-outlined text-xl" style={{ fontVariationSettings: "'FILL' 1" }}>monitoring</span>
         </div>
         <div>
@@ -33,12 +33,12 @@ export function DashboardResumoFinanceiro({ data, referenceMonth }: Props) {
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-white/5 bg-surface-container p-3">
+        <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-3">
           <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Receitas</p>
           <p className="mt-1 font-headline text-lg font-extrabold text-primary">{formatCurrencyBRL(receitas)}</p>
           <p className="text-xs text-on-surface-variant">{pctReceitas.toFixed(0)}% do total</p>
         </div>
-        <div className="rounded-2xl border border-white/5 bg-surface-container p-3">
+        <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-3">
           <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Despesas</p>
           <p className="mt-1 font-headline text-lg font-extrabold text-error">{formatCurrencyBRL(despesas)}</p>
           <p className="text-xs text-on-surface-variant">{pctDespesas.toFixed(0)}% do total</p>
@@ -47,7 +47,7 @@ export function DashboardResumoFinanceiro({ data, referenceMonth }: Props) {
 
       {total > 0 && (
         <div className="space-y-1">
-          <div className="flex h-3 overflow-hidden rounded-full bg-white/5">
+          <div className="flex h-3 overflow-hidden rounded-full bg-on-surface/5">
             <div className="h-full bg-primary transition-all" style={{ width: `${pctReceitas}%` }} />
             <div className="h-full bg-error transition-all" style={{ width: `${pctDespesas}%` }} />
           </div>

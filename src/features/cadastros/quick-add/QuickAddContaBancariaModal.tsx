@@ -40,8 +40,8 @@ export function QuickAddContaBancariaModal({ open, onClose, onSuccess }: Props) 
         dataSaldoInicial: todayIso(),
         limiteCartoesCompartilhado: null,
         ativo: true,
-        icone,
-        cor
+        icone: icone || null,
+        cor: cor || null
       });
       onSuccess(result.id, `${result.nome} - ${result.banco}`);
       handleClose();

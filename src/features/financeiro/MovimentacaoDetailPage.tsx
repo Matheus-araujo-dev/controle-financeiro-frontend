@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
+import { enumLabel, NATUREZA_MOVIMENTACAO_LABELS } from '../../shared/enum-labels';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeftOutlined, CreditCardOutlined, DollarCircleOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import { PageState } from '../../components/states/PageState';
@@ -10,10 +11,7 @@ import { formatDateBR } from '../../shared/date';
 import type { ContaPagarDetalhe, ContaReceberDetalhe, MovimentacaoDetalhe } from '../../types/financeiro';
 
 function naturezaLabel(natureza: string) {
-  if (natureza === 'Realizada') return 'Realizada';
-  if (natureza === 'Prevista') return 'Prevista';
-  if (natureza === 'Economica') return 'Econômica';
-  return natureza;
+  return enumLabel(NATUREZA_MOVIMENTACAO_LABELS, natureza);
 }
 
 function originInfo(mov: MovimentacaoDetalhe): { icon: React.ReactNode; label: string; route: string } | null {
@@ -32,7 +30,7 @@ function originInfo(mov: MovimentacaoDetalhe): { icon: React.ReactNode; label: s
 function OrigemInfoRow({ label, value }: { label: string; value: string | null | undefined }) {
   if (!value) return null;
   return (
-    <div className="flex justify-between gap-2 py-1.5 border-b border-white/5 last:border-0">
+    <div className="flex justify-between gap-2 py-1.5 border-b border-on-surface/5 last:border-0">
       <span className="text-[11px] uppercase tracking-wider text-on-surface-variant font-bold">{label}</span>
       <span className="text-xs text-on-surface font-medium text-right">{value}</span>
     </div>
@@ -128,11 +126,11 @@ export function MovimentacaoDetailPage() {
                   </span>
                   {isEntrada ? 'Entrada' : 'Saída'}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] border border-white/8 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-on-surface/[0.04] border border-on-surface/8 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
                   {naturezaLabel(mov.natureza)}
                 </span>
                 {mov.statusNome && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container border border-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container border border-on-surface/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
                     {mov.statusNome}
                   </span>
                 )}
@@ -200,7 +198,7 @@ export function MovimentacaoDetailPage() {
                 <div className="space-y-0">
                   <OrigemInfoRow
                     label="Responsável"
-                    value={mov.contaPagarId ? (origemConta as ContaPagarDetalhe).pagadorNome : (origemConta as ContaReceberDetalhe).pagadorNome}
+                    value={mov.contaPagarId ? (origemConta as ContaPagarDetalhe).pagadorNome : (origemConta as ContaReceberDetalhe).recebedorNome}
                   />
                   <OrigemInfoRow
                     label={mov.contaPagarId ? 'Recebedor' : 'Pagador'}

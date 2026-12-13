@@ -94,6 +94,16 @@ describe('AgendaPage', () => {
     expect(screen.getByText(/Carregando agenda/)).toBeInTheDocument();
   });
 
+  it('em falha mostra erro com nova tentativa e totais "—", não "nenhum lançamento" (UX-W-05)', async () => {
+    vi.mocked(financeiroApi.contasPagar.listar).mockRejectedValue(new Error('offline'));
+    vi.mocked(financeiroApi.contasReceber.listar).mockResolvedValue(emptyPaged as never);
+    renderPage('?mes=2026-12');
+    expect(await screen.findByText('Não foi possível carregar a agenda')).toBeInTheDocument();
+    expect(screen.queryByText(/Nenhum lançamento neste mês/)).not.toBeInTheDocument();
+    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByRole('heading', { name: 'Dezembro de 2026' })).toBeInTheDocument();
+  });
+
   it('renders empty state when no items are returned', async () => {
     vi.mocked(financeiroApi.contasPagar.listar).mockResolvedValue(emptyPaged as never);
     vi.mocked(financeiroApi.contasReceber.listar).mockResolvedValue(emptyPaged as never);

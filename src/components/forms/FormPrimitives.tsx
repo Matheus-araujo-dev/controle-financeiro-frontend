@@ -5,10 +5,10 @@ import { Button } from '../ui/Button';
 export const formLabelClass = 'block text-[10px] font-bold text-on-surface-variant uppercase tracking-widest ml-1';
 
 export const formFieldClass =
-  'cf-form-control w-full min-h-[54px] bg-surface-container border-none rounded-xl px-4 py-3 text-on-surface focus:ring-2 focus:ring-primary/40 transition-all font-medium placeholder:text-outline/40 outline-none disabled:cursor-not-allowed disabled:opacity-60';
+  'cf-form-control w-full min-h-control-lg bg-surface-container border-none rounded-xl px-4 py-3 text-on-surface focus:ring-2 focus:ring-primary/40 transition-all font-medium placeholder:text-outline/40 outline-none disabled:cursor-not-allowed disabled:opacity-60';
 
 export const formCompactFieldClass =
-  'cf-form-control w-full min-h-[54px] bg-surface-container border-none rounded-xl px-4 py-3 text-sm text-on-surface focus:ring-2 focus:ring-primary/40 transition-all font-medium placeholder:text-outline/40 outline-none disabled:cursor-not-allowed disabled:opacity-60';
+  'cf-form-control w-full min-h-control-lg bg-surface-container border-none rounded-xl px-4 py-3 text-sm text-on-surface focus:ring-2 focus:ring-primary/40 transition-all font-medium placeholder:text-outline/40 outline-none disabled:cursor-not-allowed disabled:opacity-60';
 
 export const formTextAreaClass = `${formFieldClass} resize-none`;
 
@@ -73,7 +73,7 @@ export function ToggleField({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`flex min-h-[54px] w-full items-center justify-between gap-4 rounded-xl bg-surface-container px-4 py-3 text-left ring-1 ring-white/5 transition-all hover:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`flex min-h-control-lg w-full items-center justify-between gap-4 rounded-xl bg-surface-container px-4 py-3 text-left ring-1 ring-on-surface/5 transition-all hover:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60 ${
         checked ? 'text-primary' : 'text-on-surface'
       }`}
     >
@@ -81,7 +81,7 @@ export function ToggleField({
         {label ? <span className="block text-sm font-bold">{label}</span> : null}
         {description ? <span className="block text-xs text-on-surface-variant">{description}</span> : null}
       </span>
-      <span aria-hidden="true" className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-surface-container-high'}`}>
+      <span aria-hidden="true" className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-on-surface/25'}`}>
         <span className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-all ${checked ? 'right-1' : 'left-1'}`} />
       </span>
     </button>
@@ -128,10 +128,10 @@ export function FormActionPanel({
   children?: ReactNode;
 }) {
   return (
-    <FormSection className="sticky top-28 max-h-[calc(100vh-8rem)] overflow-y-auto" title={title} eyebrow={eyebrow} icon={icon} compact>
+    <FormSection className="lg:sticky lg:top-[calc(var(--shell-header-h)+1.5rem)] lg:max-h-[calc(100dvh-var(--shell-header-h)-3rem)] lg:overflow-y-auto" title={title} eyebrow={eyebrow} icon={icon} compact>
       <div className="mb-5 space-y-2">
         {items.map((item) => (
-          <div key={item.label} className="flex items-baseline justify-between gap-4 rounded-2xl border border-white/5 bg-surface-container p-2.5">
+          <div key={item.label} className="flex items-baseline justify-between gap-4 rounded-2xl border border-on-surface/5 bg-surface-container p-2.5">
             <span className="text-xs font-medium text-on-surface-variant">{item.label}</span>
             <strong
               className={`max-w-[62%] truncate text-right font-headline ${

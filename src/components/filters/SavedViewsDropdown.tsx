@@ -47,7 +47,7 @@ export function SavedViewsDropdown({ moduleKey, currentFilters, onLoadView }: Sa
           setOpen(!open);
           setSaving(false);
         }}
-        className="flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-white transition-colors"
+        className="flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-on-surface transition-colors"
         aria-label="Visões salvas"
         aria-expanded={open}
       >
@@ -63,8 +63,8 @@ export function SavedViewsDropdown({ moduleKey, currentFilters, onLoadView }: Sa
       {open && (
         <>
           <div className="fixed inset-0 z-[60]" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-1 z-[61] w-72 rounded-2xl bg-surface-container border border-white/10 shadow-2xl overflow-hidden">
-            <div className="p-3 border-b border-white/5">
+          <div className="absolute right-0 top-full mt-1 z-[61] w-72 rounded-2xl bg-surface-container border border-on-surface/10 shadow-2xl overflow-hidden">
+            <div className="p-3 border-b border-on-surface/5">
               <h4 className="text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-2">
                 Visões salvas
               </h4>
@@ -91,7 +91,7 @@ export function SavedViewsDropdown({ moduleKey, currentFilters, onLoadView }: Sa
                     value={viewName}
                     onChange={(e) => setViewName(e.target.value)}
                     placeholder="Nome da visão..."
-                    className="flex-1 h-8 px-3 rounded-lg bg-surface text-xs text-white border border-white/10 focus:outline-none focus:border-primary placeholder:text-on-surface-variant/50"
+                    className="flex-1 h-8 px-3 rounded-lg bg-surface text-xs text-on-surface border border-on-surface/10 focus:outline-none focus:border-primary placeholder:text-on-surface-variant/50"
                     maxLength={50}
                   />
                   <button
@@ -112,13 +112,13 @@ export function SavedViewsDropdown({ moduleKey, currentFilters, onLoadView }: Sa
                     <button
                       type="button"
                       onClick={() => handleLoad(view)}
-                      className="flex items-center justify-between w-full h-9 px-3 rounded-lg text-sm text-on-surface hover:bg-white/5 transition-colors group"
+                      className="flex items-center justify-between w-full h-9 px-3 rounded-lg text-sm text-on-surface hover:bg-on-surface/5 transition-colors group"
                     >
                       <span className="truncate">{view.name}</span>
                       <button
                         type="button"
                         onClick={(e) => handleDelete(e, view.id)}
-                        className="opacity-0 group-hover:opacity-100 flex items-center justify-center w-6 h-6 rounded-md hover:bg-white/10 transition-all"
+                        className="opacity-0 group-hover:opacity-100 flex items-center justify-center w-6 h-6 rounded-md hover:bg-on-surface/10 transition-all"
                         aria-label={`Excluir visão ${view.name}`}
                       >
                         <span className="material-symbols-outlined text-on-surface-variant" style={{ fontSize: '14px' }}>close</span>

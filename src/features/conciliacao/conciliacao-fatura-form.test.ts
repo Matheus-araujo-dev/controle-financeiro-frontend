@@ -1,4 +1,4 @@
-import { criarRascunho, montarCriacao, montarReembolso, ratearValor, applySmartFill, normalizarEstabelecimento } from './conciliacao-fatura-form';
+import { criarRascunho, montarCriacao, montarReembolso, ratearValor, applySmartFill, normalizarEstabelecimento, aplicarSugestaoIA } from './conciliacao-fatura-form';
 import type { RascunhoLancamento } from './conciliacao-fatura-form';
 import type { ItemFaturaConciliacao } from '../../types/conciliacao-fatura';
 
@@ -326,5 +326,24 @@ describe('pagadores adicionais na memória', () => {
     const rows = { a: { ...a, pagadoresAdicionaisIds: ['p3', 'p4'] }, b };
     const result = applySmartFill(rows, 'a', { pagadoresAdicionaisIds: ['p3', 'p4'] }, items);
     expect(result.b.pagadoresAdicionaisIds).toEqual(['p5']);
+  });
+});
+
+describe('aplicarSugestaoIA (UX-W-20)', () => {
+  const base = () => ({ ...criarRascunho({ ...item, preferencias: null } as never, '2026-09-20', 'cartao'), descricao: '', recebedorId: '', pagadorId: '',
+    rateios: [{ contaGerencialId: '', valor: 33.33 }] });
+  const sugestao = { itemId: 'i', descricao: 'Academia', recebedorId: 'r', pagadorId: 'p', contaGerencialId: 'cg', confianca: 0.9 };
+  it('preenche só campos vazios', () => {
+    const row = aplicarSugestaoIA(base(), sugestao as never, 33.33);
+    expect(row).toMatchObject({ descricao: 'Academia', recebedorId: 'r', pagadorId: 'p', rateios: [{ contaGerencialId: 'cg', valor: 33.33 }] });
+  });
+  it('não sobrescreve o que o usuário já preencheu nem desfaz rateio múltiplo', () => {
+    const preenchido = { ...base(), descricao: 'Minha', recebedorId: 'x', pagadorId: 'y',
+      rateios: [{ contaGerencialId: 'a', valor: 20 }, { contaGerencialId: 'b', valor: 13.33 }] };
+    expect(aplicarSugestaoIA(preenchido, sugestao as never, 33.33)).toEqual(preenchido);
+  });
+  it('descrição igual ao texto original do banco conta como vazia', () => {
+    const row = aplicarSugestaoIA({ ...base(), descricao: item.descricaoOriginal }, sugestao as never, 33.33, item.descricaoOriginal);
+    expect(row.descricao).toBe('Academia');
   });
 });

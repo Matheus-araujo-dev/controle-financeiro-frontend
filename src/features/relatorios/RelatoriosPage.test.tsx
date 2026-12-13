@@ -508,11 +508,11 @@ describe('RelatoriosPage', () => {
     renderPage();
     await screen.findByText('Conta vencida');
     await userEvent.click(screen.getByRole('button', { name: /faturas/i }));
-    await screen.findByText('Faturas indisponíveis');
+    await screen.findByText('Não foi possível carregar todas as fontes deste relatório.');
     expect(screen.getByRole('button', { name: /Excel/i })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: /visão geral/i }));
     expect(await screen.findByText('Conta vencida')).toBeInTheDocument();
-    expect(screen.queryByText('Faturas indisponíveis')).not.toBeInTheDocument();
+    expect(screen.queryByText('Não foi possível carregar todas as fontes deste relatório.')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Excel/i })).toBeEnabled();
   });
 
@@ -565,16 +565,18 @@ describe('RelatoriosPage', () => {
     expect(await screen.findByText('Carregando relatórios')).toBeInTheDocument();
   });
 
-  it('shows error message when API rejects with an Error instance', async () => {
+  it('em falha mostra mensagem amigável e KPIs com "—", nunca R$ 0,00 (UX-W-05)', async () => {
     vi.mocked(dashboardApi.obterResumo).mockRejectedValue(new Error('Rede indisponível'));
     renderPage();
-    expect(await screen.findByText('Rede indisponível')).toBeInTheDocument();
+    expect(await screen.findByText('Não foi possível carregar todas as fontes deste relatório.')).toBeInTheDocument();
+    expect(screen.queryByText('Rede indisponível')).not.toBeInTheDocument();
+    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(4);
   });
 
-  it('shows fallback error message when rejection is not an Error instance', async () => {
+  it('shows the same friendly message when rejection is not an Error instance', async () => {
     vi.mocked(dashboardApi.obterResumo).mockRejectedValue('bad');
     renderPage();
-    expect(await screen.findByText(/Falha ao carregar relatórios/i)).toBeInTheDocument();
+    expect(await screen.findByText('Não foi possível carregar todas as fontes deste relatório.')).toBeInTheDocument();
   });
 
   it('renders saldo projetado as danger and shows hint when riscoSaldoNegativo is true', async () => {
@@ -699,9 +701,9 @@ describe('RelatoriosPage', () => {
     const dashes = await screen.findAllByText('—');
     expect(dashes.length).toBeGreaterThan(0);
     // positive variation → shows '+40.0%'
-    expect(await screen.findByText('+40.0%')).toBeInTheDocument();
+    expect(await screen.findByText('+40,0%')).toBeInTheDocument();
     // negative despesas variation → shows '-25.0%'
-    expect(screen.getByText('-25.0%')).toBeInTheDocument();
+    expect(screen.getByText('-25,0%')).toBeInTheDocument();
     // negative saldo → table row renders it in error color (text still visible)
     expect(screen.getByText('Jun/26')).toBeInTheDocument();
   });
@@ -738,7 +740,7 @@ describe('RelatoriosPage', () => {
     await screen.findByText(/Leitura gerencial/);
     await userEvent.click(screen.getByRole('button', { name: /alertas/i }));
     // resumo has contasVencidas → danger alert
-    expect(await screen.findByText(/conta\(s\) vencida\(s\)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/^\d+ contas? vencidas?$/i)).toBeInTheDocument();
   });
 
   it('renders alertas tab showing info alert when no overdue accounts', async () => {
@@ -763,7 +765,7 @@ describe('RelatoriosPage', () => {
     // Should show despesa item
     expect(await screen.findByText('Moradia')).toBeInTheDocument();
     // Percentage shown
-    expect(screen.getByText('100.0%')).toBeInTheDocument();
+    expect(screen.getByText('100,0%')).toBeInTheDocument();
   });
 
   it('renders analises tab empty state when no Despesa items', async () => {
@@ -789,7 +791,9 @@ describe('RelatoriosPage', () => {
     const dashes = screen.getAllByText('—');
     expect(dashes.length).toBeGreaterThan(0);
     // Balanço section now merged inside comparativo
-    expect(screen.getByText(/Balanço mensal/)).toBeInTheDocument();
+    // UX-W-10: o gráfico duplicado "Balanço mensal" saiu; o único gráfico traz o saldo.
+    expect(screen.queryByText(/Balanço mensal/)).not.toBeInTheDocument();
+    expect(screen.getByText('Receitas, despesas e saldo')).toBeInTheDocument();
   });
 
   it('renders comparativo mensal tab empty state when no comparativo data', async () => {

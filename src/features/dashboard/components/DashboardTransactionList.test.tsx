@@ -64,4 +64,17 @@ describe('DashboardTransactionList', () => {
     expect(links.map((l) => l.getAttribute('href'))).toEqual(['/movimentacoes/m1', '/movimentacoes/m2']);
     expect(screen.queryByText('Confirmado')).not.toBeInTheDocument();
   });
+
+  it('natureza com acento e sem ordenação no widget (UX-W-27)', () => {
+    wrap(
+      <DashboardTransactionList
+        movimentacoes={[
+          { id: 'm9', dataMovimentacao: '2026-07-15', tipo: 'Entrada', natureza: 'Economica', valor: 10, observacaoResumida: 'Ajuste', contaPagarId: null, contaReceberId: null, faturaCartaoId: null }
+        ]}
+      />
+    );
+    expect(screen.getByText('Econômica')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ordenar/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Ordenar por')).not.toBeInTheDocument();
+  });
 });

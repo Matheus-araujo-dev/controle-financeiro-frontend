@@ -55,7 +55,7 @@ const defaultValues: CompraPlanejadaPayload = {
 
 const labelClassName = 'block text-[10px] font-bold text-on-surface-variant uppercase tracking-widest ml-1';
 const fieldClassName =
-  'cf-form-control w-full bg-surface-container border-none rounded-xl px-4 py-3 text-on-surface focus:ring-2 focus:ring-primary/40 transition-all font-medium placeholder:text-outline/40 outline-none';
+  'cf-form-control w-full min-h-control-lg bg-surface-container border-none rounded-xl px-4 py-3 text-on-surface focus:ring-2 focus:ring-primary/40 transition-all font-medium placeholder:text-outline/40 outline-none';
 const textAreaClassName = `${fieldClassName} resize-none`;
 
 /** Carga única das opções de pagador (inicial e após cadastro rápido). */
@@ -309,7 +309,7 @@ export function NovaCompraPlanejadaPage() {
 
   return (
     <>
-      <div className="compra-planejada-form-page space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
         <form noValidate onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-24">
           <div className="lg:col-span-7 min-w-0 space-y-8">
           <fieldset disabled={isSubmitting || !!createdId} className="min-w-0 space-y-8">
@@ -465,7 +465,7 @@ export function NovaCompraPlanejadaPage() {
 
             <FormSection title="Configurações de Fluxo" eyebrow="Fluxo" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>sync_alt</span>}>
               <div className="space-y-6">
-                <div className="flex items-center justify-between p-4 bg-surface-container rounded-2xl ring-1 ring-white/5">
+                <div className="flex items-center justify-between p-4 bg-surface-container rounded-2xl ring-1 ring-on-surface/5">
                   <div className="flex items-center gap-3">
                     <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>credit_score</span>
                     <div>
@@ -526,7 +526,7 @@ export function NovaCompraPlanejadaPage() {
                     control={control}
                     name="link"
                     render={({ field }) => (
-                      <div className="cf-form-control flex items-center bg-surface-container rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-primary/40 transition-all ring-1 ring-white/5">
+                      <div className="cf-form-control flex items-center bg-surface-container rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-primary/40 transition-all ring-1 ring-on-surface/5">
                         <span className="pl-4 pr-2 text-on-surface-variant">
                           <span className="material-symbols-outlined text-sm">link</span>
                         </span>
@@ -582,19 +582,19 @@ export function NovaCompraPlanejadaPage() {
               compact
             >
               <div className="space-y-3 mb-8">
-                <div className="flex justify-between items-baseline p-4 bg-surface-container rounded-2xl border border-white/5">
+                <div className="flex justify-between items-baseline p-4 bg-surface-container rounded-2xl border border-on-surface/5">
                   <span className="text-xs text-on-surface-variant font-medium">Título</span>
                   <strong className="text-on-surface truncate ml-4 max-w-[60%] text-right font-headline">{resumo.titulo}</strong>
                 </div>
-                <div className="flex justify-between items-baseline p-4 bg-surface-container rounded-2xl border border-white/5">
+                <div className="flex justify-between items-baseline p-4 bg-surface-container rounded-2xl border border-on-surface/5">
                   <span className="text-xs text-on-surface-variant font-medium">Valor Estimado</span>
                   <strong className="text-primary font-headline text-lg">{formatCurrencyBRL(resumo.valor)}</strong>
                 </div>
-                <div className="flex justify-between items-baseline p-4 bg-surface-container rounded-2xl border border-white/5">
+                <div className="flex justify-between items-baseline p-4 bg-surface-container rounded-2xl border border-on-surface/5">
                   <span className="text-xs text-on-surface-variant font-medium">Previsão</span>
                   <strong className="text-on-surface font-headline">{resumo.dataDesejada}</strong>
                 </div>
-                <div className="flex justify-between items-baseline p-4 bg-surface-container rounded-2xl border border-white/5">
+                <div className="flex justify-between items-baseline p-4 bg-surface-container rounded-2xl border border-on-surface/5">
                   <span className="text-xs text-on-surface-variant font-medium">Estratégia</span>
                   <strong className="text-on-surface font-headline uppercase text-[10px] tracking-widest">{String(resumo.parcelas)}</strong>
                 </div>
@@ -619,7 +619,7 @@ export function NovaCompraPlanejadaPage() {
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => navigate('/compras-planejadas')}
-                  className="w-full bg-surface-container text-on-surface-variant font-bold py-3 rounded-2xl hover:text-white transition-all text-xs uppercase tracking-widest"
+                  className="w-full bg-surface-container text-on-surface-variant font-bold py-3 rounded-2xl hover:text-on-surface transition-all text-xs uppercase tracking-widest"
                 >
                   {createdId ? 'Voltar para compras (compra já salva)' : 'Cancelar e Voltar'}
                 </button>

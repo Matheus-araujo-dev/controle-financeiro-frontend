@@ -369,9 +369,16 @@ describe('financeiroApi', () => {
     expect(apiClient.post).toHaveBeenCalledWith('/reembolsos/contas-pagar', expect.any(Object));
   });
 
-  it('chama delete de transferências', async () => {
-    vi.mocked(apiClient.delete).mockResolvedValue({ data: {} } as never);
+  it('cancela reembolso pelo grupo (PRD-02)', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { grupoReembolsoId: 'g1', contasReceberCanceladas: 2, contasPagarLiberadas: 1 } } as never);
+    await expect(financeiroApi.reembolsos.cancelar('g1')).resolves.toMatchObject({ contasReceberCanceladas: 2 });
+    expect(apiClient.post).toHaveBeenCalledWith('/reembolsos/g1/cancelar', undefined);
+  });
+
+  it('cancela transferência por POST /cancelar (CC-10 do backend)', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: {} } as never);
     await financeiroApi.transferencias.cancelar('t1');
-    expect(apiClient.delete).toHaveBeenCalledWith('/transferencias/t1');
+    expect(apiClient.post).toHaveBeenCalledWith('/transferencias/t1/cancelar', undefined);
+    expect(apiClient.delete).not.toHaveBeenCalled();
   });
 });

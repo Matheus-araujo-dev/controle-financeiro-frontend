@@ -1,0 +1,191 @@
+/* Revisão da importação de fatura via WhatsApp (movido de styles/theme.css). */
+
+.review-import-card {
+  border: none;
+  background:
+    radial-gradient(circle at top right, color-mix(in oklab, var(--color-primary) 10%, transparent), transparent 30%),
+    var(--color-surface-container);
+}
+
+.review-import-card__header,
+.review-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.review-import-card__copy {
+  max-width: 760px;
+}
+
+.review-import-card__eyebrow {
+  display: inline-block;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--color-primary) !important;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.review-import-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.review-import-card__meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.review-meta-pill,
+.review-import-card__source,
+.review-toolbar-card,
+.review-prediction-note {
+  border: 1px solid color-mix(in oklab, var(--color-on-surface) 6%, transparent);
+  border-radius: 18px;
+  background: var(--color-surface-container-low);
+}
+
+.review-meta-pill {
+  display: flex;
+  min-height: 84px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+}
+
+.review-import-card__source {
+  margin-top: 16px;
+  padding: 14px 16px;
+}
+
+.review-toolbar-card {
+  border-color: color-mix(in oklab, var(--color-primary) 16%, transparent);
+}
+
+.review-row-summary,
+.review-classification,
+.review-classification--readonly,
+.review-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.review-row-summary {
+  min-width: 0;
+}
+
+.review-row-summary__headline,
+.review-classification__readonly-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.review-row-summary__meta {
+  font-size: 12px;
+}
+
+.review-prediction-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+}
+
+.review-classification {
+  min-width: 0;
+}
+
+.review-classification__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid color-mix(in oklab, var(--color-on-surface) 6%, transparent);
+  border-radius: 16px;
+  background: var(--color-surface-container-low);
+}
+
+.review-classification__grid > .ant-input,
+.review-classification__grid > .ant-select {
+  width: 100%;
+}
+
+.review-classification__grid .review-classification__note,
+.review-classification__warning {
+  grid-column: 1 / -1;
+}
+
+.review-classification__switches {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  min-height: 32px;
+}
+
+.review-classification__warning {
+  font-size: 12px;
+}
+
+.review-actions {
+  align-items: flex-end;
+}
+
+.review-table-shell .ant-table-cell {
+  vertical-align: top;
+  padding-top: 14px !important;
+  padding-bottom: 14px !important;
+}
+
+.review-table-shell .ant-table-thead > tr > th {
+  white-space: nowrap;
+}
+
+.review-table-shell .ant-tag {
+  margin-inline-end: 0;
+  font-size: 11px;
+  padding-inline: 8px;
+}
+
+.review-table-shell .ant-table {
+  table-layout: auto;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .review-import-card__meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .review-classification__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .review-import-card__meta-grid,
+  .review-classification__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .review-import-card__actions {
+    align-items: flex-start;
+  }
+
+  .review-row-summary,
+  .review-classification {
+    min-width: 0;
+  }
+}

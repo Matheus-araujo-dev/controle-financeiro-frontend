@@ -367,7 +367,7 @@ export function WhatsappVinculoPage() {
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <ClockCircleOutlined className="text-amber-400" />
+                <ClockCircleOutlined className="text-warning" />
                 <Text className="text-on-surface font-medium">{status?.telefone}</Text>
               </div>
               <Tag color="warning">Aguardando confirmação</Tag>

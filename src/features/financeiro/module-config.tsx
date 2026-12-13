@@ -4,6 +4,7 @@ import { financeiroApi } from '../../services/http/financeiro-api';
 import { comprasPlanejadasApi } from '../../services/http/compras-planejadas-api';
 import { checkContaPagarDuplicate, checkContaReceberDuplicate, type DuplicateItemSummary } from './financial-rules';
 import { formatCurrencyBRL, roundCurrency, toCentavos } from '../../shared/currency';
+import { pluralize } from '../../shared/format';
 import { toMonthInputValue, todayIso } from '../../shared/date';
 import { mapContaGerencialHierarchyData } from '../../shared/conta-gerencial';
 import type { ComboBoxOption } from '../../components/forms/ComboBox';
@@ -127,7 +128,7 @@ export type FinanceiroModuleConfig<TSummary extends object, TDetail, TFilters> =
   }>;
   detail(id: string): Promise<TDetail>;
   create(values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
-  update(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
+  update(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean; propagarParaVinculada?: boolean }): Promise<TDetail>;
   alterarFuturas?(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
   liquidar?(id: string, values: FinanceiroLiquidacaoFormValues): Promise<TDetail>;
   estornar?(id: string): Promise<TDetail>;
@@ -187,36 +188,31 @@ const defaultValues: FinanceiroFormValues = {
   responsaveisValores: []
 };
 
+/**
+ * UX-W-14: faixa compacta com 3 KPIs. "Registros filtrados" vira legenda do pendente e o
+ * "Valor total filtrado" (pendente + liquidado) saiu por repetir os outros dois.
+ */
 function buildContaFinanceiraSummaryItems(summary: FinanceiroResumo): SummaryCardItem[] {
+  const registros = summary.totalRegistros ?? 0;
   return [
     {
-      key: 'registros',
-      label: 'Registros filtrados',
-      value: (summary.totalRegistros ?? 0).toString()
-    },
-    {
       key: 'total-pendente',
-      label: 'Total Pendente',
+      label: 'Pendente',
       value: formatCurrencyBRL(summary.totalPendente ?? 0),
+      caption: `${pluralize(registros, 'registro', 'registros')} no filtro`,
       tone: (summary.totalPendente ?? 0) > 0 ? 'danger' : 'neutral'
     },
     {
-        key: 'total-hoje',
-        label: 'Vencendo Hoje',
-        value: formatCurrencyBRL(summary.totalVencendoHoje ?? 0),
-        tone: (summary.totalVencendoHoje ?? 0) > 0 ? 'danger' : 'neutral'
+      key: 'total-hoje',
+      label: 'Vence hoje',
+      value: formatCurrencyBRL(summary.totalVencendoHoje ?? 0),
+      tone: (summary.totalVencendoHoje ?? 0) > 0 ? 'warning' : 'neutral'
     },
     {
-        key: 'total-liquidado',
-        label: 'Total Liquidado',
-        value: formatCurrencyBRL(summary.totalLiquidado ?? 0),
-        tone: 'success'
-    },
-    {
-      key: 'valor-total',
-      label: 'Valor total filtrado',
-      value: formatCurrencyBRL(summary.valorTotal ?? 0),
-      tone: (summary.valorTotal ?? 0) > 0 ? 'warning' : 'neutral'
+      key: 'total-liquidado',
+      label: 'Liquidado',
+      value: formatCurrencyBRL(summary.totalLiquidado ?? 0),
+      tone: 'success'
     }
   ];
 }
@@ -431,7 +427,7 @@ async function loadRateioOptions(tipo: ContaGerencialTipo): Promise<RateioOption
   }));
 }
 
-function buildContaPagarPayload(values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): ContaPagarPayload {
+function buildContaPagarPayload(values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean; propagarParaVinculada?: boolean }): ContaPagarPayload {
   return {
     origemCompraPlanejadaId: normalizeNullableId(values.origemCompraPlanejadaId),
     numeroDocumento: normalizeNullableText(values.numeroDocumento),
@@ -457,6 +453,7 @@ function buildContaPagarPayload(values: FinanceiroFormValues, opts?: { forcarPro
     })),
     recorrencia: buildRecorrenciaPayload(values),
     forcarProximaFatura: opts?.forcarProximaFatura,
+    ...(opts?.propagarParaVinculada ? { propagarParaVinculada: true } : {}),
     ...buildPagadoresPayload(values)
   };
 }
@@ -470,7 +467,7 @@ function buildPagadoresPayload(values: FinanceiroFormValues) {
   };
 }
 
-function buildContaReceberPayload(values: FinanceiroFormValues): ContaReceberPayload {
+function buildContaReceberPayload(values: FinanceiroFormValues, opts?: { propagarParaVinculada?: boolean }): ContaReceberPayload {
   return {
     numeroDocumento: normalizeNullableText(values.numeroDocumento),
     dataEmissao: values.dataEmissao || todayIso(),
@@ -494,6 +491,7 @@ function buildContaReceberPayload(values: FinanceiroFormValues): ContaReceberPay
       valor: item.valor
     })),
     recorrencia: buildRecorrenciaPayload(values),
+    ...(opts?.propagarParaVinculada ? { propagarParaVinculada: true } : {}),
     ...buildPagadoresPayload(values)
   };
 }
@@ -687,7 +685,7 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   list: financeiroApi.contasReceber.listar,
   detail: financeiroApi.contasReceber.obterPorId,
   create: (values) => financeiroApi.contasReceber.criar(buildContaReceberPayload(values)),
-  update: (id, values) => financeiroApi.contasReceber.atualizar(id, buildContaReceberPayload(values)),
+  update: (id, values, opts) => financeiroApi.contasReceber.atualizar(id, buildContaReceberPayload(values, opts)),
   alterarFuturas: (id, values) => financeiroApi.contasReceber.alterarFuturas(id, buildContaReceberPayload(values)),
   liquidar: async (id, values) => financeiroApi.contasReceber.liquidar(id, buildLiquidacaoPayload(values)),
   estornar: financeiroApi.contasReceber.estornar,

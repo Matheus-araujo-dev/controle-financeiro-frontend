@@ -5,7 +5,7 @@ type SummaryCardAccent = 'primary' | 'error' | 'warning' | 'muted';
 const accentClasses: Record<SummaryCardAccent, string> = {
   primary: 'text-primary',
   error: 'text-error',
-  warning: 'text-amber-400',
+  warning: 'text-warning',
   muted: 'text-on-surface-variant'
 };
 
@@ -24,7 +24,7 @@ export function SummaryCard({ label, value, accent = 'muted', icon, footer, high
   return (
     <article
       className={`relative overflow-hidden rounded-2xl border bg-surface-container-low px-4 py-3 sm:px-6 sm:py-5 ${
-        highlight ? 'border-primary/25' : 'border-white/6'
+        highlight ? 'border-primary/25' : 'border-on-surface/6'
       }`}
     >
       {highlight && (

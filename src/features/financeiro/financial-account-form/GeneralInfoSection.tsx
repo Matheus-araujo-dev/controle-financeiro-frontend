@@ -128,7 +128,7 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
   }
 
   return (
-    <FormSection title="Informações do Título" eyebrow="Passo 1" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>description</span>}>
+    <FormSection title="Informações do Título" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>description</span>}>
       {origemCompraPlanejadaId ? (
         <div className="flex gap-3 rounded-2xl border border-tertiary/20 bg-tertiary/10 p-4 text-tertiary">
           <span className="material-symbols-outlined mt-1" style={{ fontVariationSettings: "'FILL' 1" }}>info</span>
@@ -185,8 +185,10 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="space-y-2 md:col-span-2">
+      {/* UX-W-01: 2 colunas só quando o card tem largura (container query), não pela largura da janela. */}
+      <div className="@container">
+      <div className="grid grid-cols-1 gap-6 @xl:grid-cols-2">
+        <div className="space-y-2 @xl:col-span-2">
           <label className={fieldLabelClass}>Descrição</label>
           <Controller
             control={control}
@@ -195,6 +197,7 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
               <div className="space-y-1">
                 <input
                   {...field}
+                  aria-label="Descrição"
                   disabled={!canEdit}
                   className={`${nativeFieldWithPaddingClass} ${errors.descricao ? 'ring-1 ring-error' : ''}`}
                   placeholder="Ex: Aluguel mensal"
@@ -215,6 +218,7 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
                 <div className={errors.pessoaId ? 'rounded-xl ring-1 ring-error' : ''}>
                   <ComboBox
                     {...field}
+                    aria-label={personLabel}
                     disabled={!canEdit}
                     onAddNew={canEdit ? () => setPessoaModalTarget('pessoaId') : undefined}
                   >
@@ -240,6 +244,7 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
             render={({ field }) => (
               <ComboBox
                 {...field}
+                aria-label="Categoria"
                 disabled={!canEdit}
                 onAddNew={canEdit ? () => setContaGerencialModalOpen(true) : undefined}
                 placeholder="Selecionar categoria..."
@@ -261,7 +266,7 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
                   setValue('rateios.0.contaGerencialId', aiSugestao.id);
                   setAiSugestao(null);
                 }}
-                className="rounded-lg bg-primary/15 px-2 py-0.5 text-[11px] font-bold text-primary transition-colors hover:bg-primary/25"
+                className="tap-44 rounded-lg bg-primary/15 px-2 py-0.5 text-[11px] font-bold text-primary transition-colors hover:bg-primary/25"
               >
                 Usar
               </button>
@@ -273,9 +278,10 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
           </p>
         </div>
 
-        <div className="space-y-2 md:col-span-2">
+        <div className="space-y-2 @xl:col-span-2">
           <ResponsaveisChipsSection form={form} personRole={personRole} />
         </div>
+      </div>
       </div>
 
       <QuickAddPessoaModal

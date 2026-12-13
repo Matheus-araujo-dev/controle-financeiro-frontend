@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { DateInput } from '../../components/forms/DateInput';
 import { Button } from '../../components/ui/Button';
 import { PageState } from '../../components/states/PageState';
 import { apiKeysApi } from '../../services/http/api-keys-api';
@@ -147,8 +148,7 @@ export function ApiKeysPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-headline text-2xl font-bold text-on-surface">Chaves de API</h1>
-        <p className="mt-1 max-w-2xl text-sm text-on-surface-variant">
+        <p className="max-w-2xl text-sm text-on-surface-variant">
           Chaves de API permitem que agentes e automações operem o sistema em nome do seu espaço.
           Somente administradores do espaço podem criar, listar e revogar chaves.
         </p>
@@ -156,7 +156,7 @@ export function ApiKeysPage() {
 
       {chaveCriada ? (
         <div
-          className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-6"
+          className="rounded-2xl border border-warning/40 bg-warning/10 p-6"
           role="alert"
           data-testid="chave-criada"
         >
@@ -207,26 +207,22 @@ export function ApiKeysPage() {
               maxLength={100}
               onChange={(e) => setNome(e.target.value)}
               placeholder="Ex.: Muse"
-              className="w-full rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50"
             />
           </div>
           <div>
             <label htmlFor="api-key-expiracao" className="mb-1 block text-sm font-medium text-on-surface">
               Expiração (opcional)
             </label>
-            <input
+            <DateInput
               id="api-key-expiracao"
-              type="date"
               value={expiracao}
               min={limites.min}
               max={limites.max}
-              aria-invalid={erroExpiracao ? true : undefined}
-              aria-describedby="api-key-expiracao-ajuda"
-              onChange={(e) => { setExpiracao(e.target.value); setErroExpiracao(null); }}
-              className="rounded-lg border border-outline/30 bg-surface-container px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              onChange={(valor) => { setExpiracao(valor); setErroExpiracao(null); }}
             />
             <p id="api-key-expiracao-ajuda" className="mt-1 text-xs text-on-surface-variant">
-              Se não informar, a chave {validadeDescricao}. A validade é de no máximo 1 ano.
+              {expiracao ? `A chave ${validadeDescricao}.` : `Se não informar, a chave ${validadeDescricao}.`} A validade é de no máximo 1 ano.
             </p>
             {erroExpiracao ? (
               <p role="alert" className="mt-1 text-xs text-error">{erroExpiracao}</p>
@@ -259,7 +255,7 @@ export function ApiKeysPage() {
         <h2 className="font-semibold text-on-surface">Chaves existentes</h2>
         {isError ? (
           <div
-            className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-4"
+            className="mt-4 rounded-xl border border-error/40 bg-error/10 p-4"
             role="alert"
             data-testid="erro-lista-chaves"
           >
@@ -301,7 +297,7 @@ export function ApiKeysPage() {
                   </div>
                   <span
                     className={`rounded px-2 py-0.5 text-xs font-medium ${
-                      chave.ativo ? 'bg-emerald-500/10 text-emerald-400' : 'bg-surface-variant text-on-surface-variant'
+                      chave.ativo ? 'bg-primary/10 text-primary' : 'bg-surface-variant text-on-surface-variant'
                     }`}
                   >
                     {chave.ativo ? 'Ativa' : 'Revogada'}

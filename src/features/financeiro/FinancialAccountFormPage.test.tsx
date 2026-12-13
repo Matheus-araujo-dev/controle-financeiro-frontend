@@ -174,7 +174,7 @@ describe('FinancialAccountFormPage', () => {
     // (dataVencimento = dataCompra) fires before we submit.
     await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Atualizar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar lançamento' }));
 
     // Recurring entry: scope dialog appears — choose "only this occurrence"
     expect(await screen.findByText(/Atualizar lançamento recorrente/i)).toBeInTheDocument();
@@ -202,7 +202,7 @@ describe('FinancialAccountFormPage', () => {
 
     await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Atualizar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar lançamento' }));
 
     expect(await screen.findByText(/Atualizar lançamento recorrente/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Esta e as futuras' }));
@@ -230,7 +230,7 @@ describe('FinancialAccountFormPage', () => {
 
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     await waitFor(() => expect(config.create).toHaveBeenCalled());
     expect(navigateMock).toHaveBeenCalledWith('/contas-pagar/1');
@@ -336,7 +336,7 @@ describe('FinancialAccountFormPage', () => {
 
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     await waitFor(() => expect(config.create).toHaveBeenCalled());
     expect(await screen.findByText('Descrição obrigatória.')).toBeInTheDocument();
@@ -357,7 +357,7 @@ describe('FinancialAccountFormPage', () => {
 
     renderWithRoute('/contas-pagar/novo', '/contas-pagar/novo', config);
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     await waitFor(() => expect(config.create).toHaveBeenCalled());
     expect((await screen.findAllByText(/Campo interno inválido\./)).length).toBeGreaterThan(0);
@@ -409,7 +409,7 @@ describe('FinancialAccountFormPage', () => {
 
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     await waitFor(() => expect(config.create).toHaveBeenCalled());
     expect(await screen.findByText('Fatura fechada ou liquidada')).toBeInTheDocument();
@@ -445,45 +445,71 @@ describe('FinancialAccountFormPage', () => {
     expect(screen.getByRole('button', { name: 'Ver conta vinculada' })).toBeInTheDocument();
   }, 20000);
 
-  it('shows propagation dialog when vinculada exists and fields changed, Não propagar navigates away', async () => {
-    const config = createConfig();
-    config.toFormValues.mockReturnValue({
-      ...validValues,
-      ehRecorrente: false,
-      descricao: 'Descrição original'
-    });
-    config.detail.mockResolvedValue({
+  const detalheComVinculada = {
+    statusCodigo: 'PENDENTE',
+    dataLiquidacao: null,
+    dataVencimento: '2026-04-20',
+    contaBancariaId: 'cb1',
+    contaVinculada: {
+      id: 'vinc-1',
+      tipo: 'Receber',
+      descricao: 'Reembolso serviço',
+      valorLiquido: 95,
       statusCodigo: 'PENDENTE',
-      dataLiquidacao: null,
-      dataVencimento: '2026-04-20',
-      contaBancariaId: 'cb1',
-      contaVinculada: {
-        id: 'vinc-1',
-        tipo: 'Receber',
-        descricao: 'Reembolso serviço',
-        valorLiquido: 95,
-        statusCodigo: 'PENDENTE',
-        statusNome: 'Pendente',
-        dataVencimento: '2026-04-20'
-      }
-    });
+      statusNome: 'Pendente',
+      dataVencimento: '2026-04-20'
+    }
+  };
 
+  async function alterarDescricaoESalvar(config: ReturnType<typeof createConfig>) {
     renderWithRoute('/contas-pagar/123', '/contas-pagar/:id', config);
-
     const descricaoInput = await screen.findByDisplayValue('Descrição original');
     fireEvent.change(descricaoInput, { target: { value: 'Descrição alterada' } });
-
     await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole('button', { name: 'Atualizar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar lançamento' }));
+    expect(await screen.findByText('Aplicar também à conta vinculada?')).toBeInTheDocument();
+  }
 
-    await waitFor(() => expect(config.update).toHaveBeenCalled());
+  it('pergunta antes de salvar e propaga numa chamada só com propagarParaVinculada (ARQ-02)', async () => {
+    const config = createConfig();
+    config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false, descricao: 'Descrição original' });
+    config.detail.mockResolvedValue(detalheComVinculada);
 
-    // Propagation dialog should appear
-    expect(await screen.findByText('Propagar alterações à conta vinculada?')).toBeInTheDocument();
+    await alterarDescricaoESalvar(config);
+    // Nada foi salvo antes da escolha.
+    expect(config.update).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Não propagar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar nas duas' }));
 
+    await waitFor(() => expect(config.update).toHaveBeenCalledWith('123', expect.objectContaining({ descricao: 'Descrição alterada' }), { propagarParaVinculada: true }));
+    expect(config.update).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/contas-pagar'));
+  }, 30000);
+
+  it('"Só este lançamento" salva sem propagar', async () => {
+    const config = createConfig();
+    config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false, descricao: 'Descrição original' });
+    config.detail.mockResolvedValue(detalheComVinculada);
+
+    await alterarDescricaoESalvar(config);
+    fireEvent.click(screen.getByRole('button', { name: 'Só este lançamento' }));
+
+    await waitFor(() => expect(config.update).toHaveBeenCalledWith('123', expect.objectContaining({ descricao: 'Descrição alterada' })));
+    expect(config.update.mock.calls[0][2]).toBeUndefined();
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/contas-pagar'));
+  }, 30000);
+
+  it('se a propagação falha, nada foi salvo e o diálogo mostra o motivo', async () => {
+    const config = createConfig();
+    config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false, descricao: 'Descrição original' });
+    config.detail.mockResolvedValue(detalheComVinculada);
+    config.update.mockRejectedValueOnce(new Error('A conta vinculada já foi liquidada.'));
+
+    await alterarDescricaoESalvar(config);
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar nas duas' }));
+
+    expect(await screen.findByText(/Nada foi salvo: A conta vinculada já foi liquidada\./)).toBeInTheDocument();
+    expect(navigateMock).not.toHaveBeenCalledWith('/contas-pagar');
   }, 30000);
 
   it('shows Sem recorrência and hides recurrence fields when ehRecorrente is false', async () => {
@@ -628,9 +654,8 @@ describe('FinancialAccountFormPage', () => {
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/contas-pagar'));
   }, 30000);
 
-  it('diz que só a primeira conta foi cancelada quando a vinculada falha (ARQ-02)', async () => {
+  it('cancela as duas contas numa chamada só, com cancelarContaVinculada (ARQ-02)', async () => {
     const { financeiroApi } = await import('../../services/http/financeiro-api');
-    vi.mocked(financeiroApi.contasReceber.cancelar).mockRejectedValueOnce(new Error('Conta já liquidada.'));
     const config = createConfig();
     config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false });
     config.detail.mockResolvedValue({
@@ -648,10 +673,10 @@ describe('FinancialAccountFormPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sim, cancelar' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sim, cancelar ambas' }));
 
-    expect((await screen.findAllByText(/foi cancelado, mas a conta vinculada "Reembolso" não: Conta já liquidada\./)).length).toBeGreaterThan(0);
-    expect(config.cancelar).toHaveBeenCalledWith('123', {});
-    expect(financeiroApi.contasReceber.cancelar).toHaveBeenCalledWith('vinc-1');
-    expect(navigateMock).not.toHaveBeenCalledWith('/contas-pagar');
+    await waitFor(() => expect(config.cancelar).toHaveBeenCalledWith('123', { cancelarContaVinculada: true }));
+    expect(config.cancelar).toHaveBeenCalledTimes(1);
+    expect(financeiroApi.contasReceber.cancelar).not.toHaveBeenCalled();
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/contas-pagar'));
   }, 30000);
 
   it('alterna "gerar reembolso" pelo controle do formulário', async () => {
@@ -684,7 +709,7 @@ describe('FinancialAccountFormPage', () => {
     renderWithRoute('/contas-receber/novo', '/contas-receber/novo', config);
 
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     await waitFor(() => expect(config.checkDuplicate).toHaveBeenCalled());
     expect(config.checkDuplicate).toHaveBeenCalledWith('Despesa de teste', '2026-04-20', 'p2', 100);
@@ -705,7 +730,7 @@ describe('FinancialAccountFormPage', () => {
     renderWithRoute('/contas-receber/novo', '/contas-receber/novo', config);
 
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     const criar = await screen.findByRole('button', { name: /Criar mesmo assim/i });
     fireEvent.click(criar);
@@ -736,7 +761,7 @@ describe('FinancialAccountFormPage', () => {
 
     await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
     fireEvent.click(screen.getByRole('switch', { name: /reembolso/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Lançamento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
     const modal = await screen.findByTestId('reembolso-quick-launch');
     expect(JSON.parse(modal.textContent ?? '{}')).toEqual(

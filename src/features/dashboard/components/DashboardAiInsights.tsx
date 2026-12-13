@@ -30,8 +30,8 @@ const tipoConfig = {
     icon: 'info',
     color: 'text-on-surface-variant',
     bg: 'bg-surface-container',
-    border: 'border-white/5',
-    chip: 'bg-white/10 text-on-surface-variant'
+    border: 'border-on-surface/5',
+    chip: 'bg-on-surface/10 text-on-surface-variant'
   }
 } as const;
 
@@ -57,7 +57,7 @@ export function DashboardAiInsights({ mesReferencia }: Props) {
   const insights = data?.insights ?? [];
 
   return (
-    <div className="bg-surface-container-low border border-white/5 rounded-3xl p-6">
+    <div className="bg-surface-container-low border border-on-surface/5 rounded-3xl p-6">
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary/10 text-primary">

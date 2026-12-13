@@ -110,7 +110,7 @@ async function uploadFile(file: File) {
 
 async function selecionar(campo: string, opcao: string) {
   await userEvent.click(screen.getByRole('combobox', { name: campo }));
-  await userEvent.click(await screen.findByRole('button', { name: opcao }));
+  await userEvent.click(await screen.findByRole('option', { name: opcao }));
 }
 
 describe('ImportarFaturaPage', () => {
@@ -204,7 +204,7 @@ describe('ImportarFaturaPage', () => {
       expect(screen.getByRole('checkbox', { name: 'Importar Livraria' })).toBeDisabled();
       expect(screen.getByText(/1 item\(ns\) batem com compras já lançadas/)).toBeInTheDocument();
       expect(screen.getByText(/1 item\(ns\) caem em fatura fechada ou paga/)).toBeInTheDocument();
-      expect(screen.getByText('1 item(ns) selecionado(s)')).toBeInTheDocument();
+      expect(screen.getByText('1 item selecionado')).toBeInTheDocument();
       // A IA só categoriza itens importáveis
       await waitFor(() => expect(agenteApi.categorizar).toHaveBeenCalledWith(['Supermercado Extra', 'Posto Shell']));
     });

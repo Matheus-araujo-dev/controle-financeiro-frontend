@@ -84,7 +84,7 @@ async function selectCombo(label: string, option: string) {
   await userEvent.click(combo);
   await userEvent.clear(combo);
   await userEvent.type(combo, option);
-  await userEvent.click(await screen.findByRole('button', { name: option }));
+  await userEvent.click(await screen.findByRole('option', { name: option }));
 }
 
 describe('RealizarCompraPlanejadaPage', () => {
@@ -163,7 +163,8 @@ describe('RealizarCompraPlanejadaPage', () => {
         quantidadeParcelas: 1,
         numeroDocumento: '',
         descricao: 'Cadeira Ergonomica',
-        observacao: 'Monitorar preco'
+        observacao: 'Monitorar preco',
+        valorCompra: 6000
       })
     );
 
@@ -205,7 +206,8 @@ describe('RealizarCompraPlanejadaPage', () => {
         quantidadeParcelas: 3,
         numeroDocumento: '',
         descricao: 'Cadeira Ergonomica',
-        observacao: 'Monitorar preco'
+        observacao: 'Monitorar preco',
+        valorCompra: 6000
       })
     );
   }, 30000);
@@ -231,6 +233,40 @@ describe('RealizarCompraPlanejadaPage', () => {
     );
   }, 30000);
 
+  it('envia o valor real da compra e recalcula as parcelas com ele (PROD-01)', async () => {
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Realizar Compra' })).toBeInTheDocument();
+    const valor = screen.getByLabelText('Valor da compra');
+    expect(valor).toHaveValue('R$6.000,00');
+
+    await selectDateInDateInput('Data da Compra', '2026-05-12');
+    await selectCombo('Forma de Pagamento', 'Cartao de credito');
+    await selectCombo('Beneficiário / Recebedor', 'Fornecedor A');
+    await selectCombo('Cartão', 'Visa Platinum - final 4242');
+    fireEvent.focus(valor);
+    fireEvent.change(valor, { target: { value: '3650,00' } });
+    fireEvent.blur(valor);
+
+    expect(await screen.findAllByText('R$1.216,66')).not.toHaveLength(0);
+
+    await submitPurchase();
+    await waitFor(() =>
+      expect(comprasPlanejadasApi.realizar).toHaveBeenCalledWith('cp-1', expect.objectContaining({ valorCompra: 3650, quantidadeParcelas: 3 }))
+    );
+  }, 30000);
+
+  it('exige valor da compra maior que zero (PROD-01)', async () => {
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Realizar Compra' })).toBeInTheDocument();
+    const valor = screen.getByLabelText('Valor da compra');
+    fireEvent.focus(valor);
+    fireEvent.change(valor, { target: { value: '' } });
+    fireEvent.blur(valor);
+    expect(await screen.findByText('Informe o valor da compra.')).toBeInTheDocument();
+  }, 30000);
+
   it('gera conta a pagar pendente para forma sem baixa automatica', async () => {
     renderPage();
 
@@ -254,8 +290,16 @@ describe('RealizarCompraPlanejadaPage', () => {
         quantidadeParcelas: 1,
         numeroDocumento: '',
         descricao: 'Cadeira Ergonomica',
-        observacao: 'Monitorar preco'
+        observacao: 'Monitorar preco',
+        valorCompra: 6000
       })
     );
   }, 30000);
+
+  it('compra cancelada não diz que foi convertida em lançamento (UX-W-28)', async () => {
+    vi.mocked(comprasPlanejadasApi.obterPorId).mockResolvedValue({ ...detailMock, status: 'Cancelada', contaPagarGeradaId: null } as never);
+    renderPage();
+    expect(await screen.findByRole('heading', { name: 'Compra cancelada' })).toBeInTheDocument();
+    expect(screen.queryByText(/convertida em lançamento/)).not.toBeInTheDocument();
+  });
 });

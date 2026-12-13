@@ -9,6 +9,8 @@ import {
 } from './relatorios-config';
 import type { ReportWorkbookDefinition } from './report-export';
 import { monthRangeIso, todayIso } from '../../shared/date';
+import { formatCurrencyBRL } from '../../shared/currency';
+import { formatPercent, pluralize } from '../../shared/format';
 
 export type AlertSeverity = 'danger' | 'warning' | 'info';
 
@@ -29,11 +31,12 @@ export function buildAlertas(data: ReportState): AlertItem[] {
     alertas.push({
       id: 'contas-vencidas',
       severity: 'danger',
-      title: `${contasVencidas.length} conta(s) vencida(s)`,
-      description: `Total em aberto: R$ ${total.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. Regularize para evitar juros e negativação.`,
+      title: pluralize(contasVencidas.length, 'conta vencida', 'contas vencidas'),
+      description: `Total em aberto: ${formatCurrencyBRL(total)}. Regularize para evitar juros e negativação.`,
       icon: 'warning'
     });
-  } else {
+  } else if (data.resumo) {
+    // Só afirma "em dia" quando o resumo carregou; em falha/carregando não há o que afirmar (UX-W-05).
     alertas.push({
       id: 'sem-contas-vencidas',
       severity: 'info',
@@ -48,7 +51,7 @@ export function buildAlertas(data: ReportState): AlertItem[] {
       id: 'saldo-negativo',
       severity: 'danger',
       title: 'Saldo atual negativo',
-      description: `Saldo atual de R$ ${(data.resumo?.saldoAtual ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}. Revise as movimentações.`,
+      description: `Saldo atual de ${formatCurrencyBRL(data.resumo?.saldoAtual ?? 0)}. Revise as movimentações.`,
       icon: 'account_balance_wallet'
     });
   }
@@ -58,7 +61,7 @@ export function buildAlertas(data: ReportState): AlertItem[] {
     alertas.push({
       id: 'fluxo-risco',
       severity: 'warning',
-      title: `Risco de saldo negativo em ${fluxoDias.length} dia(s)`,
+      title: `Risco de saldo negativo em ${pluralize(fluxoDias.length, 'dia', 'dias')}`,
       description: `A projeção de fluxo de caixa indica dias com saldo negativo nos próximos ${data.fluxoCaixa?.dias ?? 30} dias. Antecipe receitas ou adie despesas.`,
       icon: 'trending_down'
     });
@@ -71,7 +74,7 @@ export function buildAlertas(data: ReportState): AlertItem[] {
       alertas.push({
         id: 'despesa-alta',
         severity: 'warning',
-        title: `Despesas ${atual.variacaoDespesas.toFixed(1)}% acima do mês anterior`,
+        title: `Despesas ${formatPercent(atual.variacaoDespesas)} acima do mês anterior`,
         description: `Em ${atual.competenciaLabel} as despesas subiram consideravelmente em relação ao período anterior. Verifique os lançamentos.`,
         icon: 'arrow_upward'
       });
@@ -81,7 +84,7 @@ export function buildAlertas(data: ReportState): AlertItem[] {
       alertas.push({
         id: 'receita-queda',
         severity: 'warning',
-        title: `Receitas ${Math.abs(atual.variacaoReceitas).toFixed(1)}% abaixo do mês anterior`,
+        title: `Receitas ${formatPercent(Math.abs(atual.variacaoReceitas))} abaixo do mês anterior`,
         description: `As receitas em ${atual.competenciaLabel} caíram em relação ao mês anterior. Monitore o fluxo de entrada.`,
         icon: 'arrow_downward'
       });
@@ -96,8 +99,8 @@ export function buildAlertas(data: ReportState): AlertItem[] {
     alertas.push({
       id: 'recorrencias-ativas',
       severity: 'info',
-      title: `${recorrenciasAtivas.length} despesa(s) recorrente(s) ativa(s)`,
-      description: `Comprometimento mensal automático de R$ ${totalRecorrencias.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.`,
+      title: pluralize(recorrenciasAtivas.length, 'despesa recorrente ativa', 'despesas recorrentes ativas'),
+      description: `Comprometimento mensal automático de ${formatCurrencyBRL(totalRecorrencias)}.`,
       icon: 'sync'
     });
   }

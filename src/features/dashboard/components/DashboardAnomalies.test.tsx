@@ -35,3 +35,8 @@ it('explica que resultado vazio não garante ausência de problemas', () => {
   expect(screen.getByText(/Nenhum sinal encontrado pelas regras/)).toBeInTheDocument();
   expect(screen.getByText(/não garante ausência de cobranças indevidas/)).toBeInTheDocument();
 });
+
+it('título com o mês em pt-BR e no mesmo nível dos outros cards (UX-W-27/UX-W-17)', () => {
+  show();
+  expect(screen.getByRole('heading', { level: 3, name: 'Alertas de cobranças · 04/2027' })).toBeInTheDocument();
+});

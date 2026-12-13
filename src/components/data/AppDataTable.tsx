@@ -1,9 +1,12 @@
 import './table-layout.css';
 import { resolveColumnLayout, tableMinimumWidth, type ColumnLayout } from './table-layout';
+import type React from 'react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { PageState } from '../states/PageState';
+import { EmptyState, type EmptyStateAction } from '../states/EmptyState';
+import { CardActions } from './CardActions';
 import { ChevronIcon } from '../layout/filter-icons';
 import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
@@ -70,6 +73,12 @@ type AppDataTableProps<T extends object> = {
   loading?: boolean;
   errorMessage?: string;
   emptyMessage?: string;
+  /** Orientação do estado vazio (o que fazer para começar). */
+  emptyDescription?: ReactNode;
+  /** Ícone Material Symbols do estado vazio. */
+  emptyIcon?: string;
+  /** Ação primária do estado vazio (ex.: "Nova pessoa"). */
+  emptyAction?: EmptyStateAction;
   onRetry?: () => void;
   onTableChange?: AppTableChange<T>;
   onRowClick?: (record: T) => void;
@@ -148,20 +157,52 @@ function getFlatColumns<T extends object>(columns: TableColumnsType<T>): TableCo
   return columns.flatMap((column) => (column.children?.length ? getFlatColumns(column.children) : [column]));
 }
 
-function useCompactTableLayout(element: HTMLDivElement | null) {
-  const compact = useMediaQuery(COMPACT_VIEWPORT_QUERY);
-  const [narrowContainer, setNarrowContainer] = useState(false);
+function useTableContainerWidth(element: HTMLDivElement | null) {
+  const [width, setWidth] = useState(0);
 
   useEffect(() => {
     if (!element || typeof ResizeObserver === 'undefined') return undefined;
-    const updateWidth = (width: number) => setNarrowContainer(width > 0 && width < 768);
-    updateWidth(element.getBoundingClientRect().width);
-    const observer = new ResizeObserver(entries => updateWidth(entries[0]?.contentRect.width ?? 0));
+    setWidth(element.getBoundingClientRect().width);
+    const observer = new ResizeObserver(entries => setWidth(entries[0]?.contentRect.width ?? 0));
     observer.observe(element);
     return () => observer.disconnect();
   }, [element]);
 
-  return compact || narrowContainer;
+  return width;
+}
+
+function rowKeyHandler(action: () => void) {
+  return (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      action();
+    }
+  };
+}
+
+function TableSkeleton({ rows = 6 }: { rows?: number }) {
+  return (
+    <div
+      data-testid="data-table-skeleton"
+      aria-busy="true"
+      className="overflow-hidden rounded-3xl border border-on-surface/5 bg-surface-container-low p-4"
+    >
+      <span className="sr-only">Carregando registros…</span>
+      <div className="space-y-3" aria-hidden="true">
+        {Array.from({ length: rows }, (_, index) => (
+          <div key={index} className="flex items-center gap-4">
+            <div className="h-10 w-10 shrink-0 animate-pulse rounded-xl bg-on-surface/5" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3 w-2/5 animate-pulse rounded bg-on-surface/10" />
+              <div className="h-3 w-1/4 animate-pulse rounded bg-on-surface/5" />
+            </div>
+            <div className="h-4 w-20 animate-pulse rounded bg-on-surface/10" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function getColumnKey<T extends object>(column: AppDataColumn<T>) {
@@ -298,7 +339,7 @@ function PaginationControls({
   }
 
   return (
-    <div className="flex flex-col gap-3 border-t border-white/5 bg-surface-container-low px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 border-t border-on-surface/5 bg-surface-container-low px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="text-xs font-semibold text-on-surface-variant">
         {pagination.showTotal ? pagination.showTotal(total, range) : `${range[0]}-${range[1]} de ${total} registros`}
       </div>
@@ -311,7 +352,7 @@ function PaginationControls({
               aria-label="Registros por página"
               aria-expanded={pageSizeOpen}
               onClick={() => setPageSizeOpen((currentOpen) => !currentOpen)}
-              className="grid h-10 min-w-32 grid-cols-[1fr_auto] items-center gap-3 rounded-xl border border-white/10 bg-surface-container px-3 text-xs font-semibold leading-none text-on-surface transition-colors hover:border-primary/40 hover:bg-surface-container-high focus:outline-none focus-visible:border-primary/60"
+              className="grid h-10 min-w-32 grid-cols-[1fr_auto] items-center gap-3 rounded-xl border border-on-surface/10 bg-surface-container px-3 text-xs font-semibold leading-none text-on-surface transition-colors hover:border-primary/40 hover:bg-surface-container-high focus:outline-none focus-visible:border-primary/60"
             >
               <span className="flex items-center leading-none">{pageSize} / página</span>
               <span className="flex h-4 w-4 items-center justify-center self-center text-on-surface-variant leading-none">
@@ -320,7 +361,7 @@ function PaginationControls({
             </button>
 
             {pageSizeOpen ? (
-              <div className="absolute bottom-full left-0 z-30 mb-1 w-full overflow-hidden rounded-2xl border border-white/10 bg-surface-container-high p-1 shadow-xl">
+              <div className="absolute bottom-full left-0 z-30 mb-1 w-full overflow-hidden rounded-2xl border border-on-surface/10 bg-surface-container-high p-1 shadow-xl">
                 {(pagination.pageSizeOptions ?? ['20', '50', '100']).map((option) => {
                   const optionValue = Number(option);
                   const active = optionValue === pageSize;
@@ -350,7 +391,6 @@ function PaginationControls({
           disabled={current <= 1}
           onClick={() => changePage(current - 1)}
           className="h-10 rounded-xl border border-primary/40 bg-primary/15 px-4 text-xs font-bold text-primary transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-40"
-          style={{ color: '#2bf58e' }}
         >
           Anterior
         </button>
@@ -362,11 +402,48 @@ function PaginationControls({
           disabled={current >= totalPages}
           onClick={() => changePage(current + 1)}
           className="h-10 rounded-xl border border-primary/40 bg-primary/15 px-4 text-xs font-bold text-primary transition-colors hover:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-40"
-          style={{ color: '#2bf58e' }}
         >
           Próxima
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Mobile (PROD-11/UX-M-16): "Carregar mais" no lugar de Anterior/Próxima, sem quebrar linha. */
+function LoadMoreControls({
+  pagination,
+  shown,
+  onChange,
+  loading,
+}: {
+  pagination: TablePaginationConfig;
+  shown: number;
+  onChange: (pagination: TablePaginationConfig) => void;
+  loading: boolean;
+}) {
+  const current = Math.max(1, pagination.current ?? 1);
+  const pageSize = Math.max(1, pagination.pageSize ?? pagination.defaultPageSize ?? 20);
+  const total = Math.max(0, pagination.total ?? 0);
+  const hasMore = current * pageSize < total;
+
+  return (
+    <div className="flex flex-col items-center gap-2 border-t border-on-surface/5 bg-surface-container-low px-4 py-4">
+      <p className="text-xs font-semibold text-on-surface-variant">{`${Math.min(shown, total)} de ${total}`}</p>
+      {hasMore ? (
+        <Button
+          type="button"
+          variant="secondary"
+          loading={loading}
+          className="w-full"
+          onClick={() => {
+            pagination.onChange?.(current + 1, pageSize);
+            onChange({ ...pagination, current: current + 1, pageSize });
+          }}
+        >
+          Carregar mais
+        </Button>
+      ) : null}
     </div>
   );
 }
@@ -380,6 +457,9 @@ export function AppDataTable<T extends object>({
   loading = false,
   errorMessage,
   emptyMessage = 'Nenhum registro encontrado.',
+  emptyDescription,
+  emptyIcon = 'database',
+  emptyAction,
   onRetry,
   onTableChange,
   onRowClick,
@@ -392,19 +472,43 @@ export function AppDataTable<T extends object>({
   const headerPadding = size === 'small' ? 'px-3 py-2' : 'px-4 py-3';
   const flatColumns = useMemo(() => getFlatColumns(columns), [columns]);
   const [tableElement, setTableElement] = useState<HTMLDivElement | null>(null);
-  const compactLayout = useCompactTableLayout(tableElement);
+  const compactViewport = useMediaQuery(COMPACT_VIEWPORT_QUERY);
+  const containerWidth = useTableContainerWidth(tableElement);
+  const compactLayout = compactViewport || (containerWidth > 0 && containerWidth < 768);
+  const minimumWidth = tableMinimumWidth(flatColumns);
+  // Sem rolagem horizontal o cabeçalho pode grudar no topo da página (PROD-05); com ela, o
+  // contêiner de rolagem impede o sticky, então ele só vale quando a tabela cabe.
+  const fitsWithoutScroll = containerWidth > 0 && containerWidth >= minimumWidth;
   const [sortState, setSortState] = useState<{ columnKey?: string; order?: SortOrder }>({});
 
   const serverSideSort = Boolean(onTableChange);
+  const loadMoreMode = compactLayout && pagination !== false;
+  const currentPage = pagination === false ? 1 : Math.max(1, pagination.current ?? 1);
+
+  // Páginas já carregadas no modo "Carregar mais" (ajuste de estado durante o render, sem efeito).
+  const [loaded, setLoaded] = useState<{ source: T[] | null; pages: Record<number, T[]> }>({ source: null, pages: {} });
+  if (loadMoreMode && loaded.source !== rawDataSource && !loading) {
+    setLoaded({ source: rawDataSource, pages: currentPage === 1 ? { 1: rawDataSource } : { ...loaded.pages, [currentPage]: rawDataSource } });
+  }
+  const accumulatedData = useMemo(() => {
+    if (!loadMoreMode) return rawDataSource;
+    const pages: T[] = [];
+    for (let page = 1; page <= currentPage; page += 1) {
+      const items = page === currentPage && loaded.source !== rawDataSource ? rawDataSource : loaded.pages[page];
+      if (!items) return rawDataSource;
+      pages.push(...items);
+    }
+    return pages;
+  }, [loadMoreMode, rawDataSource, currentPage, loaded]);
 
   const sortedData = useMemo(() => {
-    if (serverSideSort || !sortState.order) return rawDataSource;
+    if (serverSideSort || !sortState.order) return accumulatedData;
     const column = flatColumns.find((item) => getColumnKey(item) === sortState.columnKey);
-    if (!column || !isSortableColumn(column, false)) return rawDataSource;
+    if (!column || !isSortableColumn(column, false)) return accumulatedData;
 
     const direction = sortState.order === 'descend' ? -1 : 1;
     const sorter = column.sorter;
-    return [...rawDataSource].sort((left, right) => {
+    return [...accumulatedData].sort((left, right) => {
       if (typeof sorter === 'function') return direction * sorter(left, right);
       const leftValue = readColumnValue(left, column.dataIndex);
       const rightValue = readColumnValue(right, column.dataIndex);
@@ -414,7 +518,7 @@ export function AppDataTable<T extends object>({
       }
       return direction * compareSortValues(leftValue, rightValue);
     });
-  }, [rawDataSource, flatColumns, serverSideSort, sortState]);
+  }, [accumulatedData, flatColumns, serverSideSort, sortState]);
   const dataSource = sortedData;
 
   const groups = useMemo(() => {
@@ -428,13 +532,14 @@ export function AppDataTable<T extends object>({
     return Array.from(map.entries()).map(([key, items]) => ({ key, items }));
   }, [groupBy, dataSource]);
 
-  if (loading) {
-    return <PageState state="loading" title="Carregando tabela..." />;
+  // Primeira carga: skeleton. Nas seguintes a tabela fica, com aria-busy (UX-W-11).
+  if (loading && dataSource.length === 0) {
+    return <TableSkeleton />;
   }
 
   if (errorMessage) {
     return (
-      <div className="data-table-error flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-4 p-5">
         <PageState state="error" title="Falha ao carregar dados" subtitle={errorMessage} />
         {onRetry ? (
           <Button onClick={onRetry} type="button" className="self-start">
@@ -447,12 +552,7 @@ export function AppDataTable<T extends object>({
 
   if (dataSource.length === 0) {
     return (
-      <div className="data-table-empty px-6 py-16 text-center" data-testid="data-table-empty">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-surface-container text-primary">
-          <span aria-hidden="true" className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>database</span>
-        </div>
-        <p className="text-sm font-semibold text-on-surface">{emptyMessage}</p>
-      </div>
+      <EmptyState testId="data-table-empty" title={emptyMessage} description={emptyDescription} icon={emptyIcon} action={emptyAction} />
     );
   }
 
@@ -481,6 +581,54 @@ export function AppDataTable<T extends object>({
     );
   }
 
+  function handleMobileSort(value: string) {
+    const [columnKey, order] = value.split(':') as [string, SortOrder];
+    const column = flatColumns.find((item) => getColumnKey(item) === columnKey);
+    const nextOrder = column ? order : undefined;
+    setSortState({ columnKey: nextOrder ? columnKey : undefined, order: nextOrder });
+    emitChange(pagination === false ? {} : { ...pagination, current: 1 }, {
+      field: nextOrder && column ? getSortField(column) : undefined,
+      columnKey: nextOrder ? columnKey : undefined,
+      order: nextOrder,
+      column,
+    });
+  }
+
+  const sortableColumns = flatColumns.filter((column) => isSortableColumn(column, serverSideSort) && typeof column.title === 'string');
+
+  function rowInteraction(record: T) {
+    if (!onRowClick) return {};
+    return {
+      onClick: () => onRowClick(record),
+      onKeyDown: rowKeyHandler(() => onRowClick(record)),
+      tabIndex: 0,
+    };
+  }
+
+  function renderDesktopRow(record: T, rowIndex: number) {
+    return (
+      <tr
+        key={getRowKey(rowKey, record)}
+        {...rowInteraction(record)}
+        className={`group border-b border-on-surface/5 last:border-b-0 transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+      >
+        {flatColumns.map((column) => (
+          <td
+            key={getColumnKey(column)}
+            data-layout={resolveColumnLayout(column).role}
+            // Texto quebra linha dentro da coluna (a utility venceria a regra de table-layout.css e o
+            // conteúdo invadia a coluna vizinha); datas, valores e status seguem numa linha só.
+            className={`${['text', 'compact'].includes(resolveColumnLayout(column).role) ? 'whitespace-normal break-words' : 'whitespace-nowrap'} ${cellPadding} text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
+              column.fixed === 'right' ? 'sticky right-0 z-10 bg-surface-container-low shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.25)] group-hover:bg-surface-container' : ''
+            } ${column.className ?? ''}`}
+          >
+            {renderCell(column, record, rowIndex)}
+          </td>
+        ))}
+      </tr>
+    );
+  }
+
   function handlePaginationChange(nextPagination: TablePaginationConfig) {
     const column = flatColumns.find((item) => getColumnKey(item) === sortState.columnKey);
     emitChange(nextPagination, {
@@ -492,9 +640,36 @@ export function AppDataTable<T extends object>({
   }
 
   return (
-    <div ref={setTableElement} aria-label={ariaLabel} className="listing-table overflow-hidden rounded-3xl border border-white/5 bg-surface-container-low">
+    <div
+      ref={setTableElement}
+      role={ariaLabel ? 'region' : undefined}
+      aria-label={ariaLabel}
+      aria-busy={loading || undefined}
+      data-testid="data-table"
+      className={`listing-table relative overflow-clip rounded-3xl border border-on-surface/5 bg-surface-container-low transition-opacity ${loading ? 'opacity-60' : ''}`}
+    >
+      {compactLayout && sortableColumns.length > 0 ? (
+        <div className="flex items-center gap-2 border-b border-on-surface/5 px-3 py-2">
+          <label htmlFor={`${ariaLabel ?? 'tabela'}-ordenar`} className="shrink-0 text-xs font-semibold text-on-surface-variant">
+            Ordenar por
+          </label>
+          <select
+            id={`${ariaLabel ?? 'tabela'}-ordenar`}
+            aria-label="Ordenar por"
+            value={sortState.order && sortState.columnKey ? `${sortState.columnKey}:${sortState.order}` : ''}
+            onChange={(event) => handleMobileSort(event.target.value)}
+            className="h-11 min-w-0 flex-1 rounded-control border border-on-surface/10 bg-surface-container px-3 text-sm text-on-surface"
+          >
+            <option value="">Padrão</option>
+            {sortableColumns.flatMap((column) => [
+              <option key={`${getColumnKey(column)}:ascend`} value={`${getColumnKey(column)}:ascend`}>{`${String(column.title)} (crescente)`}</option>,
+              <option key={`${getColumnKey(column)}:descend`} value={`${getColumnKey(column)}:descend`}>{`${String(column.title)} (decrescente)`}</option>,
+            ])}
+          </select>
+        </div>
+      ) : null}
       {compactLayout ? (() => {
-        const actionCols = flatColumns.filter((col) => isActionColumn(col));
+        const actionCols = flatColumns.filter((col) => isActionColumn(col) && col.mobileRole !== 'hidden');
         const dateCol = flatColumns.find((col) => col.mobileRole === 'date');
         const titleCol = flatColumns.find((col) => col.mobileRole === 'title');
         const subtitleCols = flatColumns.filter((col) => col.mobileRole === 'subtitle');
@@ -508,7 +683,11 @@ export function AppDataTable<T extends object>({
                 // Fallback: layout genérico por campo
                 const dataCols = flatColumns.filter((col) => !isActionColumn(col));
                 return (
-                  <article key={getRowKey(rowKey, record)} className={`rounded-2xl border border-white/5 bg-surface-container p-4 ${rowClassName?.(record) ?? ''}`}>
+                  <article
+                    key={getRowKey(rowKey, record)}
+                    {...rowInteraction(record)}
+                    className={`rounded-2xl border border-on-surface/5 bg-surface-container p-4 ${onRowClick ? 'cursor-pointer transition-colors hover:bg-surface-container-high' : ''} ${rowClassName?.(record) ?? ''}`}
+                  >
                     <div className="space-y-3">
                       {dataCols.map((col) => (
                         <div key={getColumnKey(col)} className="grid gap-1">
@@ -518,7 +697,7 @@ export function AppDataTable<T extends object>({
                       ))}
                     </div>
                     {actionCols.length ? (
-                      <div className="mt-4 flex flex-wrap justify-end gap-1 border-t border-white/5 pt-3">
+                      <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-on-surface/5 pt-3" onClick={(event) => event.stopPropagation()}>
                         {actionCols.map((col) => (
                           <div key={getColumnKey(col)} className="flex min-h-[44px] min-w-[44px] items-center justify-center">
                             {renderCell(col, record, rowIndex)}
@@ -537,8 +716,8 @@ export function AppDataTable<T extends object>({
               return (
                 <article
                   key={getRowKey(rowKey, record)}
-                  onClick={onRowClick ? () => onRowClick(record) : undefined}
-                  className={`overflow-hidden rounded-2xl border border-white/5 bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+                  {...rowInteraction(record)}
+                  className={`overflow-hidden rounded-2xl border border-on-surface/5 bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
                 >
                   <div className="flex items-start gap-2">
                     {/* Bloco de data à esquerda */}
@@ -580,22 +759,24 @@ export function AppDataTable<T extends object>({
 
                   {/* Faixa de detalhes + ações na mesma linha */}
                   {(detailCols.length > 0 || actionCols.length > 0) ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/5 pt-2">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-on-surface/5 pt-2">
                       <div className="flex min-w-[160px] flex-1 flex-wrap gap-x-3 gap-y-0.5">
                         {detailCols.map((col) => (
-                          <span key={getColumnKey(col)} className="flex items-center gap-1 text-xs text-on-surface-variant">
-                            <span className="text-[9px] font-black uppercase tracking-widest">{col.title}:</span>
+                          <span key={getColumnKey(col)} className="flex items-baseline gap-1 text-xs text-on-surface-variant">
+                            <span className="shrink-0 whitespace-nowrap text-[9px] font-black uppercase tracking-widest">{col.title}:</span>
                             {renderCell(col, record, rowIndex)}
                           </span>
                         ))}
                       </div>
                       {actionCols.length > 0 ? (
-                        <div className="flex shrink-0 items-center gap-1">
-                          {actionCols.map((col) => (
-                            <div key={getColumnKey(col)} className="flex min-h-[44px] min-w-[44px] items-center justify-center">
-                              {renderCell(col, record, rowIndex)}
-                            </div>
-                          ))}
+                        <div className="shrink-0" onClick={(event) => event.stopPropagation()}>
+                          <CardActions>
+                            {actionCols.map((col) => (
+                              <div key={getColumnKey(col)} className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2">
+                                {renderCell(col, record, rowIndex)}
+                              </div>
+                            ))}
+                          </CardActions>
                         </div>
                       ) : null}
                     </div>
@@ -627,10 +808,10 @@ export function AppDataTable<T extends object>({
           </div>
         );
       })() : (
-        <div className="overflow-x-auto">
-          <table aria-label={ariaLabel} className="w-full border-collapse" style={{ tableLayout: 'fixed', minWidth: tableMinimumWidth(flatColumns) }}>
+        <div className={fitsWithoutScroll ? '' : 'overflow-x-auto'}>
+          <table aria-label={ariaLabel} className="w-full border-collapse" style={{ tableLayout: 'fixed', minWidth: minimumWidth }}>
             <colgroup>{flatColumns.map(column => <col key={getColumnKey(column)} style={{ width: resolveColumnLayout(column).width }} />)}</colgroup>
-            <thead className="bg-surface-container">
+            <thead className={`bg-surface-container ${fitsWithoutScroll ? 'sticky top-(--shell-header-h) z-20' : ''}`}>
               <tr>
                 {flatColumns.map((column) => {
                   const columnKey = getColumnKey(column);
@@ -651,11 +832,11 @@ export function AppDataTable<T extends object>({
                             : undefined
                       }
                       onClick={sortable ? () => handleSort(column) : undefined}
-                      className={`whitespace-nowrap border-b border-white/5 ${headerPadding} text-[10px] font-black uppercase tracking-widest text-on-surface-variant ${
+                      className={`whitespace-nowrap border-b border-on-surface/5 ${headerPadding} text-[10px] font-black uppercase tracking-widest text-on-surface-variant ${
                         alignClass[isActionColumn(column) ? 'center' : column.align ?? 'left']
                       } ${sortable ? 'cursor-pointer' : ''} ${isActionColumn(column) ? 'tracking-normal' : ''} ${
                         column.fixed === 'right' ? 'sticky right-0 z-10 bg-surface-container' : ''
-                      }`}
+                      } ${fitsWithoutScroll ? 'bg-surface-container' : ''}`}
                     >
                       {sortable ? (
                         <button
@@ -688,58 +869,28 @@ export function AppDataTable<T extends object>({
             <tbody>
               {groups
                 ? groups.flatMap((group) => [
-                    <tr key={`__group__${group.key}`} className="border-b border-white/5 bg-surface-container/40">
+                    <tr key={`__group__${group.key}`} className="border-b border-on-surface/5 bg-surface-container/40">
                       <td colSpan={flatColumns.length} className="px-4 py-2">
                         {renderGroupHeader
                           ? renderGroupHeader(group.key, group.items)
                           : <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{group.key}</span>}
                       </td>
                     </tr>,
-                    ...group.items.map((record, rowIndex) => (
-                      <tr
-                        key={getRowKey(rowKey, record)}
-                        onClick={onRowClick ? () => onRowClick(record) : undefined}
-                        className={`group border-b border-white/5 last:border-b-0 transition-colors hover:bg-primary/5 ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
-                      >
-                        {flatColumns.map((column) => (
-                          <td
-                            key={getColumnKey(column)}
-                            data-layout={resolveColumnLayout(column).role}
-                            className={`whitespace-nowrap ${cellPadding} text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
-                              column.fixed === 'right' ? 'sticky right-0 z-10 bg-transparent' : ''
-                            } ${column.className ?? ''}`}
-                          >
-                            {renderCell(column, record, rowIndex)}
-                          </td>
-                        ))}
-                      </tr>
-                    )),
+                    ...group.items.map((record, rowIndex) => renderDesktopRow(record, rowIndex)),
                   ])
-                : dataSource.map((record, rowIndex) => (
-                    <tr
-                      key={getRowKey(rowKey, record)}
-                      onClick={onRowClick ? () => onRowClick(record) : undefined}
-                      className={`group border-b border-white/5 last:border-b-0 transition-colors hover:bg-primary/5 ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
-                    >
-                      {flatColumns.map((column) => (
-                        <td
-                          key={getColumnKey(column)}
-                          data-layout={resolveColumnLayout(column).role}
-                          className={`whitespace-nowrap ${cellPadding} text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
-                            column.fixed === 'right' ? 'sticky right-0 z-10 bg-transparent' : ''
-                          } ${column.className ?? ''}`}
-                        >
-                          {renderCell(column, record, rowIndex)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
+                : dataSource.map((record, rowIndex) => renderDesktopRow(record, rowIndex))}
             </tbody>
           </table>
         </div>
       )}
 
-      {pagination !== false ? <PaginationControls pagination={pagination} onChange={handlePaginationChange} /> : null}
+      {pagination !== false ? (
+        loadMoreMode ? (
+          <LoadMoreControls pagination={pagination} shown={dataSource.length} loading={loading} onChange={handlePaginationChange} />
+        ) : (
+          <PaginationControls pagination={pagination} onChange={handlePaginationChange} />
+        )
+      ) : null}
     </div>
   );
 }

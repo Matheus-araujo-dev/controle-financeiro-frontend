@@ -212,7 +212,7 @@ describe('ImportarFaturaModal', () => {
 
     await waitFor(() => expect(agenteApi.categorizar).toHaveBeenCalledWith(['Supermercado Extra', 'Farmácia']));
 
-    expect(await screen.findByText(/2 item\(ns\) selecionado/i)).toBeInTheDocument();
+    expect(await screen.findByText(/2 itens selecionados/i)).toBeInTheDocument();
   });
 
   it('shows Já importado tag for duplicate items and does not pre-select them', async () => {
@@ -232,7 +232,7 @@ describe('ImportarFaturaModal', () => {
     expect(await screen.findByText('Já importado')).toBeInTheDocument();
     expect(screen.getByText('Novo')).toBeInTheDocument();
 
-    expect(await screen.findByText(/1 item\(ns\) selecionado/i)).toBeInTheDocument();
+    expect(await screen.findByText(/1 item selecionado/i)).toBeInTheDocument();
   });
 
   it('shows avisoFormato warning when present', async () => {
@@ -284,7 +284,7 @@ describe('ImportarFaturaModal', () => {
     const recebedorInput = screen.getByRole('combobox', { name: 'Recebedor padrão' });
     await userEvent.click(recebedorInput);
 
-    const option = await screen.findByRole('button', { name: 'Mercado Extra' });
+    const option = await screen.findByRole('option', { name: 'Mercado Extra' });
     await userEvent.click(option);
 
     await uploadFile(new File(['%PDF'], 'fatura.pdf', { type: 'application/pdf' }));
@@ -324,13 +324,13 @@ describe('ImportarFaturaModal', () => {
 
     await uploadFile(new File(['%PDF'], 'fatura.pdf', { type: 'application/pdf' }));
     await waitFor(() => expect(financeiroApi.faturas.importar.preview).toHaveBeenCalled());
-    expect(await screen.findByText(/2 item\(ns\) selecionado/i)).toBeInTheDocument();
+    expect(await screen.findByText(/2 itens selecionados/i)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /Limpar/i }));
-    expect(await screen.findByText(/0 item\(ns\) selecionado/i)).toBeInTheDocument();
+    expect(await screen.findByText(/0 itens selecionados/i)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /Selecionar novos/i }));
-    expect(await screen.findByText(/2 item\(ns\) selecionado/i)).toBeInTheDocument();
+    expect(await screen.findByText(/2 itens selecionados/i)).toBeInTheDocument();
   });
 
   it('pre-selects cartão from initialCartaoId and allows upload immediately', async () => {
@@ -359,7 +359,7 @@ describe('ImportarFaturaModal', () => {
     renderModal({ initialCartaoId: 'c1' });
     await waitFor(() => expect(cadastrosApi.cartoes.listar).toHaveBeenCalled());
     await userEvent.click(screen.getByRole('combobox', { name: 'Recebedor padrão' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Mercado Extra' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Mercado Extra' }));
     await uploadFile(new File(['%PDF'], 'bradesco.pdf', { type: 'application/pdf' }));
     await screen.findByText('Supermercado Extra');
     expect(agenteApi.categorizar).not.toHaveBeenCalled();

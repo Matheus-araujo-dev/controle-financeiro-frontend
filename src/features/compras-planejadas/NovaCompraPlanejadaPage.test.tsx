@@ -125,9 +125,9 @@ describe('NovaCompraPlanejadaPage', () => {
     fireEvent.change(screen.getByLabelText('Título da Compra'), { target: { value: 'Mouse novo' } });
     fireEvent.change(screen.getByLabelText('Valor Estimado (R$)'), { target: { value: '200' } });
     await userEvent.click(screen.getByLabelText('Conta Gerencial'));
-    await userEvent.click(screen.getByRole('button', { name: 'DES.10.01 - Tecnologia' }));
+    await userEvent.click(screen.getByRole('option', { name: 'DES.10.01 - Tecnologia' }));
     await userEvent.click(screen.getByLabelText('Pagador'));
-    await userEvent.click(screen.getByRole('button', { name: 'Michelle' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Michelle' }));
   }
 
   it('não consulta fotos salvas ao criar uma compra nova', async () => {
@@ -239,9 +239,9 @@ describe('NovaCompraPlanejadaPage', () => {
     });
 
     await userEvent.click(screen.getByLabelText('Conta Gerencial'));
-    await userEvent.click(screen.getByRole('button', { name: 'DES.10.01 - Tecnologia' }));
+    await userEvent.click(screen.getByRole('option', { name: 'DES.10.01 - Tecnologia' }));
     await userEvent.click(screen.getByLabelText('Pagador'));
-    await userEvent.click(screen.getByRole('button', { name: 'Michelle' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Michelle' }));
 
     await userEvent.type(screen.getByLabelText('Link de Referência'), 'https://loja.exemplo.com/notebook');
     await userEvent.type(screen.getByLabelText('Observações Internas'), 'Aguardar melhor janela');

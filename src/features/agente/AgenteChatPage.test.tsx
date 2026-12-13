@@ -5,6 +5,7 @@ import { pedeConfirmacao } from './agente-confirmacao';
 import { agenteApi } from '../../services/http/agente-api';
 import { useAuthStore } from '../../store/auth-store';
 import type { AuthUser } from '../../types/auth';
+import { apiClient } from '../../services/http/api-client';
 
 vi.mock('../../services/http/agente-api', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../services/http/agente-api')>();
@@ -134,6 +135,27 @@ describe('AgenteChatPage — segurança do markdown e confirmação de escrita',
 
     const img = await screen.findByRole('img', { name: 'grafico' });
     expect(img.getAttribute('src')).toMatch(/\/api\/v1\/agente\/arquivos\/1\/grafico\.png$/);
+  });
+
+  it('baixa o arquivo gerado com a sessão da API e mostra tabela larga em área rolável (UX-M-09/UX-M-14)', async () => {
+    vi.mocked(agenteApi.perguntarStream).mockResolvedValue({
+      resposta: '| A | B | C | D |\n|---|---|---|---|\n| 1 | 2 | 3 | 4 |',
+      conversaId: 'c1',
+      tokensUsados: 1,
+      arquivos: [{ nome: 'grafico.png', mimeType: 'image/png', url: '/api/v1/agente/arquivos/1/grafico.png' }]
+    } as never);
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: new Blob(['png']) } as never);
+    const createObjectURL = vi.fn(() => 'blob:x');
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    const { container } = render(<AgenteChatPage />);
+    await perguntar('Gráfico');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Baixar imagem grafico.png' }));
+    expect(get).toHaveBeenCalledWith(expect.stringMatching(/grafico\.png$/), { responseType: 'blob' });
+    expect(createObjectURL).toHaveBeenCalled();
+    expect(container.querySelector('.overflow-x-auto > table')).not.toBeNull();
+    expect(screen.queryByText(/#c1$/)).not.toBeInTheDocument();
+    get.mockRestore();
   });
 
   it('mostra o resumo aguardando confirmação como resposta normal e oferece Confirmar', async () => {

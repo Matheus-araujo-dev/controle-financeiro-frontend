@@ -38,8 +38,8 @@ const papelOptions = [
 
 const papelClass: Record<string, string> = {
   Administrador: 'text-primary border-primary/40 bg-primary/10',
-  Membro: 'text-amber-400 border-amber-400/40 bg-amber-400/10',
-  Visualizador: 'text-on-surface-variant border-white/10 bg-white/5'
+  Membro: 'text-warning border-warning/40 bg-warning/10',
+  Visualizador: 'text-on-surface-variant border-on-surface/10 bg-on-surface/5'
 };
 
 function PapelBadge({ papel }: { papel: string }) {
@@ -54,7 +54,7 @@ function PapelBadge({ papel }: { papel: string }) {
 function ItemList({ empty, children }: { empty?: string; children: ReactNode }) {
   const hasItems = Children.count(children) > 0;
   if (!hasItems) return empty ? <p className="py-4 text-center text-sm text-on-surface-variant">{empty}</p> : null;
-  return <ul className="divide-y divide-white/5">{children}</ul>;
+  return <ul className="divide-y divide-on-surface/5">{children}</ul>;
 }
 
 function ItemRow({ avatar, title, description, actions }: { avatar?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
@@ -223,8 +223,8 @@ function EspacoAtivoNome({ nome, isAdmin, onRenomear }: { nome: string; isAdmin:
           onKeyDown={(e) => { if (e.key === 'Enter') confirmar(); if (e.key === 'Escape') { setEditando(false); setValor(nome); } }}
           onBlur={confirmar}
         />
-        <button onClick={confirmar} className="text-primary hover:opacity-70">
-          <span className="material-symbols-outlined text-base">check</span>
+        <button type="button" onClick={confirmar} aria-label="Salvar nome do espaço" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-primary hover:bg-primary/10">
+          <span aria-hidden="true" className="material-symbols-outlined text-base">check</span>
         </button>
       </div>
     );
@@ -235,10 +235,13 @@ function EspacoAtivoNome({ nome, isAdmin, onRenomear }: { nome: string; isAdmin:
       <h3 className="text-2xl font-bold text-on-surface m-0">{nome}</h3>
       {isAdmin && (
         <button
+          type="button"
           onClick={() => setEditando(true)}
-          className="opacity-0 group-hover:opacity-100 transition-opacity text-on-surface-variant hover:text-primary"
+          aria-label="Renomear espaço"
+          // UX-M-14: em tela de toque (sem hover) o ícone fica sempre visível; no teclado, ao focar.
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-on-surface-variant opacity-0 transition-opacity hover:bg-on-surface/5 hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
         >
-          <span className="material-symbols-outlined text-base">edit</span>
+          <span aria-hidden="true" className="material-symbols-outlined text-base">edit</span>
         </button>
       )}
     </div>
@@ -304,6 +307,17 @@ export function FamiliaPage() {
     }
   };
 
+  // UX-W-29: "Link copiado" só quando a cópia funcionou (clipboard pode ser negado/indisponível).
+  const copiarLinkConvite = async () => {
+    if (!conviteLink) return;
+    try {
+      await navigator.clipboard.writeText(conviteLink);
+      notify('success', 'Link copiado');
+    } catch {
+      notify('error', 'Não foi possível copiar o link', 'Selecione e copie manualmente o link exibido.');
+    }
+  };
+
   const handleRenomear = async (nome: string) => {
     try {
       const atualizada = await renomearFamilia(nome);
@@ -321,13 +335,16 @@ export function FamiliaPage() {
       <MinhasParticipacoes />
 
       {error ? (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-          <span className="material-symbols-outlined text-amber-400 mt-0.5 text-base">warning</span>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-amber-300">Espaço ativo indisponível</p>
-            <p className="text-xs text-on-surface-variant mt-0.5">{error}</p>
+        // UX-M-10: no celular o botão vai para baixo do texto, em largura total.
+        <div role="alert" className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 sm:flex-row sm:items-start">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <span aria-hidden="true" className="material-symbols-outlined text-warning mt-0.5 text-base">warning</span>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-warning">Espaço ativo indisponível</p>
+              <p className="text-xs text-on-surface-variant mt-0.5">{error}</p>
+            </div>
           </div>
-          <Button size="sm" onClick={() => void invalidateFamilia()}>Tentar novamente</Button>
+          <Button size="sm" className="max-sm:w-full max-sm:min-h-11" onClick={() => void invalidateFamilia()}>Tentar novamente</Button>
         </div>
       ) : (
         <>
@@ -436,12 +453,7 @@ export function FamiliaPage() {
         footer={[
           <Button
             key="copiar"
-            onClick={() => {
-              if (conviteLink) {
-                void navigator.clipboard.writeText(conviteLink);
-                notify('success', 'Link copiado');
-              }
-            }}
+            onClick={() => void copiarLinkConvite()}
           >
             Copiar link
           </Button>,

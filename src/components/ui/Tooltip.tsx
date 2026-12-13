@@ -68,12 +68,7 @@ export function Tooltip({ content, children, disabled = false, side = 'auto' }: 
       {pos && createPortal(
         <div style={{ position: 'fixed', zIndex: 300, pointerEvents: 'none', ...pos }}>
           <span
-            className="block whitespace-nowrap rounded-xl px-3 py-2 text-xs font-semibold text-on-surface"
-            style={{
-              backgroundColor: 'var(--color-surface-container-highest)',
-              border: '1px solid rgba(43, 245, 142, 0.25)',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.4), 0 0 0 1px rgba(43,245,142,0.08)',
-            }}
+            className="block whitespace-nowrap rounded-xl border border-primary/25 bg-surface-container-highest px-3 py-2 text-xs font-semibold text-on-surface shadow-[0_4px_20px_rgba(0,0,0,0.25)]"
           >
             {content}
           </span>

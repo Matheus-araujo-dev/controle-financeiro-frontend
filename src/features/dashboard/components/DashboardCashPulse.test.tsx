@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { DashboardCashPulse } from './DashboardCashPulse';
 import type { DashboardFluxoCaixaDia } from '../../../types/dashboard';
 import { addDaysIso, todayIso } from '../../../shared/date';
@@ -47,7 +47,7 @@ describe('DashboardCashPulse', () => {
   it('shows 1 dia crítico (singular text) when only one critical day', () => {
     const items = [makeItem({ riscoSaldoNegativo: true })];
     render(<DashboardCashPulse items={items} />);
-    expect(screen.getByText('1 dias críticos')).toBeInTheDocument();
+    expect(screen.getByText('1 dia crítico')).toBeInTheDocument();
   });
 
   it('displays positive saldo in primary color', () => {
@@ -84,8 +84,18 @@ describe('DashboardCashPulse', () => {
   it('generates label indices for 7+ items', () => {
     const items = makeItems(15);
     const { container } = render(<DashboardCashPulse items={items} />);
-    const labels = container.querySelectorAll('.text-\\[8px\\]');
+    const labels = container.querySelectorAll('[data-day-label]');
     expect(labels.length).toBeGreaterThan(2);
+  });
+
+  it('rótulos de dia legíveis (≥ 10 px) e centralizados na barra', () => {
+    const items = makeItems(10);
+    const { container } = render(<DashboardCashPulse items={items} />);
+    const labels = [...container.querySelectorAll<HTMLElement>('[data-day-label]')];
+    expect(labels[0].className).toContain('text-[10px]');
+    // 1ª barra de 10: centro em 5%; última em 95% (antes 0% e 100%, saindo do card).
+    expect(labels[0].style.left).toBe('5%');
+    expect(labels[labels.length - 1].style.left).toBe('95%');
   });
 
   it('generates single label for 1 item', () => {
@@ -125,8 +135,31 @@ describe('DashboardCashPulse', () => {
     render(<DashboardCashPulse items={[makeItem()]} />);
     expect(screen.getByText('Cash Pulse')).toBeInTheDocument();
     expect(screen.getByText('Saldo projetado dia a dia')).toBeInTheDocument();
-    expect(screen.getByText('Início do Mês')).toBeInTheDocument();
-    expect(screen.getByText('Projeção 30D')).toBeInTheDocument();
+    // Rodapé com as datas reais do período, não "Projeção 30D" fixo.
+    expect(screen.getByText(/^Projeção até /)).toBeInTheDocument();
+  });
+
+  it('barras são botões acessíveis, navegáveis por setas (UX-W-10)', () => {
+    const items = makeItems(3);
+    render(<DashboardCashPulse items={items} />);
+    const bars = screen.getAllByRole('button');
+    expect(bars).toHaveLength(3);
+    expect(bars[0]).toHaveAccessibleName(/R\$/);
+    // Só uma barra entra na ordem de tabulação.
+    expect(bars.filter((bar) => bar.tabIndex === 0)).toHaveLength(1);
+    act(() => bars[0].focus());
+    fireEvent.keyDown(bars[0], { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(bars[1]);
+  });
+
+  it('saldo negativo desce abaixo da linha do zero (UX-W-10)', () => {
+    const items = [makeItem({ data: '2026-07-01', saldoFinalPrevisto: 100 }), makeItem({ data: '2026-07-02', saldoFinalPrevisto: -100 })];
+    render(<DashboardCashPulse items={items} />);
+    const [positive, negative] = screen.getAllByRole('button').map((button) => button.firstElementChild as HTMLElement);
+    expect(positive.style.top).toBe('0%');
+    expect(positive.style.height).toBe('50%');
+    expect(negative.style.top).toBe('50%');
+    expect(negative.style.height).toBe('50%');
   });
 
   it('renders today bar with indicator line', () => {

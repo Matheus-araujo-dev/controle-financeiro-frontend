@@ -141,10 +141,10 @@ export function QuickAddPessoaModal({ open, onClose, onSuccess, defaultRole }: P
       </div>
 
       {duplicateItems.length > 0 && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 space-y-2">
+        <div className="rounded-xl border border-warning/30 bg-warning/10 p-3 space-y-2">
           <div className="flex items-start gap-2">
-            <span className="material-symbols-outlined text-base text-amber-400 shrink-0" aria-hidden="true">warning</span>
-            <p className="text-xs text-amber-300">
+            <span className="material-symbols-outlined text-base text-warning shrink-0" aria-hidden="true">warning</span>
+            <p className="text-xs text-warning">
               Já existe{duplicateItems.length > 1 ? 'm' : ''} {duplicateItems.length} pessoa{duplicateItems.length > 1 ? 's' : ''} com esse nome:
             </p>
           </div>
@@ -156,7 +156,7 @@ export function QuickAddPessoaModal({ open, onClose, onSuccess, defaultRole }: P
           <button
             type="button"
             onClick={() => void handleConfirmDuplicate()}
-            className="w-full rounded-xl bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-300 ring-1 ring-amber-500/30 transition-colors hover:bg-amber-500/30"
+            className="w-full rounded-xl bg-warning/20 px-3 py-1.5 text-xs font-medium text-warning ring-1 ring-warning/30 transition-colors hover:bg-warning/30"
           >
             Cadastrar mesmo assim
           </button>

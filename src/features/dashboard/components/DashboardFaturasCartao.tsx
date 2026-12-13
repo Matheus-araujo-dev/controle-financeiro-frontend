@@ -4,13 +4,14 @@ import type { FaturaResumo } from '../../../types/financeiro';
 import { useFaturasDoMes } from '../hooks/useFaturasDoMes';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR, formatMonthYearBR } from '../../../shared/date';
+import { InlineError } from '../../../components/states/InlineError';
 
 interface DashboardFaturasCartaoProps {
   competencia: string;
 }
 
 export function DashboardFaturasCartao({ competencia }: DashboardFaturasCartaoProps) {
-  const { data, isPending } = useFaturasDoMes(competencia);
+  const { data, isPending, isError, refetch } = useFaturasDoMes(competencia);
   const faturas = useMemo(
     () =>
       (data?.items ?? [])
@@ -22,7 +23,7 @@ export function DashboardFaturasCartao({ competencia }: DashboardFaturasCartaoPr
   const visiveis = faturas.slice(0, 4);
 
   return (
-    <div className="bg-surface-container-low p-4 sm:p-6 rounded-3xl border border-white/5 space-y-4">
+    <div className="bg-surface-container-low p-4 sm:p-6 rounded-3xl border border-on-surface/5 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>credit_card</span>
@@ -33,17 +34,19 @@ export function DashboardFaturasCartao({ competencia }: DashboardFaturasCartaoPr
         </Link>
       </div>
 
-      {isPending ? (
+      {isError ? (
+        <InlineError message="Não foi possível carregar as faturas." onRetry={() => void refetch()} />
+      ) : isPending ? (
         <p className="text-sm text-on-surface-variant animate-pulse">Carregando faturas...</p>
       ) : visiveis.length === 0 ? (
-        <p className="text-sm text-on-surface-variant">Nenhuma fatura em aberto. 🎉</p>
+        <p className="text-sm text-on-surface-variant">Nenhuma fatura em aberto.</p>
       ) : (
         <div className="space-y-3">
           {visiveis.map((fatura: FaturaResumo) => (
             <Link
               key={fatura.id}
               to={`/faturas/${fatura.id}`}
-              className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container px-4 py-3 border border-white/5 hover:border-primary/25 transition-all"
+              className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container px-4 py-3 border border-on-surface/5 hover:border-primary/25 transition-all"
             >
               <div className="min-w-0">
                 <div className="text-sm font-bold text-on-surface truncate">{fatura.cartaoNome}</div>

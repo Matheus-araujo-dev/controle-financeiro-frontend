@@ -25,6 +25,7 @@ import type { ApiErrorResponse } from '../../types/api';
 import type { CartaoResumo, ContaBancariaResumo, FormaPagamentoResumo, PessoaResumo } from '../../types/cadastros';
 import type { CompraPlanejadaDetalhe } from '../../types/compras-planejadas';
 import { realizarCompraPlanejadaSchema } from './schemas';
+import { CurrencyInput } from '../../shared/CurrencyInput';
 import { QuickAddFormaPagamentoModal } from '../cadastros/quick-add/QuickAddFormaPagamentoModal';
 import { QuickAddPessoaModal } from '../cadastros/quick-add/QuickAddPessoaModal';
 import { calcularCompetenciaFatura, distribuirParcelas } from './parcelas-cartao';
@@ -32,6 +33,7 @@ import { loadAllPages } from '../../shared/load-all-pages';
 
 type RealizarCompraPlanejadaFormValues = {
   dataCompra: string;
+  valorCompra: number | null;
   dataVencimento: string;
   recebedorId: string;
   formaPagamentoId: string;
@@ -131,6 +133,7 @@ export function RealizarCompraPlanejadaPage() {
     resolver: zodResolver(realizarCompraPlanejadaSchema),
     defaultValues: {
       dataCompra: getTodayIsoDate(),
+      valorCompra: null,
       dataVencimento: '',
       recebedorId: '',
       formaPagamentoId: '',
@@ -168,7 +171,7 @@ export function RealizarCompraPlanejadaPage() {
     if (!formaEhCartao || !cartaoSelecionado || !watchedValues.dataCompra) return [];
 
     const quantidade = Math.max(1, watchedValues.quantidadeParcelas || 1);
-    const valoresParcelas = distribuirParcelas(detail?.valorEstimado ?? 0, quantidade);
+    const valoresParcelas = distribuirParcelas(watchedValues.valorCompra ?? detail?.valorEstimado ?? 0, quantidade);
 
     return Array.from({ length: quantidade }, (_, index) => {
       const competencia = calcularCompetenciaFatura(
@@ -185,7 +188,7 @@ export function RealizarCompraPlanejadaPage() {
         valorParcela: valoresParcelas[index] ?? 0
       };
     }).filter((item): item is NonNullable<typeof item> => item !== null);
-  }, [cartaoSelecionado, detail?.valorEstimado, formaEhCartao, watchedValues.dataCompra, watchedValues.quantidadeParcelas]);
+  }, [cartaoSelecionado, detail?.valorEstimado, formaEhCartao, watchedValues.dataCompra, watchedValues.quantidadeParcelas, watchedValues.valorCompra]);
 
   useEffect(() => {
     if (watchedValues.formaEhCartao !== formaEhCartao) {
@@ -272,6 +275,7 @@ export function RealizarCompraPlanejadaPage() {
 
         reset({
           dataCompra: compra.dataDesejada ? compra.dataDesejada.split('T')[0] : getTodayIsoDate(),
+          valorCompra: compra.valorEstimado,
           dataVencimento: compra.dataDesejada ? compra.dataDesejada.split('T')[0] : '',
           recebedorId: '',
           formaPagamentoId: '',
@@ -312,7 +316,8 @@ export function RealizarCompraPlanejadaPage() {
         quantidadeParcelas: values.quantidadeParcelas,
         numeroDocumento: values.numeroDocumento,
         descricao: values.descricao,
-        observacao: values.observacao
+        observacao: values.observacao,
+        valorCompra: values.valorCompra!
       });
       navigate('/compras-planejadas');
     } catch (error) {
@@ -352,13 +357,24 @@ export function RealizarCompraPlanejadaPage() {
       </div>
 
       {jaRealizada ? (
-        <FormSection className="items-center text-center" icon={<span className="material-symbols-outlined text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>}>
+        <FormSection className="items-center text-center" icon={<span className="material-symbols-outlined text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>{detail.status === 'Cancelada' ? 'cancel' : 'check_circle'}</span>}>
           <div className="space-y-4">
             <div>
-              <h2 className="font-headline text-2xl font-bold">Compra já realizada</h2>
-              <p className="mx-auto mt-2 max-w-md text-on-surface-variant">
-                Esta compra planejada já foi convertida em lançamento financeiro e não pode ser realizada novamente.
-              </p>
+              {detail.status === 'Cancelada' ? (
+                <>
+                  <h2 className="font-headline text-2xl font-bold">Compra cancelada</h2>
+                  <p className="mx-auto mt-2 max-w-md text-on-surface-variant">
+                    Esta compra planejada foi cancelada e não pode ser realizada. Para comprar o item, crie um novo planejamento.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 className="font-headline text-2xl font-bold">Compra já realizada</h2>
+                  <p className="mx-auto mt-2 max-w-md text-on-surface-variant">
+                    Esta compra planejada já foi convertida em lançamento financeiro e não pode ser realizada novamente.
+                  </p>
+                </>
+              )}
             </div>
             {detail.contaPagarGeradaId ? (
               <Button type="button" onClick={() => navigate(`/contas-pagar/${detail.contaPagarGeradaId}`)} className="mt-4">
@@ -380,6 +396,32 @@ export function RealizarCompraPlanejadaPage() {
                     render={({ field }) => <DateInput ariaLabel="Data da Compra" value={field.value} onChange={field.onChange} />}
                   />
                   <FieldError message={errors.dataCompra?.message} />
+                </div>
+
+                <div className="space-y-2">
+                  <label htmlFor="realizar-valor-compra" className={formLabelClass}>Valor da compra</label>
+                  <Controller
+                    control={control}
+                    name="valorCompra"
+                    render={({ field }) => (
+                      <CurrencyInput
+                        id="realizar-valor-compra"
+                        name={field.name}
+                        ref={field.ref}
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        aria-describedby="realizar-valor-compra-dica"
+                        aria-invalid={errors.valorCompra ? true : undefined}
+                        placeholder="R$ 0,00"
+                        className={formFieldClass}
+                      />
+                    )}
+                  />
+                  <p id="realizar-valor-compra-dica" className="text-xs text-on-surface-variant">
+                    Quanto você pagou de fato. Planejado: {formatCurrencyBRL(detail.valorEstimado)}.
+                  </p>
+                  <FieldError message={errors.valorCompra?.message} />
                 </div>
 
                 <div className="space-y-2">
@@ -566,7 +608,7 @@ export function RealizarCompraPlanejadaPage() {
                 </div>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {previsaoParcelasCartao.map((item, index) => (
-                    <div key={index} className="rounded-2xl border border-white/5 bg-surface-container p-4 shadow-sm transition-all hover:border-primary/30">
+                    <div key={index} className="rounded-2xl border border-on-surface/5 bg-surface-container p-4 shadow-sm transition-all hover:border-primary/30">
                       <div className="mb-2 flex items-start justify-between">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">{index + 1}ª Parcela</span>
                         <span className="font-black text-primary">{formatCurrencyBRL(item.valorParcela)}</span>
@@ -592,7 +634,8 @@ export function RealizarCompraPlanejadaPage() {
               icon={<span className="material-symbols-outlined font-bold text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>}
               items={[
                 { label: 'Compra', value: detail.titulo },
-                { label: 'Valor Planejado', value: formatCurrencyBRL(detail.valorEstimado), accent: true },
+                { label: 'Valor da compra', value: formatCurrencyBRL(watchedValues.valorCompra ?? 0), accent: true },
+                { label: 'Valor planejado', value: formatCurrencyBRL(detail.valorEstimado) },
                 { label: 'Pagador', value: detail.pagadorNome },
                 { label: 'Fluxo Gerado', value: formaEhCartao ? 'Fatura cartão' : formaBaixarAutomaticamente ? 'Baixa imediata' : 'Conta a pagar' }
               ]}

@@ -44,6 +44,7 @@ describe('planosApi', () => {
     expect(apiClient.put).toHaveBeenCalledWith('/planos/plan-1', expect.any(Object));
     expect(apiClient.post).toHaveBeenCalledWith('/planos/plan-1/adiantar-parcela');
     expect(apiClient.post).toHaveBeenCalledWith('/planos/plan-1/retirar', { valor: 500 });
-    expect(apiClient.delete).toHaveBeenCalledWith('/planos/plan-1');
+    expect(apiClient.post).toHaveBeenCalledWith('/planos/plan-1/cancelar');
+    expect(apiClient.delete).not.toHaveBeenCalled();
   });
 });

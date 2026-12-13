@@ -1,5 +1,7 @@
 import { createPortal } from 'react-dom';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { usePopoverPosition } from '../../hooks/usePopoverPosition';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { formatDateBR, formatMonthYearBR, toMonthInputValue, todayIso } from '../../shared/date';
 
 export type DateInputMode = 'date' | 'month';
@@ -19,8 +21,11 @@ export type DateInputProps = {
   id?: string;
   name?: string;
   onBlur?: () => void;
-  /** Reduz a altura para h-11 (contexto de filtros) em vez de min-h-[54px] (formulários). */
+  /** Reduz a altura para h-control (44 px, filtros) em vez de min-h-control-lg (52 px, formulários). */
   compact?: boolean;
+  /** Limites (yyyy-mm-dd) do modo `date`: dias fora ficam desabilitados no calendário e no seletor nativo. */
+  min?: string;
+  max?: string;
 };
 
 const monthLabels = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -126,9 +131,14 @@ export function DateInput({
   id,
   name,
   onBlur,
-  compact = false
+  compact = false,
+  min,
+  max
 }: DateInputProps) {
   const ariaLabel = ariaLabelProp ?? legacyAriaLabel;
+  // PROD-10: em tela de toque, o seletor de data do sistema (roda, teclado numérico) é mais
+  // rápido e acessível que o calendário próprio com `inputMode="none"`.
+  const nativePicker = useMediaQuery('(pointer: coarse)') && mode === 'date';
   const rootRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -136,7 +146,6 @@ export function DateInput({
   const suppressNextOpen = useRef(false);
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState<string | null>(null);
-  const [popupStyle, setPopupStyle] = useState<CSSProperties>({});
   const [viewYear, setViewYear] = useState(() => {
     const month = parseIsoMonth(value);
     const date = parseIsoDate(value);
@@ -164,27 +173,15 @@ export function DateInput({
     return () => document.removeEventListener('mousedown', handlePointerDown);
   }, []);
 
-  useLayoutEffect(() => {
-    if (!open || disabled || !rootRef.current) return;
-
-    const rect = rootRef.current.getBoundingClientRect();
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
+  const popupStyle = usePopoverPosition(open && !disabled, rootRef, (rect, viewportWidth, viewportHeight) => {
     const estimatedHeight = mode === 'date' ? 362 : 246;
-    const minWidth = mode === 'date' ? 280 : 280;
-    const estimatedWidth = Math.max(minWidth, Math.min(rect.width, viewportWidth - 16));
+    const estimatedWidth = Math.max(280, Math.min(rect.width, viewportWidth - 16));
     const gap = 8;
     const showAbove = rect.bottom + estimatedHeight + gap > viewportHeight && rect.top > estimatedHeight + gap;
     const top = showAbove ? rect.top - estimatedHeight - gap : rect.bottom + gap;
     const left = Math.min(Math.max(8, rect.left), Math.max(8, viewportWidth - estimatedWidth - 8));
-
-    setPopupStyle({
-      position: 'fixed',
-      top,
-      left,
-      width: estimatedWidth
-    });
-  }, [disabled, mode, open, value]);
+    return { position: 'fixed', top, left, width: estimatedWidth };
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -227,7 +224,7 @@ export function DateInput({
     <div
       ref={popupRef}
       style={popupStyle}
-      className={`z-[9999] overflow-hidden rounded-xl border border-white/10 bg-surface-container-high shadow-2xl ${
+      className={`z-[9999] overflow-hidden rounded-xl border border-on-surface/10 bg-surface-container-high shadow-2xl ${
         mode === 'month' ? 'min-w-[280px]' : ''
       }`}
     >
@@ -280,13 +277,17 @@ export function DateInput({
                 selectedDate.getMonth() + 1 === cell.month &&
                 selectedDate.getDate() === cell.day;
 
+              const cellIso = `${cell.year}-${String(cell.month).padStart(2, '0')}-${String(cell.day).padStart(2, '0')}`;
+              const outOfRange = (!!min && cellIso < min) || (!!max && cellIso > max);
+
               return (
                 <button
                   key={`${cell.day}-${index}`}
                   type="button"
-                  aria-label={`${cell.year}-${String(cell.month).padStart(2, '0')}-${String(cell.day).padStart(2, '0')}`}
+                  aria-label={cellIso}
+                  disabled={outOfRange}
                   onMouseDown={(e) => e.preventDefault()}
-                  className={`h-8 rounded-lg text-sm font-semibold transition-colors ${
+                  className={`h-8 rounded-lg disabled:cursor-not-allowed disabled:opacity-30 text-sm font-semibold transition-colors ${
                     cell.inMonth
                       ? isSelected
                         ? 'bg-primary/20 text-primary'
@@ -425,13 +426,33 @@ export function DateInput({
     }
   }
 
+  if (nativePicker) {
+    return (
+      <div className={`${className} flex w-full items-stretch overflow-hidden rounded-xl bg-surface-container ring-1 ring-on-surface/5 focus-within:ring-2 focus-within:ring-primary/40 ${compact ? 'h-control' : 'min-h-control-lg'} ${disabled ? 'opacity-60' : ''}`}>
+        <input
+          type="date"
+          id={id}
+          name={name}
+          min={min}
+          max={max}
+          disabled={disabled}
+          aria-label={ariaLabel}
+          value={value ?? ''}
+          onChange={(event) => onChange?.(event.target.value)}
+          onBlur={onBlur}
+          className="min-w-0 flex-1 bg-transparent px-4 text-base font-medium text-on-surface outline-none disabled:cursor-not-allowed"
+        />
+      </div>
+    );
+  }
+
   const inputDisplayValue = typed !== null ? typed : (value ? formatDisplayValue(mode, value) : '');
 
   return (
     <div ref={rootRef} className="relative w-full">
       <div
-        className={`${className} flex w-full items-stretch overflow-hidden rounded-xl bg-surface-container ring-1 ring-white/5 transition-all ${compact ? 'h-11' : 'min-h-[54px]'} ${
-          open ? 'ring-2 ring-primary/40' : 'hover:ring-white/10'
+        className={`${className} flex w-full items-stretch overflow-hidden rounded-xl bg-surface-container ring-1 ring-on-surface/5 transition-all ${compact ? 'h-control' : 'min-h-control-lg'} ${
+          open ? 'ring-2 ring-primary/40' : 'hover:ring-on-surface/10'
         } ${disabled ? 'opacity-60' : ''}`}
       >
         <input
@@ -464,7 +485,7 @@ export function DateInput({
           aria-label={`Abrir calendário${ariaLabel ? ` — ${ariaLabel}` : ''}`}
           aria-expanded={open}
           onClick={() => { if (!disabled) setOpen((c) => !c); }}
-          className="flex w-11 shrink-0 items-center justify-center border-l border-white/5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary disabled:cursor-not-allowed"
+          className="flex w-11 shrink-0 items-center justify-center border-l border-on-surface/5 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary disabled:cursor-not-allowed"
         >
           <span aria-hidden="true" className="material-symbols-outlined text-base">
             {mode === 'date' ? 'calendar_month' : 'date_range'}

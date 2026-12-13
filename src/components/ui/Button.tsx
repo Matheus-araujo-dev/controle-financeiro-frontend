@@ -7,13 +7,13 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 const baseClass =
   'inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap min-w-0 max-w-full transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 no-underline';
 
-// Important (`!`) garante que o Button prevaleça sobre o reset de âncora do AntD,
-// que é "unlayered" e venceria as utilities do Tailwind v4 (@layer) em elementos <a>.
+// O `!` vem de quando o reset de âncora do antd ficava fora de layer; hoje o antd está em
+// `@layer antd` (UX-W-04) e o `!` só garante prioridade sobre `className` de quem usa o Button.
 const variantClass: Record<ButtonVariant, string> = {
   primary: '!border !border-primary/40 !bg-primary/15 !text-primary hover:!bg-primary/25',
   secondary:
-    '!border !border-white/12 !bg-surface-container !text-on-surface hover:!border-white/25 hover:!bg-surface-container-high',
-  ghost: '!text-on-surface-variant hover:!bg-white/5 hover:!text-on-surface',
+    '!border !border-on-surface/12 !bg-surface-container !text-on-surface hover:!border-on-surface/25 hover:!bg-surface-container-high',
+  ghost: '!text-on-surface-variant hover:!bg-on-surface/5 hover:!text-on-surface',
   danger: '!border !border-error/40 !bg-error/10 !text-error hover:!bg-error/20'
 };
 

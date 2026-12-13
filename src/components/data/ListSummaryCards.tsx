@@ -31,8 +31,10 @@ export function ListSummaryCards({ items, columns = 4 }: { items: SummaryCardIte
 
   const gridClass = colsClass[columns] ?? colsClass[4];
 
+  // UX-M-15: no grid de 2 colunas do celular, um último card ímpar ocupa a linha inteira
+  // em vez de ficar órfão ao lado de um buraco.
   return (
-    <section className={`list-summary-cards grid gap-4 ${gridClass}`}>
+    <section className={`list-summary-cards grid gap-3 sm:gap-4 ${gridClass} max-lg:[&>*:last-child:nth-child(odd)]:col-span-2`}>
       {items.map((item) => (
         <SummaryCard
           key={item.key}

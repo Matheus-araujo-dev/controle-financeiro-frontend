@@ -9,6 +9,7 @@ import { QuickAddCartaoModal } from '../cadastros/quick-add/QuickAddCartaoModal'
 import { QuickAddPessoaModal } from '../cadastros/quick-add/QuickAddPessoaModal';
 import { useImportarFatura } from './useImportarFatura';
 import { ImportacaoAvisosPrevia, ImportacaoResultado } from './ImportarFaturaResumo';
+import { pluralize } from '../../shared/format';
 
 const { Dragger } = Upload;
 
@@ -31,7 +32,7 @@ export function ImportarFaturaPage() {
       </p>
 
       {/* Configuração */}
-      <div className="bg-surface-container-low border border-white/5 rounded-3xl p-6 space-y-4">
+      <div className="bg-surface-container-low border border-on-surface/5 rounded-3xl p-6 space-y-4">
         <div className="flex items-center gap-3 mb-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>settings</span>
@@ -73,7 +74,7 @@ export function ImportarFaturaPage() {
       </div>
 
       {/* Upload */}
-      <div className="bg-surface-container-low border border-white/5 rounded-3xl p-6">
+      <div className="bg-surface-container-low border border-on-surface/5 rounded-3xl p-6">
         <div className="flex items-center gap-3 mb-4">
           <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary/10 text-primary">
             <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>upload_file</span>
@@ -106,7 +107,7 @@ export function ImportarFaturaPage() {
         )}
 
         {avisoFormato && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-400/5 px-4 py-3 text-sm text-amber-300">
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-warning/20 bg-warning/5 px-4 py-3 text-sm text-warning">
             <span className="material-symbols-outlined text-base mt-0.5 shrink-0">warning</span>
             {avisoFormato}
           </div>
@@ -122,7 +123,7 @@ export function ImportarFaturaPage() {
 
       {/* Preview */}
       {preview && (
-        <div ref={tableRef} className="bg-surface-container-low border border-white/5 rounded-3xl p-6">
+        <div ref={tableRef} className="bg-surface-container-low border border-on-surface/5 rounded-3xl p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -168,8 +169,8 @@ export function ImportarFaturaPage() {
             pagination={false}
           />
 
-          <div className="mt-3 flex flex-col gap-2 rounded-2xl border border-white/5 bg-surface-container px-4 py-3 text-sm font-bold text-on-surface sm:flex-row sm:items-center sm:justify-between">
-            <span>{itensSelecionadosCount} item(ns) selecionado(s)</span>
+          <div className="mt-3 flex flex-col gap-2 rounded-2xl border border-on-surface/5 bg-surface-container px-4 py-3 text-sm font-bold text-on-surface sm:flex-row sm:items-center sm:justify-between">
+            <span>{pluralize(itensSelecionadosCount, 'item selecionado', 'itens selecionados')}</span>
             <span>{formatCurrencyBRL(totalSelecionado)}</span>
           </div>
 

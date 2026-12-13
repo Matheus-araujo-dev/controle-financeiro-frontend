@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Dropdown, Input, Spin, Typography } from 'antd';
 import type { TextAreaRef } from 'antd/es/input/TextArea';
 import { SendOutlined, RobotOutlined, UserOutlined, ClearOutlined, FileOutlined, DownloadOutlined, PaperClipOutlined, CloseCircleOutlined, StopOutlined, ReloadOutlined, HistoryOutlined } from '@ant-design/icons';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import './agent-markdown.css';
 import { agenteApi, isAbortError, type AgenteStreamEvent, type AgentFileOutputDto, type ConversaResumo } from '../../services/http/agente-api';
 import { apiClient } from '../../services/http/api-client';
 import { API_ERROR_FALLBACK_MESSAGE, getApiErrorMessage, isLlmUnavailableError, LLM_INDISPONIVEL_MESSAGE } from '../../services/http/api-error';
@@ -206,6 +207,46 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
     setTimeout(() => inputRef.current?.focus(), 50);
   };
 
+  /**
+   * Baixa o arquivo gerado pelo agente com a sessão da API (UX-M-14): o atributo `download` é ignorado
+   * em link de outra origem e abriria o arquivo em vez de salvar.
+   */
+  const baixarArquivo = async (url: string, nome: string) => {
+    try {
+      const { data } = await apiClient.get<Blob>(url, { responseType: 'blob' });
+      const objectUrl = URL.createObjectURL(data);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = nome;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (err) {
+      setErro(getApiErrorMessage(err));
+    }
+  };
+
+  // Altura pela posição real do chat (avisos acima dele, como o de convites, mudam o topo): a conversa
+  // termina logo acima da barra inferior no celular e do rodapé no desktop.
+  const chatRef = useRef<HTMLDivElement>(null);
+  const [chatTop, setChatTop] = useState<number | null>(null);
+  useEffect(() => {
+    const medir = () => {
+      const el = chatRef.current;
+      if (el) setChatTop(Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY)));
+    };
+    medir();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null;
+    // Avisos inseridos acima do chat aumentam algum ancestral; observar a cadeia toda pega isso.
+    for (let el = chatRef.current?.parentElement; el; el = el.parentElement) observer?.observe(el);
+    window.addEventListener('resize', medir);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', medir);
+    };
+  }, []);
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -214,19 +255,21 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
   };
 
   return (
-    <div className="flex flex-col h-full" style={{ minHeight: 0 }}>
+    // UX-M-09: a conversa ocupa a altura útil entre o cabeçalho do app e a barra inferior (ou o rodapé
+    // no desktop); a lista rola e o compositor fica sempre embaixo.
+    <div
+      ref={chatRef}
+      data-testid="agente-chat"
+      style={chatTop !== null ? { height: `calc(100dvh - ${chatTop}px - var(--chat-bottom-reserve))` } : undefined}
+      className="flex h-[calc(100dvh-var(--shell-header-h)-8rem)] min-h-[22rem] flex-col overflow-hidden rounded-card border border-outline-variant/40 bg-surface-container-low [--chat-bottom-reserve:6rem] lg:[--chat-bottom-reserve:2rem]"
+    >
       {/* Cabeçalho */}
-      <div className="flex items-center justify-between px-6 py-3 border-b border-outline-variant shrink-0">
-        <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-outline-variant px-3 py-2 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2">
           <RobotOutlined className="text-primary text-xl" />
-          <span className="font-headline font-semibold text-on-surface text-base">
-            Assistente Financeiro
+          <span className="truncate font-headline text-base font-semibold text-on-surface">
+            Assistente financeiro
           </span>
-          {conversaId && (
-            <span className="text-xs text-on-surface-variant font-mono">
-              #{conversaId.slice(-6)}
-            </span>
-          )}
         </div>
         <div className="flex items-center gap-1">
           <Dropdown
@@ -270,8 +313,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
       {/* Lista de mensagens */}
       <div
         ref={listRef}
-        className="flex-1 overflow-y-auto px-6 py-4 space-y-4"
-        style={{ minHeight: 0 }}
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-4 sm:px-6"
       >
         {mensagens.length === 0 && !enviando && (
           <div className="flex flex-col items-center justify-center h-full gap-3 text-on-surface-variant">
@@ -279,7 +321,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
             <p className="text-sm text-center max-w-sm">
               Olá! Sou seu assistente financeiro. Posso responder perguntas como:
             </p>
-            <div className="flex flex-col gap-2 text-xs">
+            <div className="flex w-full max-w-sm flex-col gap-2 text-sm">
               {[
                 '"Como estão as finanças esse mês?"',
                 '"Quanto gastei em alimentação?"',
@@ -288,8 +330,9 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
               ].map((ex) => (
                 <button
                   key={ex}
+                  type="button"
                   onClick={() => { setEntrada(ex.replace(/"/g, '')); inputRef.current?.focus(); }}
-                  className="px-3 py-1.5 rounded border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary transition-colors text-left"
+                  className="min-h-11 rounded-control border border-outline-variant px-3 py-2 text-left text-on-surface-variant transition-colors hover:border-primary hover:text-primary"
                 >
                   {ex}
                 </button>
@@ -316,7 +359,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
 
             {/* Balão */}
             <div
-              className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
+              className={`min-w-0 max-w-[90%] rounded-2xl px-3 py-2.5 text-sm leading-relaxed sm:max-w-[75%] sm:px-4 ${
                 msg.papel === 'user'
                   ? 'bg-secondary-container text-on-secondary-container rounded-tr-sm whitespace-pre-wrap'
                   : 'bg-surface-container text-on-surface rounded-tl-sm agent-markdown'
@@ -343,6 +386,11 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
                         </span>
                       );
                     },
+                    // Tabela larga rola dentro do balão em vez de vazar para fora (UX-M-09).
+                    // (createElement: tabela de conteúdo Markdown, não listagem — ver table-standard.test.)
+                    table: ({ children }) => (
+                      <div className="agent-markdown__table-scroll overflow-x-auto">{createElement('table', null, children)}</div>
+                    ),
                     // Links para fora da API ficam como texto: o endereço pode carregar dados no query string.
                     a: ({ href, children }) => {
                       const seguro = resolveApiUrl(href, apiBaseUrl);
@@ -380,28 +428,28 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
                     return arq.mimeType.startsWith('image/') ? (
                       <div key={i} className="relative group">
                         <img src={url} alt={arq.nome} className="max-w-full rounded-lg" />
-                        <a
-                          href={url}
-                          download={arq.nome}
-                          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-full bg-surface/80 text-on-surface hover:bg-surface no-underline"
+                        <button
+                          type="button"
+                          onClick={() => void baixarArquivo(url, arq.nome)}
+                          aria-label={`Baixar imagem ${arq.nome}`}
                           title="Baixar imagem"
+                          className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-surface/80 text-on-surface opacity-0 transition-opacity hover:bg-surface focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                         >
                           <DownloadOutlined />
-                        </a>
+                        </button>
                       </div>
                     ) : (
-                      <a
+                      <button
                         key={i}
-                        href={url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        download={arq.nome}
-                        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface text-on-surface border border-outline-variant hover:border-primary transition-colors text-xs no-underline"
+                        type="button"
+                        onClick={() => void baixarArquivo(url, arq.nome)}
+                        aria-label={`Baixar ${arq.nome}`}
+                        className="flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant bg-surface px-3 py-2 text-left text-xs text-on-surface transition-colors hover:border-primary"
                       >
                         <FileOutlined className="text-primary shrink-0" />
                         <span className="truncate flex-1">{arq.nome}</span>
                         <DownloadOutlined className="text-on-surface-variant shrink-0" />
-                      </a>
+                      </button>
                     );
                   })}
                 </div>
@@ -418,7 +466,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
             <div className="shrink-0 w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center text-sm">
               <RobotOutlined />
             </div>
-            <div className="max-w-[75%] px-4 py-3 bg-surface-container rounded-2xl rounded-tl-sm text-sm" aria-live="polite">
+            <div className="max-w-[90%] px-4 py-3 bg-surface-container sm:max-w-[75%] rounded-2xl rounded-tl-sm text-sm" aria-live="polite">
               {parcial ? (
                 <div className="agent-markdown whitespace-pre-wrap">{parcial}</div>
               ) : (
@@ -455,7 +503,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
       </div>
 
       {/* Área de entrada */}
-      <div className="shrink-0 px-6 py-3 border-t border-outline-variant">
+      <div className="shrink-0 border-t border-outline-variant px-3 py-3 sm:px-6">
         {arquivo && (
           <div className="flex items-center gap-2 mb-2 px-3 py-1.5 rounded-lg bg-surface-container text-on-surface text-xs max-w-fit">
             <PaperClipOutlined className="text-primary" />
@@ -464,7 +512,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
               type="button"
               aria-label={`Remover anexo ${arquivo.name}`}
               onClick={() => setArquivo(null)}
-              className="text-on-surface-variant hover:text-error transition-colors"
+              className="tap-44 text-on-surface-variant transition-colors hover:text-error"
             >
               <CloseCircleOutlined />
             </button>
@@ -489,22 +537,24 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
             disabled={enviando}
             title="Anexar arquivo"
             aria-label="Anexar arquivo"
-            className="text-on-surface-variant hover:text-primary shrink-0"
+            className="!h-11 !w-11 shrink-0 text-on-surface-variant hover:text-primary"
           />
           <Input.TextArea
             ref={inputRef}
             value={entrada}
             onChange={(e) => setEntrada(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Digite sua pergunta… (Enter para enviar, Shift+Enter para nova linha)"
+            aria-label="Mensagem para o assistente"
+            placeholder="Digite sua pergunta…"
+            enterKeyHint="send"
             autoSize={{ minRows: 1, maxRows: 5 }}
             disabled={enviando}
-            className="flex-1"
+            className="min-w-0 flex-1 !min-h-11"
             style={{ resize: 'none' }}
           />
           {enviando ? (
-            <Button danger icon={<StopOutlined />} onClick={parar}>
-              Parar
+            <Button danger icon={<StopOutlined />} onClick={parar} aria-label="Parar resposta" className="!h-11 shrink-0">
+              <span className="max-sm:sr-only">Parar</span>
             </Button>
           ) : (
             <Button
@@ -512,13 +562,15 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
               icon={<SendOutlined />}
               onClick={() => enviar()}
               disabled={!entrada.trim()}
+              aria-label="Enviar"
+              className="!h-11 shrink-0"
             >
-              Enviar
+              <span className="max-sm:sr-only">Enviar</span>
             </Button>
           )}
         </div>
-        <Text className="text-xs text-on-surface-variant mt-1 block">
-          O agente só responde perguntas sobre as finanças da família.
+        <Text className="mt-1 block text-xs text-on-surface-variant max-sm:hidden">
+          Responde só sobre as finanças do espaço. Enter envia; Shift+Enter quebra a linha.
         </Text>
       </div>
     </div>

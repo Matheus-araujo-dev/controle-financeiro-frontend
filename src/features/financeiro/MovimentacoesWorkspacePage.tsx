@@ -54,7 +54,7 @@ export function MovimentacoesWorkspacePage({ initialTab }: { initialTab: Movimen
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
       {/* Tab bar + action buttons on the same row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2 rounded-2xl bg-surface-container-low p-1.5 border border-white/5">
+        <div className="flex gap-2 rounded-2xl bg-surface-container-low p-1.5 border border-on-surface/5">
           {tabs.map((tab) => {
             const isActive = tab.key === activeTab.key;
             return (
@@ -66,7 +66,7 @@ export function MovimentacoesWorkspacePage({ initialTab }: { initialTab: Movimen
                 className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 sm:px-5 py-2.5 text-sm font-bold transition-all whitespace-nowrap sm:flex-none ${
                   isActive
                     ? 'bg-primary/15 text-primary border border-primary/40'
-                    : 'text-on-surface-variant hover:text-white border border-transparent'
+                    : 'text-on-surface-variant hover:text-on-surface border border-transparent'
                 }`}
               >
                 {tab.icon}

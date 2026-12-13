@@ -33,3 +33,17 @@ const devWorker = await readFile(resolve(root, 'public/sw.js'), 'utf8');
 if (!devWorker.includes("importScripts('/push-handler.js')") || devWorker.includes('showNotification')) {
   throw new Error('public/sw.js deve apenas importar /push-handler.js (sem cópia do handler).');
 }
+
+// UX-M-12: o maskable precisa de zona de segurança própria (não pode ser o mesmo arquivo do "any").
+const anyIcon = await readFile(resolve(root, 'public/icons/icon-512.png'));
+const maskableIcon = await readFile(resolve(root, 'public/icons/icon-maskable-512.png'));
+if (anyIcon.equals(maskableIcon)) throw new Error('icon-maskable-512.png é igual ao icon-512.png (sem zona de segurança).');
+if (icons.some((icon) => icon.purpose?.includes('maskable') && icon.type === 'image/svg+xml')) {
+  throw new Error('O SVG não tem zona de segurança: não o declare como maskable.');
+}
+if (manifest.orientation) throw new Error('Não trave a orientação no manifesto (tablets ficam presos em retrato).');
+
+const html = await readFile(resolve(root, 'index.html'), 'utf8');
+const touchIcon = html.match(/<link rel="apple-touch-icon" href="([^"]+)"/)?.[1];
+if (!touchIcon?.endsWith('.png')) throw new Error('apple-touch-icon precisa ser PNG (o iOS ignora SVG).');
+await stat(resolve(root, 'public', touchIcon.slice(1)));
