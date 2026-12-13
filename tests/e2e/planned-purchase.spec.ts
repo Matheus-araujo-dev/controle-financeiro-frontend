@@ -28,9 +28,9 @@ test('cadastra compra sem data e envia a foto selecionada', async ({ page }) => 
   await page.getByLabel('Título da Compra', { exact: true }).fill('Mouse novo');
   await page.getByLabel('Valor Estimado (R$)', { exact: true }).fill('200');
   await page.getByLabel('Conta Gerencial', { exact: true }).click();
-  await page.getByRole('button', { name: '2.1 - Tecnologia', exact: true }).click();
+  await page.getByRole('option', { name: '2.1 - Tecnologia', exact: true }).click();
   await page.getByLabel('Pagador', { exact: true }).click();
-  await page.getByRole('button', { name: 'Matheus', exact: true }).click();
+  await page.getByRole('option', { name: 'Matheus', exact: true }).click();
   await page.getByLabel('Fotos do produto', { exact: true }).setInputFiles({
     name: 'mouse.png', mimeType: 'image/png',
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64')

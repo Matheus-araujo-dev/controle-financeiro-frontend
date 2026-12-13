@@ -24,7 +24,7 @@ test('explica alerta determinístico e abre a conta de origem', async ({ page })
   // No celular (< md) a seção fica recolhida por padrão; o cabeçalho mostra a contagem de sinais.
   if ((page.viewportSize()?.width ?? 1280) < 768) {
     const toggle = page.getByRole('button', { name: /Alertas de cobranças/ });
-    await expect(toggle).toContainText('1 sinal(is)');
+    await expect(toggle).toContainText('1 sinal');
     await toggle.click();
   }
   const section = page.getByRole('region', { name: 'Alertas de cobranças' });
