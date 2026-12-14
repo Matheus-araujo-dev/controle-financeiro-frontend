@@ -170,6 +170,7 @@ export interface ApiKeyCriadaResponse {
   expiraEmUtc?: string | null;
   /** @format date-time */
   criadoEmUtc?: string;
+  escopo?: string | null;
 }
 
 export interface ApiKeyResponse {
@@ -187,6 +188,7 @@ export interface ApiKeyResponse {
   ultimoUsoEmUtc?: string | null;
   /** @format date-time */
   criadoEmUtc?: string;
+  escopo?: string | null;
 }
 
 export interface AprovarImportacaoWhatsappRequest {
@@ -238,6 +240,12 @@ export interface AtualizarCompraPlanejadaRequest {
   pagadorId?: string;
   link?: string | null;
   observacao?: string | null;
+}
+
+export interface AtualizarConfiguracaoRecorrenciaRequest {
+  /** @format int32 */
+  mesesAFrente?: number;
+  gerarTodas?: boolean;
 }
 
 export interface AtualizarContaBancariaRequest {
@@ -770,6 +778,26 @@ export interface ConfiguracaoNotificacaoResponse {
   pushLimiteCategoria?: boolean;
 }
 
+export interface ConfiguracaoRecorrenciaResponse {
+  /** @format int32 */
+  mesesAFrente?: number;
+  gerarTodas?: boolean;
+  /** @format int32 */
+  mesesPadrao?: number;
+  /** @format int32 */
+  mesesMinimo?: number;
+  /** @format int32 */
+  mesesMaximo?: number;
+  /** @format int32 */
+  mesesTetoGerarTodas?: number;
+  /** @format date */
+  horizonteAte?: string;
+  /** @format date */
+  limiteGeracaoManualAte?: string;
+  /** @format int32 */
+  ocorrenciasGeradas?: number | null;
+}
+
 export interface ContaBancariaDetalheResponse {
   /** @format uuid */
   id?: string;
@@ -1064,6 +1092,13 @@ export interface ContaPagarResumoResponse {
   /** @format uuid */
   grupoParcelamentoId?: string | null;
   ehRecorrente?: boolean;
+  /** @format uuid */
+  cartaoId?: string | null;
+  ehContaDaFatura?: boolean;
+  /** @format uuid */
+  faturaCartaoId?: string | null;
+  /** @format uuid */
+  planoId?: string | null;
 }
 
 export interface ContaPagarResumoResponseCursorPagedResult {
@@ -1288,6 +1323,7 @@ export interface CriarApiKeyRequest {
   nome?: string | null;
   /** @format date-time */
   expiraEmUtc?: string | null;
+  escopo?: string | null;
 }
 
 export interface CriarCartaoRequest {
@@ -1881,6 +1917,24 @@ export interface ErroImportacaoFaturaResponse {
   mensagem?: string | null;
 }
 
+export interface ExcluirContaRequest {
+  confirmacao?: string | null;
+  idToken?: string | null;
+}
+
+export interface ExcluirFamiliaRequest {
+  confirmacao?: string | null;
+  idToken?: string | null;
+}
+
+export interface ExclusaoDadosResponse {
+  usuarioAnonimizado?: boolean;
+  /** @format int32 */
+  familiasExpurgadas?: number;
+  /** @format int32 */
+  familiasComExpurgoPendente?: number;
+}
+
 export interface FamiliaDetalheResponse {
   /** @format uuid */
   id?: string;
@@ -2379,6 +2433,26 @@ export interface LancamentoItemExtratoResponse {
   contaReceberId?: string | null;
 }
 
+export interface LiquidacaoLoteItemResponse {
+  /** @format uuid */
+  id?: string;
+  sucesso?: boolean;
+  statusCodigo?: string | null;
+  /** @format double */
+  valorLiquidado?: number | null;
+  erro?: string | null;
+}
+
+export interface LiquidacaoLoteResponse {
+  /** @format int32 */
+  total?: number;
+  /** @format int32 */
+  liquidadas?: number;
+  /** @format int32 */
+  falhas?: number;
+  itens?: LiquidacaoLoteItemResponse[] | null;
+}
+
 export interface LiquidarContaPagarRequest {
   /** @format double */
   valorLiquidacao?: number;
@@ -2407,6 +2481,16 @@ export interface LiquidarContaReceberRequest {
   atualizarRecorrencia?: boolean;
   cancelarValorRestante?: boolean;
   meiosPagamento?: MeioPagamentoLiquidacaoRequest[] | null;
+}
+
+export interface LiquidarContasLoteRequest {
+  ids?: string[] | null;
+  /** @format date */
+  dataLiquidacao?: string;
+  /** @format uuid */
+  contaBancariaId?: string;
+  /** @format uuid */
+  formaPagamentoId?: string | null;
 }
 
 export interface MeioPagamentoLiquidacaoRequest {
@@ -3005,6 +3089,10 @@ export interface RecorrenciaListItemResponse {
   pessoaNome?: string | null;
   pessoaSecundariaNome?: string | null;
   encerrada?: boolean;
+  /** @format uuid */
+  pessoaId?: string | null;
+  /** @format uuid */
+  pessoaSecundariaId?: string | null;
 }
 
 export interface RecorrenciaListResponse {
@@ -3079,6 +3167,10 @@ export interface RegistrarPushSubscriptionRequest {
   endpoint?: string | null;
   p256dh?: string | null;
   auth?: string | null;
+}
+
+export interface RemoverPushSubscriptionDoDispositivoRequest {
+  endpoint?: string | null;
 }
 
 export interface RenomearFamiliaRequest {

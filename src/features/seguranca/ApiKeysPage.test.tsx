@@ -20,6 +20,7 @@ const chaveExistente: ApiKey = {
   keyPrefix: 'cfk_1234',
   familiaId: 'f1',
   papel: 'Agente',
+  escopo: 'Legado',
   ativo: true,
   expiraEmUtc: '2027-03-08T00:00:00Z',
   ultimoUsoEmUtc: null,
@@ -33,6 +34,7 @@ const chaveCriada: ApiKeyCriada = {
   key: 'cfk_1234567890abcdef',
   familiaId: 'f1',
   papel: 'Agente',
+  escopo: 'Escrita',
   expiraEmUtc: '2027-03-08T00:00:00Z',
   criadoEmUtc: '2026-12-08T00:00:00Z'
 };
@@ -75,6 +77,35 @@ describe('ApiKeysPage', () => {
     expect(screen.getByText(/08\/03\/2027/)).toBeInTheDocument();
   });
 
+  it('mostra o escopo de cada chave e orienta a recriar a chave antiga (Legado)', async () => {
+    apiKeysApiMock.listar.mockResolvedValue([chaveExistente, { ...chaveExistente, id: 'k2', nome: 'Painel', escopo: 'Leitura' }]);
+
+    renderPage();
+
+    expect(await screen.findByTestId('api-key-escopo-k1')).toHaveTextContent('Legado');
+    expect(screen.getByTestId('api-key-escopo-k2')).toHaveTextContent('Leitura');
+    expect(screen.getAllByText(/Chave antiga, criada antes dos escopos/)).toHaveLength(1);
+  });
+
+  it('cria a chave com o escopo escolhido', async () => {
+    const user = userEvent.setup();
+    apiKeysApiMock.listar.mockResolvedValue([]);
+    apiKeysApiMock.criar.mockResolvedValue({ ...chaveCriada, escopo: 'Leitura' });
+
+    renderPage();
+    await screen.findByText('Nenhuma chave criada ainda');
+
+    expect(screen.getByRole('radio', { name: /Escrita/ })).toBeChecked();
+    await user.type(screen.getByLabelText('Nome'), 'Painel');
+    await user.click(screen.getByRole('radio', { name: /Leitura/ }));
+    await user.click(screen.getByRole('button', { name: 'Criar chave' }));
+    expect(await screen.findByTestId('confirmar-criacao')).toHaveTextContent('escopo de leitura');
+    await user.click(screen.getByRole('button', { name: 'Confirmar criação' }));
+
+    expect(apiKeysApiMock.criar).toHaveBeenCalledWith({ nome: 'Painel', escopo: 'Leitura' });
+    expect(await screen.findByTestId('api-key-escopo-k1')).toHaveTextContent('Leitura');
+  });
+
   it('mostra estado vazio quando nao ha chaves', async () => {
     apiKeysApiMock.listar.mockResolvedValue([]);
 
@@ -107,7 +138,7 @@ describe('ApiKeysPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Confirmar criação' }));
 
-    expect(apiKeysApiMock.criar).toHaveBeenCalledWith({ nome: 'Muse' });
+    expect(apiKeysApiMock.criar).toHaveBeenCalledWith({ nome: 'Muse', escopo: 'Escrita' });
     expect(await screen.findByTestId('chave-criada')).toBeInTheDocument();
     expect(screen.getByText('cfk_1234567890abcdef')).toBeInTheDocument();
   });
@@ -173,6 +204,7 @@ describe('ApiKeysPage', () => {
     await waitFor(() => {
       expect(apiKeysApiMock.criar).toHaveBeenCalledWith({
         nome: 'Temporaria',
+        escopo: 'Escrita',
         // R2-FE-54: fim do dia 07/01 em Brasília, não meia-noite UTC (21h do dia 06).
         expiraEmUtc: '2027-01-08T02:59:59.000Z'
       });
