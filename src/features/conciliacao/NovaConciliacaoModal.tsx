@@ -7,6 +7,7 @@ import { ComboBox } from '../../components/forms/ComboBox';
 import { formFieldClass, formLabelClass } from '../../components/forms/FormPrimitives';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { conciliacoesApi } from '../../services/http/conciliacoes-api';
+import { getApiErrorMessage } from '../../services/http/api-error';
 import { notify } from '../../store/notification-store';
 import { loadAllPages } from '../../shared/load-all-pages';
 import { pluralize } from '../../shared/format';
@@ -66,7 +67,8 @@ export function NovaConciliacaoModal({ open, onClose, onSuccess }: Props) {
       onSuccess();
     },
     onError: (err: Error) => {
-      setError(err.message);
+      // A recusa do servidor (arquivo inválido, extrato com mais de 5.000 linhas) aparece com o texto dele.
+      setError(getApiErrorMessage(err));
     }
   });
 
@@ -124,6 +126,7 @@ export function NovaConciliacaoModal({ open, onClose, onSuccess }: Props) {
           <p className="text-sm text-on-surface-variant">
             Toque ou arraste o arquivo OFX ou CSV do extrato bancário
           </p>
+          <p className="mt-1 text-xs text-on-surface-variant">Até 5.000 lançamentos por arquivo. Extratos maiores: importe um período por vez.</p>
         </Dragger>
       </div>
     </QuickAddModal>
