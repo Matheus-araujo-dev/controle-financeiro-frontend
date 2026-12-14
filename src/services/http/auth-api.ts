@@ -41,9 +41,9 @@ export function refreshSession(): Promise<AuthTokenResponse> {
  * backend recusa logout vindo de origem fora do CORS, SEG-37), falha de rede ou 5xx —, caso em
  * que o cookie pode continuar válido e quem chama deve impedir a renovação silenciosa.
  */
-export async function logoutSession(): Promise<boolean> {
+export async function logoutSession(timeoutMs?: number): Promise<boolean> {
   try {
-    await apiClient.post('/auth/logout', {}, { withCredentials: true });
+    await apiClient.post('/auth/logout', {}, { withCredentials: true, ...(timeoutMs ? { timeout: timeoutMs } : {}) });
     return true;
   } catch {
     return false;

@@ -143,7 +143,7 @@ function PlannedPurchaseCancelDialog({
       onClose={onClose}
       icon="sync_problem"
       tone="warning"
-      title="Cancelar titulo originado de compra planejada"
+      title="Cancelar título originado de compra planejada"
       description="Esta conta nasceu de uma compra planejada. Ao cancelar o título, você pode cancelar também o planejamento ou devolver a compra ao status planejada."
       actions={[
         { label: 'Não, manter planejamento', onClick: onKeepPlanning },
@@ -630,8 +630,8 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
                 loading={actionLoading}
                 onClick={() =>
                   setConfirm({
-                    title: 'Estornar Liquidacao',
-                    message: 'Deseja reverter o pagamento deste titulo?',
+                    title: 'Estornar liquidação',
+                    message: `Deseja reverter o ${isPagar ? 'pagamento' : 'recebimento'} deste título?`,
                     confirmLabel: 'Sim, estornar',
                     tone: 'warning',
                     onConfirm: () => void estornar()

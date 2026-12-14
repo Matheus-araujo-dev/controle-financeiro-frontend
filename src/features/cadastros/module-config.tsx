@@ -1,3 +1,4 @@
+import { todayIso } from '../../shared/date';
 import type { ReactNode } from 'react';
 import { enumLabel, enumOptions, TIPO_FORMA_PAGAMENTO_LABELS, TIPO_PESSOA_LABELS } from '../../shared/enum-labels';
 import type { TableColumnsType } from '../../components/data/AppDataTable';
@@ -61,6 +62,8 @@ export type FormFieldConfig<TPayload> = {
   label: string;
   kind: 'text' | 'textarea' | 'select' | 'switch' | 'number' | 'date' | 'bank-icon-picker' | 'color-picker';
   numberFormat?: 'currency';
+  /** Campo monetário que aceita valor negativo (ex.: saldo inicial no cheque especial). */
+  allowNegative?: boolean;
   mask?: InputMaskKind;
   nullable?: boolean;
   options?: SelectOption[];
@@ -527,7 +530,7 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
     { name: 'agencia', label: 'Agência', kind: 'text' },
     { name: 'numeroConta', label: 'Número da conta', kind: 'text' },
     { name: 'tipoConta', label: 'Tipo da conta', kind: 'text' },
-    { name: 'saldoInicial', label: 'Saldo inicial', kind: 'number', step: 0.01, numberFormat: 'currency' },
+    { name: 'saldoInicial', label: 'Saldo inicial', kind: 'number', step: 0.01, numberFormat: 'currency', allowNegative: true },
     { name: 'dataSaldoInicial', label: 'Data do saldo inicial', kind: 'date' },
     { name: 'limiteCartoesCompartilhado', label: 'Limite compartilhado dos cartões', kind: 'number', step: 0.01, nullable: true, numberFormat: 'currency' },
     { name: 'ativo', label: 'Ativo', kind: 'switch' },
@@ -543,7 +546,8 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
     numeroConta: '',
     tipoConta: '',
     saldoInicial: 0,
-    dataSaldoInicial: '',
+    // Padrão "hoje" (S23): é o caso comum ao cadastrar a conta com o saldo que ela tem agora.
+    dataSaldoInicial: todayIso(),
     limiteCartoesCompartilhado: null,
     ativo: true,
     icone: null,

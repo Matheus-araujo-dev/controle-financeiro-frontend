@@ -4,7 +4,7 @@ import { sumCurrency, toCentavos } from '../../shared/currency';
 
 const rateioSchema = z.object({
   contaGerencialId: z.string().min(1, 'Conta gerencial obrigatória'),
-  valor: z.number().positive('Valor do rateio deve ser maior que zero')
+  valor: z.number({ message: 'Informe o valor do rateio' }).positive('Valor do rateio deve ser maior que zero')
 });
 
 export const financialAccountFormSchema = z
@@ -20,18 +20,22 @@ export const financialAccountFormSchema = z
     contaBancariaId: z.string(),
     dataLiquidacao: z.string(),
     dataCompra: z.string(),
-    valorOriginal: z.number().nonnegative(),
-    valorDesconto: z.number().nonnegative(),
-    valorJuros: z.number().nonnegative(),
-    valorMulta: z.number().nonnegative(),
-    quantidadeParcelas: z.number().int().min(1, 'Quantidade de parcelas inválida'),
+    valorOriginal: z.number({ message: 'Informe o valor' }).positive('Informe um valor maior que zero'),
+    valorDesconto: z.number({ message: 'Informe o desconto' }).nonnegative('O desconto não pode ser negativo'),
+    valorJuros: z.number({ message: 'Informe os juros' }).nonnegative('Os juros não podem ser negativos'),
+    valorMulta: z.number({ message: 'Informe a multa' }).nonnegative('A multa não pode ser negativa'),
+    quantidadeParcelas: z.number({ message: 'Quantidade de parcelas inválida' }).int('Quantidade de parcelas inválida').min(1, 'Quantidade de parcelas inválida'),
     descricao: z.string().min(1, 'Descrição obrigatória'),
     observacao: z.string(),
     rateios: z.array(rateioSchema).min(1, 'Informe ao menos um rateio'),
     ehRecorrente: z.boolean(),
     recorrenciaTipoPeriodicidade: z.literal('Mensal'),
     recorrenciaTipoDia: z.enum(['DiaFixo', 'DiaUtil']),
-    recorrenciaDiaOrdemMensal: z.number().int().min(1).max(31),
+    recorrenciaDiaOrdemMensal: z
+      .number({ message: 'Informe um dia entre 1 e 31' })
+      .int('Informe um dia entre 1 e 31')
+      .min(1, 'Informe um dia entre 1 e 31')
+      .max(31, 'Informe um dia entre 1 e 31'),
     recorrenciaDataInicio: z.string(),
     recorrenciaDataFim: z.string(),
     recorrenciaPermiteEdicaoOcorrenciaIndividual: z.boolean(),
@@ -65,7 +69,10 @@ export const financialAccountFormSchema = z
       });
     }
 
+    // Em compra no cartão o vencimento acompanha a data da compra e os campos de emissão e
+    // vencimento ficam ocultos: validar o que o usuário não vê travava o salvar sem mensagem (R2-FE-41).
     if (
+      values.cartaoId.trim() === '' &&
       values.dataEmissao.trim() !== '' &&
       values.dataVencimento.trim() !== '' &&
       values.dataVencimento < values.dataEmissao

@@ -324,7 +324,7 @@ describe('SummarySidebar', () => {
       origemCompraPlanejadaId: 'pp-1',
     });
     await userEvent.click(screen.getByRole('button', { name: /Cancelar Título/i }));
-    expect(screen.getByText(/Cancelar titulo originado de compra planejada/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cancelar título originado de compra planejada/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Não, manter planejamento/i })).toBeInTheDocument();
   });
 
@@ -478,7 +478,7 @@ describe('SummarySidebar', () => {
   it('opens estorno ConfirmDialog when "Estornar Pagamento" is clicked', async () => {
     renderSidebar({ id: 'c1', detailStatus: 'LIQUIDADA', faturaLocked: false });
     await userEvent.click(screen.getByRole('button', { name: /Estornar Pagamento/i }));
-    expect(screen.getByText(/Estornar Liquidacao/i)).toBeInTheDocument();
+    expect(screen.getByText(/Estornar liquidação/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Sim, estornar/i })).toBeInTheDocument();
   });
 

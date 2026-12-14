@@ -114,3 +114,14 @@ export function monthRangeIso(iso: string, monthOffset = 0): { start: string; en
     end: formatUtcDay(new Date(Date.UTC(year, month + monthOffset, 0)))
   };
 }
+
+/** Mês corrente (yyyy-mm) no fuso de Brasília — mesma referência de `todayIso()` (R2-FE-25). */
+export function currentMonthIso(now: Date = new Date()): string {
+  return todayIso(now).slice(0, 7);
+}
+
+/** Primeiro e último dia (yyyy-mm-dd) de um mês yyyy-mm; mês inválido cai no mês corrente. */
+export function monthRange(month: string | null | undefined): { start: string; end: string } {
+  const valid = typeof month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
+  return monthRangeIso(`${valid ? month : currentMonthIso()}-01`);
+}

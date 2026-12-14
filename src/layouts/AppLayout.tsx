@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { cancelarPushDoAparelho } from '../shared/push-cleanup';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, Outlet, useLocation, useMatches, useNavigate } from 'react-router-dom';
 import { PageHeaderActionsSlotContext } from '../components/layout/PageHeaderActionsSlot';
@@ -6,7 +7,7 @@ import { navigationForPapel, navigationItems, type NavGroup, type NavItem } from
 import { usePapelAtual } from '../security/papel';
 import { bottomNavItems, isBottomNavItemActive } from './bottom-nav';
 import { useAppShellStore } from '../store/app-shell-store';
-import { markLogoutPendente, useAuthStore, useCurrentUser } from '../store/auth-store';
+import { clearLogoutPendente, markLogoutPendente, useAuthStore, useCurrentUser } from '../store/auth-store';
 import { logoutSession } from '../services/http/auth-api';
 import { QuickLaunchButton } from '../components/quick-launch/QuickLaunchButton';
 import { Tooltip } from '../components/ui/Tooltip';
@@ -20,6 +21,19 @@ import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { Avatar, UserMenu } from './UserMenu';
 import { setFlashMessage, showPendingFlashMessage } from './workspace-switch';
 import { useSidebarFavorites } from './sidebar-favorites';
+import { ShellShortcuts } from './ShellShortcuts';
+import { RouteLoading } from './RouteLoading';
+import { preloadRoute } from '../routes/route-preload';
+import { hasOpenModal } from '../shared/modal-stack';
+
+const APP_NAME = 'Controle Financeiro';
+
+/** `?lancar=` dos atalhos do ícone do app: `1` abre no tipo padrão; `pagar`/`receber` já no tipo (S13). */
+function readLaunchShortcut(search: string): { open: boolean; tipo?: 'pagar' | 'receber' } {
+  const value = new URLSearchParams(search).get('lancar');
+  if (value === 'pagar' || value === 'receber') return { open: true, tipo: value };
+  return { open: value === '1' };
+}
 
 type RouteHandle = {
   title?: string;
@@ -64,6 +78,9 @@ function NavLink({
       <Link
         to={item.key}
         onClick={onNavigate}
+        onPointerEnter={() => preloadRoute(item.key)}
+        onFocus={() => preloadRoute(item.key)}
+        onTouchStart={() => preloadRoute(item.key)}
         aria-current={active ? 'page' : undefined}
         aria-label={collapsed ? item.label : undefined}
         className={`flex min-h-11 items-center transition-colors ${
@@ -97,6 +114,9 @@ interface AppLayoutProps {
  * desktop, drawer + barra inferior no celular. Alturas e larguras vêm das variáveis
  * `--header-h`/`--shell-header-h`/`--sidebar-w` de `styles/theme.css` (PROD-02).
  */
+// O POST de logout segue em segundo plano com prazo curto.
+const LOGOUT_TIMEOUT_MS = 8000;
+
 export function AppLayout({ children }: AppLayoutProps) {
   const matches = useMatches();
   const location = useLocation();
@@ -107,6 +127,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const navigation = useMemo(() => navigationForPapel(papelAtual), [papelAtual]);
   const sidebarGroups = useMemo(() => navigation.filter((group) => !group.inUserMenu), [navigation]);
   const accountItems = useMemo(() => navigation.filter((group) => group.inUserMenu).flatMap((group) => group.items), [navigation]);
+  const allNavItems = useMemo(() => navigation.flatMap((group) => group.items), [navigation]);
   const { pageTitle, setPageTitle } = useAppShellStore();
   const { favorites, toggle: toggleFavorite } = useSidebarFavorites();
 
@@ -124,7 +145,11 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [participacoesVersao, setParticipacoesVersao] = useState(0);
   const activeWorkspaceId = currentUser?.workspace?.id ?? currentUser?.familia?.id;
   // Atalho do manifesto "Lançamento rápido" (/dashboard?lancar=1, UX-M-12).
-  const [launchFromShortcut] = useState(() => new URLSearchParams(location.search).get('lancar') === '1');
+  const [launchShortcut] = useState(() => readLaunchShortcut(location.search));
+  const launchFromShortcut = launchShortcut.open;
+  const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
+  const pageHeadingRef = useRef<HTMLHeadingElement>(null);
+  const previousPathname = useRef(location.pathname);
 
   const breadcrumbTitles = useMemo(
     () =>
@@ -150,8 +175,22 @@ export function AppLayout({ children }: AppLayoutProps) {
   );
 
   useEffect(() => {
-    setPageTitle(breadcrumbTitles.at(-1) ?? 'Dashboard');
+    const title = breadcrumbTitles.at(-1) ?? 'Dashboard';
+    setPageTitle(title);
+    // Aba, histórico e alternador de apps mostram a tela atual (R2-FE-16, WCAG 2.4.2).
+    document.title = `${title} · ${APP_NAME}`;
   }, [breadcrumbTitles, setPageTitle]);
+
+  useEffect(() => () => { document.title = APP_NAME; }, []);
+
+  // Ao trocar de tela, o foco vai para o título: leitores de tela anunciam a página nova e o
+  // Tab recomeça do conteúdo, não do link clicado no menu.
+  useEffect(() => {
+    if (previousPathname.current === location.pathname) return;
+    previousPathname.current = location.pathname;
+    if (hasOpenModal()) return;
+    pageHeadingRef.current?.focus({ preventScroll: true });
+  }, [location.pathname]);
 
   useEffect(() => {
     showPendingFlashMessage();
@@ -160,7 +199,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   useEffect(() => {
     if (!launchFromShortcut) return;
     const params = new URLSearchParams(location.search);
-    if (params.get('lancar') !== '1') return;
+    if (!params.has('lancar')) return;
     params.delete('lancar');
     const search = params.toString();
     navigate({ pathname: location.pathname, search: search ? `?${search}` : '' }, { replace: true });
@@ -212,12 +251,20 @@ export function AppLayout({ children }: AppLayoutProps) {
     });
   }
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
     const { clearSession } = useAuthStore.getState();
-    // O logout local acontece de qualquer forma; se o servidor não confirmou (ex.: 403), a
-    // renovação silenciosa fica bloqueada até o próximo login.
-    const confirmado = await logoutSession().catch(() => false);
-    if (!confirmado) markLogoutPendente();
+    // Sai na hora (R2-FE-23): a tela não fica com os dados à mostra esperando a rede. A marca
+    // otimista bloqueia a renovação silenciosa até o servidor confirmar; se ele não confirmar
+    // (ex.: 403 ou sem rede), o bloqueio vale até o próximo login.
+    markLogoutPendente();
+    // Aparelho compartilhado: quem sai não deve continuar recebendo alertas aqui (R2-FE-43).
+    void cancelarPushDoAparelho();
+    void logoutSession(LOGOUT_TIMEOUT_MS)
+      .catch(() => false)
+      .then((confirmado) => {
+        // Se o usuário já entrou de novo, o login limpou a marca e não há nada a fazer.
+        if (confirmado && !useAuthStore.getState().currentUser) clearLogoutPendente();
+      });
     clearSession();
     navigate('/login', { replace: true });
   };
@@ -289,6 +336,8 @@ export function AppLayout({ children }: AppLayoutProps) {
             <div className="hidden lg:flex">
               <QuickLaunchButton
                 autoOpen={launchFromShortcut && !compact}
+                autoOpenTipo={launchShortcut.tipo}
+                listenRequests={!compact}
                 icon={<span aria-hidden="true" className="material-symbols-outlined block text-lg leading-none">add</span>}
               >
                 Lançar
@@ -322,6 +371,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                 accountItems={accountItems}
                 selectedKey={selectedKey}
                 onLogout={() => void handleLogout()}
+                onShowShortcuts={compact ? undefined : () => setShortcutsHelpOpen(true)}
               />
             )}
           </div>
@@ -422,7 +472,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           <div ref={(el) => { if (el !== null) setConvitesFaixaMobile(el); }} />
           {/* Sem eyebrow fixo (UX-M-08). No celular o título já está no header: aqui fica só para leitores de tela. */}
           <header className="mb-2 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <h1 className="max-sm:sr-only text-2xl font-black font-headline text-on-surface md:text-3xl !mb-0">{pageTitle}</h1>
+            <h1 ref={pageHeadingRef} tabIndex={-1} className="max-sm:sr-only text-2xl font-black font-headline text-on-surface outline-none md:text-3xl !mb-0">{pageTitle}</h1>
             <div
               ref={(el) => { if (el !== null) setHeaderActionsSlot(el); }}
               className="flex min-w-0 flex-wrap items-center gap-2 empty:hidden"
@@ -430,10 +480,22 @@ export function AppLayout({ children }: AppLayoutProps) {
           </header>
           <PageHeaderActionsSlotContext.Provider value={headerActionsSlot}>
             {/* Erro numa página não derruba o shell; reinicia ao trocar de rota (UX-W-30). */}
-            <RouteErrorBoundary resetKey={location.pathname}>{children ?? <Outlet />}</RouteErrorBoundary>
+            <RouteErrorBoundary resetKey={location.pathname}>
+              {/* Fronteira nova a cada tela: o esqueleto aparece enquanto o chunk da rota chega,
+                  em vez de a tela anterior ficar parada sem retorno (R2-FE-15). */}
+              <Suspense key={location.pathname} fallback={<RouteLoading />}>
+                {children ?? <Outlet />}
+              </Suspense>
+            </RouteErrorBoundary>
           </PageHeaderActionsSlotContext.Provider>
         </div>
       </main>
+
+      <ShellShortcuts
+        items={allNavItems}
+        helpOpen={shortcutsHelpOpen}
+        onHelpOpenChange={setShortcutsHelpOpen}
+      />
 
       {/* ── Drawer mobile ("Mais") ─────────────────────────────────────────── */}
       {drawerOpen && createPortal(
@@ -515,12 +577,16 @@ export function AppLayout({ children }: AppLayoutProps) {
                   {/* Ação central (antes era um FAB flutuante que cobria conteúdo). */}
                   <QuickLaunchButton
                     autoOpen={launchFromShortcut && compact}
+                    autoOpenTipo={launchShortcut.tipo}
+                    listenRequests={compact}
                     className="!h-12 !w-12 !min-w-0 !rounded-full !p-0 shadow-[0_6px_20px_rgba(0,0,0,0.25)]"
                   />
                 </div>
               )}
               <Link
                 to={item.to}
+                onTouchStart={() => preloadRoute(item.to)}
+                onPointerEnter={() => preloadRoute(item.to)}
                 aria-current={active ? 'page' : undefined}
                 className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 px-0 text-eyebrow font-semibold tracking-tight transition-colors ${
                   active ? 'text-primary' : 'text-on-surface-variant'

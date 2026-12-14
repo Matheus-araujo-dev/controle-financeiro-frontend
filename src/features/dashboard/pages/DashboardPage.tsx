@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useCallback, useMemo } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../../components/ui/Button';
 import { MultiSelectFilter } from '../../../components/layout';
 import { DashboardCollapsibleSection } from '../components/DashboardCollapsibleSection';
@@ -30,6 +30,8 @@ import { formatMonthYearBR, todayIso } from '../../../shared/date';
 import { InlineError } from '../../../components/states/InlineError';
 import { anomaliesSummary, cashPulseSummary } from '../dashboard-summaries';
 import { DashboardPrimeirosPassos } from '../components/DashboardPrimeirosPassos';
+import { DashboardFreshness } from '../components/DashboardFreshness';
+import { invalidateFinanceiro } from '../../../shared/invalidate-financeiro';
 
 // Calculado a cada uso (não no carregamento do módulo): um PWA aberto na virada do mês
 // precisa passar a considerar o mês novo, e no fuso de Brasília (BUG-50).
@@ -42,8 +44,30 @@ const SALDO_STALE_TIME = 30_000;
 
 export function DashboardPage() {
   const navigate = useNavigate();
-  const [referenceMonth, setReferenceMonth] = useState<string>(getCurrentReferenceMonth);
-  const [selectedContasBancarias, setSelectedContasBancarias] = useState<string[]>([]);
+  const queryClient = useQueryClient();
+  const dashboardFetching = useIsFetching({ queryKey: ['dashboard'] }) > 0;
+  // Mês e contas ficam na URL (S8): abrir um detalhe e voltar não perde a escolha.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const mesParam = searchParams.get('mes');
+  const referenceMonth = mesParam && /^\d{4}-(0[1-9]|1[0-2])$/.test(mesParam) ? mesParam : getCurrentReferenceMonth();
+  const contasParam = searchParams.get('contas');
+  const selectedContasBancarias = useMemo(() => (contasParam ? contasParam.split(',').filter(Boolean) : []), [contasParam]);
+  const updateParam = useCallback(
+    (name: string, value: string) => {
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (value) next.set(name, value);
+          else next.delete(name);
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+  const setReferenceMonth = (month: string) => updateParam('mes', month === getCurrentReferenceMonth() ? '' : month);
+  const setSelectedContasBancarias = (ids: string[]) => updateParam('contas', ids.join(','));
 
   const contaBancariaIds = selectedContasBancarias.length > 0 ? selectedContasBancarias : undefined;
 
@@ -53,7 +77,7 @@ export function DashboardPage() {
     staleTime: SALDO_STALE_TIME
   });
 
-  const { data: summary, isFetching: loadingSummary, error: summaryError, isPlaceholderData: summaryIsPlaceholder, refetch: refetchSummary } = useQuery({
+  const { data: summary, dataUpdatedAt: summaryUpdatedAt, isFetching: loadingSummary, error: summaryError, isPlaceholderData: summaryIsPlaceholder, refetch: refetchSummary } = useQuery({
     queryKey: ['dashboard', 'resumo', referenceMonth, contaBancariaIds],
     queryFn: () => dashboardApi.obterResumo({ mesReferencia: referenceMonth, contaBancariaIds }),
     staleTime: SALDO_STALE_TIME,
@@ -98,7 +122,16 @@ export function DashboardPage() {
   // UX-W-06: ao trocar de mês os números anteriores ficam na tela até a resposta chegar.
   const updatingMonth = summaryIsPlaceholder || contasGerenciaisIsPlaceholder;
 
+  // Sem os números na tela o PDF sairia com zeros ou com o mês anterior sob o título do novo.
+  const exportUnavailable = !summary || summaryUnavailable || updatingMonth || !contasGerenciaisData;
+
+  function handleRefresh() {
+    invalidateFinanceiro(queryClient);
+    void queryClient.invalidateQueries({ queryKey: ['contas-bancarias'] });
+  }
+
   function handleExportPdf() {
+    if (exportUnavailable) return;
     const metaMap = new Map(
       (orcamentoData?.itens ?? [])
         .filter((i) => i.valorMeta !== null)
@@ -183,6 +216,8 @@ export function DashboardPage() {
             type="button"
             variant="primary"
             onClick={handleExportPdf}
+            disabled={exportUnavailable}
+            title={exportUnavailable ? 'Aguarde os dados do mês carregarem para exportar.' : undefined}
             aria-label="Exportar PDF"
             className="shrink-0 max-md:w-11 max-md:gap-0 max-md:!px-0"
             icon={<span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>download</span>}
@@ -190,6 +225,13 @@ export function DashboardPage() {
             <span className="max-md:sr-only">Exportar PDF</span>
           </Button>
         </div>
+
+        <DashboardFreshness
+          className="max-md:order-2"
+          updatedAt={summaryUpdatedAt}
+          refreshing={dashboardFetching}
+          onRefresh={handleRefresh}
+        />
 
         {errorMessage && (
           <InlineError className="max-md:order-3" message={errorMessage} onRetry={() => void refetchSummary()} />

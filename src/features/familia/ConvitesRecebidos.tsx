@@ -1,10 +1,10 @@
 import { useContext, useEffect, useState } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { createPortal } from 'react-dom';
-import { Modal } from 'antd';
 import axios from 'axios';
 import { aceitarConviteRecebido, listarConvitesRecebidos, type ConviteRecebidoResponse } from './familia-api';
 import { Button } from '../../components/ui/Button';
+import { ChoiceDialog } from '../../components/feedback/ChoiceDialog';
 import { getApiErrorMessage } from '../../services/http/api-error';
 import { notify } from '../../store/notification-store';
 import { formatDateBR } from '../../shared/date';
@@ -108,10 +108,18 @@ export function ConvitesRecebidos({ onAceito, onIrParaEspaco, faixaMobile }: Con
             faixaMobile
           )
         : null}
-      <Modal open={aberto} onCancel={fechar} footer={null} title="Convites recebidos" destroyOnHidden>
-        <p className="mb-3 text-sm text-on-surface-variant">
-          Convites para participar de outros espaços. Aceite apenas os que você reconhece.
-        </p>
+      {/* Diálogo próprio (sem o Modal do antd, que entrava no carregamento inicial — R2-FE-06). O
+          portal tira o overlay de dentro do header, cujo backdrop-filter prenderia o `fixed`. */}
+      {createPortal(
+      <ChoiceDialog
+        open={aberto}
+        onClose={fechar}
+        closeLabel="Fechar"
+        icon="mail"
+        title="Convites recebidos"
+        description="Convites para participar de outros espaços. Aceite apenas os que você reconhece."
+      >
+        <div className="mb-6 max-h-[50dvh] overflow-y-auto">
         {erro ? (
           <p role="alert" className="mb-3 rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-sm text-error">
             {erro}
@@ -159,7 +167,10 @@ export function ConvitesRecebidos({ onAceito, onIrParaEspaco, faixaMobile }: Con
         {pendentes.length === 0 && aceitos.length === 0 ? (
           <p className="py-4 text-center text-sm text-on-surface-variant">Nenhum convite pendente.</p>
         ) : null}
-      </Modal>
+        </div>
+      </ChoiceDialog>,
+      document.body
+      )}
     </>
   );
 }

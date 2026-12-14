@@ -26,6 +26,8 @@ export type DateInputProps = {
   /** Limites (yyyy-mm-dd) do modo `date`: dias fora ficam desabilitados no calendário e no seletor nativo. */
   min?: string;
   max?: string;
+  /** Avisado quando uma data digitada é recusada por estar fora de `min`/`max` (para a tela explicar). */
+  onOutOfRange?: (iso: string) => void;
 };
 
 const monthLabels = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -103,11 +105,15 @@ function maskDate(raw: string, mode: DateInputMode): string {
   return `${digits.slice(0, 2)}/${digits.slice(2, 6)}`;
 }
 
+const MIN_YEAR = 1900;
+
 function parseMaskedToIso(masked: string, mode: DateInputMode): string | null {
   if (mode === 'date') {
     const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(masked);
     if (!m) return null;
     const [, dd, mm, yyyy] = m;
+    // Ano digitado pela metade ("0026") não é data válida (R2-FE-49).
+    if (Number(yyyy) < MIN_YEAR) return null;
     const d = new Date(Number(yyyy), Number(mm) - 1, Number(dd));
     if (Number.isNaN(d.getTime()) || d.getMonth() + 1 !== Number(mm)) return null;
     return `${yyyy}-${mm}-${dd}`;
@@ -115,7 +121,7 @@ function parseMaskedToIso(masked: string, mode: DateInputMode): string | null {
   const m = /^(\d{2})\/(\d{4})$/.exec(masked);
   if (!m) return null;
   const [, mm, yyyy] = m;
-  if (Number(mm) < 1 || Number(mm) > 12) return null;
+  if (Number(mm) < 1 || Number(mm) > 12 || Number(yyyy) < MIN_YEAR) return null;
   return `${yyyy}-${mm}`;
 }
 
@@ -133,7 +139,8 @@ export function DateInput({
   onBlur,
   compact = false,
   min,
-  max
+  max,
+  onOutOfRange
 }: DateInputProps) {
   const ariaLabel = ariaLabelProp ?? legacyAriaLabel;
   // PROD-10: em tela de toque, o seletor de data do sistema (roda, teclado numérico) é mais
@@ -233,7 +240,7 @@ export function DateInput({
           <div className="mb-3 flex items-center justify-between gap-2">
             <button
               type="button"
-              className="grid h-8 w-8 place-items-center rounded-lg text-on-surface-variant transition-colors hover:bg-primary/15 hover:text-primary"
+              className="grid h-11 w-11 place-items-center rounded-lg text-on-surface-variant transition-colors hover:bg-primary/15 hover:text-primary"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 const next = new Date(viewYear, viewMonth - 2, 1);
@@ -249,7 +256,7 @@ export function DateInput({
             </span>
             <button
               type="button"
-              className="grid h-8 w-8 place-items-center rounded-lg text-on-surface-variant transition-colors hover:bg-primary/15 hover:text-primary"
+              className="grid h-11 w-11 place-items-center rounded-lg text-on-surface-variant transition-colors hover:bg-primary/15 hover:text-primary"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 const next = new Date(viewYear, viewMonth, 1);
@@ -329,7 +336,7 @@ export function DateInput({
           <div className="mb-3 flex items-center justify-between gap-2">
             <button
               type="button"
-              className="grid h-8 w-8 place-items-center rounded-lg text-on-surface-variant transition-colors hover:bg-primary/15 hover:text-primary"
+              className="grid h-11 w-11 place-items-center rounded-lg text-on-surface-variant transition-colors hover:bg-primary/15 hover:text-primary"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setViewYear((current) => current - 1)}
               aria-label="Ano anterior"
@@ -339,7 +346,7 @@ export function DateInput({
             <span className="text-sm font-bold text-on-surface">{viewYear}</span>
             <button
               type="button"
-              className="grid h-8 w-8 place-items-center rounded-lg text-on-surface-variant transition-colors hover:bg-primary/15 hover:text-primary"
+              className="grid h-11 w-11 place-items-center rounded-lg text-on-surface-variant transition-colors hover:bg-primary/15 hover:text-primary"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setViewYear((current) => current + 1)}
               aria-label="Próximo ano"
@@ -396,10 +403,20 @@ export function DateInput({
     </div>
   ) : null;
 
+  // Data digitada fora de min/max não é aceita, como já acontece no calendário (R2-FE-49).
+  function typedWithinRange(iso: string | null) {
+    if (!iso || mode !== 'date') return iso;
+    if ((min && iso < min) || (max && iso > max)) {
+      onOutOfRange?.(iso);
+      return null;
+    }
+    return iso;
+  }
+
   function handleTextChange(e: ChangeEvent<HTMLInputElement>) {
     const masked = maskDate(e.target.value, mode);
     setTyped(masked);
-    const iso = parseMaskedToIso(masked, mode);
+    const iso = typedWithinRange(parseMaskedToIso(masked, mode));
     if (iso) {
       onChange?.(iso);
       setTyped(null);
@@ -412,7 +429,7 @@ export function DateInput({
   function handleTextKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter') {
       e.preventDefault(); // Evita submit do formulário pai ao confirmar data por teclado
-      const iso = parseMaskedToIso(typed ?? '', mode);
+      const iso = typedWithinRange(parseMaskedToIso(typed ?? '', mode));
       if (iso) { onChange?.(iso); setTyped(null); setOpen(false); }
     }
     if (e.key === 'Escape') {
@@ -468,8 +485,12 @@ export function DateInput({
           onChange={handleTextChange}
           onKeyDown={handleTextKeyDown}
           // Texto parcial não altera o formulário: ao sair, volta a mostrar o valor real.
-          onBlur={() => {
+          onBlur={(event) => {
             setTyped(null);
+            // Ao sair com Tab o calendário fecha; os botões do popup não tiram o foco do campo
+            // (preventDefault no mousedown), então clicar neles não passa por aqui (R2-FE-49).
+            const next = event.relatedTarget as Node | null;
+            if (!next || (!popupRef.current?.contains(next) && !rootRef.current?.contains(next))) setOpen(false);
             onBlur?.();
           }}
           onFocus={() => {

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useInvalidateFinanceiro } from '../../../shared/invalidate-financeiro';
 import { Button } from '../../../components/ui/Button';
 import { ComboBox } from '../../../components/forms/ComboBox';
 import { DateInput } from '../../../components/forms/DateInput';
@@ -74,6 +76,8 @@ export function ReembolsoModal({
     return () => { isCancelled = true; };
   }, [open, valorLiquido, descricao, dataVencimento]);
 
+  const invalidateFinanceiro = useInvalidateFinanceiro();
+
   if (!open) return null;
 
   const pessoasDisponiveis = pessoaOptions.filter(
@@ -94,6 +98,9 @@ export function ReembolsoModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // O modal é aberto de dentro do <form> da conta e eventos do React atravessam portais:
+    // sem isto, "Gerar Reembolso" também salvava a conta em edição (R2-FE-40).
+    e.stopPropagation();
     setError(null);
 
     const valor = valorTotal ?? NaN;
@@ -116,6 +123,8 @@ export function ReembolsoModal({
         observacao: observacao.trim() || null,
         rateios: [{ contaGerencialId, valor }]
       });
+      // O reembolso cria contas a receber e muda saldo previsto, agenda e pendências (R2-FE-02).
+      invalidateFinanceiro();
       onSuccess(result);
     } catch (err) {
       setError(getApiErrorMessage(err) ?? 'Erro ao gerar reembolso.');
@@ -124,7 +133,7 @@ export function ReembolsoModal({
     }
   }
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[900] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 backdrop-blur-sm"
       role="dialog"
@@ -329,6 +338,7 @@ export function ReembolsoModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

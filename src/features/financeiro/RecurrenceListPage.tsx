@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircleFilled, EyeOutlined, PauseCircleOutlined, PlayCircleOutlined, SearchOutlined } from '@ant-design/icons';
@@ -332,6 +333,7 @@ export function RecurrenceListPage() {
             )
           }
         ]}
+        sort={toTableSort(filters.sortBy, filters.sortDirection)}
         onTableChange={(pagination, _f, sorter) => {
           const s = Array.isArray(sorter) ? sorter[0] : sorter;
           const sortKey =

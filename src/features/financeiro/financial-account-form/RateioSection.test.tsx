@@ -34,6 +34,7 @@ function RateioWrapper({
   const mockApi = {
     control: form.control,
     canEdit,
+    errors: form.formState.errors,
     fields,
     append,
     remove,

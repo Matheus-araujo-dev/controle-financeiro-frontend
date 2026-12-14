@@ -6,7 +6,7 @@ import { PageState } from '../../components/states/PageState';
 import { SummaryCard } from '../../components/layout';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
-import { formatDateBR, todayIso } from '../../shared/date';
+import { currentMonthIso, formatDateBR, monthRange, todayIso } from '../../shared/date';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
 import { openPrintReport, type PrintColumn } from '../../shared/export/printReport';
 import { openMobilePrintReport } from '../../shared/export/printReportMobile';
@@ -15,25 +15,11 @@ import { STYLE } from '../../shared/export/workbook';
 import { fetchAllRows } from '../../shared/export/exportListing';
 import type { ContaPagarResumo, ContaReceberResumo } from '../../types/financeiro';
 
-function getCurrentMonth() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-}
+const getCurrentMonth = currentMonthIso;
 
 function monthToRange(mes: string): { dataInicial: string; dataFinal: string } {
-  const [year, month] = mes.split('-').map(Number);
-  if (!year || !month) {
-    const now = new Date();
-    return {
-      dataInicial: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`,
-      dataFinal: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()}`
-    };
-  }
-  const lastDay = new Date(year, month, 0).getDate();
-  return {
-    dataInicial: `${year}-${String(month).padStart(2, '0')}-01`,
-    dataFinal: `${year}-${String(month).padStart(2, '0')}-${lastDay}`
-  };
+  const { start, end } = monthRange(mes);
+  return { dataInicial: start, dataFinal: end };
 }
 
 function formatMonthLabel(mes: string) {

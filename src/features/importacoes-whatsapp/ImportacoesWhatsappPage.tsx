@@ -1,4 +1,5 @@
 import { useDeferredValue, useState } from 'react';
+import { toTableSort } from '../../components/data/table-sort';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import { AppDataTable, type TableColumnsType } from '../../components/data/AppDataTable';
@@ -244,6 +245,7 @@ export function ImportacoesWhatsappPage() {
         onRetry={() => void queryClient.invalidateQueries({ queryKey: ['importacoes-whatsapp', 'list'] })}
         dataSource={data?.items ?? []}
         columns={columns}
+        sort={toTableSort(filters.sortBy, filters.sortDirection)}
         onTableChange={(pagination, _f, sorter) => {
           const s = Array.isArray(sorter) ? sorter[0] : sorter;
           setFilters((current) => ({

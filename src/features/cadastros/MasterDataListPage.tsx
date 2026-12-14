@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -275,6 +276,7 @@ export function MasterDataListPage({
           emptyDescription={config.emptyDescription}
           emptyAction={{ label: config.createLabel ?? 'Novo cadastro', to: `${config.routeBase}/novo` }}
           onRetry={reload}
+          sort={toTableSort(filters.sortBy as string | undefined, filters.sortDirection as string | undefined)}
           onTableChange={(pagination, _f, sorter) => {
             const s = Array.isArray(sorter) ? sorter[0] : sorter;
             setFiltersRaw({

@@ -233,3 +233,19 @@ describe('ReembolsoModal', () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe('ReembolsoModal dentro do formulário da conta (R2-FE-40)', () => {
+  it('"Gerar Reembolso" não submete o formulário externo', async () => {
+    const outer = vi.fn((event: React.FormEvent) => event.preventDefault());
+    render(
+      <MemoryRouter>
+        <form onSubmit={outer}>
+          <ReembolsoModal {...defaultProps} />
+        </form>
+      </MemoryRouter>
+    );
+    await userEvent.click(screen.getByRole('button', { name: /Gerar Reembolso/i }));
+    expect(await screen.findByText('Adicione ao menos um pagador.')).toBeInTheDocument();
+    expect(outer).not.toHaveBeenCalled();
+  });
+});

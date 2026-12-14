@@ -90,6 +90,9 @@ jobs:
       - name: Validate PWA assets
         run: npm run pwa:check
 
+      - name: Check initial bundle budget
+        run: npm run bundle:check
+
       - name: Playwright version
         id: playwright
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"

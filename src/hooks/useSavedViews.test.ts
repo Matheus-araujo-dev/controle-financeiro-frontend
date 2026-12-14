@@ -104,22 +104,6 @@ describe('useSavedViews', () => {
     expect(result.current.views[0].name).toBe('Visão B');
   });
 
-  it('renames a view', () => {
-    const { result } = renderHook(() => useSavedViews('contas-pagar'));
-
-    act(() => {
-      result.current.saveView('Nome antigo', { statusCodigo: ['PENDENTE'] });
-    });
-
-    const viewId = result.current.views[0].id;
-
-    act(() => {
-      result.current.renameView(viewId, 'Nome novo');
-    });
-
-    expect(result.current.views[0].name).toBe('Nome novo');
-  });
-
   it('persists views across hook re-renders', () => {
     const { result, unmount } = renderHook(() => useSavedViews('contas-pagar'));
 

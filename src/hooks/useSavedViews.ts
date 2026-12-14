@@ -86,18 +86,5 @@ export function useSavedViews(moduleKey: string) {
     [key]
   );
 
-  const renameView = useCallback(
-    (id: string, newName: string) => {
-      const current = readViews(key);
-      const view = current.find((v) => v.id === id);
-      if (view) {
-        view.name = newName;
-        writeViews(key, current);
-        emitChange();
-      }
-    },
-    [key]
-  );
-
-  return { views, saveView, deleteView, renameView };
+  return { views, saveView, deleteView };
 }

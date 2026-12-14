@@ -1450,3 +1450,135 @@ Achados da origem que foram **divididos** entre itens: `financeiro` "Responsivid
 - **C-08 — Severidades diferentes para o mesmo problema** (adotada a maior): nonce do login (ALTO × MÉDIO); storage do chat (ALTO × MÉDIO); "hoje" em UTC (ALTO × MÉDIO); PDF/CSP (ALTO × MÉDIO); bottom nav (ALTO × MÉDIO); `safe-px`/`safe-pb` (MÉDIO × BAIXO); rotas inexistentes (MÉDIO × BAIXO); "Passo 4" (MÉDIO × BAIXO); inconsistência visual (MÉDIO × BAIXO); instalabilidade PWA (MÉDIO × BAIXO); chat no mobile (MÉDIO × BAIXO); modais que não rolam (ALTO × MÉDIO).
 - **C-09 — Números de linha ligeiramente diferentes para o mesmo trecho** de `layouts/NeonLedgerLayout.tsx` (`selectedKey` em `:93-101` × `:94-102`; `main` em `:371` × `:370`; "Espaco ativo atualizado" em `:171` × `:167`; "Espacos" em `:239/:242` × `:241`) e de `QuickLaunchButton.tsx` (modal em `:787-794` × `:794-796`). Os itens citam o intervalo que cobre ambos; conferir ao corrigir.
 - **C-10 — Contagem de rótulos pequenos.** `telas` conta 131 ocorrências de `text-[10px]` em `src/**/*.tsx`; `ui-base` conta 168 de `text-[9px|10px|11px]`. São recortes diferentes, não conflitantes (A11Y-05).
+
+---
+
+## 7. Rodada 2 — Frontend
+
+Segunda rodada de revisão (base `a4595c1`), tratada na branch de correções da rodada 2 do frontend. Fora do escopo desta branch, por estarem em retrabalho paralelo: importação de fatura (`ImportarFatura*`, `useImportarFatura.tsx`, `FaturasPage.tsx`, `FaturaDetailPage.tsx`) e conciliação (`src/features/conciliacao/**`).
+
+Legenda: **corrigido** (defeito resolvido, com teste quando muda comportamento), **implementado** (sugestão entregue), **parcial**, **pendente** (com o motivo), **não confirmado**.
+
+### 7.1 Resultado das verificações locais
+
+| Verificação | Resultado |
+|---|---|
+| `npm run lint` | 0 erros, 10 avisos (mesmos tipos de aviso da base) |
+| `npm run contracts:check` | ok |
+| `npm run typecheck` | ok |
+| `npm run security:audit` | ok |
+| `npm run coverage` | 235 arquivos, todos os testes passam; statements 87,3 %, branches 82,5 %, functions 84,1 %, lines 89,6 % (mínimo 80 %) |
+| `npm run build` + `npm run pwa:check` + `npm run bundle:check` | ok |
+| `E2E_PREVIEW=1 playwright test` | 16 de 16 (desktop, mobile e build de produção) |
+
+JavaScript inicial (scripts e modulepreloads de `index.html`): de **827,7 kB (267,7 kB gzip, 13 arquivos)** para **412,0 kB (133,7 kB gzip, 5 arquivos)**. O limite passou a ser verificado no CI por `npm run bundle:check` (480 kB / 160 kB gzip).
+
+### 7.2 Achados R2-FE-01 a R2-FE-32
+
+| Item | Assunto | Status | Observação |
+|---|---|---|---|
+| R2-FE-01 | Ação da linha também navegava para o detalhe | corrigido | Célula de ações não propaga clique/teclado; teste em `AppDataTable.test.tsx`. |
+| R2-FE-02 | Criar/editar/liquidar não invalidava o cache | corrigido | `useInvalidateFinanceiro` usado no lançamento rápido, formulário, lista, compras planejadas e reembolso. |
+| R2-FE-03 | Exportação com filtros diferentes da lista | corrigido | Exporta com os mesmos filtros resolvidos da listagem. |
+| R2-FE-04 | Paginar apagava a ordenação | corrigido | Ordenação controlada alterna asc/desc e é preservada. |
+| R2-FE-05 | "Carregar mais" no celular | corrigido | Páginas anteriores continuam acessíveis e atualizadas. |
+| R2-FE-06 | Bundle inicial pesado | corrigido | Rotas e antd sob demanda; orçamento no CI (`scripts/check-bundle-budget.mjs`). |
+| R2-FE-07 | Toasts de erro repetidos | corrigido | Deduplicação por 5 s cobre também a nova tentativa automática. |
+| R2-FE-08 | Dados não atualizavam ao voltar ao app | corrigido | `refetchOnWindowFocus` e indicador "Atualizado há X" com botão de atualizar no dashboard. |
+| R2-FE-09 | IA pedida em toda abertura do dashboard | corrigido | Só consulta quando a seção entra na tela; cache de 6 h por mês. |
+| R2-FE-10 | Formulários perdiam dados ao sair | corrigido | `useUnsavedChangesGuard` nos formulários de conta, cadastros e compras planejadas. |
+| R2-FE-11 | Foco e teclado do lançamento rápido | corrigido | Foco inicial corrigido e envio por Ctrl/Cmd+Enter. |
+| R2-FE-12 | Esc em modal filho fechava o pai | corrigido | Pilha de modais: só o do topo reage. |
+| R2-FE-13 | Pessoas buscadas quatro vezes | corrigido | Opções compartilhadas por cache e invalidadas ao cadastrar. |
+| R2-FE-14 | Mesma chave de cache para consultas diferentes | corrigido | Chaves distintas e `useCadastroOptions`. |
+| R2-FE-15 | Sem indicação ao trocar de rota | corrigido | Esqueleto de rota e pré-carregamento no hover/toque do menu. |
+| R2-FE-16 | Rolagem e título não acompanhavam a navegação | corrigido | `ScrollRestoration`, `document.title` e foco no título da página. |
+| R2-FE-17 | Visões salvas | corrigido | Carregamento substitui os filtros; exclusão acessível no toque; HTML válido. |
+| R2-FE-18 | `AttachmentsSection` sem uso | corrigido | Removido com o teste. |
+| R2-FE-19 | `anexosApi.baixar` | corrigido | Usa `downloadBlob`. |
+| R2-FE-20 | Onboarding consultava para sempre | corrigido | Marca de conclusão por usuário e espaço. |
+| R2-FE-21 | Chat reprocessava mensagens | corrigido | Itens memorizados, histórico limitado a 50 e validação do tamanho de anexos. |
+| R2-FE-22 | Login perdia a query do destino | corrigido | Destino completo preservado; quem já está autenticado é redirecionado. |
+| R2-FE-23 | "Sair" esperava a rede | corrigido | Saída imediata; confirmação do servidor em segundo plano. |
+| R2-FE-24 | Clique na notificação push | corrigido | `push-handler.js` reescrito, com teste. |
+| R2-FE-25 | "Mês atual" de seis jeitos | corrigido | `currentMonthIso`/`monthRange` no fuso de Brasília. |
+| R2-FE-26 | Quatro "buscar todas as páginas" sequenciais | corrigido | `fetchPageRange` com 4 páginas em paralelo; aviso quando a exportação é limitada. |
+| R2-FE-27 | PDF do dashboard com zeros | corrigido | Exportação desabilitada sem dados. |
+| R2-FE-28 | Data futura na liquidação sem mensagem | corrigido | Mensagem explicando a recusa, inclusive ao digitar. |
+| R2-FE-29 | Fontes com `no-cache` | corrigido | Cache de 30 dias com `stale-while-revalidate` (os arquivos não têm hash no nome, por isso não `immutable`). |
+| R2-FE-30 | Tela em branco e tema errado no início | corrigido | `public/theme-init.js`, CSS crítico e esqueleto estático em `index.html`. |
+| R2-FE-31 | Segurança e higiene | parcial | Feito: COOP `same-origin`, avatar com `referrerPolicy` e fallback, histórico do chat limitado. Mantido: cabeçalho `X-Debug-User` (só tem efeito no modo de desenvolvimento, que depende dele). |
+| R2-FE-32 | Lacunas de teste | parcial | Novos testes para os itens acima, `UserMenu`, visões salvas e `route-definitions`. Pendente: e2e do fluxo criar conta → lista → liquidar → saldo (os e2e usam API simulada; exige simulação com estado). |
+
+### 7.3 Sugestões S1 a S13
+
+| Item | Assunto | Status | Observação |
+|---|---|---|---|
+| S1 | Lembrar últimos valores no lançamento rápido | implementado | Por usuário, espaço e tipo. |
+| S2 | Sugerir categoria/recebedor pela descrição | pendente | Depende de consulta por descrição com custo por tecla; precisa de endpoint de sugestão dedicado para não multiplicar chamadas. |
+| S3 | Liquidação em lote | pendente | Não há endpoint de lote; N chamadas em sequência não seriam atômicas. Exige backend. |
+| S4 | Liquidar em um toque com "Desfazer" | pendente | Altera um fluxo financeiro sensível; decidir junto com S3. |
+| S5 | Atalhos de teclado | implementado | `N`, `/`, `?`, `G`+`D/P/R/E/F`, Ctrl/Cmd+K; ajuda no menu do usuário ("Atalhos de teclado"). |
+| S6 | "Salvar e lançar outro" | implementado | Foco volta à descrição; campos mantidos não contam como alteração. |
+| S7 | Chips de período e status | pendente | Mexe no layout do cartão de filtros de várias listas; fica para uma rodada de UX. |
+| S8 | Mês e contas do dashboard na URL | implementado | `?mes=` e `?contas=`. |
+| S9 | Visões salvas em todas as listas | pendente | `FaturasPage` está em retrabalho paralelo; fazer depois dele. |
+| S10 | Sino com contador | pendente | Precisa de painel novo e de definição de quais pendências contar. |
+| S11 | Duplicar lançamento | implementado | Ação "Duplicar" na lista abre o lançamento rápido preenchido. |
+| S12 | Instalar app e uso offline | implementado | "Instalar app" no menu; lançamento rápido bloqueado offline com explicação. |
+| S13 | Atalhos do manifesto | implementado | `/dashboard?lancar=pagar` e `?lancar=receber`. |
+
+### 7.4 Achados R2-FE-40 a R2-FE-61
+
+| Item | Assunto | Status | Observação |
+|---|---|---|---|
+| R2-FE-40 | "Gerar reembolso" salvava a conta | corrigido | Confirmado por teste; modal em portal, sem propagar o submit, invalidando o cache. |
+| R2-FE-41 | Compra no cartão travada por campo oculto | corrigido | Confirmado por teste; regra emissão × vencimento não vale com cartão. |
+| R2-FE-42 | Erros de validação invisíveis | corrigido | Mensagem junto do campo (categoria, rateio, valor) e resumo de validação com foco. |
+| R2-FE-43 | Push sobrevivia ao logout | corrigido (cliente) | O logout cancela a inscrição no navegador. O registro no servidor é desativado quando o envio seguinte recebe 404/410; remoção imediata no logout exigiria endpoint que aceite o endpoint do navegador (hoje só há exclusão por id). |
+| R2-FE-44 | Inadimplência só do mês | corrigido | Consulta sem data inicial; a API aceita (filtro opcional). |
+| R2-FE-45 | Divisão entre 3+ responsáveis | corrigido | Valores digitados ficam travados; "Dividir igualmente" desfaz. |
+| R2-FE-46 | Data da compra = data desejada | corrigido | Padrão hoje; data desejada aparece como referência. |
+| R2-FE-47 | CurrencyInput | corrigido | Arredonda a 2 casas; saldo inicial aceita negativo (o domínio não restringe); data do saldo nasce hoje. |
+| R2-FE-48 | Edições após falha de upload | não confirmado | Depois que o registro é criado os campos ficam bloqueados (`fieldset disabled`), então não há edição a perder. |
+| R2-FE-49 | DateInput | corrigido | Fecha ao perder o foco; recusa ano < 1900 e data fora de min/max; botões de 44 px. Pendente: navegação por setas na grade. |
+| R2-FE-50 | Efeitos sobrescrevem escolhas em prazos | pendente | Baixa; exige marcar campos "tocados" em um trecho com muitas regras encadeadas. |
+| R2-FE-51 | Categoria padrão não podia ser limpa | parcial | Padrão aplicado só na troca de pessoa. Pendente: sugestão por IA continua com espera de 800 ms. |
+| R2-FE-52 | Textos e alvos do resumo lateral | corrigido | Acentos, "recebimento" em contas a receber, rótulos e 44 px no rateio. Pendente: cancelar reembolso sem recarregar. |
+| R2-FE-53 | Mensagens do zod em inglês | corrigido | Mensagens explícitas em português. |
+| R2-FE-54 | Expiração de chave em UTC | corrigido | Fim do dia escolhido em Brasília; limites pelo dia de Brasília. |
+| R2-FE-55 | Planos e investimentos | parcial | Busca com espera. Pendente: validações dos modais e totais do PDF; limpar taxa/vencimento na edição não foi conferido no backend. |
+| R2-FE-56 | Chat do agente | pendente | Markdown durante o streaming e restrição de `resolveApiUrl` ficam para rodada própria do chat. |
+| R2-FE-57 | Alertas e WhatsApp | corrigido | Campo de dias editável, telefone com teclado numérico, mensagem do servidor no 400. |
+| R2-FE-58 | Fotos da compra planejada | pendente | Exclusão de foto depende de confirmar o endpoint no backend. |
+| R2-FE-59 | Relatórios | pendente | Filtrar recorrências por id do responsável exige o campo na API. |
+| R2-FE-60 | Reset após estorno | pendente | Impacto não reproduzido. |
+| R2-FE-61 | Testes | parcial | Specs e2e usam o mês de Brasília; testes unitários novos para R2-FE-40, 41, 42, 45, 47 e 49. Pendente: e2e de formulário, liquidação, reembolso e relatórios. |
+
+### 7.5 Sugestões S20 a S30
+
+| Item | Assunto | Status | Observação |
+|---|---|---|---|
+| S20 | Resumo de validação | implementado | Lista os erros e recebe o foco ao tentar salvar. |
+| S21 | Valores travados por pessoa | parcial | Travas implementadas; alternância valor/percentual pendente. |
+| S22 | Miniaturas e exclusão de fotos | pendente | Ver R2-FE-58. |
+| S23 | Datas padrão "hoje" | implementado | Realizar compra e data do saldo inicial. |
+| S24 | Saldo acumulado no extrato | pendente | O saldo por linha precisa vir da API para valer com paginação e filtros. |
+| S25 | Fechamento | parcial | Justificativa limpa ao cancelar e alvos de 44 px; abrir no mês anterior é decisão de produto. |
+| S26 | Abas de relatórios no mobile | pendente | Rodada de UX. |
+| S27 | Busca com espera e saldo na retirada | parcial | Espera implementada; aviso de saldo pendente. |
+| S28 | Markdown durante o streaming | pendente | Ver R2-FE-56. |
+| S29 | Página "Minha conta / Privacidade" | pendente | Exige backend. |
+| S30 | WhatsApp | parcial | `type="tel"`; máscara e contagem regressiva pendentes. |
+
+### 7.6 Ajustes às mudanças de comportamento da API (rodada 2 do backend)
+
+1. **Liquidar compra no cartão retorna 400.** Na lista, linhas com forma de pagamento de cartão mostram "Compra no cartão: pague pela fatura" (leva a Faturas) no lugar de "Liquidar". O resumo da lista não traz o cartão nem indica a conta consolidada da fatura, então a regra usa a forma de pagamento; uma conta de fatura com forma de cartão também perde o atalho na lista (o pagamento continua disponível na tela da fatura). A tela de detalhe não tem ação de liquidar.
+2. **Token antigo retorna 401 após logout ou troca de espaço.** Respostas de requisições iniciadas antes da troca são descartadas, sem renovação nem logout; as seguintes usam o token novo. Coberto por teste em `api-client.test.ts`.
+3. **21º convite pendente retorna 400.** A mensagem do servidor é exibida; coberto por teste em `FamiliaPage.test.tsx`.
+4. **`saldoAtual` sem movimentos futuros.** Nenhum rótulo do frontend afirmava o contrário; nada a alterar.
+5. **"Gerar ocorrências até" limitado a 24 meses.** Não existe tela que chame essa operação (só o cliente HTTP); quando houver, o seletor deve limitar a data e mostrar a mensagem do servidor.
+
+### 7.7 Defeito encontrado durante a rodada
+
+O aviso de alterações não salvas (R2-FE-10) re-renderizava a página no primeiro evento de digitação e, no navegador, o campo controlado perdia a primeira entrada. O e2e de compra planejada pegou o problema; o estado passou para refs.

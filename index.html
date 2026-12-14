@@ -21,9 +21,24 @@
     <!-- Fontes auto-hospedadas em /public/fonts (@font-face em src/styles/theme.css). A de ícones
          vai em preload: sem ela os ícones aparecem como texto ("menu", "logout"). -->
     <link rel="preload" href="/fonts/material-symbols-outlined.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Tema antes do primeiro paint (externo: a CSP não permite script inline). -->
+    <script src="/theme-init.js"></script>
+    <!-- CSS crítico do esqueleto exibido até o bundle montar o app (R2-FE-30). -->
+    <style>
+      html { background: #0d0f11; color: #e8eaed; }
+      html[data-theme='light'] { background: #f3f5f4; color: #1c1f22; }
+      .boot-shell { min-height: 100dvh; display: flex; flex-direction: column; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      .boot-shell__header { height: 64px; display: flex; align-items: center; padding: 0 16px; border-bottom: 1px solid rgba(128, 128, 128, 0.18); font-weight: 900; letter-spacing: -0.04em; font-size: 20px; }
+      .boot-shell__body { flex: 1; display: grid; place-items: center; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.7; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-shell" role="status" aria-live="polite">
+        <div class="boot-shell__header" aria-hidden="true">ControleFinanceiro</div>
+        <div class="boot-shell__body">Carregando…</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

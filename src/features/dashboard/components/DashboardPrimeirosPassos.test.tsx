@@ -55,4 +55,25 @@ describe('DashboardPrimeirosPassos (UX-W-18)', () => {
     await new Promise((r) => setTimeout(r, 20));
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('grava a marca de concluído e para de consultar nas próximas visitas (R2-FE-20)', async () => {
+    const { useAuthStore } = await import('../../../store/auth-store');
+    useAuthStore.setState({ currentUser: { userId: 'u-1', workspace: { id: 'w-1' } } as never });
+    localStorage.clear();
+    vi.mocked(cadastrosApi.contasGerenciais.listar).mockResolvedValue(page(3) as never);
+    vi.mocked(cadastrosApi.formasPagamento.listar).mockResolvedValue(page(2) as never);
+    vi.mocked(financeiroApi.contasPagar.listar).mockResolvedValue(page(5) as never);
+    const primeira = renderChecklist();
+    await waitFor(() => expect(localStorage.getItem('primeiros-passos:u-1:w-1:concluido')).toBe('1'));
+    primeira.unmount();
+
+    vi.clearAllMocks();
+    const { container } = renderChecklist();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(financeiroApi.contasPagar.listar).not.toHaveBeenCalled();
+    expect(cadastrosApi.contasBancarias.listar).not.toHaveBeenCalled();
+    expect(container).toBeEmptyDOMElement();
+    useAuthStore.setState({ currentUser: null });
+    localStorage.clear();
+  });
 });
