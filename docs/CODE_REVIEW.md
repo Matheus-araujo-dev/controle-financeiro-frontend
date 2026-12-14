@@ -1455,7 +1455,7 @@ Achados da origem que foram **divididos** entre itens: `financeiro` "Responsivid
 
 ## 7. Rodada 2 — Frontend
 
-Segunda rodada de revisão (base `a4595c1`), tratada na branch `claude/r2-frontend-correcoes`. Fora do escopo desta branch, por estarem em retrabalho paralelo: importação de fatura (`ImportarFatura*`, `useImportarFatura.tsx`, `FaturasPage.tsx`, `FaturaDetailPage.tsx`) e conciliação (`src/features/conciliacao/**`).
+Segunda rodada de revisão (base `a4595c1`), tratada na branch de correções da rodada 2 do frontend. Fora do escopo desta branch, por estarem em retrabalho paralelo: importação de fatura (`ImportarFatura*`, `useImportarFatura.tsx`, `FaturasPage.tsx`, `FaturaDetailPage.tsx`) e conciliação (`src/features/conciliacao/**`).
 
 Legenda: **corrigido** (defeito resolvido, com teste quando muda comportamento), **implementado** (sugestão entregue), **parcial**, **pendente** (com o motivo), **não confirmado**.
 
@@ -1487,7 +1487,7 @@ JavaScript inicial (scripts e modulepreloads de `index.html`): de **827,7 kB (26
 | R2-FE-08 | Dados não atualizavam ao voltar ao app | corrigido | `refetchOnWindowFocus` e indicador "Atualizado há X" com botão de atualizar no dashboard. |
 | R2-FE-09 | IA pedida em toda abertura do dashboard | corrigido | Só consulta quando a seção entra na tela; cache de 6 h por mês. |
 | R2-FE-10 | Formulários perdiam dados ao sair | corrigido | `useUnsavedChangesGuard` nos formulários de conta, cadastros e compras planejadas. |
-| R2-FE-11 | Foco e teclado do lançamento rápido | corrigido | Foco inicial no valor e envio por Ctrl/Cmd+Enter. |
+| R2-FE-11 | Foco e teclado do lançamento rápido | corrigido | Foco inicial corrigido e envio por Ctrl/Cmd+Enter. |
 | R2-FE-12 | Esc em modal filho fechava o pai | corrigido | Pilha de modais: só o do topo reage. |
 | R2-FE-13 | Pessoas buscadas quatro vezes | corrigido | Opções compartilhadas por cache e invalidadas ao cadastrar. |
 | R2-FE-14 | Mesma chave de cache para consultas diferentes | corrigido | Chaves distintas e `useCadastroOptions`. |
