@@ -1,3 +1,4 @@
+import { Button } from '../../components/ui/Button';
 import { useMemo, useState } from 'react';
 import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
@@ -160,7 +161,11 @@ export function RecurrenceListPage() {
   return (
     <ListPageShell
       actions={
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {/* O horizonte (quantos meses à frente as contas são geradas) é configuração do espaço. */}
+          <Button to="/familia" variant="ghost" icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">event_repeat</span>}>
+            Contas futuras
+          </Button>
           <ExportButton fetchPage={fetchPageTyped} filters={filters} columns={[]} filename="recorrencias" label="XLSX" onExport={handleXlsxExport} />
           <ExportButton fetchPage={fetchPageTyped} filters={filters} columns={[]} filename="recorrencias" label="PDF" onExport={handlePdfExport} />
         </div>

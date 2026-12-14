@@ -18,6 +18,9 @@ vi.mock('./familia-api', () => ({
   revogarConvite: vi.fn(),
   selecionarWorkspace: vi.fn()
 }));
+vi.mock('../financeiro/RecorrenciaHorizonteCard', () => ({
+  RecorrenciaHorizonteCard: ({ isAdmin }: { isAdmin: boolean }) => <div data-testid="horizonte">{isAdmin ? 'editável' : 'somente leitura'}</div>
+}));
 vi.mock('../../store/notification-store', () => ({ notify: vi.fn() }));
 vi.mock('../../store/auth-store', () => ({
   useAuthStore: { getState: () => ({ applyTokenResponse: authMocks.applyTokenResponse }) },
@@ -68,6 +71,7 @@ describe('FamiliaPage', () => {
 
     expect(await screen.findByText('Outra Pessoa')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Remover' })).toHaveLength(1);
+    expect(screen.getByTestId('horizonte')).toHaveTextContent('editável');
 
     await userEvent.type(screen.getByPlaceholderText('email@exemplo.com'), 'nova@exemplo.com');
     await userEvent.click(screen.getByRole('button', { name: /Gerar convite/ }));

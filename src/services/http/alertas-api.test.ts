@@ -65,4 +65,26 @@ describe('alertasApi', () => {
     await alertasApi.push.removerSubscription('sub-1');
     expect(apiClient.delete).toHaveBeenCalledWith('/alertas/push/subscriptions/sub-1');
   });
+
+  describe('push.removerDispositivo', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('faz POST com o endpoint e a identidade recebida, sem passar pelos interceptors', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await alertasApi.push.removerDispositivo('https://push.example/abc', { Authorization: 'Bearer t' });
+
+      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url).toMatch(/\/alertas\/push\/subscriptions\/remover-dispositivo$/);
+      expect(init).toMatchObject({ method: 'POST', keepalive: true, body: JSON.stringify({ endpoint: 'https://push.example/abc' }) });
+      expect(init.headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer t' });
+      expect(apiClient.post).not.toHaveBeenCalled();
+    });
+
+    it('resposta de erro vira exceção (quem chama decide ignorar)', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+      await expect(alertasApi.push.removerDispositivo('e', {})).rejects.toThrow('401');
+    });
+  });
 });

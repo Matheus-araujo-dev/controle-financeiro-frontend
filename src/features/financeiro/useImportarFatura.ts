@@ -40,6 +40,8 @@ export type ItemFilaImportacao = {
   /** Falha passageira ao consultar o estado; a consulta continua. */
   erroConsulta?: string;
   retomando?: boolean;
+  /** Pedido de cancelamento em andamento. */
+  cancelando?: boolean;
   /** Quantas vezes o envio foi retomado: reinicia o formulário de senha a cada tentativa. */
   tentativas: number;
 };
@@ -80,8 +82,14 @@ function gravarPersistidos(key: string | null, itens: Persistido[]) {
   }
 }
 
+/** Código que o servidor usa para um envio interrompido pelo próprio usuário. */
+export const CODIGO_IMPORTACAO_CANCELADA = 'IMPORTACAO_CANCELADA';
+
+export const foiCancelada = (importacao?: ImportacaoFatura | null) =>
+  importacao?.status === 'falhou' && importacao.erro?.codigo === CODIGO_IMPORTACAO_CANCELADA;
+
 const precisaConsultar = (item: ItemFilaImportacao) =>
-  item.fase === 'acompanhando' && !!item.id && !item.retomando && (!item.importacao || item.importacao.status === 'processando');
+  item.fase === 'acompanhando' && !!item.id && !item.retomando && !item.cancelando && (!item.importacao || item.importacao.status === 'processando');
 
 let sequencia = 0;
 const novaChave = () => `envio-${Date.now()}-${++sequencia}`;
@@ -158,6 +166,9 @@ export function useImportarFatura({ faturaId, cartaoId, intervaloMs = INTERVALO_
           try {
             const importacao = await conciliacaoFaturaApi.obterImportacao(item.id!);
             if (importacao.status === 'processando') acompanhados.current.add(item.chave);
+            // Uma resposta que saiu antes do cancelamento não pode desfazer o estado cancelado.
+            const atual = filaRef.current.find((x) => x.chave === item.chave);
+            if (atual?.cancelando || (foiCancelada(atual?.importacao) && !foiCancelada(importacao))) return;
             if (!cancelado) alterar(item.chave, { importacao, erroConsulta: undefined });
           } catch (error) {
             if (cancelado) return;
@@ -221,6 +232,43 @@ export function useImportarFatura({ faturaId, cartaoId, intervaloMs = INTERVALO_
     [alterar]
   );
 
+  /**
+   * Cancela no servidor um envio que ainda não terminou. Se ele terminou antes do pedido chegar
+   * (`422`), a tela passa a mostrar o estado real — inclusive a revisão pronta.
+   */
+  const cancelar = useCallback(
+    async (chave: string) => {
+      const item = filaRef.current.find((x) => x.chave === chave);
+      if (!item?.id || item.cancelando) return;
+      alterar(chave, { cancelando: true, erroAcao: undefined });
+      try {
+        const importacao = await conciliacaoFaturaApi.cancelarImportacao(item.id);
+        alterar(chave, { importacao, cancelando: false, erroConsulta: undefined });
+      } catch (error) {
+        const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+        if (status === 404) {
+          alterar(chave, { cancelando: false, fase: 'erro', erro: 'Este envio não existe mais. Envie o arquivo de novo.' });
+          return;
+        }
+        if (status === 422) {
+          try {
+            const importacao = await conciliacaoFaturaApi.obterImportacao(item.id);
+            alterar(chave, {
+              importacao,
+              cancelando: false,
+              erroAcao: importacao.status === 'concluida' ? 'O processamento terminou antes do cancelamento. A revisão já está pronta.' : undefined
+            });
+            return;
+          } catch {
+            // Sem o estado atual, vale a mensagem do próprio cancelamento.
+          }
+        }
+        alterar(chave, { cancelando: false, erroAcao: getApiErrorMessage(error) });
+      }
+    },
+    [alterar]
+  );
+
   const remover = useCallback((chave: string) => {
     setFila((atual) => atual.filter((item) => item.chave !== chave));
   }, []);
@@ -237,7 +285,7 @@ export function useImportarFatura({ faturaId, cartaoId, intervaloMs = INTERVALO_
     [alterar]
   );
 
-  const ocupada = fila.some((item) => item.fase === 'naFila' || item.fase === 'enviando' || precisaConsultar(item) || item.retomando);
+  const ocupada = fila.some((item) => item.fase === 'naFila' || item.fase === 'enviando' || precisaConsultar(item) || item.retomando || item.cancelando);
 
-  return { fila, adicionar, retomar, remover, reenviar, ocupada };
+  return { fila, adicionar, retomar, cancelar, remover, reenviar, ocupada };
 }

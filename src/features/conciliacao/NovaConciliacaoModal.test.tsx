@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NovaConciliacaoModal } from './NovaConciliacaoModal';
 import { conciliacoesApi } from '../../services/http/conciliacoes-api';
+import { AxiosError, AxiosHeaders } from 'axios';
 import { notify } from '../../store/notification-store';
 
 vi.mock('../../services/http/conciliacoes-api', () => ({ conciliacoesApi: { criar: vi.fn() } }));
@@ -19,6 +20,11 @@ vi.mock('../../services/http/cadastros-api', () => ({
 
 async function importar(linhasIgnoradas: number) {
   vi.mocked(conciliacoesApi.criar).mockResolvedValue({ id: 'c1', linhasIgnoradas } as never);
+  const onSuccess = await enviar();
+  await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+}
+
+async function enviar() {
   const onSuccess = vi.fn();
   const { container } = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -30,7 +36,7 @@ async function importar(linhasIgnoradas: number) {
   const input = container.ownerDocument.querySelector('input[type="file"]') as HTMLInputElement;
   fireEvent.change(input, { target: { files: [new File(['data;valor'], 'extrato.csv', { type: 'text/csv' })] } });
   await userEvent.click(await screen.findByRole('button', { name: 'Importar extrato' }));
-  await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+  return onSuccess;
 }
 
 describe('NovaConciliacaoModal', () => {
@@ -46,5 +52,18 @@ describe('NovaConciliacaoModal', () => {
   it('sem linhas ignoradas, só confirma a importação', async () => {
     await importar(0);
     expect(notify).toHaveBeenCalledWith('success', 'Conciliação criada');
+  });
+
+  it('extrato grande demais (400) mostra a mensagem do servidor e não fecha o modal', async () => {
+    const message = 'O extrato tem mais de 5.000 linhas. Divida o arquivo em períodos menores.';
+    vi.mocked(conciliacoesApi.criar).mockRejectedValue(
+      new AxiosError('Request failed with status code 400', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 400, data: { message }, statusText: '', headers: {}, config: { headers: new AxiosHeaders() }
+      })
+    );
+    const onSuccess = await enviar();
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(screen.getByText(/Até 5.000 lançamentos por arquivo/)).toBeInTheDocument();
   });
 });

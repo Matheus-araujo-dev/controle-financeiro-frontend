@@ -1516,8 +1516,8 @@ JavaScript inicial (scripts e modulepreloads de `index.html`): de **827,7 kB (26
 |---|---|---|---|
 | S1 | Lembrar últimos valores no lançamento rápido | implementado | Por usuário, espaço e tipo. |
 | S2 | Sugerir categoria/recebedor pela descrição | pendente | Depende de consulta por descrição com custo por tecla; precisa de endpoint de sugestão dedicado para não multiplicar chamadas. |
-| S3 | Liquidação em lote | pendente | Não há endpoint de lote; N chamadas em sequência não seriam atômicas. Exige backend. |
-| S4 | Liquidar em um toque com "Desfazer" | pendente | Altera um fluxo financeiro sensível; decidir junto com S3. |
+| S3 | Liquidação em lote | implementado (etapa 2) | Seleção múltipla na tabela e nos cards, barra "Liquidar selecionadas" e resultado por conta com `liquidar-lote`. Ver 9.4. |
+| S4 | Liquidar em um toque com "Desfazer" | parcial (etapa 2) | A última conta bancária e forma usadas são lembradas e a data já vem como hoje. O "Desfazer" automático não foi feito: o estorno continua sendo uma ação explícita. |
 | S5 | Atalhos de teclado | implementado | `N`, `/`, `?`, `G`+`D/P/R/E/F`, Ctrl/Cmd+K; ajuda no menu do usuário ("Atalhos de teclado"). |
 | S6 | "Salvar e lançar outro" | implementado | Foco volta à descrição; campos mantidos não contam como alteração. |
 | S7 | Chips de período e status | pendente | Mexe no layout do cartão de filtros de várias listas; fica para uma rodada de UX. |
@@ -1535,13 +1535,13 @@ JavaScript inicial (scripts e modulepreloads de `index.html`): de **827,7 kB (26
 | R2-FE-40 | "Gerar reembolso" salvava a conta | corrigido | Confirmado por teste; modal em portal, sem propagar o submit, invalidando o cache. |
 | R2-FE-41 | Compra no cartão travada por campo oculto | corrigido | Confirmado por teste; regra emissão × vencimento não vale com cartão. |
 | R2-FE-42 | Erros de validação invisíveis | corrigido | Mensagem junto do campo (categoria, rateio, valor) e resumo de validação com foco. |
-| R2-FE-43 | Push sobrevivia ao logout | corrigido (cliente) | O logout cancela a inscrição no navegador. O registro no servidor é desativado quando o envio seguinte recebe 404/410; remoção imediata no logout exigiria endpoint que aceite o endpoint do navegador (hoje só há exclusão por id). |
+| R2-FE-43 | Push sobrevivia ao logout | corrigido | O logout remove o dispositivo no servidor (`remover-dispositivo`) e cancela a inscrição no navegador. Ver 9.5. |
 | R2-FE-44 | Inadimplência só do mês | corrigido | Consulta sem data inicial; a API aceita (filtro opcional). |
 | R2-FE-45 | Divisão entre 3+ responsáveis | corrigido | Valores digitados ficam travados; "Dividir igualmente" desfaz. |
 | R2-FE-46 | Data da compra = data desejada | corrigido | Padrão hoje; data desejada aparece como referência. |
 | R2-FE-47 | CurrencyInput | corrigido | Arredonda a 2 casas; saldo inicial aceita negativo (o domínio não restringe); data do saldo nasce hoje. |
 | R2-FE-48 | Edições após falha de upload | não confirmado | Depois que o registro é criado os campos ficam bloqueados (`fieldset disabled`), então não há edição a perder. |
-| R2-FE-49 | DateInput | corrigido | Fecha ao perder o foco; recusa ano < 1900 e data fora de min/max; botões de 44 px. Pendente: navegação por setas na grade. |
+| R2-FE-49 | DateInput | corrigido | Fecha ao perder o foco; recusa ano < 1900 e data fora de min/max; botões de 44 px. Navegação por setas na grade entregue na etapa 2 (9.9). |
 | R2-FE-50 | Efeitos sobrescrevem escolhas em prazos | pendente | Baixa; exige marcar campos "tocados" em um trecho com muitas regras encadeadas. |
 | R2-FE-51 | Categoria padrão não podia ser limpa | parcial | Padrão aplicado só na troca de pessoa. Pendente: sugestão por IA continua com espera de 800 ms. |
 | R2-FE-52 | Textos e alvos do resumo lateral | corrigido | Acentos, "recebimento" em contas a receber, rótulos e 44 px no rateio. Pendente: cancelar reembolso sem recarregar. |
@@ -1551,16 +1551,16 @@ JavaScript inicial (scripts e modulepreloads de `index.html`): de **827,7 kB (26
 | R2-FE-56 | Chat do agente | pendente | Markdown durante o streaming e restrição de `resolveApiUrl` ficam para rodada própria do chat. |
 | R2-FE-57 | Alertas e WhatsApp | corrigido | Campo de dias editável, telefone com teclado numérico, mensagem do servidor no 400. |
 | R2-FE-58 | Fotos da compra planejada | pendente | Exclusão de foto depende de confirmar o endpoint no backend. |
-| R2-FE-59 | Relatórios | pendente | Filtrar recorrências por id do responsável exige o campo na API. |
+| R2-FE-59 | Relatórios | corrigido (etapa 2) | A API passou a devolver `pessoaSecundariaId` nas recorrências; o filtro usa o id e só cai no nome quando o campo não vem. |
 | R2-FE-60 | Reset após estorno | pendente | Impacto não reproduzido. |
-| R2-FE-61 | Testes | parcial | Specs e2e usam o mês de Brasília; testes unitários novos para R2-FE-40, 41, 42, 45, 47 e 49. Pendente: e2e de formulário, liquidação, reembolso e relatórios. |
+| R2-FE-61 | Testes | parcial | Specs e2e usam o mês de Brasília; testes unitários novos para R2-FE-40, 41, 42, 45, 47 e 49. Pendente: e2e de formulário, liquidação, reembolso e relatórios. Na etapa 2 entraram os e2e de liquidação em lote e da página de privacidade. |
 
 ### 7.5 Sugestões S20 a S30
 
 | Item | Assunto | Status | Observação |
 |---|---|---|---|
 | S20 | Resumo de validação | implementado | Lista os erros e recebe o foco ao tentar salvar. |
-| S21 | Valores travados por pessoa | parcial | Travas implementadas; alternância valor/percentual pendente. |
+| S21 | Valores travados por pessoa | implementado | Travas implementadas; alternância valor/percentual entregue na etapa 2 (9.9). |
 | S22 | Miniaturas e exclusão de fotos | pendente | Ver R2-FE-58. |
 | S23 | Datas padrão "hoje" | implementado | Realizar compra e data do saldo inicial. |
 | S24 | Saldo acumulado no extrato | pendente | O saldo por linha precisa vir da API para valer com paginação e filtros. |
@@ -1568,12 +1568,12 @@ JavaScript inicial (scripts e modulepreloads de `index.html`): de **827,7 kB (26
 | S26 | Abas de relatórios no mobile | pendente | Rodada de UX. |
 | S27 | Busca com espera e saldo na retirada | parcial | Espera implementada; aviso de saldo pendente. |
 | S28 | Markdown durante o streaming | pendente | Ver R2-FE-56. |
-| S29 | Página "Minha conta / Privacidade" | pendente | Exige backend. |
-| S30 | WhatsApp | parcial | `type="tel"`; máscara e contagem regressiva pendentes. |
+| S29 | Página "Minha conta / Privacidade" | implementado (etapa 2) | Página "Privacidade e dados" com exportação e exclusão. Ver 9.3. |
+| S30 | WhatsApp | implementado | `type="tel"`; máscara de exibição e contagem regressiva do reenvio entregues na etapa 2 (9.9). |
 
 ### 7.6 Ajustes às mudanças de comportamento da API (rodada 2 do backend)
 
-1. **Liquidar compra no cartão retorna 400.** Na lista, linhas com forma de pagamento de cartão mostram "Compra no cartão: pague pela fatura" (leva a Faturas) no lugar de "Liquidar". O resumo da lista não traz o cartão nem indica a conta consolidada da fatura, então a regra usa a forma de pagamento; uma conta de fatura com forma de cartão também perde o atalho na lista (o pagamento continua disponível na tela da fatura). A tela de detalhe não tem ação de liquidar.
+1. **Liquidar compra no cartão retorna 400.** Na lista, linhas com forma de pagamento de cartão mostram "Compra no cartão: pague pela fatura" (leva a Faturas) no lugar de "Liquidar". O resumo da lista não traz o cartão nem indica a conta consolidada da fatura, então a regra usa a forma de pagamento; uma conta de fatura com forma de cartão também perde o atalho na lista (o pagamento continua disponível na tela da fatura). A tela de detalhe não tem ação de liquidar. **Atualizado na etapa 2:** o resumo passou a trazer `cartaoId` e `ehContaDaFatura`; a regra deixou de usar a forma de pagamento e a conta consolidada da fatura voltou a ter "Liquidar" (9.4).
 2. **Token antigo retorna 401 após logout ou troca de espaço.** Respostas de requisições iniciadas antes da troca são descartadas, sem renovação nem logout; as seguintes usam o token novo. Coberto por teste em `api-client.test.ts`.
 3. **21º convite pendente retorna 400.** A mensagem do servidor é exibida; coberto por teste em `FamiliaPage.test.tsx`.
 4. **`saldoAtual` sem movimentos futuros.** Nenhum rótulo do frontend afirmava o contrário; nada a alterar.
@@ -1642,3 +1642,84 @@ Também entregue: `share_target` no manifesto do PWA com tratador no service wor
 - Lista de itens é progressiva, não virtualizada: com milhares de linhas o DOM cresce conforme a rolagem.
 - `share_target` não existe no iOS e depende do service worker ativo.
 - Os testes de componente não cobrem todos os campos de "Mais opções" (recorrência, memória) nem os campos de reembolso do preenchimento em lote.
+
+---
+
+## 9. Rodada 2 — Etapa 2
+
+Segunda etapa da rodada 2, feita sobre o contrato novo do backend (horizonte de recorrência, privacidade, liquidação em lote, remoção de dispositivo de push, cancelamento de importação e escopo das chaves de API).
+
+### 9.1 Resultado das verificações locais
+
+| Verificação | Resultado |
+|---|---|
+| `npm run lint` | 0 erros, 12 avisos (nenhum em arquivo criado nesta etapa) |
+| `npm run contracts:check` | ok |
+| `npm run typecheck` | ok |
+| `npm run security:audit` | ok |
+| `npm run coverage` | 246 arquivos, 2.312 testes, todos passam; statements 89,0 %, branches 84,1 %, functions 86,2 %, lines 91,1 % (mínimo 80 %) |
+| `npm run build` + `npm run pwa:check` | ok |
+| `npm run bundle:check` | JS inicial 411,8 kB (133,6 kB gzip, 5 arquivos); limite 480 kB / 160 kB |
+| `E2E_PREVIEW=1 playwright test` | 26 de 26 (desktop, mobile e build de produção) |
+
+### 9.2 Contrato e horizonte da recorrência
+
+- `contracts/openapi.json` e `src/types/generated/api.ts` foram regenerados com `npm run generate:types`. O `DELETE /api/v1/privacidade/dados` saiu do contrato; o frontend não o usava.
+- **Horizonte de geração.** O cartão "Quantas contas futuras a recorrência gera" fica na página de espaços (`/familia`) e é alcançado por um atalho na lista de recorrências. Aceita de 1 a 24 meses (padrão 6) ou "Gerar todas", com a explicação do teto de 60 meses. O texto diz que aumentar cria as contas na hora e que diminuir não apaga nada. Só administradores editam; os demais veem o valor atual e o motivo de não poderem mudar.
+
+### 9.3 Privacidade e dados (S29)
+
+- Página `/privacidade`, no menu da conta: "Baixar meus dados (JSON)", "Baixar dados do espaço (ZIP)" (administrador), o quadro "O que acontece em uma exclusão" (apagado, anonimizado, mantido) e a área de exclusão de conta e de espaço.
+- **Confirmação em duas etapas.** Primeiro a pessoa digita o e-mail da conta ou o nome exato do espaço. Depois vem a reautenticação pelo Google: o app redireciona com `prompt=select_account`, guarda só a intenção em `sessionStorage` e mantém o `id_token` novo apenas em memória, por até 9 minutos (o servidor aceita 10). Na volta, um segundo diálogo pede a confirmação final. No modo de autenticação de desenvolvimento não há Google e o `idToken` não é enviado.
+- **Único administrador (422).** A página avisa antes, quando já dá para saber, e trata a recusa do servidor com a mensagem dele e um link para a página de espaços.
+- **Depois da exclusão** o app cancela o push do aparelho, limpa `sessionStorage` e `localStorage` (menos a preferência de tema), descarta a sessão e os caches e vai para o login.
+- O fluxo usa redirecionamento em vez de popup porque o cabeçalho `Cross-Origin-Opener-Policy` do app torna popups de login pouco confiáveis.
+
+### 9.4 Liquidação em lote (S3, S4)
+
+- `AppDataTable` ganhou seleção opcional (`selection`): caixa por linha, "selecionar todas" com estado parcial na tabela e nos cards do celular.
+- Em contas a pagar e a receber, a barra fixa mostra quantas contas estão marcadas e o saldo em aberto somado. O diálogo lista as contas, o total, a data (hoje), a conta bancária e a forma de pagamento (por padrão, a de cada conta); a última conta e forma usadas ficam lembradas por usuário e espaço.
+- O envio usa `liquidar-lote` em pedidos de até 100 contas. O servidor responde por item: as que falharam continuam selecionadas, com o motivo na linha e no diálogo, e o botão vira "Tentar de novo (N)".
+- **Quem pode ser liquidado.** A regra passou a usar o contrato: compra no cartão (`cartaoId` sem `ehContaDaFatura`) não tem "Liquidar" nem caixa de seleção e aponta para a fatura; a conta consolidada da fatura (`ehContaDaFatura`) voltou a ter a ação e ganhou o selo "Fatura".
+- Correção de layout achada nas capturas de tela: no celular, o valor com "pago · restante" espremia o título do card até sumir; a coluna de valor ficou limitada e o restante vai para a linha de baixo.
+
+### 9.5 Push no logout (R2-FE-43)
+
+O logout chama `POST /alertas/push/subscriptions/remover-dispositivo` com o endpoint do navegador e depois cancela a inscrição local. A chamada usa `fetch` direto, com a identidade capturada antes de a sessão ser limpa, para que um 401 não dispare a renovação de token e recrie a sessão. Falha de rede não impede o logout.
+
+### 9.6 Recorrências por responsável (R2-FE-59)
+
+Corrigido: o relatório filtra por `pessoaSecundariaId`. Coberto por teste com duas pessoas de mesmo nome.
+
+### 9.7 Importação de fatura: cancelar
+
+Cada arquivo em processamento, ou esperando cartão ou senha, tem "Cancelar envio" (`POST /faturas/importacoes/{id}/cancelar`). O servidor devolve `falhou` com `erro.codigo = IMPORTACAO_CANCELADA`; a fila mostra isso como "Envio cancelado", em tom neutro, com "Enviar de novo" e "Remover". Se o processamento terminou antes (422), a tela busca o estado real e segue para a revisão; 404 vira "Este envio não existe mais". Uma resposta de consulta que saiu antes do cancelamento não desfaz o estado cancelado.
+
+### 9.8 Comportamentos novos do servidor
+
+| Comportamento | Situação no frontend |
+|---|---|
+| 422 ao repetir `Idempotency-Key` com corpo diferente | Não se aplica: o cliente não envia esse cabeçalho em nenhuma chamada. |
+| 400 para extrato bancário com mais de 5.000 linhas | O modal "Nova conciliação" mostra a mensagem do servidor (antes exibia o texto do erro de transporte) e avisa o limite antes do envio. |
+| 403 para chave de API só de leitura em escrita | A página de chaves de API pede o escopo na criação (Leitura, Escrita ou Worker), mostra o escopo na lista e marca as chaves antigas como "Legado", com a explicação. |
+
+### 9.9 Itens das seções 7 e 8 tratados nesta etapa
+
+| Item | Status | O que foi feito |
+|---|---|---|
+| R2-FE-49 | corrigido | Seta para baixo leva o foco à grade do calendário; setas, Home/End e PageUp/PageDown percorrem os dias respeitando min/max; Esc devolve o foco ao campo; hoje é marcado com `aria-current`. |
+| S21 | implementado | Alternância "Valor (R$)" / "Percentual (%)" no rateio entre pessoas. O percentual é convertido para valor, que continua sendo o que é enviado; as travas valem nos dois modos. |
+| S30 | implementado | Máscara de exibição `+55 (31) 99999-8888` (só os dígitos são enviados) e contagem regressiva de 60 s no "Reenviar código". |
+
+### 9.10 Pendências que continuam abertas
+
+| Item | Motivo |
+|---|---|
+| R2-FE-50 (efeitos sobrescrevem escolhas em prazos) | Exige marcar campos "tocados" em regras encadeadas do formulário de conta; o risco de regressão não cabia nesta etapa. |
+| R2-FE-52, resto (cancelar reembolso sem recarregar) | Mexe no fluxo de reembolso do resumo lateral; precisa de teste e2e próprio. |
+| S4, "Desfazer" | Liquidar e estornar em seguida geraria duas movimentações; depende de decisão de produto. |
+| R2-FE-51, R2-FE-55, R2-FE-56/S28, R2-FE-58/S22, R2-FE-60, S2, S7, S9, S10, S24 a S27 | Sem mudança: os motivos registrados em 7.3 a 7.5 continuam valendo. |
+| Pendências de 8.4 | Sem mudança. |
+| Reautenticação por popup | Não foi feita (ver 9.3). O custo é a página recarregar na volta do Google; a intenção digitada é preservada. |
+| `Gerar ocorrências até` | Continua sem tela; o horizonte por espaço cobre o caso de uso. |
+

@@ -12,7 +12,7 @@ import { IMPORTACOES_FATURA_PREFIX } from './useImportarFatura';
 
 vi.mock('../../services/http/conciliacao-fatura-api', async (original) => {
   const real = await original<typeof import('../../services/http/conciliacao-fatura-api')>();
-  return { ...real, conciliacaoFaturaApi: { enviar: vi.fn(), obterImportacao: vi.fn(), retomar: vi.fn() } };
+  return { ...real, conciliacaoFaturaApi: { enviar: vi.fn(), obterImportacao: vi.fn(), retomar: vi.fn(), cancelarImportacao: vi.fn() } };
 });
 vi.mock('./importar-fatura-compartilhada', () => ({ lerArquivosCompartilhados: vi.fn() }));
 
@@ -259,6 +259,72 @@ describe('estados que pedem ação', () => {
     await userEvent.upload(seletor(), pdf());
     await waitFor(() => expect(onde()).toBe('/faturas/fat1/conciliar?sessao=sess1'));
     expect(api.obterImportacao.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('cancelar um envio', () => {
+  const cancelada = () =>
+    importacao({ status: 'falhou', erro: { codigo: 'IMPORTACAO_CANCELADA', mensagem: 'Importação cancelada.' } } as Partial<ImportacaoFatura>);
+
+  it('cancela um envio em processamento e mostra o estado cancelado, sem tom de erro', async () => {
+    api.enviar.mockResolvedValue(importacao({ etapa: 'leitura' }));
+    api.obterImportacao.mockReturnValue(new Promise(() => undefined));
+    api.cancelarImportacao.mockResolvedValue(cancelada());
+    montar();
+    await userEvent.upload(seletor(), pdf());
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar o envio de nubank.pdf' }));
+    expect(api.cancelarImportacao).toHaveBeenCalledWith('imp1');
+    expect(await screen.findByText(/Envio cancelado/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Etapas do processamento' })).not.toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveAttribute('data-status', 'cancelada');
+    // O arquivo continua em memória: dá para enviar de novo ou tirar da lista.
+    expect(screen.getByRole('button', { name: 'Enviar de novo' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Tirar nubank.pdf da lista' }));
+    expect(screen.queryByRole('list', { name: 'Arquivos enviados' })).not.toBeInTheDocument();
+  });
+
+  it('também cancela quando o envio espera o cartão ou a senha', async () => {
+    api.enviar.mockResolvedValue(importacao({ status: 'aguardandoSenha' }));
+    api.cancelarImportacao.mockResolvedValue(cancelada());
+    montar();
+    await userEvent.upload(seletor(), pdf());
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar o envio de nubank.pdf' }));
+    expect(await screen.findByText(/Envio cancelado/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Qual é a senha/)).not.toBeInTheDocument();
+  });
+
+  it('se o processamento terminou antes (422), segue para o estado real com a revisão pronta', async () => {
+    api.enviar.mockResolvedValue(importacao({ etapa: 'sugestoes' }));
+    let liberar: (v: ImportacaoFatura) => void = () => undefined;
+    api.obterImportacao.mockReturnValueOnce(new Promise(() => undefined)).mockReturnValueOnce(new Promise((r) => (liberar = r)));
+    api.cancelarImportacao.mockRejectedValue(erroHttp(422, 'O envio já terminou.'));
+    montar();
+    await userEvent.upload(seletor(), pdf());
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar o envio de nubank.pdf' }));
+    await waitFor(() => expect(api.obterImportacao).toHaveBeenCalledTimes(2));
+    await act(async () => liberar(concluida()));
+    await waitFor(() => expect(onde()).toBe('/faturas/fat1/conciliar?sessao=sess1'));
+  });
+
+  it('envio que não existe mais (404) vira falha de envio; outra falha fica ao lado do arquivo', async () => {
+    api.enviar.mockResolvedValue(importacao());
+    api.obterImportacao.mockReturnValue(new Promise(() => undefined));
+    api.cancelarImportacao.mockRejectedValueOnce(erroHttp(500, 'Servidor indisponível.')).mockRejectedValueOnce(erroHttp(404, 'Não encontrado.'));
+    montar();
+    await userEvent.upload(seletor(), pdf());
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar o envio de nubank.pdf' }));
+    expect(await screen.findByText('Servidor indisponível.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar o envio de nubank.pdf' }));
+    expect(await screen.findByText(/Este envio não existe mais/)).toBeInTheDocument();
+  });
+
+  it('envio restaurado do navegador que já estava cancelado aparece como cancelado', async () => {
+    window.localStorage.setItem(CHAVE, JSON.stringify([{ id: 'imp1', nomeArquivo: 'ontem.pdf' }]));
+    api.obterImportacao.mockResolvedValue(cancelada());
+    montar();
+    expect(await screen.findByText(/Envio cancelado/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Cancelar o envio/ })).not.toBeInTheDocument();
   });
 });
 

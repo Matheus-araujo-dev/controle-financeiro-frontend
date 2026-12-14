@@ -55,7 +55,7 @@ export function ImportarFaturaDropzone({
     [navigate]
   );
 
-  const { fila, adicionar, retomar, remover, reenviar } = useImportarFatura({
+  const { fila, adicionar, retomar, cancelar, remover, reenviar } = useImportarFatura({
     faturaId,
     cartaoId,
     intervaloMs,
@@ -210,6 +210,7 @@ export function ImportarFaturaDropzone({
               key={item.chave}
               item={item}
               onRetomar={(chave, dados) => void retomar(chave, dados)}
+              onCancelar={(chave) => void cancelar(chave)}
               onRemover={remover}
               onReenviar={reenviar}
               onRevisar={(importacao) => {

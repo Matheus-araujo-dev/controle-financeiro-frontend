@@ -6,7 +6,7 @@ import { PageState } from '../../components/states/PageState';
 import { apiKeysApi } from '../../services/http/api-keys-api';
 import { notify } from '../../store/notification-store';
 import { getApiErrorMessage } from '../../services/http/api-error';
-import type { ApiKey, ApiKeyCriada } from '../../types/api-keys';
+import type { ApiKey, ApiKeyCriada, ApiKeyEscopo, ApiKeyEscopoCriacao } from '../../types/api-keys';
 import { addDaysIso, formatDateBR, todayIso } from '../../shared/date';
 
 function formatarData(iso: string | null): string {
@@ -33,10 +33,28 @@ function fimDoDiaBrasiliaUtc(dia: string) {
   return new Date(`${dia}T23:59:59-03:00`).toISOString();
 }
 
+const ESCOPOS: Array<{ value: ApiKeyEscopoCriacao; label: string; descricao: string }> = [
+  { value: 'Leitura', label: 'Leitura', descricao: 'Só consulta dados. Qualquer tentativa de criar, alterar ou excluir é recusada.' },
+  { value: 'Escrita', label: 'Escrita', descricao: 'Consulta e altera dados do espaço, como um agente que lança contas.' },
+  { value: 'Worker', label: 'Worker', descricao: 'Só processa a fila do assistente (Muse). Não acessa o restante da API.' }
+];
+
+const ESCOPO_ROTULO: Record<ApiKeyEscopo, string> = {
+  Leitura: 'Leitura',
+  Escrita: 'Escrita',
+  Worker: 'Worker',
+  Legado: 'Legado'
+};
+
+function rotuloEscopo(escopo: string | null | undefined) {
+  return ESCOPO_ROTULO[(escopo ?? 'Legado') as ApiKeyEscopo] ?? String(escopo);
+}
+
 export function ApiKeysPage() {
   const qc = useQueryClient();
   const [nome, setNome] = useState('');
   const [expiracao, setExpiracao] = useState('');
+  const [escopo, setEscopo] = useState<ApiKeyEscopoCriacao>('Escrita');
   const [confirmarCriacao, setConfirmarCriacao] = useState(false);
   const [erroExpiracao, setErroExpiracao] = useState<string | null>(null);
   const [criando, setCriando] = useState(false);
@@ -66,12 +84,14 @@ export function ApiKeysPage() {
     try {
       const criada = await apiKeysApi.criar({
         nome: nomeNormalizado,
+        escopo,
         ...(expiracao ? { expiraEmUtc: fimDoDiaBrasiliaUtc(expiracao) } : {})
       });
       setChaveCriada(criada);
       setCopiado(false);
       setNome('');
       setExpiracao('');
+      setEscopo('Escrita');
       setConfirmarCriacao(false);
       // Não invalida a lista enquanto a chave criada está na tela: o refetch
       // imediato pode bater no rate limit (429) e esconder a caixa com a
@@ -83,6 +103,7 @@ export function ApiKeysPage() {
         keyPrefix: criada.keyPrefix,
         familiaId: criada.familiaId,
         papel: criada.papel,
+        escopo: criada.escopo ?? escopo,
         ativo: true,
         expiraEmUtc: criada.expiraEmUtc,
         ultimoUsoEmUtc: null,
@@ -157,7 +178,8 @@ export function ApiKeysPage() {
       <div>
         <p className="max-w-2xl text-sm text-on-surface-variant">
           Chaves de API permitem que agentes e automações operem o sistema em nome do seu espaço.
-          Somente administradores do espaço podem criar, listar e revogar chaves.
+          Somente administradores do espaço podem criar, listar e revogar chaves. Uma chave usada fora do
+          seu escopo recebe a resposta 403 (sem permissão).
         </p>
       </div>
 
@@ -235,6 +257,32 @@ export function ApiKeysPage() {
               <p role="alert" className="mt-1 text-xs text-error">{erroExpiracao}</p>
             ) : null}
           </div>
+          <fieldset>
+            <legend className="mb-1 block text-sm font-medium text-on-surface">O que a chave pode fazer</legend>
+            <div className="grid gap-2 md:grid-cols-3">
+              {ESCOPOS.map((opcao) => (
+                <label
+                  key={opcao.value}
+                  className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition-colors ${
+                    escopo === opcao.value ? 'border-primary bg-primary/10' : 'border-outline/20 bg-surface-container hover:border-outline/40'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="api-key-escopo"
+                    value={opcao.value}
+                    checked={escopo === opcao.value}
+                    onChange={() => setEscopo(opcao.value)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+                  />
+                  <span>
+                    <span className="block font-semibold text-on-surface">{opcao.label}</span>
+                    <span className="block text-xs text-on-surface-variant">{opcao.descricao}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <Button type="submit" disabled={!nome.trim()}>
             Criar chave
           </Button>
@@ -243,8 +291,8 @@ export function ApiKeysPage() {
         {confirmarCriacao ? (
           <div className="mt-4 rounded-xl border border-outline/20 bg-surface-container p-4" data-testid="confirmar-criacao">
             <p className="text-sm text-on-surface">
-              Criar a chave <strong>{nome.trim()}</strong>, que {validadeDescricao}? Ela terá acesso de
-              agente ao seu espaço.
+              Criar a chave <strong>{nome.trim()}</strong>, com escopo de{' '}
+              <strong>{rotuloEscopo(escopo).toLowerCase()}</strong>, que {validadeDescricao}?
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button type="button" loading={criando} onClick={() => void confirmarCriarChave()}>
@@ -292,7 +340,17 @@ export function ApiKeysPage() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="font-medium text-on-surface">{chave.nome}</p>
+                    <p className="flex flex-wrap items-center gap-2 font-medium text-on-surface">
+                      {chave.nome}
+                      <span
+                        data-testid={`api-key-escopo-${chave.id}`}
+                        className={`rounded px-2 py-0.5 text-xs font-medium ${
+                          (chave.escopo ?? 'Legado') === 'Legado' ? 'bg-warning/15 text-warning' : 'bg-on-surface/10 text-on-surface-variant'
+                        }`}
+                      >
+                        {rotuloEscopo(chave.escopo)}
+                      </span>
+                    </p>
                     <p className="text-xs text-on-surface-variant">
                       Prefixo: <code>{chave.keyPrefix}</code> · Papel: {chave.papel} · Criada em{' '}
                       {formatarData(chave.criadoEmUtc)}
@@ -301,6 +359,12 @@ export function ApiKeysPage() {
                       Expira em: {chave.expiraEmUtc ? formatarData(chave.expiraEmUtc) : 'Sem expiração'} · Último
                       uso: {formatarData(chave.ultimoUsoEmUtc)}
                     </p>
+                    {(chave.escopo ?? 'Legado') === 'Legado' && chave.ativo ? (
+                      <p className="mt-1 text-xs text-on-surface-variant">
+                        Chave antiga, criada antes dos escopos: funciona como antes, com acesso de escrita. Para limitar o
+                        acesso, crie uma chave nova com o escopo certo e revogue esta.
+                      </p>
+                    ) : null}
                   </div>
                   <span
                     className={`rounded px-2 py-0.5 text-xs font-medium ${

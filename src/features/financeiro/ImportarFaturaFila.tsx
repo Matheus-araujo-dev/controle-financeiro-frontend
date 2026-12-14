@@ -4,7 +4,7 @@ import { formatDateBR } from '../../shared/date';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { pluralize } from '../../shared/format';
 import type { EtapaImportacaoFatura, ImportacaoFatura, RetomarImportacaoFatura } from '../../types/conciliacao-fatura';
-import { descreverCartao, type ItemFilaImportacao } from './useImportarFatura';
+import { descreverCartao, foiCancelada, type ItemFilaImportacao } from './useImportarFatura';
 
 const ETAPAS: { etapa: EtapaImportacaoFatura; rotulo: string; andamento: string }[] = [
   { etapa: 'fila', rotulo: 'Na fila', andamento: 'Aguardando a vez na fila…' },
@@ -163,19 +163,26 @@ function ResumoConcluida({ importacao }: { importacao: ImportacaoFatura }) {
 type Props = {
   item: ItemFilaImportacao;
   onRetomar: (chave: string, dados: RetomarImportacaoFatura) => void;
+  /** Cancela no servidor um envio que ainda não terminou. */
+  onCancelar: (chave: string) => void;
   onRemover: (chave: string) => void;
   onReenviar: (chave: string) => void;
   onRevisar: (importacao: ImportacaoFatura) => void;
 };
 
 /** Um arquivo da fila de importação: progresso por etapa, pedidos de cartão/senha, falha e conclusão. */
-export function ImportarFaturaFilaItem({ item, onRetomar, onRemover, onReenviar, onRevisar }: Props) {
+export function ImportarFaturaFilaItem({ item, onRetomar, onCancelar, onRemover, onReenviar, onRevisar }: Props) {
   const importacao = item.importacao;
-  const status = item.fase === 'erro' ? 'erroEnvio' : item.fase !== 'acompanhando' || !importacao ? item.fase : importacao.status;
+  const statusServidor = item.fase === 'erro' ? 'erroEnvio' : item.fase !== 'acompanhando' || !importacao ? item.fase : importacao.status;
+  // Cancelado pelo usuário chega como `falhou` com um código próprio: não é um erro a corrigir.
+  const cancelada = statusServidor === 'falhou' && foiCancelada(importacao);
+  const status = cancelada ? 'cancelada' : statusServidor;
+  const ocupado = !!item.retomando || !!item.cancelando;
+  const podeCancelar = !!item.id && (status === 'processando' || status === 'aguardandoCartao' || status === 'aguardandoSenha');
   const falhou = status === 'erroEnvio' || status === 'falhou';
   const emAndamento = status === 'naFila' || status === 'enviando' || status === 'acompanhando' || status === 'processando';
   const mensagemFalha = status === 'falhou' ? importacao?.erro?.mensagem || 'Não foi possível processar este arquivo.' : item.erro;
-  const icone = falhou ? 'error' : status === 'concluida' ? 'check_circle' : status === 'aguardandoSenha' ? 'lock' : status === 'aguardandoCartao' ? 'credit_card' : 'description';
+  const icone = cancelada ? 'cancel' : falhou ? 'error' : status === 'concluida' ? 'check_circle' : status === 'aguardandoSenha' ? 'lock' : status === 'aguardandoCartao' ? 'credit_card' : 'description';
 
   return (
     <li
@@ -215,13 +222,13 @@ export function ImportarFaturaFilaItem({ item, onRetomar, onRemover, onReenviar,
           )}
 
           {status === 'aguardandoCartao' && importacao && (
-            <EscolherCartao importacao={importacao} ocupado={!!item.retomando} onEscolher={(cartaoId) => onRetomar(item.chave, { cartaoId })} />
+            <EscolherCartao importacao={importacao} ocupado={ocupado} onEscolher={(cartaoId) => onRetomar(item.chave, { cartaoId })} />
           )}
           {status === 'aguardandoSenha' && importacao && (
             <PedirSenha
               key={item.tentativas}
               importacao={importacao}
-              ocupado={!!item.retomando}
+              ocupado={ocupado}
               onEnviar={(senha) => onRetomar(item.chave, { senha })}
             />
           )}
@@ -237,6 +244,12 @@ export function ImportarFaturaFilaItem({ item, onRetomar, onRemover, onReenviar,
             </p>
           )}
 
+          {cancelada && (
+            <p role="status" className="text-sm text-on-surface-variant">
+              Envio cancelado. Nada foi lançado a partir deste arquivo.
+            </p>
+          )}
+
           {status === 'concluida' && importacao && <ResumoConcluida importacao={importacao} />}
 
           <div className="flex flex-wrap gap-2">
@@ -245,12 +258,24 @@ export function ImportarFaturaFilaItem({ item, onRetomar, onRemover, onReenviar,
                 Revisar agora
               </Button>
             )}
-            {falhou && item.arquivo && (
+            {(falhou || cancelada) && item.arquivo && (
               <Button size="sm" variant="secondary" onClick={() => onReenviar(item.chave)}>
                 Enviar de novo
               </Button>
             )}
-            {(falhou || status === 'concluida' || status === 'aguardandoCartao' || status === 'aguardandoSenha') && (
+            {podeCancelar && (
+              <Button
+                size="sm"
+                variant="ghost"
+                loading={!!item.cancelando}
+                disabled={ocupado}
+                onClick={() => onCancelar(item.chave)}
+                aria-label={`Cancelar o envio de ${item.nomeArquivo}`}
+              >
+                Cancelar envio
+              </Button>
+            )}
+            {(falhou || cancelada || status === 'concluida') && (
               <Button size="sm" variant="ghost" onClick={() => onRemover(item.chave)} aria-label={`Tirar ${item.nomeArquivo} da lista`}>
                 {status === 'concluida' ? 'Depois' : 'Remover'}
               </Button>

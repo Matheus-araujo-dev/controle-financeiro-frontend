@@ -56,6 +56,12 @@ export const conciliacaoFaturaApi = {
     (await apiClient.get<ImportacaoFatura>(`/faturas/importacoes/${id}`, { _silentError: true })).data,
   retomar: async (id: string, request: RetomarImportacaoFatura) =>
     (await apiClient.post<ImportacaoFatura>(`/faturas/importacoes/${id}/retomar`, request, { _silentError: true })).data,
+  /**
+   * Cancela um envio que ainda não terminou. O servidor devolve o envio como `falhou` com
+   * `erro.codigo = IMPORTACAO_CANCELADA`; `422` quando ele já terminou por conta própria.
+   */
+  cancelarImportacao: async (id: string) =>
+    (await apiClient.post<ImportacaoFatura>(`/faturas/importacoes/${id}/cancelar`, undefined, { _silentError: true })).data,
 
   // ── Revisão ──
   listar: async (faturaId: string) => (await apiClient.get<RevisaoFaturaResumo[]>(`/faturas/${faturaId}/conciliacoes`)).data,

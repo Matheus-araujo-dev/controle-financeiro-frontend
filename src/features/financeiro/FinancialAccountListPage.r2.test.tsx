@@ -167,26 +167,40 @@ describe('FinancialAccountListPage — rodada 2', () => {
     expect(saved[0].filters).not.toHaveProperty('dataFinal');
   }, 30000);
 
-  it('compra no cartão não oferece "Liquidar": aponta para a fatura (regra nova do backend)', async () => {
+  it('compra no cartão aponta para a fatura dela; a conta da fatura e contas com forma de cartão sem cartão continuam liquidáveis', async () => {
     const config = buildConfig(vi.fn().mockResolvedValue({
       ...listResponse,
       items: [
-        { ...baseItem, id: '1', descricao: 'Mercado no cartão', formaPagamentoId: 'fp-cartao' },
-        { ...baseItem, id: '2', descricao: 'Aluguel no pix', formaPagamentoId: 'fp1' }
+        { ...baseItem, id: '1', descricao: 'Mercado no cartão', formaPagamentoId: 'fp-cartao', cartaoId: 'c1', faturaCartaoId: 'fat-7', ehContaDaFatura: false },
+        { ...baseItem, id: '2', descricao: 'Fatura do cartão', formaPagamentoId: 'fp-cartao', cartaoId: null, faturaCartaoId: 'fat-7', ehContaDaFatura: true },
+        { ...baseItem, id: '3', descricao: 'Aluguel no pix', formaPagamentoId: 'fp1', cartaoId: null, faturaCartaoId: null, ehContaDaFatura: false }
       ],
-      totalItems: 2
+      totalItems: 3
     }));
     config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
       { label: 'Pix', value: 'fp1', ehCartao: false, baixarAutomaticamente: false },
       { label: 'Crédito', value: 'fp-cartao', ehCartao: true, baixarAutomaticamente: false }
     ]);
-    renderPage(config);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/contas-pagar']}>
+          <Routes>
+            <Route path="/contas-pagar" element={<FinancialAccountListPage config={config} />} />
+            <Route path="/faturas/:id" element={<p>tela da fatura</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
     await screen.findAllByText('Mercado no cartão');
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Compra no cartão: pague pela fatura' }).length).toBeGreaterThan(0));
-    // Só a conta paga por pix mantém a ação de liquidar (uma por linha; a lista pode renderizar tabela e cartões).
-    const liquidar = screen.getAllByRole('button', { name: 'Liquidar' });
-    const pelaFatura = screen.getAllByRole('button', { name: 'Compra no cartão: pague pela fatura' });
-    expect(liquidar.length).toBe(pelaFatura.length);
+
+    // A regra vem de `cartaoId`/`ehContaDaFatura`, não da forma de pagamento: só a compra perde o "Liquidar".
+    expect(screen.getAllByRole('button', { name: 'Liquidar' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Compra no cartão: pague pela fatura' })).toHaveLength(1);
+    expect(screen.getByText('Fatura')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Selecionar Mercado no cartão' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Compra no cartão: pague pela fatura' }));
+    expect(await screen.findByText('tela da fatura')).toBeInTheDocument();
   }, 30000);
 
   it('S11: "Duplicar" pede o lançamento rápido com os dados da linha, sem abrir o detalhe', async () => {
