@@ -77,7 +77,9 @@ describe('WhatsappVinculoPage', () => {
       vi.mocked(agenteApi.registrarWhatsapp).mockResolvedValue(pendente);
       renderPage();
 
-      await userEvent.type(await screen.findByPlaceholderText(TELEFONE), TELEFONE);
+      const campo = await screen.findByPlaceholderText('+55 (31) 99999-8888');
+      await userEvent.type(campo, TELEFONE);
+      expect(campo).toHaveValue('+55 (31) 99999-8888');
       await userEvent.click(screen.getByRole('button', { name: /Vincular WhatsApp/i }));
 
       expect(await screen.findByText('Aguardando confirmação')).toBeInTheDocument();
@@ -85,6 +87,8 @@ describe('WhatsappVinculoPage', () => {
       expect(notify).toHaveBeenCalledWith('success', expect.stringMatching(/Enviamos um código/i));
       expect(notify).not.toHaveBeenCalledWith('success', 'WhatsApp vinculado com sucesso.');
       expect(screen.queryByText(/Vinculado em/)).not.toBeInTheDocument();
+      // S30: o reenvio fica em contagem regressiva logo depois de um código enviado.
+      expect(screen.getByRole('button', { name: /Reenviar em \d+ s/ })).toBeDisabled();
     });
 
     it('enquanto a verificação está pendente mostra a instrução, a validade e o reenvio', async () => {

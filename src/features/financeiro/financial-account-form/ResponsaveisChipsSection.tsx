@@ -66,6 +66,16 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
     setValue('responsaveisValores', novosValores, { shouldValidate: false });
   }
 
+  // S21: a divisão pode ser informada em percentual; o que vale (e é enviado) continua sendo o valor.
+  const [modoEscolhido, setModo] = useState<'valor' | 'percentual'>('valor');
+  const modo = valorLiquido > 0 ? modoEscolhido : 'valor';
+  const percentualDe = (valor: number) => (valorLiquido > 0 ? Math.round((valor / valorLiquido) * 1000) / 10 : 0);
+
+  function handlePercentualChange(index: number, percentual: number) {
+    const limitado = Math.min(100, Math.max(0, percentual));
+    handleValorChange(index, Math.round(toCentavos(valorLiquido) * (limitado / 100)) / 100);
+  }
+
   function handleDividirIgualmente() {
     setTravados(new Set());
     setValue('responsaveisValores', [], { shouldValidate: false });
@@ -138,6 +148,26 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
       {/* Chips + valores por membro */}
       {allSelected.length > 0 && (
         <div className="space-y-1.5">
+          {count > 1 && valorLiquido > 0 && (
+            <div className="flex items-center justify-between gap-2 px-1">
+              <span className="text-[11px] text-on-surface-variant">Dividir por</span>
+              <div role="group" aria-label="Como informar a divisão" className="inline-flex overflow-hidden rounded-lg ring-1 ring-on-surface/10">
+                {(['valor', 'percentual'] as const).map((opcao) => (
+                  <button
+                    key={opcao}
+                    type="button"
+                    aria-pressed={modo === opcao}
+                    onClick={() => setModo(opcao)}
+                    className={`tap-44 min-w-11 px-3 py-1 text-[11px] font-semibold transition-colors ${
+                      modo === opcao ? 'bg-primary/20 text-primary' : 'text-on-surface-variant hover:bg-on-surface/5'
+                    }`}
+                  >
+                    {opcao === 'valor' ? 'Valor (R$)' : 'Percentual (%)'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {allSelected.map((chip, i) => (
             <div
               key={chip.id}
@@ -145,7 +175,19 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
             >
               <span className="flex-1 truncate text-xs font-medium text-on-surface">{chip.label}</span>
 
-              {count > 1 && (
+              {count > 1 && modo === 'percentual' && (
+                <PercentualInput
+                  label={`Percentual de ${chip.label}`}
+                  value={percentualDe(getValorForIndex(i))}
+                  disabled={!canEdit}
+                  onCommit={(v) => handlePercentualChange(i, v)}
+                />
+              )}
+              {count > 1 && modo === 'percentual' && (
+                <span className="w-20 shrink-0 text-right text-[11px] text-on-surface-variant">{formatCurrencyBRL(getValorForIndex(i))}</span>
+              )}
+
+              {count > 1 && modo === 'valor' && (
                 <CurrencyInput
                   aria-label={`Valor de ${chip.label}`}
                   value={getValorForIndex(i)}
@@ -211,6 +253,40 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
 }
 
 const EMPTY_LOCKS: ReadonlySet<string> = new Set();
+
+const formatarPercentual = (valor: number) => String(valor).replace('.', ',');
+
+/** Campo de percentual com rascunho próprio: só aplica ao sair do campo ou no Enter. */
+function PercentualInput({ label, value, disabled, onCommit }: { label: string; value: number; disabled: boolean; onCommit: (value: number) => void }) {
+  const [rascunho, setRascunho] = useState<string | null>(null);
+  function aplicar() {
+    if (rascunho === null) return;
+    const numero = Number(rascunho.replace(',', '.'));
+    setRascunho(null);
+    if (rascunho.trim() !== '' && Number.isFinite(numero) && numero !== value) onCommit(numero);
+  }
+  return (
+    <span className="flex shrink-0 items-center gap-1 text-xs text-on-surface-variant">
+      <input
+        type="text"
+        inputMode="decimal"
+        aria-label={label}
+        disabled={disabled}
+        value={rascunho ?? formatarPercentual(value)}
+        onFocus={(event) => event.target.select()}
+        onChange={(event) => setRascunho(event.target.value.replace(/[^\d.,]/g, '').slice(0, 5))}
+        onBlur={aplicar}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          aplicar();
+        }}
+        className="w-14 min-w-0 rounded-xl bg-surface-container px-2 py-1 text-right text-xs font-medium text-on-surface outline-none ring-1 ring-on-surface/5 transition-all focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60"
+      />
+      %
+    </span>
+  );
+}
 
 function buildChipList(
   primary: string,
