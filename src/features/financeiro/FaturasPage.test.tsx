@@ -2,7 +2,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { FaturasPage } from './FaturasPage';
 
 function createTestQueryClient() {
@@ -541,5 +541,53 @@ describe('FaturasPage', () => {
         })
       )
     );
+  });
+
+  it('abre os detalhes ao clicar na linha da fatura, sem botão de olhinho', async () => {
+    vi.mocked(financeiroApi.faturas.listar).mockResolvedValue({
+      items: [
+        {
+          id: 'f1',
+          cartaoId: 'c1',
+          cartaoNome: 'Visa Corporate',
+          competencia: '2026-04',
+          dataFechamento: '2026-04-10',
+          dataVencimento: '2026-04-20',
+          valorTotal: 150,
+          dataPagamento: null,
+          statusCodigo: 'ABERTA',
+          statusNome: 'Aberta',
+          quantidadeItens: 2
+        }
+      ],
+      page: 1,
+      pageSize: 20,
+      totalItems: 1,
+      totalPages: 1,
+      summary: {
+        totalRegistros: 1,
+        valorTotal: 150,
+        porCartao: [{ chave: 'c1', label: 'Visa Corporate', quantidadeFaturas: 1, valorTotal: 150 }],
+        porCompetencia: [{ chave: '2026-04', label: '2026-04', quantidadeFaturas: 1, valorTotal: 150 }]
+      }
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/faturas']}>
+        <Routes>
+          <Route path="/faturas" element={<FaturasPage />} />
+          <Route path="/faturas/:id" element={<div>Detalhes da fatura</div>} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: TestWrapper }
+    );
+
+    const cartao = await screen.findByText(/Visa Corporate/);
+    expect(screen.queryByRole('button', { name: /detalhar/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /detalhar/i })).not.toBeInTheDocument();
+
+    await userEvent.click(cartao);
+
+    expect(await screen.findByText('Detalhes da fatura')).toBeInTheDocument();
   });
 });
