@@ -271,4 +271,68 @@ describe('R2-FE-49', () => {
     fireEvent.change(screen.getByLabelText('Data'), { target: { value: '01/01/0026' } });
     expect(onChange).not.toHaveBeenCalled();
   });
+
+  describe('navegação por teclado na grade (R2-FE-49)', () => {
+    const foco = () => document.activeElement?.getAttribute('aria-label');
+
+    it('seta para baixo leva o foco ao dia selecionado e as setas percorrem os dias', async () => {
+      const onChange = vi.fn();
+      render(<DateInput aria-label="Data" value="2026-05-13" onChange={onChange} />);
+      const input = screen.getByLabelText('Data');
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}');
+      await waitFor(() => expect(foco()).toBe('2026-05-13'));
+      await userEvent.keyboard('{ArrowRight}');
+      expect(foco()).toBe('2026-05-14');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(foco()).toBe('2026-05-21');
+      await userEvent.keyboard('{ArrowLeft}{ArrowUp}');
+      expect(foco()).toBe('2026-05-13');
+      await userEvent.keyboard('{Home}');
+      expect(foco()).toBe('2026-05-10');
+      await userEvent.keyboard('{End}');
+      expect(foco()).toBe('2026-05-16');
+      await userEvent.keyboard('{Enter}');
+      expect(onChange).toHaveBeenCalledWith('2026-05-16');
+    });
+
+    it('atravessa o mês com as setas e com PageUp/PageDown', async () => {
+      render(<DateInput aria-label="Data" value="2026-05-31" onChange={vi.fn()} />);
+      await userEvent.click(screen.getByLabelText('Data'));
+      await userEvent.keyboard('{ArrowDown}');
+      await waitFor(() => expect(foco()).toBe('2026-05-31'));
+      await userEvent.keyboard('{ArrowRight}');
+      await waitFor(() => expect(foco()).toBe('2026-06-01'));
+      expect(screen.getByText(/junho de 2026/i)).toBeInTheDocument();
+      await userEvent.keyboard('{PageUp}');
+      await waitFor(() => expect(foco()).toBe('2026-05-01'));
+      await userEvent.keyboard('{End}{End}{ArrowRight}{PageDown}');
+      await waitFor(() => expect(screen.getByText(/junho de 2026/i)).toBeInTheDocument());
+    });
+
+    it('PageDown em dia 31 cai no último dia do mês seguinte e respeita min/max', async () => {
+      render(<DateInput aria-label="Data" value="2026-01-31" min="2026-01-30" max="2026-02-28" onChange={vi.fn()} />);
+      await userEvent.click(screen.getByLabelText('Data'));
+      await userEvent.keyboard('{ArrowDown}');
+      await waitFor(() => expect(foco()).toBe('2026-01-31'));
+      await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+      expect(foco()).toBe('2026-01-30');
+      await userEvent.keyboard('{ArrowRight}{PageDown}');
+      await waitFor(() => expect(foco()).toBe('2026-02-28'));
+      await userEvent.keyboard('{ArrowRight}');
+      expect(foco()).toBe('2026-02-28');
+    });
+
+    it('sem valor começa em hoje; Esc na grade fecha e devolve o foco ao campo', async () => {
+      render(<DateInput aria-label="Data" value="" onChange={vi.fn()} />);
+      const input = screen.getByLabelText('Data');
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}');
+      await waitFor(() => expect(foco()).toBe(todayIso()));
+      expect(document.activeElement).toHaveAttribute('aria-current', 'date');
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByLabelText('Mês anterior')).not.toBeInTheDocument();
+      expect(input).toHaveFocus();
+    });
+  });
 });

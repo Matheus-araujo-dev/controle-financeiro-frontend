@@ -219,6 +219,66 @@ export function DateInput({
     inputRef.current?.focus();
   }
 
+  // Dia que deve receber o foco depois que a grade for redesenhada (navegação por setas).
+  const pendingFocusIso = useRef<string | null>(null);
+  useEffect(() => {
+    const iso = pendingFocusIso.current;
+    if (!iso || !open) return;
+    pendingFocusIso.current = null;
+    popupRef.current?.querySelector<HTMLButtonElement>(`button[data-day="${iso}"]`)?.focus();
+  });
+
+  function focusDay(iso: string) {
+    const [year, month] = iso.split('-').map(Number);
+    pendingFocusIso.current = iso;
+    if (year !== viewYear || month !== viewMonth) {
+      setViewYear(year);
+      setViewMonth(month);
+    } else {
+      const botao = popupRef.current?.querySelector<HTMLButtonElement>(`button[data-day="${iso}"]`);
+      if (botao) {
+        pendingFocusIso.current = null;
+        botao.focus();
+      }
+    }
+  }
+
+  /** Setas, Home/End e PageUp/PageDown percorrem os dias; Esc devolve o foco ao campo (R2-FE-49). */
+  function handleGridKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const origem = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-day]')?.dataset.day;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.nativeEvent.stopImmediatePropagation();
+      close();
+      suppressNextOpen.current = true;
+      inputRef.current?.focus();
+      return;
+    }
+    if (!origem) return;
+    const [year, month, day] = origem.split('-').map(Number);
+    const alvo = new Date(year, month - 1, day);
+    switch (event.key) {
+      case 'ArrowLeft': alvo.setDate(day - 1); break;
+      case 'ArrowRight': alvo.setDate(day + 1); break;
+      case 'ArrowUp': alvo.setDate(day - 7); break;
+      case 'ArrowDown': alvo.setDate(day + 7); break;
+      case 'Home': alvo.setDate(day - alvo.getDay()); break;
+      case 'End': alvo.setDate(day + (6 - alvo.getDay())); break;
+      case 'PageUp':
+      case 'PageDown': {
+        const delta = event.key === 'PageUp' ? -1 : 1;
+        const ultimoDia = new Date(year, month - 1 + delta + 1, 0).getDate();
+        alvo.setFullYear(year, month - 1 + delta, Math.min(day, ultimoDia));
+        break;
+      }
+      default: return;
+    }
+    event.preventDefault();
+    const iso = `${alvo.getFullYear()}-${String(alvo.getMonth() + 1).padStart(2, '0')}-${String(alvo.getDate()).padStart(2, '0')}`;
+    if (alvo.getFullYear() < 1900 || (min && iso < min) || (max && iso > max)) return;
+    focusDay(iso);
+  }
+
   function selectMonth(year: number, month: number) {
     const iso = `${year}-${String(month).padStart(2, '0')}`;
     onChange?.(iso);
@@ -227,9 +287,15 @@ export function DateInput({
     inputRef.current?.focus();
   }
 
+  const hoje = todayIso();
   const popup = open && !disabled ? (
     <div
       ref={popupRef}
+      // Sair do calendário com Tab fecha o popup, como já acontece ao sair do campo.
+      onBlur={(event) => {
+        const next = event.relatedTarget as Node | null;
+        if (next && !popupRef.current?.contains(next) && !rootRef.current?.contains(next)) setOpen(false);
+      }}
       style={popupStyle}
       className={`z-[9999] overflow-hidden rounded-xl border border-on-surface/10 bg-surface-container-high shadow-2xl ${
         mode === 'month' ? 'min-w-[280px]' : ''
@@ -275,7 +341,7 @@ export function DateInput({
             ))}
           </div>
 
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-7 gap-1" role="group" aria-label="Dias do mês" onKeyDown={handleGridKeyDown}>
             {monthCells.map((cell, index) => {
               const isSelected =
                 cell.inMonth &&
@@ -292,6 +358,8 @@ export function DateInput({
                   key={`${cell.day}-${index}`}
                   type="button"
                   aria-label={cellIso}
+                  data-day={cell.inMonth ? cellIso : undefined}
+                  aria-current={cellIso === hoje ? 'date' : undefined}
                   disabled={outOfRange}
                   onMouseDown={(e) => e.preventDefault()}
                   className={`h-8 rounded-lg disabled:cursor-not-allowed disabled:opacity-30 text-sm font-semibold transition-colors ${
@@ -431,6 +499,17 @@ export function DateInput({
       e.preventDefault(); // Evita submit do formulário pai ao confirmar data por teclado
       const iso = typedWithinRange(parseMaskedToIso(typed ?? '', mode));
       if (iso) { onChange?.(iso); setTyped(null); setOpen(false); }
+    }
+    if (e.key === 'ArrowDown' && mode === 'date' && !disabled) {
+      // Seta para baixo leva o foco para a grade: dia selecionado, hoje ou o primeiro dia à vista.
+      e.preventDefault();
+      const prefixo = `${viewYear}-${String(viewMonth).padStart(2, '0')}-`;
+      const valor = selectedDate ? value : undefined;
+      const inicial = open
+        ? [valor, todayIso()].find((iso) => iso?.startsWith(prefixo)) ?? `${prefixo}01`
+        : valor || todayIso();
+      if (!open) setOpen(true);
+      focusDay(inicial);
     }
     if (e.key === 'Escape') {
       if (open) {
