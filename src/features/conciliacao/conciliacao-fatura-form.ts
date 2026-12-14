@@ -6,6 +6,9 @@ const rateioSchema = z.object({ contaGerencialId: z.string(), valor: z.number().
 const rascunhoSchema = z.object({
   vinculo: z.string().optional(), selecionado: z.boolean().optional(), usarValor: z.boolean().optional(),
   aceitarParcela: z.boolean().optional(),
+  // O pagador foi preenchido automaticamente (memória, membro padrão da conta, sugestão ou padrão do
+  // cartão) e não escolhido pela pessoa: trocar a conta gerencial pode substituí-lo.
+  pagadorAutomatico: z.boolean().optional(),
   descricao: z.string(), recebedorId: z.string(), pagadorId: z.string(), formaPagamentoId: z.string(),
   pagadoresAdicionaisIds: z.array(z.string()), pagadoresValores: z.array(z.number()),
   rateios: z.array(rateioSchema), observacao: z.string(), aprender: z.boolean(), camposParaAprender: z.array(z.string()),
@@ -34,9 +37,14 @@ export function applySmartFill(
   itens: ItemFaturaConciliacao[], despesas?: Array<{ value: string; responsavelPadraoId?: string | null }>
 ): Record<string, RascunhoLancamento> {
   let next = rows;
-  if (patch.rateios?.length === 1 && !next[itemId].pagadorId && despesas) {
-    const mId = despesas.find(d => d.value === patch.rateios![0].contaGerencialId)?.responsavelPadraoId;
-    if (mId) next = { ...next, [itemId]: { ...next[itemId], pagadorId: mId } };
+  if ('pagadorId' in patch) {
+    // Pagador escolhido pela pessoa: não é mais substituído ao trocar a conta.
+    if (next[itemId]?.pagadorAutomatico) next = { ...next, [itemId]: { ...next[itemId], pagadorAutomatico: false } };
+  } else if (patch.rateios && next[itemId]) {
+    const membro = membroPadraoComum(patch.rateios, despesas);
+    const linha = next[itemId];
+    if (membro && (!linha.pagadorId || linha.pagadorAutomatico) && linha.pagadorId !== membro)
+      next = { ...next, [itemId]: { ...linha, pagadorId: membro, pagadorAutomatico: true } };
   }
   const propagaveis = ['pagadorId', 'recebedorId', 'rateios', 'gerarReembolso', 'pagadoresAdicionaisIds'];
   if (!propagaveis.some(c => c in patch)) return next;
@@ -50,14 +58,12 @@ export function applySmartFill(
     const sr = next[sib.id];
     if (!sr) continue;
     const sp: Partial<RascunhoLancamento> = {};
-    if (patch.pagadorId && !sr.pagadorId) sp.pagadorId = patch.pagadorId;
+    if (patch.pagadorId && !sr.pagadorId) { sp.pagadorId = patch.pagadorId; sp.pagadorAutomatico = true; }
     if (patch.recebedorId && !sr.recebedorId) sp.recebedorId = patch.recebedorId;
     if (patch.rateios && sr.rateios.every(r => !r.contaGerencialId)) {
       sp.rateios = ratearValor(sib.valor, patch.rateios.map(r => ({ contaGerencialId: r.contaGerencialId, proporcao: r.valor })));
-      if (patch.rateios.length === 1 && !sr.pagadorId && !sp.pagadorId && despesas) {
-        const mId = despesas.find(d => d.value === patch.rateios![0].contaGerencialId)?.responsavelPadraoId;
-        if (mId) sp.pagadorId = mId;
-      }
+      const membro = membroPadraoComum(patch.rateios, despesas);
+      if (membro && (!sr.pagadorId || sr.pagadorAutomatico) && !sp.pagadorId) { sp.pagadorId = membro; sp.pagadorAutomatico = true; }
     }
     if (patch.pagadoresAdicionaisIds?.length && !sr.pagadoresAdicionaisIds.length)
       sp.pagadoresAdicionaisIds = [...patch.pagadoresAdicionaisIds];
@@ -66,6 +72,20 @@ export function applySmartFill(
     if (Object.keys(sp).length) next = { ...next, [sib.id]: { ...sr, ...sp } };
   }
   return next;
+}
+
+type DespesaComMembro = { value: string; responsavelPadraoId?: string | null };
+
+/**
+ * Membro padrão das contas gerenciais preenchidas: com uma conta, o dela; dividido em várias, só quando
+ * todas as partes têm o mesmo membro padrão. Partes ainda sem conta não contam.
+ */
+export function membroPadraoComum(rateios: Array<{ contaGerencialId: string }>, despesas?: DespesaComMembro[]): string | null {
+  const contas = rateios.map(r => r.contaGerencialId).filter(Boolean);
+  if (!contas.length || !despesas) return null;
+  const membros = new Set(contas.map(id => despesas.find(d => d.value === id)?.responsavelPadraoId ?? ''));
+  const [membro] = [...membros];
+  return membros.size === 1 && membro ? membro : null;
 }
 
 export function ratearValor(valor: number, parcelas: { contaGerencialId: string; proporcao: number }[]) {
@@ -82,8 +102,9 @@ export function ratearValor(valor: number, parcelas: { contaGerencialId: string;
 /**
  * Rascunho inicial de um item. Ordem de preenchimento (contrato da revisão): o que o usuário já
  * salvou (`rascunho`) → memória/histórico (`preferencias`) → sugestão automática (`sugestao`,
- * só nos campos ainda vazios) → pagador padrão do cartão (ou, sem ele, membro padrão da conta
- * gerencial preenchida) para o pagador que continuar vazio.
+ * só nos campos ainda vazios). O pagador segue a ordem: memória → membro padrão da conta gerencial →
+ * histórico/sugestão → padrão do cartão (ou único pagador), vinda pronta do servidor em
+ * `pagadorSugeridoId`.
  */
 export function criarRascunho(
   item: ItemFaturaConciliacao, vencimento: string, formaPagamentoId: string,
@@ -106,15 +127,16 @@ export function criarRascunho(
       observacao: '',
       rateios: p?.reembolsoRateios?.length ? ratearValor(valorReembolso, p.reembolsoRateios) : [{ contaGerencialId: '', valor: valorReembolso }] }
   };
-  const sugerido = item.sugestao ? aplicarSugestaoIA(base, item.sugestao, item.valor, item.descricaoOriginal) : base;
-  if (sugerido.pagadorId) return sugerido;
-  // Sem pagador: o padrão do cartão; sem ele, o membro padrão da conta gerencial já escolhida
-  // (a mesma regra de quando a pessoa escolhe a conta na tela).
-  const membro = sugerido.rateios.length === 1
-    ? extras.despesas?.find(d => d.value === sugerido.rateios[0].contaGerencialId)?.responsavelPadraoId
-    : null;
-  const pagadorId = extras.pagadorPadraoId || membro;
-  return pagadorId ? { ...sugerido, pagadorId } : sugerido;
+  const sugerido = item.sugestao ? aplicarSugestaoIA({ ...base, pagadorId: '' }, item.sugestao, item.valor, item.descricaoOriginal) : { ...base, pagadorId: '' };
+  // O servidor já resolve o pagador do item (pagadorSugeridoId), com a mesma ordem do agente.
+  if (item.pagadorSugeridoId !== undefined)
+    return { ...sugerido, pagadorId: item.pagadorSugeridoId ?? '', pagadorAutomatico: !!item.pagadorSugeridoId };
+  // Resposta sem o campo: a mesma ordem aplicada aqui — memória do estabelecimento, membro padrão da
+  // conta gerencial preenchida, pagador do histórico ou da sugestão, padrão do cartão.
+  const daMemoria = p?.origem === 'memoria' ? p.pagadorId : null;
+  const pagadorId = daMemoria || membroPadraoComum(sugerido.rateios, extras.despesas)
+    || p?.pagadorId || item.sugestao?.pagadorId || extras.pagadorPadraoId || '';
+  return { ...sugerido, pagadorId, pagadorAutomatico: !!pagadorId };
 }
 
 function validarRateios(rateios: RascunhoLancamento['rateios'], valor: number) {

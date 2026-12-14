@@ -1986,6 +1986,10 @@ export interface FaturaDetalheResponse {
   createdAtUtc?: string;
   /** @format date-time */
   updatedAtUtc?: string;
+  /** @format double */
+  valorConferido?: number;
+  /** @format double */
+  valorDocumento?: number | null;
 }
 
 export interface FaturaItemResponse {
@@ -2059,6 +2063,10 @@ export interface FaturaResumoResponse {
   statusNome?: string | null;
   /** @format int32 */
   quantidadeItens?: number;
+  /** @format double */
+  valorConferido?: number;
+  /** @format double */
+  valorDocumento?: number | null;
 }
 
 export interface FechamentoMensalItemResponse {
@@ -2382,6 +2390,9 @@ export interface ItemFaturaConciliacaoResponse {
   /** @format date-time */
   atualizadoEmUtc?: string;
   sugestao?: SugestaoItemConciliacaoResponse;
+  /** @format uuid */
+  pagadorSugeridoId?: string | null;
+  origemPagador?: string | null;
 }
 
 export interface ItemImportadoWhatsappResponse {

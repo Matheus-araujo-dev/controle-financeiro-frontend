@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { ImportarFaturaDropzone } from './ImportarFaturaDropzone';
+import { conferenciaFatura, textoConferencia } from './fatura-conferencia';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR, formatMonthYearBR } from '../../shared/date';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
@@ -216,12 +217,14 @@ export function FaturaDetailPage() {
 
   const kpiCards = useMemo(() => {
     if (!detail) return [];
+    const conferencia = conferenciaFatura(detail);
     return [
       {
         key: 'valor',
-        eyebrow: 'Valor total',
+        eyebrow: detail.valorDocumento != null ? 'Total da fatura (PDF)' : 'Valor total',
         value: formatCurrencyBRL(detail.valorTotal),
-        accent: true
+        accent: true,
+        footer: conferencia ? textoConferencia(conferencia) : undefined
       },
       {
         key: 'vencimento',
@@ -367,6 +370,9 @@ export function FaturaDetailPage() {
             <p className={`mt-1 font-headline text-xl font-bold ${card.accent ? 'text-primary' : 'text-on-surface'}`}>
               {card.value}
             </p>
+            {card.footer ? (
+              <p className="mt-0.5 text-xs text-on-surface-variant" data-testid="fatura-conferencia">{card.footer}</p>
+            ) : null}
           </div>
         ))}
       </div>

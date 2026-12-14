@@ -57,6 +57,26 @@ describe('FaturaDetailPage', () => {
     } as never);
   });
 
+  it('com documento importado mostra o total do PDF e o conferido', async () => {
+    vi.mocked(cadastrosApi.contasBancarias.listar).mockResolvedValue({ items: [] } as never);
+    vi.mocked(financeiroApi.faturas.obterPorId).mockResolvedValue({
+      id: 'f1', cartaoNome: 'Visa', competencia: '2026-04', dataFechamento: '2026-04-10',
+      dataVencimento: '2026-04-20', valorTotal: 4000, valorConferido: 0, valorDocumento: 4000, quantidadeItens: 0,
+      statusCodigo: 'ABERTA', statusNome: 'Aberta', itens: []
+    } as never);
+    vi.mocked(financeiroApi.faturas.listarItens).mockResolvedValue({ items: [], page: 1, pageSize: 50, totalItems: 0, totalPages: 0 });
+    render(
+      <MemoryRouter initialEntries={['/faturas/f1']}>
+        <Routes>
+          <Route path="/faturas/:id" element={<FaturaDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: TestWrapper }
+    );
+    expect(await screen.findByText('Total da fatura (PDF)')).toBeInTheDocument();
+    expect(screen.getByTestId('fatura-conferencia').textContent).toMatch(/^conferido R\$\s?0,00 de R\$\s?4\.000,00$/);
+  });
+
   it('mostra a compra cancelada e o estorno como par que soma zero (PRD-01)', async () => {
     const base = { contaPagarId: 'cp-cancelada', recebedorNome: 'Loja', pagadorNome: null, dataCompra: '2026-04-05', numeroParcela: 1, quantidadeParcelas: 1 };
     const itens = [

@@ -40,8 +40,9 @@ Ordem aplicada por `criarRascunho` e `criarLinhas`:
 1. rascunho já salvo pelo usuário;
 2. memória ou histórico do estabelecimento (`preferencias`), incluindo forma e conta de receita do reembolso;
 3. sugestão do servidor (`sugestao`), só nos campos vazios;
-4. pagador padrão do cartão quando o pagador continua vazio (o servidor manda o único pagador ativo da família se o cartão não tiver um);
-5. sem nenhum dos dois, o membro padrão da conta gerencial preenchida (só com uma conta, não com rateio dividido) — a mesma regra de quando a pessoa escolhe a conta na tela.
+4. pagador: o servidor manda o pagador já resolvido em `pagadorSugeridoId` (com `origemPagador`), na ordem memória do estabelecimento → **membro padrão da conta gerencial** do item → histórico/sugestão → pagador padrão do cartão (ou único pagador ativo). Com rateio, o membro padrão só vale quando todas as partes têm o mesmo. Se a resposta não trouxer o campo, `criarRascunho` aplica a mesma ordem com os cadastros carregados.
+
+O pagador preenchido automaticamente fica marcado no rascunho (`pagadorAutomatico`). Ao trocar a conta gerencial (no item, ao dividir, no "Aplicar a todos deste estabelecimento" ou no preenchimento em lote), o membro padrão da conta nova substitui o pagador automático; o pagador escolhido pela pessoa nunca é substituído.
 
 Cada item mostra um selo discreto com a origem (Memória, Histórico, Cadastro ou IA) e a confiança. Sugestão por IA abaixo de 50% entra desmarcada. O vínculo com um lançamento existente só vem pré-escolhido quando a correspondência é clara, única e sem parcelamento divergente; item sem candidato começa como "criar novo".
 
@@ -89,7 +90,11 @@ Toda alteração vai na hora para uma cópia local (por usuário, espaço e revi
 
 O rodapé fixo é compacto (até 72 px, uma linha com "N prontos · total", barra fina de progresso e o botão "Confirmar N itens"); o motivo de bloqueio aparece numa linha curta e como descrição acessível do botão. A confirmação é um pedido (`POST …/itens/lote`, em blocos de 100). O resultado vem por item: os que falharam continuam na lista com o motivo do servidor, e a primeira linha recusada é aberta. `409` recarrega a revisão e pede nova confirmação. Com ao menos um item confirmado, `invalidateFinanceiro` invalida faturas, contas a pagar e a receber, painel, extrato, agenda e orçamento. Quando não sobra item pendente, a tela volta para a fatura.
 
-## 3. Celular e PWA
+## 3. Valor da fatura nas telas de faturas
+
+Assim que o arquivo é processado, o valor da fatura (`valorTotal`) é o total impresso no documento (`valorDocumento`), mesmo antes da revisão; a soma dos lançamentos vem em `valorConferido`. Na lista (`/faturas`) e no detalhe (`/faturas/:id`, card "Total da fatura (PDF)") aparece abaixo do valor "conferido R$ X de R$ Y" quando os dois diferem (`fatura-conferencia.ts`). Sem documento importado nada muda: o valor é a soma dos lançamentos.
+
+## 4. Celular e PWA
 
 - Revisão em cartões compactos, alvos de toque de 44 px, rodapé fixo acima da barra inferior e sem rolagem horizontal (verificado no e2e).
 - `public/manifest.json` declara `share_target` (`POST /faturas/compartilhar`, campo `arquivo`) e o atalho "Importar fatura" (`/faturas?importar=1`).
@@ -97,13 +102,14 @@ O rodapé fixo é compacto (até 72 px, uma linha com "N prontos · total", barr
 
 **Limitações do compartilhamento:** só funciona com o app instalado e o service worker já ativo (Android/Chromium; o iOS não oferece `share_target`). Em desenvolvimento o service worker fica desligado. Se o pedido chegar sem service worker, a rota `/faturas/compartilhar` leva para `/faturas` com o aviso "Não encontramos o arquivo compartilhado". Cada compartilhamento substitui o anterior (até 10 arquivos).
 
-## 4. Testes
+## 5. Testes
 
 | Arquivo | Cobre |
 |---|---|
 | `ImportarFaturaDropzone.test.tsx` | clique, arrastar, colar, vários arquivos, etapas, cartão ambíguo, senha (inclusive inválida), falhas, cancelamento (200, 422, 404), retomada e compartilhamento |
 | `share-target.test.ts`, `importar-fatura-compartilhada.test.ts` | manifesto, service worker e leitura do cache |
-| `conciliacao-fatura-form.test.ts`, `conciliacao-fatura-revisao.test.ts` | preenchimento, situações, busca, ordem, agrupamento, lote, montagem do pedido, cópia local |
+| `fatura-conferencia.test.ts`, `FaturasPage.test.tsx`, `FaturaDetailPage.test.tsx` | total do documento e "conferido" na lista e no detalhe |
+| `conciliacao-fatura-form.test.ts`, `conciliacao-fatura-revisao.test.ts` | preenchimento (inclusive pagador pelo membro padrão da conta e troca da conta), situações, busca, ordem, agrupamento, lote, montagem do pedido, cópia local |
 | `useRevisaoFatura.test.tsx` | gravação automática, conflito, recuperação, confirmação com falha parcial, 409, invalidação |
 | `ConciliacaoFaturaPage.test.tsx` | abertura e retomada, filtros, teclado, lote, parcela divergente, leitura parcial |
 | `tests/e2e/importar-fatura.spec.ts` | envio → etapas → revisão → confirmação, em desktop e celular, com API simulada |

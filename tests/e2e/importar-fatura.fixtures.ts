@@ -35,6 +35,22 @@ export function sessao() {
   };
 }
 
+/** Fatura depois do processamento do PDF: vale o total do documento; parte dos itens já foi conferida. */
+export const FATURA_COM_DOCUMENTO = { ...FATURA, valorTotal: 4012.35, valorDocumento: 4012.35, valorConferido: 1250.4, quantidadeItens: 3 };
+
+/** Sobrepõe a fatura da lista e do detalhe com o total do documento importado. */
+export async function mockFaturaComDocumento(page: Page) {
+  await page.route(/\/api\/v1\/faturas(\/fat1)?(\?.*)?$/, async (route) => {
+    const detalhe = /\/faturas\/fat1/.test(route.request().url());
+    await route.fulfill({
+      json: detalhe
+        ? FATURA_COM_DOCUMENTO
+        : { items: [FATURA_COM_DOCUMENTO], totalItems: 1, page: 1, pageSize: 20, totalPages: 1,
+            summary: { totalRegistros: 1, valorTotal: 4012.35, porCartao: [], porCompetencia: [] } }
+    });
+  });
+}
+
 export type EstadoImportacao = { lote?: unknown; rascunhos: number; consultas: number };
 
 export async function mockImportacao(page: Page, estado: EstadoImportacao, atual = sessao()) {

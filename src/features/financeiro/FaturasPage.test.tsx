@@ -353,6 +353,21 @@ describe('FaturasPage', () => {
     expect(await screen.findByText('Paga')).toBeInTheDocument();
   });
 
+  it('mostra o total do PDF e o quanto já foi conferido quando os valores diferem', async () => {
+    vi.mocked(financeiroApi.faturas.listar).mockResolvedValue({
+      items: [{
+        id: 'f3', cartaoId: 'c1', cartaoNome: 'Visa Corporate', competencia: '2026-04',
+        dataFechamento: '2026-04-10', dataVencimento: '2026-04-20', valorTotal: 4000, dataPagamento: null,
+        statusCodigo: 'ABERTA', statusNome: 'Aberta', quantidadeItens: 0, valorConferido: 1200, valorDocumento: 4000
+      }],
+      page: 1, pageSize: 20, totalItems: 1, totalPages: 1,
+      summary: { totalRegistros: 1, valorTotal: 4000, porCartao: [], porCompetencia: [] }
+    });
+    render(<MemoryRouter><FaturasPage /></MemoryRouter>, { wrapper: TestWrapper });
+    const conferencia = await screen.findAllByTestId('fatura-conferencia');
+    expect(conferencia[0].textContent).toMatch(/^conferido R\$\s?1\.200,00 de R\$\s?4\.000,00$/);
+  });
+
   it('computes limite disponível for cartao with limiteDisponivel set', async () => {
     vi.mocked(cadastrosApi.cartoes.listar).mockResolvedValue({
       items: [{

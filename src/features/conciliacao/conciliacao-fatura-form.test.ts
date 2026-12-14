@@ -19,10 +19,23 @@ describe('rascunho da conciliação', () => {
     const semPagador = { ...item, preferencias: { ...item.preferencias!, pagadorId: null, rateios: [{ contaGerencialId: 'vet', proporcao: 1 }] } };
     const despesas = [{ value: 'vet', responsavelPadraoId: 'ana' }];
     expect(criarRascunho(semPagador, '2026-09-20', 'cartao', { despesas }).pagadorId).toBe('ana');
-    // O padrão do cartão continua tendo prioridade; com mais de uma conta não há membro a escolher.
-    expect(criarRascunho(semPagador, '2026-09-20', 'cartao', { despesas, pagadorPadraoId: 'pag' }).pagadorId).toBe('pag');
+    // O membro padrão da conta vem antes do padrão do cartão; dividido entre contas de membros
+    // diferentes não há membro a escolher e vale o padrão do cartão.
+    expect(criarRascunho(semPagador, '2026-09-20', 'cartao', { despesas, pagadorPadraoId: 'pag' }).pagadorId).toBe('ana');
     const dividido = { ...semPagador, preferencias: { ...semPagador.preferencias, rateios: [{ contaGerencialId: 'vet', proporcao: 1 }, { contaGerencialId: 'x', proporcao: 1 }] } };
     expect(criarRascunho(dividido, '2026-09-20', 'cartao', { despesas }).pagadorId).toBe('');
+    expect(criarRascunho(dividido, '2026-09-20', 'cartao', { despesas, pagadorPadraoId: 'pag' }).pagadorId).toBe('pag');
+    const mesmoMembro = [...despesas, { value: 'x', responsavelPadraoId: 'ana' }];
+    expect(criarRascunho(dividido, '2026-09-20', 'cartao', { despesas: mesmoMembro, pagadorPadraoId: 'pag' }).pagadorId).toBe('ana');
+  });
+  it('usa o pagador resolvido pelo servidor e marca como automático', () => {
+    const doServidor = { ...item, pagadorSugeridoId: 'srv', origemPagador: 'contaGerencial' };
+    const draft = criarRascunho(doServidor, '2026-09-20', 'cartao', { pagadorPadraoId: 'pag' });
+    expect(draft.pagadorId).toBe('srv');
+    expect(draft.pagadorAutomatico).toBe(true);
+    const semPagador = criarRascunho({ ...item, pagadorSugeridoId: null }, '2026-09-20', 'cartao', { pagadorPadraoId: 'pag' });
+    expect(semPagador.pagadorId).toBe('');
+    expect(semPagador.pagadorAutomatico).toBe(false);
   });
   it('exige os campos do reembolso antes de enviar a linha', () => {
     const draft = criarRascunho(item, '2026-09-20', 'cartao');
@@ -157,6 +170,29 @@ describe('applySmartFill', () => {
     const itens = [mkItem()];
     const result = applySmartFill(rows, 'i1', { rateios: [{ contaGerencialId: 'cg2', valor: 50 }] }, itens, despesas);
     expect(result.i1.pagadorId).toBe('');
+  });
+
+  it('trocar a conta substitui o pagador automático pelo membro padrão da nova conta', () => {
+    const rows = { i1: mkDraft({ pagadorId: 'cartao', pagadorAutomatico: true }) };
+    const result = applySmartFill(rows, 'i1', { rateios: [{ contaGerencialId: 'cg1', valor: 50 }] }, [mkItem()], despesas);
+    expect(result.i1).toMatchObject({ pagadorId: 'resp1', pagadorAutomatico: true });
+  });
+
+  it('pagador escolhido pela pessoa não é substituído ao trocar a conta', () => {
+    const rows = { i1: mkDraft({ pagadorId: 'escolhido', pagadorAutomatico: true }) };
+    const escolhido = applySmartFill(rows, 'i1', { pagadorId: 'escolhido' }, [mkItem()], despesas);
+    expect(escolhido.i1.pagadorAutomatico).toBe(false);
+    const result = applySmartFill(escolhido, 'i1', { rateios: [{ contaGerencialId: 'cg1', valor: 50 }] }, [mkItem()], despesas);
+    expect(result.i1.pagadorId).toBe('escolhido');
+  });
+
+  it('dividido entre contas: só usa o membro padrão quando todas as partes têm o mesmo', () => {
+    const comuns = [...despesas, { value: 'cg3', responsavelPadraoId: 'resp1' }];
+    const rows = { i1: mkDraft({ pagadorId: 'cartao', pagadorAutomatico: true }) };
+    const iguais = applySmartFill(rows, 'i1', { rateios: [{ contaGerencialId: 'cg1', valor: 25 }, { contaGerencialId: 'cg3', valor: 25 }] }, [mkItem()], comuns);
+    expect(iguais.i1.pagadorId).toBe('resp1');
+    const diferentes = applySmartFill(rows, 'i1', { rateios: [{ contaGerencialId: 'cg1', valor: 25 }, { contaGerencialId: 'cg2', valor: 25 }] }, [mkItem()], comuns);
+    expect(diferentes.i1.pagadorId).toBe('cartao');
   });
 
   it('não preenche pagadorId quando já existe', () => {
