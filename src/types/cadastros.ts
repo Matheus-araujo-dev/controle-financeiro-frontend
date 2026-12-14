@@ -73,11 +73,11 @@ export type ContaBancariaFilters = ListQueryBase & {
 
 export type ContaBancariaListSummary = ApiContract<Api.ContaBancariaListSummaryResponse>;
 
-export type CartaoResumo = ApiContract<Api.CartaoResumoResponse, 'contaBancariaPagamentoPadraoId' | 'limiteCredito' | 'limiteEfetivo' | 'limiteDisponivel' | 'icone' | 'cor' | 'recebedorPadraoFaturaId' | 'formaPagamentoPadraoFaturaId'>;
+export type CartaoResumo = ApiContract<Api.CartaoResumoResponse, 'contaBancariaPagamentoPadraoId' | 'limiteCredito' | 'limiteEfetivo' | 'limiteDisponivel' | 'icone' | 'cor' | 'recebedorPadraoFaturaId' | 'formaPagamentoPadraoFaturaId' | 'pagadorPadraoId', 'pagadorPadraoId'>;
 
 export type CartaoDetalhe = CartaoResumo & ApiContract<Pick<Api.CartaoDetalheResponse, 'createdAtUtc' | 'updatedAtUtc'>>;
 
-export type CartaoPayload = ApiContract<Api.CriarCartaoRequest, 'contaBancariaPagamentoPadraoId' | 'limiteCredito' | 'icone' | 'cor' | 'recebedorPadraoFaturaId' | 'formaPagamentoPadraoFaturaId', 'icone' | 'cor' | 'recebedorPadraoFaturaId' | 'formaPagamentoPadraoFaturaId'>;
+export type CartaoPayload = ApiContract<Api.CriarCartaoRequest, 'contaBancariaPagamentoPadraoId' | 'limiteCredito' | 'icone' | 'cor' | 'recebedorPadraoFaturaId' | 'formaPagamentoPadraoFaturaId' | 'pagadorPadraoId', 'icone' | 'cor' | 'recebedorPadraoFaturaId' | 'formaPagamentoPadraoFaturaId' | 'pagadorPadraoId'>;
 
 export type CartaoFilters = ListQueryBase & {
   bandeira?: string;

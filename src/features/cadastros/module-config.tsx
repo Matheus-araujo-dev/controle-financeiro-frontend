@@ -256,6 +256,22 @@ async function loadPessoaOptions() {
   }));
 }
 
+/** Pessoas ativas marcadas como pagador (pagador padrão das compras do cartão). */
+async function loadPagadorOptions() {
+  const items = await loadAllItems((page) => cadastrosApi.pessoas.listar({
+    page,
+    pageSize: OPTIONS_PAGE_SIZE,
+    search: '',
+    ativo: true,
+    ehPagador: true
+  }));
+
+  return items.map((item) => ({
+    label: item.nome,
+    value: item.id
+  }));
+}
+
 async function loadFormaPagamentoOptions() {
   const items = await loadAllItems((page) => cadastrosApi.formasPagamento.listar({
     page,
@@ -664,6 +680,14 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
       loadOptions: loadFormaPagamentoOptions,
       nullable: true,
       placeholder: 'Opcional — forma usada ao gerar a conta a pagar'
+    },
+    {
+      name: 'pagadorPadraoId',
+      label: 'Pagador padrão das compras',
+      kind: 'select',
+      loadOptions: loadPagadorOptions,
+      nullable: true,
+      placeholder: 'Opcional — já vem preenchido ao importar a fatura'
     }
   ],
   schema: cartaoSchema,
@@ -680,7 +704,8 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
     icone: 'credit_card',
     cor: '#2bf58e',
     recebedorPadraoFaturaId: '',
-    formaPagamentoPadraoFaturaId: ''
+    formaPagamentoPadraoFaturaId: '',
+    pagadorPadraoId: ''
   },
   list: cadastrosApi.cartoes.listar,
   detail: cadastrosApi.cartoes.obterPorId,
@@ -689,14 +714,16 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
       ...payload,
       contaBancariaPagamentoPadraoId: payload.contaBancariaPagamentoPadraoId || null,
       recebedorPadraoFaturaId: payload.recebedorPadraoFaturaId || null,
-      formaPagamentoPadraoFaturaId: payload.formaPagamentoPadraoFaturaId || null
+      formaPagamentoPadraoFaturaId: payload.formaPagamentoPadraoFaturaId || null,
+      pagadorPadraoId: payload.pagadorPadraoId || null
     }),
   update: (id, payload) =>
     cadastrosApi.cartoes.atualizar(id, {
       ...payload,
       contaBancariaPagamentoPadraoId: payload.contaBancariaPagamentoPadraoId || null,
       recebedorPadraoFaturaId: payload.recebedorPadraoFaturaId || null,
-      formaPagamentoPadraoFaturaId: payload.formaPagamentoPadraoFaturaId || null
+      formaPagamentoPadraoFaturaId: payload.formaPagamentoPadraoFaturaId || null,
+      pagadorPadraoId: payload.pagadorPadraoId || null
     }),
   toFormValues: (detail) => ({
     nome: detail.nome,
@@ -710,7 +737,8 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
     icone: detail.icone ?? 'credit_card',
     cor: detail.cor ?? '#2bf58e',
     recebedorPadraoFaturaId: detail.recebedorPadraoFaturaId ?? '',
-    formaPagamentoPadraoFaturaId: detail.formaPagamentoPadraoFaturaId ?? ''
+    formaPagamentoPadraoFaturaId: detail.formaPagamentoPadraoFaturaId ?? '',
+    pagadorPadraoId: detail.pagadorPadraoId ?? ''
   }),
   exportColumns: [
     { header: 'Nome', value: (r: CartaoResumo) => r.nome },
