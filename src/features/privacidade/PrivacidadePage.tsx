@@ -374,7 +374,7 @@ export function PrivacidadePage() {
           <label htmlFor={campoId} className="block text-sm font-semibold text-on-surface">
             {acaoAtual === 'excluir-conta'
               ? <>Para confirmar, digite o e-mail da sua conta{email ? <>: <span className="break-all font-mono text-xs">{email}</span></> : null}</>
-              : <>Para confirmar, digite o nome do espaço exatamente como está: <span className="break-all font-mono text-xs">{nomeEspaco}</span></>}
+              : <>Para confirmar, digite o nome do espaço exatamente como está: <span className="break-words rounded bg-on-surface/8 px-1.5 py-0.5 font-bold">{nomeEspaco}</span></>}
           </label>
           <input
             id={campoId}

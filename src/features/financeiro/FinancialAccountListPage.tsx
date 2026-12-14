@@ -501,9 +501,10 @@ export function FinancialAccountListPage({
             </span>
             {isParcial && valorPago != null && (
               <div className="text-xs text-on-surface-variant leading-tight">
-                <span className="text-primary">{formatCurrencyBRL(valorPago)} pago</span>
+                <span className="whitespace-nowrap text-primary">{formatCurrencyBRL(valorPago)} pago</span>
                 {valorRestante != null && valorRestante > 0 && (
-                  <> · {formatCurrencyBRL(valorRestante)} restante</>
+                  // No celular o restante vai para a linha de baixo: lado a lado espremia o título do card.
+                  <span className="whitespace-nowrap max-sm:block"><span className="max-sm:hidden"> · </span>{formatCurrencyBRL(valorRestante)} restante</span>
                 )}
               </div>
             )}

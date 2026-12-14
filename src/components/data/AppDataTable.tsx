@@ -889,7 +889,9 @@ export function AppDataTable<T extends object>({
 
                     {/* Direita: valor e status */}
                     {(valueCol ?? statusCol) ? (
-                      <div className="flex shrink-0 flex-col items-end gap-1">
+                      // Largura limitada: um valor com linha de apoio longa ("pago · restante") não pode
+                      // espremer o título até sumir.
+                      <div className="flex max-w-[48%] shrink-0 flex-col items-end gap-1">
                         {valueCol ? <div className="text-sm font-bold">{renderCell(valueCol, record, rowIndex)}</div> : null}
                         {statusCol ? <div>{renderCell(statusCol, record, rowIndex)}</div> : null}
                       </div>
