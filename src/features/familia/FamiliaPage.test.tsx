@@ -112,6 +112,21 @@ describe('FamiliaPage', () => {
     expect(screen.getByText(/https:\/\/app\.exemplo\.com\/convite\/tok-novo/)).toBeInTheDocument();
   });
 
+  it('limite de convites pendentes: mostra a mensagem do servidor (400)', async () => {
+    const { notify } = await import('../../store/notification-store');
+    const { AxiosError } = await import('axios');
+    vi.mocked(obterMinhaFamilia).mockResolvedValue(familia('Administrador') as never);
+    const mensagem = 'A família já tem 20 convites pendentes. Revogue um convite antes de criar outro.';
+    vi.mocked(criarConvite).mockRejectedValue(new AxiosError('Request failed with status code 400', 'ERR_BAD_REQUEST', undefined, undefined, {
+      status: 400, statusText: 'Bad Request', headers: {}, config: {} as never,
+      data: { code: 'VALIDATION_ERROR', message: mensagem, errors: { email: ['Limite de convites pendentes atingido.'] } }
+    }));
+    renderPage();
+    await userEvent.type(await screen.findByPlaceholderText('email@exemplo.com'), 'mais@exemplo.com');
+    await userEvent.click(screen.getByRole('button', { name: /Gerar convite/ }));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('error', 'Não foi possível criar o convite', `${mensagem} Limite de convites pendentes atingido.`));
+  });
+
   it('erro ao gerar novo link é mostrado e não copia nada (UX-W-29)', async () => {
     const { notify } = await import('../../store/notification-store');
     const writeText = vi.fn();

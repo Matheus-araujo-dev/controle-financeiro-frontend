@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Button, type ButtonVariant } from '../ui/Button';
+import { useModalLayer } from '../../shared/modal-stack';
 
 type ConfirmDialogProps = {
   open: boolean;
@@ -34,6 +35,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const isTopModal = useModalLayer(open);
   // O efeito de foco/scroll-lock depende só de `open`: com `onClose` inline ou troca de
   // `loading`, re-executá-lo devolveria o foco ao gatilho e o levaria de volta ao 1º botão.
   const onCloseRef = useRef(onClose);
@@ -59,7 +61,8 @@ export function ConfirmDialog({
 
     // Trap focus within the dialog
     function handleKeyDown(event: KeyboardEvent) {
-      if (!dialogRef.current) return;
+      // Só o modal do topo trata teclado (R2-FE-12).
+      if (!dialogRef.current || !isTopModal()) return;
 
       if (event.key === 'Escape' && !loadingRef.current) {
         onCloseRef.current();
@@ -94,7 +97,7 @@ export function ConfirmDialog({
       document.removeEventListener('keydown', handleKeyDown);
       previouslyFocused?.focus();
     };
-  }, [open]);
+  }, [open, isTopModal]);
 
   if (!open) return null;
 

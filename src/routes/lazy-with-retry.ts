@@ -17,7 +17,7 @@ const RELOAD_FLAG = 'chunk-reload-attempted';
 export function lazyWithRetry<T extends ComponentType<any>>(
   factory: () => Promise<{ default: T }>
 ) {
-  return lazy(async () => {
+  const component = lazy(async () => {
     try {
       const component = await factory();
       window.sessionStorage.removeItem(RELOAD_FLAG);
@@ -40,4 +40,6 @@ export function lazyWithRetry<T extends ComponentType<any>>(
       }
     }
   });
+  // Pré-carregamento (R2-FE-15): só baixa o chunk; sem a lógica de recarregar a página em falha.
+  return Object.assign(component, { preload: () => factory() });
 }

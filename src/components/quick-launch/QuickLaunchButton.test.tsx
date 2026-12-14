@@ -6,6 +6,7 @@ import { QuickLaunchButton, QuickLaunchModal } from './QuickLaunchButton';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { notify } from '../../store/notification-store';
+import { useAuthStore } from '../../store/auth-store';
 
 vi.mock('../forms/DateInput', () => ({
   DateInput: ({ ariaLabel, value, onChange }: { ariaLabel: string; value: string; onChange: (value: string) => void }) => (
@@ -848,5 +849,137 @@ describe('QuickLaunchButton', () => {
     // Chips devem exibir nomes (não UUIDs) mesmo antes das queries resolverem
     expect(await screen.findByRole('button', { name: /Remover Responsavel$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Remover Responsavel Dois/i })).toBeInTheDocument();
+  });
+});
+
+describe('QuickLaunchButton — rodada 2', () => {
+  let client: QueryClient;
+  function R2Wrapper({ children }: { children: React.ReactNode }) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  }
+
+  async function openR2() {
+    const user = userEvent.setup();
+    render(
+      <>
+        <main data-testid="admin-shell" aria-hidden="false" />
+        <QuickLaunchButton>Adicionar</QuickLaunchButton>
+      </>,
+      { wrapper: R2Wrapper }
+    );
+    await user.click(screen.getByRole('button', { name: /lan.amento r.pido/i }));
+    const dialog = await screen.findByRole('dialog', { name: /lan.amento r.pido/i });
+    await within(dialog).findByRole('option', { name: 'Mercado' });
+    return { user, dialog };
+  }
+
+  async function fillPagar(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, descricao = 'Mercado da semana') {
+    await user.type(within(dialog).getByLabelText('Descrição'), descricao);
+    await user.type(within(dialog).getByLabelText('Valor'), '50');
+    await user.selectOptions(within(dialog).getByLabelText('Recebedor'), 'p1');
+    if (!within(dialog).queryByRole('button', { name: 'Remover Responsavel' })) {
+      await user.selectOptions(within(dialog).getByLabelText(/adicionar pagador/i), 'r1');
+    }
+    await user.selectOptions(within(dialog).getByLabelText('Forma de pagamento'), 'f-pix');
+    await user.selectOptions(within(dialog).getByLabelText('Categoria'), 'cd1');
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    document.body.innerHTML = '';
+    document.body.style.overflow = '';
+    document.body.className = '';
+    localStorage.clear();
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    useAuthStore.setState({ currentUser: { userId: 'u1', displayName: 'Ana' } });
+    mockSuccessfulOptions();
+    vi.mocked(financeiroApi.contasPagar.criar).mockResolvedValue({ id: 'nova' } as never);
+    vi.mocked(financeiroApi.contasReceber.criar).mockResolvedValue({ id: 'nova' } as never);
+    vi.mocked(financeiroApi.contasPagar.listar).mockResolvedValue({ totalItems: 0, items: [], page: 1, pageSize: 5, totalPages: 0 } as never);
+    vi.mocked(financeiroApi.contasReceber.listar).mockResolvedValue({ totalItems: 0, items: [], page: 1, pageSize: 5, totalPages: 0 } as never);
+  });
+
+  afterEach(() => useAuthStore.setState({ currentUser: null }));
+
+  it('R2-FE-11: abre com o foco na descrição', async () => {
+    const { dialog } = await openR2();
+    expect(within(dialog).getByLabelText('Descrição')).toHaveFocus();
+  });
+
+  it('R2-FE-11: Enter na descrição envia o formulário completo', async () => {
+    const { user, dialog } = await openR2();
+    await fillPagar(user, dialog);
+    within(dialog).getByLabelText('Descrição').focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(financeiroApi.contasPagar.criar).toHaveBeenCalledTimes(1));
+  });
+
+  it('R2-FE-11: Ctrl+Enter envia de qualquer campo', async () => {
+    const { user, dialog } = await openR2();
+    await fillPagar(user, dialog);
+    within(dialog).getByLabelText('Categoria').focus();
+    await user.keyboard('{Control>}{Enter}{/Control}');
+    await waitFor(() => expect(financeiroApi.contasPagar.criar).toHaveBeenCalledTimes(1));
+  });
+
+  it('R2-FE-11: diz quais campos faltam para lançar', async () => {
+    const { user, dialog } = await openR2();
+    const lancar = within(dialog).getByRole('button', { name: /^Lan.ar$/ });
+    expect(lancar).toBeDisabled();
+    const hint = document.getElementById(lancar.getAttribute('aria-describedby') ?? '');
+    expect(hint).toHaveTextContent(/Falta preencher: Descrição, Valor, Recebedor, Categoria, Pagador, Forma de pagamento/);
+    await fillPagar(user, dialog);
+    expect(lancar).toBeEnabled();
+    expect(within(dialog).queryByText(/Falta preencher/)).not.toBeInTheDocument();
+  });
+
+  it('R2-FE-02: criar pelo lançamento rápido invalida listas e dashboard', async () => {
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const { user, dialog } = await openR2();
+    await fillPagar(user, dialog);
+    await user.click(within(dialog).getByRole('button', { name: /^Lan.ar$/ }));
+    await waitFor(() => expect(financeiroApi.contasPagar.criar).toHaveBeenCalled());
+    await waitFor(() => {
+      const roots = invalidate.mock.calls.map(([filters]) => (filters?.queryKey as unknown[] | undefined)?.[0]);
+      expect(roots).toEqual(expect.arrayContaining(['contas-pagar', 'dashboard', 'movimentacoes', 'agenda']));
+    });
+  });
+
+  it('R2-FE-13: uma única consulta de pessoas, na chave dos cadastros', async () => {
+    await openR2();
+    expect(cadastrosApi.pessoas.listar).toHaveBeenCalledTimes(1);
+    expect(client.getQueryCache().findAll({ queryKey: ['pessoas'] }).length).toBeGreaterThan(0);
+    expect(client.getQueryCache().findAll({ queryKey: ['formas-pagamento'] }).length).toBeGreaterThan(0);
+    expect(client.getQueryCache().findAll({ queryKey: ['cartoes'] }).length).toBeGreaterThan(0);
+    expect(client.getQueryCache().findAll({ queryKey: ['contas-gerenciais'] }).length).toBeGreaterThan(0);
+    expect(client.getQueryCache().findAll({ queryKey: ['contas-bancarias'] }).length).toBeGreaterThan(0);
+  });
+
+  it('S1: reabre com pagador e forma de pagamento do último lançamento', async () => {
+    const first = await openR2();
+    await fillPagar(first.user, first.dialog);
+    await first.user.click(within(first.dialog).getByRole('button', { name: /^Lan.ar$/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /lan.amento r.pido/i })).not.toBeInTheDocument());
+
+    await first.user.click(screen.getByRole('button', { name: /lan.amento r.pido/i }));
+    const dialog = await screen.findByRole('dialog', { name: /lan.amento r.pido/i });
+    await waitFor(() => expect(within(dialog).getByLabelText('Forma de pagamento')).toHaveValue('f-pix'));
+    expect(within(dialog).getByRole('button', { name: 'Remover Responsavel' })).toBeInTheDocument();
+    // Valores lembrados não contam como "dados não salvos".
+    await first.user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByText(/Descartar dados/i)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /lan.amento r.pido/i })).not.toBeInTheDocument());
+  });
+
+  it('S6: depois de "Salvar e lançar outro" o foco volta à descrição e Cancelar não pergunta nada', async () => {
+    const { user, dialog } = await openR2();
+    await fillPagar(user, dialog);
+    await user.click(within(dialog).getByRole('button', { name: /Salvar e lan.ar outro/i }));
+    await waitFor(() => expect(financeiroApi.contasPagar.criar).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(within(dialog).getByLabelText('Descrição')).toHaveValue(''));
+    await waitFor(() => expect(within(dialog).getByLabelText('Descrição')).toHaveFocus());
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByText(/Descartar dados/i)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /lan.amento r.pido/i })).not.toBeInTheDocument());
   });
 });

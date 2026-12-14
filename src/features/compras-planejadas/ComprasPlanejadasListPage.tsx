@@ -1,4 +1,6 @@
 import { useDeferredValue, useState } from 'react';
+import { usePessoasOptions } from '../../hooks/useCadastroOptions';
+import { toTableSort } from '../../components/data/table-sort';
 import { useQuery } from '@tanstack/react-query';
 import { AppDataTable, type TableColumnsType } from '../../components/data/AppDataTable';
 import { ExportButton } from '../../components/data/ExportButton';
@@ -32,7 +34,6 @@ import type {
   CompraPlanejadaResumo,
   CompraPlanejadaStatus
 } from '../../types/compras-planejadas';
-import type { PagedResult } from '../../types/api';
 import { toSafeHttpUrl } from '../../shared/safe-url';
 
 const prioridadeOptions: Array<{ label: string; value: CompraPlanejadaPrioridade }> = [
@@ -114,11 +115,7 @@ export function ComprasPlanejadasListPage() {
     value: item.id
   }));
 
-  const { data: pessoasData } = useQuery({
-    queryKey: ['pessoas', 'options'],
-    queryFn: () => cadastrosApi.pessoas.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
-    staleTime: 5 * 60_000
-  });
+  const { data: pessoasData } = usePessoasOptions();
   const pagadorOptions: FilterOption[] = (pessoasData?.items ?? []).map((item) => ({ label: item.nome, value: item.id }));
 
   const error = queryError instanceof Error ? queryError.message : queryError ? 'Falha ao carregar compras planejadas.' : undefined;
@@ -479,6 +476,7 @@ export function ComprasPlanejadasListPage() {
         onRetry={() => void refetch()}
         dataSource={data?.items ?? []}
         columns={columns}
+        sort={toTableSort(filters.sortBy, filters.sortDirection)}
         onTableChange={(pagination, _f, sorter) => {
           const s = Array.isArray(sorter) ? sorter[0] : sorter;
           const sortKey =

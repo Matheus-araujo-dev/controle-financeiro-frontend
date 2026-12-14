@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '../../../components/ui/Button';
+import { useModalLayer } from '../../../shared/modal-stack';
 
 type QuickAddModalProps = {
   open: boolean;
@@ -33,9 +34,11 @@ export function QuickAddModal({
   onSubmit
 }: QuickAddModalProps) {
   const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLFormElement>(null);
   const onCloseRef = useRef(onClose);
   const [confirmClose, setConfirmClose] = useState(false);
+  const isTopModal = useModalLayer(open);
+  const canSubmit = !submitDisabled && !loading;
 
   useEffect(() => { onCloseRef.current = onClose; });
 
@@ -74,7 +77,8 @@ export function QuickAddModal({
     if (!open) return;
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (!dialogRef.current) return;
+      // Só o modal do topo trata teclado (R2-FE-12).
+      if (!dialogRef.current || !isTopModal()) return;
 
       if (event.key === 'Escape' && !loading) {
         handleClose();
@@ -104,7 +108,7 @@ export function QuickAddModal({
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [open, loading, handleClose]);
+  }, [open, loading, handleClose, isTopModal]);
 
   if (!open) return null;
 
@@ -117,7 +121,26 @@ export function QuickAddModal({
         }
       }}
     >
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-outline-variant/10 bg-surface-container-low p-7 shadow-2xl">
+      <form
+        ref={dialogRef}
+        noValidate
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        // Enter num campo e Ctrl/Cmd+Enter confirmam o cadastro (R2-FE-11). O evento não sobe pela
+        // árvore do React até o formulário que abriu o modal.
+        onSubmit={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (canSubmit) onSubmit();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && canSubmit && isTopModal()) {
+            event.preventDefault();
+            onSubmit();
+          }
+        }}
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-outline-variant/10 bg-surface-container-low p-7 shadow-2xl">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-on-surface/5 bg-surface-container text-primary shadow">
             <span aria-hidden="true" className="material-symbols-outlined text-2xl">
@@ -155,11 +178,11 @@ export function QuickAddModal({
           <Button type="button" variant="secondary" size="lg" className="rounded-2xl font-bold" onClick={handleClose}>
             Cancelar
           </Button>
-          <Button type="button" size="lg" className="rounded-2xl font-black" loading={loading} disabled={submitDisabled || loading} onClick={onSubmit}>
+          <Button type="submit" size="lg" className="rounded-2xl font-black" loading={loading} disabled={submitDisabled || loading}>
             {loading ? 'Salvando...' : submitLabel}
           </Button>
         </div>
-      </div>
+      </form>
     </div>,
     document.body
   );

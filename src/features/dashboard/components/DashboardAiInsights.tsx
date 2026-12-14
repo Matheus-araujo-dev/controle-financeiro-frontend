@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { agenteApi } from '../../../services/http/agente-api';
@@ -35,6 +35,9 @@ const tipoConfig = {
   }
 } as const;
 
+// A análise muda pouco ao longo do dia e cada pedido é caro: vale por horas.
+const INSIGHTS_STALE_TIME = 6 * 60 * 60_000;
+
 interface Props {
   mesReferencia: string;
 }
@@ -44,20 +47,38 @@ export function DashboardAiInsights({ mesReferencia }: Props) {
   // o usuário pede explicitamente (e o resultado fica em cache por mês).
   const mesAtual = mesReferencia === todayIso().slice(0, 7);
   const [mesesSolicitados, setMesesSolicitados] = useState<ReadonlySet<string>>(() => new Set());
-  const habilitado = mesAtual || mesesSolicitados.has(mesReferencia);
+  // Mesmo no mês atual a chamada só sai quando o cartão aparece na tela: no celular a seção
+  // nasce recolhida (display: none) e no desktop fica no fim da página.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [visto, setVisto] = useState(() => typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    if (visto || !rootRef.current) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisto(true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(rootRef.current);
+    return () => observer.disconnect();
+  }, [visto]);
+  const habilitado = (mesAtual && visto) || mesesSolicitados.has(mesReferencia);
+  // Fora da raiz 'dashboard' de propósito: atualizar os números não refaz a análise de IA.
   const { data, isPending, isError } = useQuery({
-    queryKey: ['dashboard', 'insights', mesReferencia],
+    queryKey: ['agente-insights', mesReferencia],
     queryFn: () => agenteApi.obterInsights(mesReferencia),
-    staleTime: 5 * 60_000,
+    staleTime: INSIGHTS_STALE_TIME,
+    gcTime: INSIGHTS_STALE_TIME,
+    refetchOnWindowFocus: false,
     retry: false,
     enabled: habilitado
   });
-  const aguardandoPedido = !habilitado && !data;
+  const aguardandoPedido = !mesAtual && !habilitado && !data;
 
   const insights = data?.insights ?? [];
 
   return (
-    <div className="bg-surface-container-low border border-on-surface/5 rounded-3xl p-6">
+    <div ref={rootRef} className="bg-surface-container-low border border-on-surface/5 rounded-3xl p-6">
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-primary/10 text-primary">

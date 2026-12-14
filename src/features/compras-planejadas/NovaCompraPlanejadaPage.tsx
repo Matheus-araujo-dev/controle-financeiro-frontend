@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useInvalidateFinanceiro } from '../../shared/invalidate-financeiro';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AxiosError } from 'axios';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { DateInput } from '../../components/forms/DateInput';
 import { ComboBox, type ComboBoxOption } from '../../components/forms/ComboBox';
 import { PageState } from '../../components/states/PageState';
@@ -64,7 +66,10 @@ function listarPagadores() {
 }
 
 export function NovaCompraPlanejadaPage() {
-  const navigate = useNavigate();
+  const [guardDirty, setGuardDirty] = useState(false);
+  const unsavedGuard = useUnsavedChangesGuard(guardDirty);
+  const navigate = unsavedGuard.navigate;
+  const invalidateFinanceiro = useInvalidateFinanceiro();
   const { id: editId } = useParams<{ id: string }>();
   const isEdit = Boolean(editId);
   const [dataDesejadaOriginal, setDataDesejadaOriginal] = useState<string | null>(null);
@@ -93,12 +98,15 @@ export function NovaCompraPlanejadaPage() {
     setError,
     setValue,
     getValues,
-    formState: { errors, isSubmitting }
+    formState: { errors, isSubmitting, isDirty }
   } = useForm<CompraPlanejadaPayload>({
     resolver,
     defaultValues,
     mode: 'onChange'
   });
+  useEffect(() => {
+    setGuardDirty(isDirty);
+  }, [isDirty]);
 
   const watchedValues = useWatch({ control });
   const parcelavel = Boolean(watchedValues.parcelavel);
@@ -259,6 +267,7 @@ export function NovaCompraPlanejadaPage() {
         await anexosApi.enviar('compras-planejadas', savedId, photo);
         setPhotos(pending => pending.filter(file => file !== photo));
       }
+      invalidateFinanceiro();
       navigate('/compras-planejadas');
     } catch (err) {
       if (savedId) {
@@ -310,7 +319,8 @@ export function NovaCompraPlanejadaPage() {
   return (
     <>
       <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
-        <form noValidate onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-24">
+        {unsavedGuard.dialog}
+        <form noValidate onSubmit={handleSubmit(onSubmit)} {...unsavedGuard.formProps} className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-24">
           <div className="lg:col-span-7 min-w-0 space-y-8">
           <fieldset disabled={isSubmitting || !!createdId} className="min-w-0 space-y-8">
             <p className="text-sm text-on-surface-variant">Campos com * são obrigatórios.</p>

@@ -131,10 +131,11 @@ export function emptyPaged<T, TSummary = unknown>(summary?: TSummary): PagedFina
 }
 
 export function daysOverdue(date: string) {
-  const due = new Date(`${date}T00:00:00`);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.max(0, Math.floor((today.getTime() - due.getTime()) / 86_400_000));
+  // Datas puras comparadas em UTC, com "hoje" no fuso de Brasília (R2-FE-25).
+  const due = Date.parse(`${date.slice(0, 10)}T00:00:00Z`);
+  const today = Date.parse(`${todayIso()}T00:00:00Z`);
+  if (Number.isNaN(due)) return 0;
+  return Math.max(0, Math.round((today - due) / 86_400_000));
 }
 
 export function agingBucket(days: number) {

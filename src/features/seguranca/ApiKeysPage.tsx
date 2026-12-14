@@ -7,7 +7,7 @@ import { apiKeysApi } from '../../services/http/api-keys-api';
 import { notify } from '../../store/notification-store';
 import { getApiErrorMessage } from '../../services/http/api-error';
 import type { ApiKey, ApiKeyCriada } from '../../types/api-keys';
-import { addDaysIso, formatDateBR } from '../../shared/date';
+import { addDaysIso, formatDateBR, todayIso } from '../../shared/date';
 
 function formatarData(iso: string | null): string {
   if (!iso) return '—';
@@ -18,12 +18,19 @@ function formatarData(iso: string | null): string {
 const VALIDADE_MAXIMA_DIAS = 365;
 
 /**
- * Datas aceitas para a expiração (yyyy-mm-dd). A data vai ao backend como meia-noite UTC, então o
- * intervalo é calculado em UTC: de amanhã até daqui a 1 ano.
+ * Datas aceitas para a expiração (yyyy-mm-dd), no dia de Brasília: de amanhã até daqui a 1 ano.
  */
 function limitesExpiracao(agora: Date = new Date()) {
-  const hojeUtc = agora.toISOString().slice(0, 10);
-  return { min: addDaysIso(hojeUtc, 1), max: addDaysIso(hojeUtc, VALIDADE_MAXIMA_DIAS) };
+  const hoje = todayIso(agora);
+  return { min: addDaysIso(hoje, 1), max: addDaysIso(hoje, VALIDADE_MAXIMA_DIAS) };
+}
+
+/**
+ * A chave vale até o fim do dia escolhido em Brasília (R2-FE-54). Antes ia como meia-noite UTC e
+ * expirava às 21h do dia anterior.
+ */
+function fimDoDiaBrasiliaUtc(dia: string) {
+  return new Date(`${dia}T23:59:59-03:00`).toISOString();
 }
 
 export function ApiKeysPage() {
@@ -59,7 +66,7 @@ export function ApiKeysPage() {
     try {
       const criada = await apiKeysApi.criar({
         nome: nomeNormalizado,
-        ...(expiracao ? { expiraEmUtc: `${expiracao}T00:00:00.000Z` } : {})
+        ...(expiracao ? { expiraEmUtc: fimDoDiaBrasiliaUtc(expiracao) } : {})
       });
       setChaveCriada(criada);
       setCopiado(false);

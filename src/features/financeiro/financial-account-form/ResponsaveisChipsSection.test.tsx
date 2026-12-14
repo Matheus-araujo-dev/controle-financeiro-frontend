@@ -195,6 +195,29 @@ describe('ResponsaveisChipsSection', () => {
     expect((screen.getByLabelText('Valor de Bob') as HTMLInputElement).value).toBe('R$89,50');
   });
 
+  it('R2-FE-45: 50/30/20 entre três pessoas — valor já digitado não é apagado', () => {
+    render(
+      <Wrapper
+        defaultValues={{ responsavelId: 'r1', responsaveisAdicionaisIds: ['r2', 'r3'] }}
+        valorLiquido={100}
+      />
+    );
+    const digitar = (nome: string, valor: string) => {
+      const input = screen.getByLabelText(`Valor de ${nome}`);
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: valor } });
+      fireEvent.blur(input);
+    };
+    digitar('Alice', '50');
+    digitar('Bob', '30');
+    expect((screen.getByLabelText('Valor de Alice') as HTMLInputElement).value).toBe('R$50,00');
+    expect((screen.getByLabelText('Valor de Bob') as HTMLInputElement).value).toBe('R$30,00');
+    expect((screen.getByLabelText('Valor de Carlos') as HTMLInputElement).value).toBe('R$20,00');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dividir igualmente' }));
+    expect((screen.getByLabelText('Valor de Alice') as HTMLInputElement).value).toBe('R$33,33');
+  });
+
   it('descarta os valores por membro quando o valor líquido muda (BUG-13c)', () => {
     const { rerender } = render(
       <Wrapper

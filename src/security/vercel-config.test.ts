@@ -34,6 +34,8 @@ describe('vercel.json (SEG-05)', () => {
     expect(cacheControl('/sw.js')).toEqual(['no-cache']);
     expect(cacheControl('/push-handler.js')).toEqual(['no-cache']);
     expect(cacheControl('/manifest.json')).toEqual(['no-cache']);
+    // Fontes ficam em cache longo mesmo sem service worker (R2-FE-29).
+    expect(cacheControl('/fonts/inter-latin-var.woff2')).toEqual(['public, max-age=2592000, stale-while-revalidate=31536000']);
   });
 
   it('envia frame-ancestors e Permissions-Policy por header em todas as respostas', () => {

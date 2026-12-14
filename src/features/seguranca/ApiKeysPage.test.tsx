@@ -173,7 +173,8 @@ describe('ApiKeysPage', () => {
     await waitFor(() => {
       expect(apiKeysApiMock.criar).toHaveBeenCalledWith({
         nome: 'Temporaria',
-        expiraEmUtc: '2027-01-07T00:00:00.000Z'
+        // R2-FE-54: fim do dia 07/01 em Brasília, não meia-noite UTC (21h do dia 06).
+        expiraEmUtc: '2027-01-08T02:59:59.000Z'
       });
     });
     expect(await screen.findByTestId('chave-criada')).toBeInTheDocument();
@@ -199,12 +200,11 @@ describe('ApiKeysPage', () => {
     await user.keyboard('{Escape}');
     expect(screen.getByText(/no máximo 1 ano/)).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText('Nome'), 'Longa');
+    // Data digitada além do limite não é aceita pelo campo (R2-FE-49): a expiração segue vazia.
     fireEvent.change(campo, { target: { value: '10/01/2028' } });
-    await user.click(screen.getByRole('button', { name: 'Criar chave' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha uma data entre 13/12/2026 e 12/12/2027.');
-    expect(screen.queryByRole('button', { name: 'Confirmar criação' })).not.toBeInTheDocument();
+    fireEvent.blur(campo);
+    expect(campo).toHaveValue('');
+    expect(screen.queryByText(/A chave expira em/)).not.toBeInTheDocument();
     expect(apiKeysApiMock.criar).not.toHaveBeenCalled();
   });
 

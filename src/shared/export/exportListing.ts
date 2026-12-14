@@ -1,5 +1,7 @@
 import { createCsvBlob, createXlsxBlob, downloadBlob, type WorkbookCell } from './workbook';
 import { todayIso } from '../date';
+import { fetchPageRange } from '../load-all-pages';
+import { notify } from '../../store/notification-store';
 
 /**
  * Página de resultados paginados — estrutural para servir tanto PagedResult quanto PagedCadastro.
@@ -35,23 +37,27 @@ export async function fetchAllRows<T, F extends PageQuery>(
 ): Promise<T[]> {
   const pageSize = options?.pageSize ?? 200;
   const maxRows = options?.maxRows ?? 50000;
-  const rows: T[] = [];
-  let page = 1;
+  const first = await fetchPage({ ...filters, page: 1, pageSize });
+  const rows: T[] = [...first.items];
+  // O servidor pode devolver menos itens por página do que o pedido: vale o tamanho real.
+  const effectivePageSize = first.items.length;
+  const wanted = Math.min(first.totalItems, maxRows);
 
-  for (;;) {
-    const result = await fetchPage({ ...filters, page, pageSize });
-    rows.push(...result.items);
-
-    const reachedTotal = rows.length >= result.totalItems;
-    const emptyPage = result.items.length === 0;
-    const reachedCap = rows.length >= maxRows;
-    const reachedLastPage = page >= result.totalPages;
-
-    if (reachedTotal || emptyPage || reachedCap || reachedLastPage) {
-      break;
+  if (effectivePageSize > 0 && rows.length < wanted && first.totalPages > 1) {
+    const lastPage = Math.min(first.totalPages, Math.ceil(wanted / effectivePageSize));
+    const rest = await fetchPageRange(2, lastPage, (page) => fetchPage({ ...filters, page, pageSize }));
+    for (const result of rest) {
+      if (result.items.length === 0) break;
+      rows.push(...result.items);
     }
+  }
 
-    page += 1;
+  if (first.totalItems > maxRows) {
+    notify(
+      'warning',
+      'Exportação limitada',
+      `O arquivo traz as primeiras ${maxRows.toLocaleString('pt-BR')} de ${first.totalItems.toLocaleString('pt-BR')} linhas. Refine os filtros para exportar o restante.`
+    );
   }
 
   return rows.slice(0, maxRows);

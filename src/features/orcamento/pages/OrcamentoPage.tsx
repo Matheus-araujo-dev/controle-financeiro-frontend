@@ -14,11 +14,9 @@ import { prefersCompactReport } from '../../../shared/export/prefersCompactRepor
 import { STYLE } from '../../../shared/export/workbook';
 import type { OrcamentoCompetencia, OrcamentoItem } from '../../../types/orcamento';
 import { formatPercent } from '../../../shared/format';
+import { currentMonthIso } from '../../../shared/date';
 
-function getCurrentCompetencia() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-}
+const getCurrentCompetencia = currentMonthIso;
 
 function formatCompetencia(value: string) {
   const [year, month] = value.split('-').map(Number);

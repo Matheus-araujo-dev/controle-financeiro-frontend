@@ -45,6 +45,7 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
   const membroAtual = useWatch({ control, name: 'responsavelId' });
   const responsaveisAdicionaisAtual = useWatch({ control, name: 'responsaveisAdicionaisIds' }) ?? [];
   const lastAutoFilledContaRef = useRef<string | null>(null);
+  const lastDefaultPessoaRef = useRef<string | null>(null);
   const lastAutoFilledMembroRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -54,6 +55,11 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
     const contaId = personRole === 'pagador' ? pessoa?.contaGerencialReceitaId : pessoa?.contaGerencialDespesaId;
     const manuallyChanged = categoriaAtual && categoriaAtual !== lastAutoFilledContaRef.current;
     if (manuallyChanged) return;
+    // O padrão vale na troca de pessoa (R2-FE-51): se o usuário apagar a categoria sugerida,
+    // ela não volta sozinha enquanto a pessoa for a mesma.
+    if (!pessoa) return;
+    if (lastDefaultPessoaRef.current === pessoaWatched) return;
+    lastDefaultPessoaRef.current = pessoaWatched;
     if (contaId) {
       setValue('rateios.0.contaGerencialId', contaId);
       lastAutoFilledContaRef.current = contaId;
@@ -252,6 +258,9 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
               />
             )}
           />
+          {errors.rateios?.[0]?.contaGerencialId ? (
+            <span className={errorTextClass}>{errors.rateios[0].contaGerencialId.message}</span>
+          ) : null}
 
           {aiSugestao && !categoriaAtual ? (
             <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/8 px-3 py-2 animate-in fade-in duration-300">

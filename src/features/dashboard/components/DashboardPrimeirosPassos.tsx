@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../../components/ui/Button';
 import { cadastrosApi } from '../../../services/http/cadastros-api';
 import { financeiroApi } from '../../../services/http/financeiro-api';
 import { getApiErrorMessage } from '../../../services/http/api-error';
 import { notify } from '../../../store/notification-store';
+import { useCurrentUser } from '../../../store/auth-store';
+import { userScopedStorageKey } from '../../../shared/user-scoped-storage';
 
 type Passo = { key: string; titulo: string; descricao: string; feito: boolean; acao: React.ReactNode };
 
@@ -15,21 +17,51 @@ const UM = { page: 1, pageSize: 1, search: '' };
  * blocos zerados. Some sozinho quando conta bancária, plano de contas, forma de pagamento e o
  * primeiro lançamento existem.
  */
+const MARCA_PREFIXO = 'primeiros-passos';
+
+function lerMarca(chave: string | null) {
+  if (!chave) return false;
+  try {
+    return localStorage.getItem(chave) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function DashboardPrimeirosPassos() {
   const queryClient = useQueryClient();
+  // Depois que os quatro passos existem, a marca por usuário/espaço evita 4 consultas
+  // em toda visita ao dashboard (R2-FE-20).
+  const user = useCurrentUser();
+  const chaveMarca = userScopedStorageKey(MARCA_PREFIXO, user, 'concluido');
+  const [concluido, setConcluido] = useState(() => lerMarca(chaveMarca));
+  const [chaveLida, setChaveLida] = useState(chaveMarca);
+  if (chaveLida !== chaveMarca) {
+    setChaveLida(chaveMarca);
+    setConcluido(lerMarca(chaveMarca));
+  }
   const [criandoPlano, setCriandoPlano] = useState(false);
   const [contas, plano, formas, lancamentos] = useQueries({
     queries: [
-      { queryKey: ['primeiros-passos', 'contas-bancarias'], queryFn: () => cadastrosApi.contasBancarias.listar(UM), staleTime: 300_000 },
-      { queryKey: ['primeiros-passos', 'contas-gerenciais'], queryFn: () => cadastrosApi.contasGerenciais.listar(UM), staleTime: 300_000 },
-      { queryKey: ['primeiros-passos', 'formas-pagamento'], queryFn: () => cadastrosApi.formasPagamento.listar(UM), staleTime: 300_000 },
-      { queryKey: ['primeiros-passos', 'contas-pagar'], queryFn: () => financeiroApi.contasPagar.listar(UM), staleTime: 300_000 }
+      { queryKey: ['primeiros-passos', 'contas-bancarias'], queryFn: () => cadastrosApi.contasBancarias.listar(UM), staleTime: 300_000, enabled: !concluido },
+      { queryKey: ['primeiros-passos', 'contas-gerenciais'], queryFn: () => cadastrosApi.contasGerenciais.listar(UM), staleTime: 300_000, enabled: !concluido },
+      { queryKey: ['primeiros-passos', 'formas-pagamento'], queryFn: () => cadastrosApi.formasPagamento.listar(UM), staleTime: 300_000, enabled: !concluido },
+      { queryKey: ['primeiros-passos', 'contas-pagar'], queryFn: () => financeiroApi.contasPagar.listar(UM), staleTime: 300_000, enabled: !concluido }
     ]
   });
   const consultas = [contas, plano, formas, lancamentos];
-  // Só aparece com as quatro respostas: em erro ou carregando não afirma nada sobre o espaço.
-  if (consultas.some((consulta) => !consulta.data)) return null;
   const tem = (consulta: (typeof consultas)[number]) => (consulta.data?.totalItems ?? 0) > 0 || (consulta.data?.items.length ?? 0) > 0;
+  const tudoFeito = consultas.every((consulta) => consulta.data && tem(consulta));
+  useEffect(() => {
+    if (!tudoFeito || !chaveMarca) return;
+    try {
+      localStorage.setItem(chaveMarca, '1');
+    } catch {
+      // Sem armazenamento local o card apenas volta a consultar na próxima visita.
+    }
+  }, [tudoFeito, chaveMarca]);
+  // Só aparece com as quatro respostas: em erro ou carregando não afirma nada sobre o espaço.
+  if (concluido || consultas.some((consulta) => !consulta.data)) return null;
 
   async function criarPlanoPadrao() {
     setCriandoPlano(true);

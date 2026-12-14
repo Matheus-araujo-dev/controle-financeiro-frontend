@@ -218,6 +218,7 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
           ) : (
             <CurrencyInput aria-label="Valor da parcela" value={parcelaFixa ?? valorParcela} onChange={handleValorParcelaChange} disabled={!canEdit} className={nativeCompactFieldClass} />
           )}
+          {errors.valorOriginal ? <span className={errorTextClass}>{errors.valorOriginal.message}</span> : null}
           {qtdParcelas > 1 ? (
             <p className="text-[11px] text-on-surface-variant/70">
               {parcelamentoMode === 'total'

@@ -58,3 +58,30 @@ describe('CurrencyInput commitOn="blur" (CC-07)', () => {
     expect(onChange).toHaveBeenCalledWith(150);
   });
 });
+
+describe('CurrencyInput (R2-FE-47)', () => {
+  it('guarda o mesmo valor que exibe: arredonda a 2 casas', () => {
+    const onChange = vi.fn();
+    render(<CurrencyInput aria-label="Valor" value={null} onChange={onChange} />);
+    const input = screen.getByLabelText('Valor');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '10,999' } });
+    expect(onChange).toHaveBeenLastCalledWith(11);
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenLastCalledWith(11);
+  });
+
+  it('por padrão descarta o sinal de negativo', () => {
+    const onChange = vi.fn();
+    render(<CurrencyInput aria-label="Valor" value={null} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '-50' } });
+    expect(onChange).toHaveBeenLastCalledWith(50);
+  });
+
+  it('com allowNegative aceita saldo negativo (cheque especial)', async () => {
+    const onChange = vi.fn();
+    render(<CurrencyInput aria-label="Saldo" allowNegative value={null} onChange={onChange} />);
+    await userEvent.type(screen.getByLabelText('Saldo'), '-150,50');
+    expect(onChange).toHaveBeenLastCalledWith(-150.5);
+  });
+});
