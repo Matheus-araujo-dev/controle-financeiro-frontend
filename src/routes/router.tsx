@@ -24,6 +24,7 @@ const ConfiguracaoLlmPage = lazy(() => import('../features/seguranca/Configuraca
 const PlanosPage = lazy(() => import('../features/planos/PlanosPage').then(m => ({ default: m.PlanosPage })));
 const InvestimentosPage = lazy(() => import('../features/investimentos/InvestimentosPage').then(m => ({ default: m.InvestimentosPage })));
 const AlertasConfigPage = lazy(() => import('../features/alertas/AlertasConfigPage').then(m => ({ default: m.AlertasConfigPage })));
+const PrivacidadePage = lazy(() => import('../features/privacidade/PrivacidadePage').then(m => ({ default: m.PrivacidadePage })));
 const ApiKeysPage = lazy(() => import('../features/seguranca/ApiKeysPage').then(m => ({ default: m.ApiKeysPage })));
 const FechamentoPage = lazy(() => import('../features/fechamento/FechamentoPage').then(m => ({ default: m.FechamentoPage })));
 const SimuladorCompraPage = lazy(() => import('../features/simulador/SimuladorCompraPage').then(m => ({ default: m.SimuladorCompraPage })));
@@ -118,6 +119,11 @@ export const appRoutes: RouteObject[] = [
         path: 'alertas',
         element: <AlertasConfigPage />,
         handle: { title: 'Notificações' }
+      },
+      {
+        path: 'privacidade',
+        element: <PrivacidadePage />,
+        handle: { title: 'Privacidade e dados' }
       },
       {
         path: 'seguranca/api-keys',

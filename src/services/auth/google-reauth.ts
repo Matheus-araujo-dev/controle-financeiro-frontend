@@ -71,6 +71,12 @@ export function concluirReautenticacao(intencao: IntencaoReautenticacao, idToken
   concluida = { ...intencao, idToken, email: typeof email === 'string' ? email : null, obtidoEm: agora };
 }
 
+/** Lê a reautenticação concluída sem apagá-la; nulo se não houver ou se já passou da validade. */
+export function obterReautenticacao(agora: number = Date.now()): ReautenticacaoConcluida | null {
+  if (!concluida || agora - concluida.obtidoEm > REAUTH_VALIDADE_MS) return null;
+  return concluida;
+}
+
 /** Entrega a reautenticação concluída uma única vez; nulo se não houver ou se já passou da validade. */
 export function consumirReautenticacao(agora: number = Date.now()): ReautenticacaoConcluida | null {
   const atual = concluida;
