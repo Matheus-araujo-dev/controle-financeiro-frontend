@@ -3,8 +3,8 @@ import { Button } from '../../components/ui/Button';
 import { formatDateBR } from '../../shared/date';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { pluralize } from '../../shared/format';
-import type { CartaoImportacao, EtapaImportacaoFatura, ImportacaoFatura, RetomarImportacaoFatura } from '../../types/conciliacao-fatura';
-import type { ItemFilaImportacao } from './useImportarFatura';
+import type { EtapaImportacaoFatura, ImportacaoFatura, RetomarImportacaoFatura } from '../../types/conciliacao-fatura';
+import { descreverCartao, type ItemFilaImportacao } from './useImportarFatura';
 
 const ETAPAS: { etapa: EtapaImportacaoFatura; rotulo: string; andamento: string }[] = [
   { etapa: 'fila', rotulo: 'Na fila', andamento: 'Aguardando a vez na fila…' },
@@ -12,11 +12,6 @@ const ETAPAS: { etapa: EtapaImportacaoFatura; rotulo: string; andamento: string 
   { etapa: 'deteccao', rotulo: 'Cartão e fatura', andamento: 'Identificando o cartão e a fatura…' },
   { etapa: 'sugestoes', rotulo: 'Sugestões', andamento: 'Preenchendo as sugestões de cada lançamento…' }
 ];
-
-/** Texto de quem é o cartão: "Nubank · Mastercard · final 4242". */
-export function descreverCartao(cartao: CartaoImportacao) {
-  return [cartao.nome, cartao.bandeira, cartao.numeroFinal ? `final ${cartao.numeroFinal}` : ''].filter(Boolean).join(' · ');
-}
 
 function Etapas({ etapa }: { etapa: EtapaImportacaoFatura }) {
   const atual = Math.max(0, ETAPAS.findIndex((x) => x.etapa === etapa));

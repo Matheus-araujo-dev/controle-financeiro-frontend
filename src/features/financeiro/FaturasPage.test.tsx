@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { FaturasPage } from './FaturasPage';
@@ -417,15 +417,20 @@ describe('FaturasPage', () => {
     expect(await screen.findByText(/\d+ cartão\(ões\) monitorados/)).toBeInTheDocument();
   });
 
-  it('opens ImportarFatura modal when Importar PDF button is clicked', async () => {
+  it('oferece uma única entrada de importação, sem campos antes do envio', async () => {
     vi.mocked(financeiroApi.faturas.listar).mockResolvedValue({
       items: [], page: 1, pageSize: 20, totalItems: 0, totalPages: 0,
       summary: { totalRegistros: 0, valorTotal: 0, porCartao: [], porCompetencia: [] }
     });
-    render(<MemoryRouter><FaturasPage /></MemoryRouter>, { wrapper: TestWrapper });
+    render(<MemoryRouter initialEntries={['/faturas?importar=1']}><FaturasPage /></MemoryRouter>, { wrapper: TestWrapper });
     await screen.findByText('Total consolidado');
-    await userEvent.click(screen.getByRole('button', { name: /Importar PDF/i }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const importar = screen.getByRole('region', { name: 'Importar fatura' });
+    expect(within(importar).getByLabelText('Arquivos da fatura')).toHaveAttribute('multiple');
+    expect(within(importar).queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Importar PDF/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // O atalho "Importar fatura" do app instalado leva o foco para a área de envio.
+    expect(within(importar).getByRole('button', { name: /Importar fatura/ })).toHaveFocus();
   });
 
   it('applies status filter for PAGA', async () => {

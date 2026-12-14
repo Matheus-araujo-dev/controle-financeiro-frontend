@@ -89,7 +89,7 @@ export type ResultadoRascunhosLote = { resultados: ResultadoRascunhoLote[] };
 
 export type StatusImportacaoFatura = 'processando' | 'concluida' | 'aguardandoCartao' | 'aguardandoSenha' | 'falhou';
 export type EtapaImportacaoFatura = 'fila' | 'leitura' | 'deteccao' | 'sugestoes' | 'concluida';
-export type CartaoImportacao = { id: string; nome: string; bandeira: string; numeroFinal: string; pagadorPadraoId?: string | null };
+export type CartaoImportacao = { id: string; nome: string; bandeira?: string | null; numeroFinal?: string | null; pagadorPadraoId?: string | null };
 export type AmbiguidadeImportacao = {
   motivo: string;
   mensagem: string;

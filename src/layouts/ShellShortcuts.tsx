@@ -25,6 +25,9 @@ const SHORTCUT_HELP: Array<{ keys: string[]; description: string }> = [
   { keys: ['/'], description: 'Ir para a busca da lista' },
   { keys: [MOD_LABEL, 'K'], description: 'Ir para qualquer tela pelo nome' },
   ...GO_TO_SHORTCUTS.map((item) => ({ keys: ['G', item.key.toUpperCase()], description: `Ir para ${item.label}` })),
+  { keys: ['J'], description: 'Na revisão de fatura: próximo item (K ou as setas também navegam)' },
+  { keys: ['X'], description: 'Na revisão de fatura: marcar ou desmarcar o item' },
+  { keys: [MOD_LABEL, 'Enter'], description: 'Na revisão de fatura: confirmar os itens prontos marcados' },
   { keys: ['Esc'], description: 'Fechar o diálogo ou painel aberto' },
   { keys: ['?'], description: 'Mostrar esta lista de atalhos' }
 ];

@@ -5,11 +5,21 @@ import { conciliacaoFaturaApi, validarArquivoFatura } from '../../services/http/
 import { getApiErrorMessage } from '../../services/http/api-error';
 import { useCurrentUser } from '../../store/auth-store';
 import { userScopedStorageKey } from '../../shared/user-scoped-storage';
-import type { ImportacaoFatura, RetomarImportacaoFatura } from '../../types/conciliacao-fatura';
+import type { CartaoImportacao, ImportacaoFatura, RetomarImportacaoFatura } from '../../types/conciliacao-fatura';
 
 export const IMPORTACOES_FATURA_PREFIX = 'importacoes-fatura';
 /** Intervalo entre consultas do estado do envio (o contrato sugere 1 a 2 s). */
 export const INTERVALO_CONSULTA_MS = 1500;
+
+/** Endereço da revisão de um envio concluído. */
+export function rotaRevisaoFatura(faturaId: string, conciliacaoId: string) {
+  return `/faturas/${faturaId}/conciliar?sessao=${conciliacaoId}`;
+}
+
+/** Texto de quem é o cartão: "Nubank · Mastercard · final 4242". */
+export function descreverCartao(cartao: CartaoImportacao) {
+  return [cartao.nome, cartao.bandeira, cartao.numeroFinal ? `final ${cartao.numeroFinal}` : ''].filter(Boolean).join(' · ');
+}
 
 export type FaseEnvio = 'naFila' | 'enviando' | 'acompanhando' | 'erro';
 

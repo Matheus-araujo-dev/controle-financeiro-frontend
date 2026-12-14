@@ -1,4 +1,4 @@
-/* global self, caches */
+/* global self, caches, URL, Response */
 // Service Worker — recebe arquivos do "Compartilhar" do sistema (share_target do manifesto).
 // O app do banco compartilha o PDF da fatura; o POST chega aqui, os arquivos vão para um cache
 // temporário e a navegação segue para a lista de faturas, que os coloca na fila de importação

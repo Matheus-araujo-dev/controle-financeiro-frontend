@@ -5,12 +5,7 @@ import { getApiErrorMessage } from '../../services/http/api-error';
 import type { ImportacaoFatura } from '../../types/conciliacao-fatura';
 import { ImportarFaturaFilaItem } from './ImportarFaturaFila';
 import { lerArquivosCompartilhados } from './importar-fatura-compartilhada';
-import { useImportarFatura } from './useImportarFatura';
-
-/** Endereço da revisão de um envio concluído. */
-export function rotaRevisaoFatura(faturaId: string, conciliacaoId: string) {
-  return `/faturas/${faturaId}/conciliar?sessao=${conciliacaoId}`;
-}
+import { rotaRevisaoFatura, useImportarFatura } from './useImportarFatura';
 
 function temArquivos(event: DragEvent) {
   return Array.from(event.dataTransfer?.types ?? []).includes('Files');
@@ -170,25 +165,37 @@ export function ImportarFaturaDropzone({
         aria-describedby={ajuda}
         onClick={() => input.current?.click()}
         className={`flex w-full items-center gap-4 rounded-2xl border-2 border-dashed text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-          compacta ? 'px-4 py-3' : 'flex-col px-5 py-7 text-center sm:flex-row sm:py-6 sm:text-left'
+          compacta ? 'px-4 py-3' : 'px-4 py-4 sm:px-5 sm:py-6'
         } ${arrastando ? 'border-primary bg-primary/10' : 'border-on-surface/15 bg-surface-container-low hover:border-primary/50 hover:bg-primary/5'}`}
       >
         <span
           aria-hidden="true"
-          className={`material-symbols-outlined shrink-0 rounded-2xl bg-primary/10 text-primary ${compacta ? 'p-2 text-2xl' : 'p-3 text-3xl'}`}
+          className={`grid shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary ${compacta ? 'size-10' : 'size-12 sm:size-14'}`}
         >
-          upload_file
+          <span className={`material-symbols-outlined ${compacta ? 'text-2xl' : 'text-3xl'}`}>upload_file</span>
         </span>
         <span className="min-w-0 flex-1">
           <span className={`block font-headline font-bold text-on-surface ${compacta ? 'text-sm' : 'text-lg'}`}>
             {arrastando ? 'Solte para importar' : compacta ? 'Importar o arquivo desta fatura' : 'Importar fatura'}
           </span>
           <span id={ajuda} className="mt-0.5 block text-sm text-on-surface-variant">
-            {compacta
-              ? 'Arraste, clique ou cole o PDF, CSV ou OFX do banco.'
-              : 'Arraste o PDF, CSV ou OFX do banco, clique para escolher ou cole (Ctrl+V). Pode enviar vários de uma vez: o cartão e a fatura são identificados pelo arquivo.'}
+            {compacta ? (
+              'Arraste, clique ou cole o PDF, CSV ou OFX do banco.'
+            ) : (
+              <>
+                <span className="sm:hidden">Toque para escolher o PDF, CSV ou OFX do banco. O cartão e a fatura são identificados pelo arquivo.</span>
+                <span className="hidden sm:inline">
+                  Arraste o PDF, CSV ou OFX do banco, clique para escolher ou cole (Ctrl+V). Pode enviar vários de uma vez: o cartão e a fatura são
+                  identificados pelo arquivo.
+                </span>
+              </>
+            )}
           </span>
-          {!compacta && <span className="mt-1 block text-xs text-on-surface-variant">PDF de até {MAX_PDF_FATURA_MB} MB · a senha só é pedida se o arquivo for protegido</span>}
+          {!compacta && (
+            <span className="mt-1 block text-xs text-on-surface-variant">
+              PDF de até {MAX_PDF_FATURA_MB} MB · a senha só é pedida se o arquivo for protegido
+            </span>
+          )}
         </span>
       </button>
       {aviso && (
