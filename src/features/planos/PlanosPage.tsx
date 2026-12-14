@@ -1,3 +1,4 @@
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { AppDataTable } from '../../components/data/AppDataTable';
 import { usePessoasOptions, useContasBancariasOptions } from '../../hooks/useCadastroOptions';
 import { useState } from 'react';
@@ -413,10 +414,12 @@ export function PlanosPage() {
   const [adiantando, setAdiantando] = useState<PlanoResumo>();
   const [cancelando, setCancelando] = useState<PlanoResumo>();
 
+  // Busca com espera (S27): não recarrega todas as páginas a cada tecla.
+  const searchDebounced = useDebouncedValue(search, 300);
   const query = {
     page: 1,
     pageSize: 50,
-    search: search || undefined,
+    search: searchDebounced || undefined,
     cancelado: showCancelados ? undefined : false
   };
 

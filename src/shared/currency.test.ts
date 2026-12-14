@@ -193,4 +193,22 @@ describe('helpers de centavos (BUG-13, BUG-14, BUG-40)', () => {
     expect(redistributeCurrency(100, 2, 0, 150)).toEqual([150, 0]);
     expect(sumCurrency(redistributeCurrency(99.99, 4, 2, 10.01))).toBe(99.99);
   });
+
+  describe('redistributeCurrency com partes travadas (R2-FE-45)', () => {
+    it('mantém o valor já editado e distribui o resto só entre os não editados', () => {
+      // 100 entre 3: o primeiro foi fixado em 50; ao editar o segundo para 30, o terceiro recebe 20.
+      const primeiro = redistributeCurrency(100, 3, 0, 50, { current: [33.33, 33.33, 33.34], locked: new Set() });
+      expect(primeiro).toEqual([50, 25, 25]);
+      const segundo = redistributeCurrency(100, 3, 1, 30, { current: primeiro, locked: new Set([0]) });
+      expect(segundo).toEqual([50, 30, 20]);
+    });
+
+    it('com todos travados não redistribui: a diferença fica para a tela mostrar', () => {
+      expect(redistributeCurrency(100, 3, 2, 10, { current: [50, 30, 20], locked: new Set([0, 1]) })).toEqual([50, 30, 10]);
+    });
+
+    it('nunca distribui valor negativo quando os travados excedem o total', () => {
+      expect(redistributeCurrency(100, 3, 1, 80, { current: [50, 25, 25], locked: new Set([0]) })).toEqual([50, 80, 0]);
+    });
+  });
 });

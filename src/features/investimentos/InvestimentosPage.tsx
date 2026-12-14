@@ -1,3 +1,4 @@
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { AppDataTable } from '../../components/data/AppDataTable';
 import { useContasBancariasOptions } from '../../hooks/useCadastroOptions';
 import { formatPercent, formatSignedPercent } from '../../shared/format';
@@ -461,10 +462,12 @@ export function InvestimentosPage() {
   const [atualizandoValor, setAtualizandoValor] = useState<InvestimentoResumo>();
   const [encerrando, setEncerrando] = useState<InvestimentoResumo>();
 
+  // Busca com espera (S27): não recarrega todas as páginas a cada tecla.
+  const searchDebounced = useDebouncedValue(search, 300);
   const listQuery = {
     page: 1,
     pageSize: 50,
-    search: search || undefined,
+    search: searchDebounced || undefined,
     tipo: tipoFiltro ? (Number(tipoFiltro) as TipoInvestimento) : undefined,
     encerrado: showEncerrados ? undefined : false
   };

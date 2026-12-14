@@ -86,7 +86,7 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
               pageSize: MAX_REPORT_ROWS,
               search: deferredInadimplenciaSearch,
               statusCodigo: ['VENCIDA'],
-              dataInicial: range.start,
+              // Sem data inicial (R2-FE-44): vencidos de meses anteriores continuam em aberto e entram na posição.
               dataFinal: range.end,
               pagadorIds: responsavelId ? [responsavelId] : undefined,
               sortBy: 'dataVencimento',
@@ -99,7 +99,7 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
               pageSize: MAX_REPORT_ROWS,
               search: deferredInadimplenciaSearch,
               statusCodigo: ['VENCIDA'],
-              dataInicial: range.start,
+              // Sem data inicial (R2-FE-44): vencidos de meses anteriores continuam em aberto e entram na posição.
               dataFinal: range.end,
               recebedorIds: responsavelId ? [responsavelId] : undefined,
               sortBy: 'dataVencimento',

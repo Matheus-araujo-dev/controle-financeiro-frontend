@@ -264,7 +264,16 @@ export function WhatsappVinculoPage() {
     } catch (err) {
       // O backend recusa com 400 um novo código pedido menos de 1 minuto depois do anterior.
       const mensagemCampo = getApiFieldErrors(err).telefone?.[0];
-      setErro(mensagemCampo ?? (httpStatus(err) === 400 ? MENSAGEM_AGUARDE_NOVO_CODIGO : getApiErrorMessage(err)));
+      // Prefere a mensagem do servidor; nem todo 400 é "aguarde um minuto" (R2-FE-57).
+      const mensagemServidor = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+      setErro(
+        mensagemCampo ??
+          (typeof mensagemServidor === 'string' && mensagemServidor.trim()
+            ? mensagemServidor
+            : httpStatus(err) === 400
+              ? MENSAGEM_AGUARDE_NOVO_CODIGO
+              : getApiErrorMessage(err))
+      );
     } finally {
       setReenviando(false);
     }
@@ -418,7 +427,7 @@ export function WhatsappVinculoPage() {
               </Text>
             }
           >
-            <Input placeholder="5531999998888" prefix={<MobileOutlined />} disabled={salvando} />
+            <Input type="tel" inputMode="tel" autoComplete="tel" placeholder="5531999998888" prefix={<MobileOutlined />} disabled={salvando} />
           </Form.Item>
 
           <div className="flex gap-2">

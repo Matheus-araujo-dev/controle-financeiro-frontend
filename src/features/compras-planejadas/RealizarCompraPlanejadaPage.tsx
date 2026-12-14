@@ -281,10 +281,13 @@ export function RealizarCompraPlanejadaPage() {
         setContaBancariaOptions(contas.items.map(buildContaBancariaOption));
         setCartaoOptions(cartoes.items.map(buildCartaoOption));
 
+        const hoje = getTodayIsoDate();
+        const dataDesejada = compra.dataDesejada ? compra.dataDesejada.split('T')[0] : '';
         reset({
-          dataCompra: compra.dataDesejada ? compra.dataDesejada.split('T')[0] : getTodayIsoDate(),
+          // A compra acontece hoje (R2-FE-46); a data desejada era só o plano e aparece como referência.
+          dataCompra: hoje,
           valorCompra: compra.valorEstimado,
-          dataVencimento: compra.dataDesejada ? compra.dataDesejada.split('T')[0] : '',
+          dataVencimento: dataDesejada && dataDesejada >= hoje ? dataDesejada : '',
           recebedorId: '',
           formaPagamentoId: '',
           cartaoId: '',
@@ -406,6 +409,9 @@ export function RealizarCompraPlanejadaPage() {
                     render={({ field }) => <DateInput ariaLabel="Data da Compra" value={field.value} onChange={field.onChange} />}
                   />
                   <FieldError message={errors.dataCompra?.message} />
+                  {detail?.dataDesejada ? (
+                    <p className="text-[11px] text-on-surface-variant">Data desejada no planejamento: {formatDateBR(detail.dataDesejada)}</p>
+                  ) : null}
                 </div>
 
                 <div className="space-y-2">

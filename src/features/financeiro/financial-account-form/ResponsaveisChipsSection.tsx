@@ -54,9 +54,21 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
     return valoresExibidos[i] ?? 0;
   }
 
+  // Pessoas cujo valor o usuário já digitou (R2-FE-45): ficam travadas e o restante é dividido só
+  // entre as demais. A trava vale enquanto a divisão personalizada existir.
+  const [travados, setTravados] = useState<ReadonlySet<string>>(new Set());
+  const travadosAtivos = pagadoresValores.length === count ? travados : EMPTY_LOCKS;
+
   function handleValorChange(changedIndex: number, newValor: number) {
-    const novosValores = redistributeCurrency(valorLiquido, count, changedIndex, newValor);
+    const locked = new Set(allSelected.flatMap((chip, i) => (travadosAtivos.has(chip.id) ? [i] : [])));
+    const novosValores = redistributeCurrency(valorLiquido, count, changedIndex, newValor, { current: valoresExibidos, locked });
+    setTravados(new Set([...travadosAtivos, allSelected[changedIndex].id]));
     setValue('responsaveisValores', novosValores, { shouldValidate: false });
+  }
+
+  function handleDividirIgualmente() {
+    setTravados(new Set());
+    setValue('responsaveisValores', [], { shouldValidate: false });
   }
 
   function handleRemove(id: string) {
@@ -158,6 +170,16 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
             </div>
           ))}
 
+          {count > 1 && canEdit && pagadoresValores.length === count && (
+            <button
+              type="button"
+              onClick={handleDividirIgualmente}
+              className="tap-44 px-1 text-[11px] font-semibold text-primary hover:underline"
+            >
+              Dividir igualmente
+            </button>
+          )}
+
           {count > 1 && (
             <div className="flex items-center justify-between px-1 text-[11px]">
               <span className="text-on-surface-variant/60">Total distribuído</span>
@@ -187,6 +209,8 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
     </div>
   );
 }
+
+const EMPTY_LOCKS: ReadonlySet<string> = new Set();
 
 function buildChipList(
   primary: string,

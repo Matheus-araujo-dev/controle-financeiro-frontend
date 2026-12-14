@@ -113,11 +113,32 @@ export function splitCurrencyEvenly(total: number, count: number): number[] {
 /**
  * Fixa a parte `changedIndex` em `newValue` e distribui o que sobra de `total` entre as demais
  * (em centavos, resto na última). Nunca distribui valor negativo.
+ *
+ * Com `locks` (R2-FE-45), as partes já editadas pelo usuário (`locks.locked`) mantêm o valor
+ * atual (`locks.current`) e só as ainda não editadas recebem o restante; assim 50/30/20 é
+ * possível. Se todas estiverem travadas, nada é redistribuído e a diferença fica visível na tela.
  */
-export function redistributeCurrency(total: number, count: number, changedIndex: number, newValue: number): number[] {
+export function redistributeCurrency(
+  total: number,
+  count: number,
+  changedIndex: number,
+  newValue: number,
+  locks?: { current: readonly number[]; locked: ReadonlySet<number> }
+): number[] {
   const fixed = roundCurrency(Math.max(0, newValue));
-  const others = splitCurrencyEvenly(Math.max(0, roundCurrency(total - fixed)), count - 1);
-  return Array.from({ length: count }, (_, i) => (i === changedIndex ? fixed : others.shift() ?? 0));
+  if (!locks) {
+    const others = splitCurrencyEvenly(Math.max(0, roundCurrency(total - fixed)), count - 1);
+    return Array.from({ length: count }, (_, i) => (i === changedIndex ? fixed : others.shift() ?? 0));
+  }
+  const isLocked = (i: number) => i !== changedIndex && locks.locked.has(i) && locks.current.length === count;
+  const lockedSum = sumCurrency(Array.from({ length: count }, (_, i) => (isLocked(i) ? locks.current[i] ?? 0 : 0)));
+  const freeCount = Array.from({ length: count }, (_, i) => i).filter((i) => i !== changedIndex && !isLocked(i)).length;
+  const free = splitCurrencyEvenly(Math.max(0, roundCurrency(total - fixed - lockedSum)), freeCount);
+  return Array.from({ length: count }, (_, i) => {
+    if (i === changedIndex) return fixed;
+    if (isLocked(i)) return roundCurrency(locks.current[i] ?? 0);
+    return free.shift() ?? 0;
+  });
 }
 
 /** Soma valores monetários em centavos (sem acumular erro de float). */

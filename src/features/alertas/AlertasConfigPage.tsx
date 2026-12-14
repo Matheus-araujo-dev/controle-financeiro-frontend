@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useId, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../components/ui/Button';
 import { PageState } from '../../components/states/PageState';
@@ -92,15 +92,23 @@ function DaysInput({
   disabled?: boolean;
   label: string;
 }) {
+  // Texto livre enquanto digita (R2-FE-57): apagar para digitar outro número não vira "1" na hora.
+  const [texto, setTexto] = useState<string | null>(null);
+  const inputId = useId();
   return (
     <div className="flex items-center gap-3">
-      <label className="min-w-0 flex-1 text-sm text-on-surface-variant">{label}</label>
+      <label htmlFor={inputId} className="min-w-0 flex-1 text-sm text-on-surface-variant">{label}</label>
       <input
-        type="number"
-        min={1}
-        max={30}
-        value={value}
-        onChange={e => onChange(Math.max(1, Math.min(30, Number(e.target.value))))}
+        id={inputId}
+        type="text"
+        inputMode="numeric"
+        value={texto ?? String(value)}
+        onChange={e => {
+          const digitos = e.target.value.replace(/\D/g, '').slice(0, 2);
+          setTexto(digitos);
+          if (digitos) onChange(Math.max(1, Math.min(30, Number(digitos))));
+        }}
+        onBlur={() => setTexto(null)}
         disabled={disabled}
         className="w-20 rounded-lg border border-outline/30 bg-surface-container px-3 py-1.5 text-center text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
       />

@@ -553,6 +553,8 @@ export function MasterDataFormPage({
                   <CurrencyInput
                     value={typeof controlledField.value === 'number' ? controlledField.value : field.name === 'limiteCartoesCompartilhado' || field.name === 'limiteCredito' ? 0 : null}
                     onChange={(value) => controlledField.onChange(value ?? (field.nullable ? null : 0))}
+                    allowNegative={field.allowNegative}
+                    aria-label={field.label}
                     className={formFieldClass}
                   />
                 );

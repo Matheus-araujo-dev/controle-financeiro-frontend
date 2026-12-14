@@ -197,6 +197,8 @@ export function QuickLaunchModal({
   const [membroId, setMembroId] = useState(() => initialValues?.membroId ?? '');
   const [pagadoresAdicionaisIds, setPagadoresAdicionaisIds] = useState<string[]>(() => initialValues?.pagadoresAdicionaisIds ?? []);
   const [membrosValores, setMembrosValores] = useState<number[]>([]);
+  // Pagadores com valor já digitado: ficam travados na redistribuição (R2-FE-45).
+  const [membrosTravados, setMembrosTravados] = useState<string[]>([]);
   const [addingMembroId, setAddingMembroId] = useState('');
   const [formaPagamentoId, setFormaPagamentoId] = useState(() => initialValues?.formaPagamentoId ?? '');
   const [cartaoId, setCartaoId] = useState('');
@@ -989,7 +991,10 @@ export function QuickLaunchModal({
                   }
 
                   function handleValorChange(changedIdx: number, newValor: number) {
-                    setMembrosValores(redistributeCurrency(valor, count, changedIdx, newValor));
+                    const travados = membrosValores.length === count ? membrosTravados : [];
+                    const locked = new Set(allRespIds.flatMap((rid, idx) => (travados.includes(rid) ? [idx] : [])));
+                    setMembrosValores(redistributeCurrency(valor, count, changedIdx, newValor, { current: divisaoValores, locked }));
+                    setMembrosTravados([...travados.filter((rid) => rid !== allRespIds[changedIdx]), allRespIds[changedIdx]]);
                   }
 
                   function removeResp(rid: string) {

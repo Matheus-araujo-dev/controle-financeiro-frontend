@@ -242,4 +242,33 @@ describe('PROD-10: data nativa em tela de toque', () => {
     render(<DateInput aria-label="Mês" mode="month" value="2026-12" onChange={vi.fn()} />);
     expect(screen.getByLabelText('Mês')).toHaveAttribute('type', 'text');
   });
+
+});
+
+describe('R2-FE-49', () => {
+  it('fecha o calendário ao sair do campo com Tab', () => {
+    render(<DateInput aria-label="Data" value="2026-05-10" onChange={vi.fn()} />);
+    const input = screen.getByLabelText('Data');
+    fireEvent.focus(input);
+    expect(screen.getByLabelText('Mês anterior')).toBeInTheDocument();
+    fireEvent.blur(input);
+    expect(screen.queryByLabelText('Mês anterior')).not.toBeInTheDocument();
+  });
+
+  it('não aceita data digitada fora de min/max', () => {
+    const onChange = vi.fn();
+    render(<DateInput aria-label="Data" value="" onChange={onChange} min="2026-05-01" max="2026-05-31" />);
+    const input = screen.getByLabelText('Data');
+    fireEvent.change(input, { target: { value: '01/06/2026' } });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '15/05/2026' } });
+    expect(onChange).toHaveBeenCalledWith('2026-05-15');
+  });
+
+  it('não aceita ano digitado pela metade ("0026")', () => {
+    const onChange = vi.fn();
+    render(<DateInput aria-label="Data" value="" onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '01/01/0026' } });
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

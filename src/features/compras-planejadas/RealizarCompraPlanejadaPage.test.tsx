@@ -8,6 +8,11 @@ import { selectDateInDateInput } from '../../test/date-input';
 
 const navigateMock = vi.fn();
 
+vi.mock('../../shared/date', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../shared/date')>()),
+  todayIso: () => '2026-05-10'
+}));
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
 
@@ -154,7 +159,8 @@ describe('RealizarCompraPlanejadaPage', () => {
 
     await waitFor(() =>
       expect(comprasPlanejadasApi.realizar).toHaveBeenCalledWith('cp-1', {
-        dataCompra: '2026-05-02',
+        // R2-FE-46: a data da compra nasce como hoje, não como a data desejada (2026-05-02).
+        dataCompra: '2026-05-10',
         dataVencimento: null,
         recebedorId: 'p-rec',
         formaPagamentoId: 'fp-pix',
@@ -281,7 +287,8 @@ describe('RealizarCompraPlanejadaPage', () => {
 
     await waitFor(() =>
       expect(comprasPlanejadasApi.realizar).toHaveBeenCalledWith('cp-1', {
-        dataCompra: '2026-05-02',
+        // R2-FE-46: a data da compra nasce como hoje, não como a data desejada (2026-05-02).
+        dataCompra: '2026-05-10',
         dataVencimento: '2026-05-25',
         recebedorId: 'p-rec',
         formaPagamentoId: 'fp-boleto',
