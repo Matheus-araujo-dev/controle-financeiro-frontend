@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { UNSAFE_DataRouterContext, useNavigate, type NavigateFunction, type NavigateOptions, type To } from 'react-router-dom';
 import { NavigationBlocker } from './NavigationBlocker';
 
@@ -27,24 +27,26 @@ export type UnsavedChangesGuard = {
 export function useUnsavedChangesGuard(dirty: boolean): UnsavedChangesGuard {
   const plainNavigate = useNavigate();
   const inDataRouter = useContext(UNSAFE_DataRouterContext) != null;
-  const [touched, setTouched] = useState(false);
-  const active = dirty && touched;
-  const activeRef = useRef(active);
+  // "Tocado" e "ativo" ficam em refs: marcar o toque não pode re-renderizar a página no meio do
+  // evento de digitação (em campo controlado isso descartava a primeira tecla no navegador).
+  const touchedRef = useRef(false);
+  const dirtyRef = useRef(dirty);
+  const activeRef = useRef(false);
   const bypassRef = useRef(false);
   useEffect(() => {
-    activeRef.current = active;
-  }, [active]);
+    dirtyRef.current = dirty;
+    activeRef.current = dirty && touchedRef.current;
+  }, [dirty]);
 
   useEffect(() => {
-    if (!active) return undefined;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (bypassRef.current) return;
+      if (bypassRef.current || !activeRef.current) return;
       event.preventDefault();
       event.returnValue = '';
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [active]);
+  }, []);
 
   const navigate = useCallback(
     (to: To | number, options?: NavigateOptions) => {
@@ -56,7 +58,10 @@ export function useUnsavedChangesGuard(dirty: boolean): UnsavedChangesGuard {
   ) as NavigateFunction;
 
   const formProps = useMemo<GuardFormProps>(() => {
-    const touch = () => setTouched(true);
+    const touch = () => {
+      touchedRef.current = true;
+      activeRef.current = dirtyRef.current;
+    };
     return { onKeyDownCapture: touch, onPointerDownCapture: touch, onInputCapture: touch, onChangeCapture: touch };
   }, []);
 
