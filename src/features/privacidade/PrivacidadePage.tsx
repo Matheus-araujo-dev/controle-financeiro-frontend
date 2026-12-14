@@ -15,7 +15,6 @@ import {
 } from '../../services/auth/google-reauth';
 import { obterMinhaFamilia } from '../familia/familia-api';
 import { limparDadosLocaisDoApp } from '../../shared/local-data-cleanup';
-import { pluralize } from '../../shared/format';
 import { markLogoutPendente, useAuthMode, useAuthStore, useCurrentUser, useWorkspaceAtual } from '../../store/auth-store';
 import { notify } from '../../store/notification-store';
 import { usePapelAtual } from '../../security/papel';

@@ -66,6 +66,20 @@ export type AppDataColumn<T extends object> = {
 
 export type TableColumnsType<T extends object> = AppDataColumn<T>[];
 
+/**
+ * Seleção múltipla de linhas (S3). O estado é de quem usa a tabela: as chaves selecionadas podem
+ * incluir linhas de outras páginas. Linhas não selecionáveis ficam sem caixa.
+ */
+export type AppTableSelection<T extends object> = {
+  selectedKeys: ReadonlySet<string>;
+  onChange: (keys: Set<string>, records: T[]) => void;
+  isSelectable?: (record: T) => boolean;
+  /** Nome da linha para o rótulo acessível da caixa ("Selecionar Aluguel"). */
+  getLabel?: (record: T) => string;
+};
+
+const SELECTION_COLUMN_WIDTH = 52;
+
 type AppDataTableProps<T extends object> = {
   columns: TableColumnsType<T>;
   ariaLabel?: string;
@@ -94,6 +108,7 @@ type AppDataTableProps<T extends object> = {
   size?: 'small' | 'middle' | 'large';
   groupBy?: (record: T) => string;
   renderGroupHeader?: (groupKey: string, items: T[]) => ReactNode;
+  selection?: AppTableSelection<T>;
 };
 
 const alignClass = {
@@ -477,6 +492,7 @@ export function AppDataTable<T extends object>({
   rowClassName,
   groupBy,
   renderGroupHeader,
+  selection,
   size = 'middle',
 }: AppDataTableProps<T>) {
   const cellPadding = size === 'small' ? 'px-3 py-2' : 'px-4 py-4';
@@ -486,7 +502,7 @@ export function AppDataTable<T extends object>({
   const compactViewport = useMediaQuery(COMPACT_VIEWPORT_QUERY);
   const containerWidth = useTableContainerWidth(tableElement);
   const compactLayout = compactViewport || (containerWidth > 0 && containerWidth < 768);
-  const minimumWidth = tableMinimumWidth(flatColumns);
+  const minimumWidth = tableMinimumWidth(flatColumns) + (selection ? SELECTION_COLUMN_WIDTH : 0);
   // Sem rolagem horizontal o cabeçalho pode grudar no topo da página (PROD-05); com ela, o
   // contêiner de rolagem impede o sticky, então ele só vale quando a tabela cabe.
   const fitsWithoutScroll = containerWidth > 0 && containerWidth >= minimumWidth;
@@ -645,6 +661,69 @@ export function AppDataTable<T extends object>({
 
   const sortableColumns = flatColumns.filter((column) => isSortableColumn(column, serverSideSort) && typeof column.title === 'string');
 
+  const selectableRecords = selection ? dataSource.filter((record) => selection.isSelectable?.(record) ?? true) : [];
+  const selectedOnPage = selection ? selectableRecords.filter((record) => selection.selectedKeys.has(getRowKey(rowKey, record))) : [];
+  const allSelected = selectableRecords.length > 0 && selectedOnPage.length === selectableRecords.length;
+  const someSelected = selectedOnPage.length > 0 && !allSelected;
+
+  function toggleRecord(record: T, checked: boolean) {
+    if (!selection) return;
+    const next = new Set(selection.selectedKeys);
+    const key = getRowKey(rowKey, record);
+    if (checked) next.add(key); else next.delete(key);
+    selection.onChange(next, [record]);
+  }
+
+  function toggleAll(checked: boolean) {
+    if (!selection) return;
+    const next = new Set(selection.selectedKeys);
+    for (const record of selectableRecords) {
+      const key = getRowKey(rowKey, record);
+      if (checked) next.add(key); else next.delete(key);
+    }
+    selection.onChange(next, selectableRecords);
+  }
+
+  function renderSelectAll(id?: string) {
+    return (
+      <input
+        id={id}
+        type="checkbox"
+        aria-label="Selecionar todas as linhas desta página"
+        checked={allSelected}
+        disabled={selectableRecords.length === 0}
+        ref={(element) => { if (element) element.indeterminate = someSelected; }}
+        onChange={(event) => toggleAll(event.target.checked)}
+        className="h-5 w-5 cursor-pointer accent-primary disabled:cursor-not-allowed"
+      />
+    );
+  }
+
+  /** Caixa da linha num alvo de 44 px; o clique não vale como clique na linha. */
+  function renderRowCheckbox(record: T) {
+    if (!selection || !(selection.isSelectable?.(record) ?? true)) return null;
+    const label = selection.getLabel?.(record);
+    return (
+      <label
+        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl hover:bg-on-surface/5"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        <input
+          type="checkbox"
+          aria-label={label ? `Selecionar ${label}` : 'Selecionar linha'}
+          checked={selection.selectedKeys.has(getRowKey(rowKey, record))}
+          onChange={(event) => toggleRecord(record, event.target.checked)}
+          className="h-5 w-5 cursor-pointer accent-primary"
+        />
+      </label>
+    );
+  }
+
+  function isSelected(record: T) {
+    return Boolean(selection?.selectedKeys.has(getRowKey(rowKey, record)));
+  }
+
   function rowInteraction(record: T) {
     if (!onRowClick) return {};
     return {
@@ -659,8 +738,13 @@ export function AppDataTable<T extends object>({
       <tr
         key={getRowKey(rowKey, record)}
         {...rowInteraction(record)}
-        className={`group border-b border-on-surface/5 last:border-b-0 transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+        className={`group border-b border-on-surface/5 last:border-b-0 transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${onRowClick ? 'cursor-pointer' : ''} ${isSelected(record) ? 'bg-primary/8' : ''} ${rowClassName?.(record) ?? ''}`}
       >
+        {selection ? (
+          <td className="px-1 py-1 align-middle" onClick={(event) => event.stopPropagation()}>
+            {renderRowCheckbox(record)}
+          </td>
+        ) : null}
         {flatColumns.map((column) => (
           <td
             key={getColumnKey(column)}
@@ -713,6 +797,12 @@ export function AppDataTable<T extends object>({
           </select>
         </div>
       ) : null}
+      {compactLayout && selection && selectableRecords.length > 0 ? (
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-on-surface/5 px-4 py-1 text-xs font-semibold text-on-surface-variant">
+          {renderSelectAll()}
+          <span>Selecionar todas ({selectableRecords.length})</span>
+        </label>
+      ) : null}
       {compactLayout ? (() => {
         const actionCols = flatColumns.filter((col) => isActionColumn(col) && col.mobileRole !== 'hidden');
         const dateCol = flatColumns.find((col) => col.mobileRole === 'date');
@@ -733,6 +823,7 @@ export function AppDataTable<T extends object>({
                     {...rowInteraction(record)}
                     className={`rounded-2xl border border-on-surface/5 bg-surface-container p-4 ${onRowClick ? 'cursor-pointer transition-colors hover:bg-surface-container-high' : ''} ${rowClassName?.(record) ?? ''}`}
                   >
+                    {selection ? <div className="-ml-2 -mt-2 mb-1">{renderRowCheckbox(record)}</div> : null}
                     <div className="space-y-3">
                       {dataCols.map((col) => (
                         <div key={getColumnKey(col)} className="grid gap-1">
@@ -764,9 +855,10 @@ export function AppDataTable<T extends object>({
                 <article
                   key={getRowKey(rowKey, record)}
                   {...rowInteraction(record)}
-                  className={`rounded-2xl border border-on-surface/5 bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+                  className={`rounded-2xl border bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${isSelected(record) ? 'border-primary/50 bg-primary/8' : 'border-on-surface/5'} ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
                 >
                   <div className="flex items-start gap-2">
+                    {selection ? <div className="-ml-2 -mt-1 w-9 shrink-0">{renderRowCheckbox(record)}</div> : null}
                     {/* Bloco de data à esquerda */}
                     {dateCol ? (
                       parsedDate ? (
@@ -857,9 +949,14 @@ export function AppDataTable<T extends object>({
       })() : (
         <div className={fitsWithoutScroll ? '' : 'overflow-x-auto'}>
           <table aria-label={ariaLabel} className="w-full border-collapse" style={{ tableLayout: 'fixed', minWidth: minimumWidth }}>
-            <colgroup>{flatColumns.map(column => <col key={getColumnKey(column)} style={{ width: resolveColumnLayout(column).width }} />)}</colgroup>
+            <colgroup>{selection ? <col style={{ width: SELECTION_COLUMN_WIDTH }} /> : null}{flatColumns.map(column => <col key={getColumnKey(column)} style={{ width: resolveColumnLayout(column).width }} />)}</colgroup>
             <thead className={`bg-surface-container ${fitsWithoutScroll ? 'sticky top-(--shell-header-h) z-20' : ''}`}>
               <tr>
+                {selection ? (
+                  <th scope="col" className={`border-b border-on-surface/5 px-1 text-center ${fitsWithoutScroll ? 'bg-surface-container' : ''}`}>
+                    <span className="flex h-11 w-11 items-center justify-center">{renderSelectAll()}</span>
+                  </th>
+                ) : null}
                 {flatColumns.map((column) => {
                   const columnKey = getColumnKey(column);
                   const sortable = isSortableColumn(column, serverSideSort);
@@ -917,7 +1014,7 @@ export function AppDataTable<T extends object>({
               {groups
                 ? groups.flatMap((group) => [
                     <tr key={`__group__${group.key}`} className="border-b border-on-surface/5 bg-surface-container/40">
-                      <td colSpan={flatColumns.length} className="px-4 py-2">
+                      <td colSpan={flatColumns.length + (selection ? 1 : 0)} className="px-4 py-2">
                         {renderGroupHeader
                           ? renderGroupHeader(group.key, group.items)
                           : <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{group.key}</span>}

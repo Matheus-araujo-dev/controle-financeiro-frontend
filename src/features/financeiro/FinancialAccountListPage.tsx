@@ -8,6 +8,12 @@ import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { DateInput } from '../../components/forms/DateInput';
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { LiquidarModal } from './LiquidarModal';
+import { LiquidarLoteModal, type LiquidarLoteValues } from './LiquidarLoteModal';
+import { readLiquidacaoMemory, writeLiquidacaoMemory } from './liquidacao-memory';
+import { useCurrentUser } from '../../store/auth-store';
+import { getApiErrorMessage } from '../../services/http/api-error';
+import { pluralize } from '../../shared/format';
+import { roundCurrency, toCentavos } from '../../shared/currency';
 import { openQuickLaunch } from '../../store/quick-launch-store';
 import { AppDataTable, type TableColumnsType } from '../../components/data/AppDataTable';
 import { Button } from '../../components/ui/Button';
@@ -41,28 +47,8 @@ import type { ContaFinanceiraListSummary, StatusContaCodigo } from '../../types/
 import type { AnyFinanceiroModuleConfig, FinanceiroLiquidacaoFormValues, FinanceiroResumo } from './module-config';
 import { resolveStatusTone } from './module-config';
 import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
+import { resolveRowActions, type FinancialRecord } from './account-row-actions';
 
-type FinancialRecord = {
-  id: string;
-  numeroDocumento?: string | null;
-  descricao?: string | null;
-  recebedorNome?: string | null;
-  pagadorNome?: string | null;
-  recebedorId?: string | null;
-  pagadorId?: string | null;
-
-  dataVencimento?: string | null;
-  statusCodigo?: StatusContaCodigo;
-  statusNome?: string | null;
-  valorLiquido?: number;
-  valorPago?: number | null;
-  formaPagamentoNome?: string | null;
-  formaPagamentoId?: string | null;
-  numeroParcela?: number;
-  quantidadeParcelas?: number;
-  ehRecorrente?: boolean;
-  contaVinculadaId?: string | null;
-};
 
 type ListFilters = {
   page: number;
@@ -102,6 +88,13 @@ function statusTone(status?: StatusContaCodigo): StatusTone {
   return 'neutral';
 }
 
+/** Limite de ids por requisição de lote no servidor. */
+const LOTE_MAXIMO = 100;
+
+function saldoEmAberto(record: FinancialRecord) {
+  return roundCurrency((record.valorLiquido ?? 0) - (record.valorPago ?? 0));
+}
+
 function readStatusLabel(status: StatusContaCodigo) {
   return statusOptions.find((item) => item.value === status)?.label ?? status;
 }
@@ -122,6 +115,15 @@ export function FinancialAccountListPage({
   const [pendingLiquidacao, setPendingLiquidacao] = useState<FinancialRecord | null>(null);
   const [pendingEstorno, setPendingEstorno] = useState<FinancialRecord | null>(null);
   const [actionError, setActionError] = useState<string>();
+  const currentUser = useCurrentUser();
+  // Seleção para a liquidação em lote (S3). Guarda a linha inteira: a seleção atravessa páginas e
+  // os totais não podem depender do que está na tela.
+  const [selecionadas, setSelecionadas] = useState<Map<string, FinancialRecord>>(() => new Map());
+  const [falhasLote, setFalhasLote] = useState<Map<string, string>>(() => new Map());
+  const [loteAberto, setLoteAberto] = useState(false);
+  const [loteErro, setLoteErro] = useState<string>();
+  const [loteResultado, setLoteResultado] = useState<{ liquidadas: number; falhas: number } | null>(null);
+  const [memoriaLiquidacao, setMemoriaLiquidacao] = useState(() => readLiquidacaoMemory(currentUser, config.tipo));
 
   const defaultListFilters: ListFilters = {
     page: 1,
@@ -186,22 +188,34 @@ export function FinancialAccountListPage({
     () => (optionsData?.formas ?? []).map((item) => ({ label: item.label, value: item.value })),
     [optionsData]
   );
-  const cardFormaIds = useMemo(
-    () => new Set((optionsData?.formas ?? []).filter((item) => item.ehCartao).map((item) => item.value)),
-    [optionsData]
-  );
   const contaBancariaOptions = useMemo(
     () => (optionsData?.contas ?? []).map((item) => ({ label: item.label, value: item.value })),
     [optionsData]
   );
-  // UX-W-08: só pré-seleciona a conta bancária quando não há escolha a fazer.
-  const defaultContaBancariaId = optionsData?.contas?.length === 1 ? optionsData.contas[0].value : '';
+  // UX-W-08: só pré-seleciona a conta bancária quando não há escolha a fazer — ou quando a pessoa já
+  // escolheu antes: a última conta usada para liquidar é lembrada (S4), se ainda estiver ativa.
+  const contaLembrada = optionsData?.contas?.some((item) => item.value === memoriaLiquidacao.contaBancariaId)
+    ? memoriaLiquidacao.contaBancariaId ?? ''
+    : '';
+  const formaLembrada = optionsData?.formas?.some((item) => item.value === memoriaLiquidacao.formaPagamentoId)
+    ? memoriaLiquidacao.formaPagamentoId ?? ''
+    : '';
+  const defaultContaBancariaId = contaLembrada || (optionsData?.contas?.length === 1 ? optionsData.contas[0].value : '');
   const defaultFormaPagamentoId = optionsData?.formas?.[0]?.value ?? '';
+
+  function lembrarLiquidacao(patch: { contaBancariaId?: string; formaPagamentoId?: string }) {
+    const next = { ...memoriaLiquidacao, ...patch };
+    setMemoriaLiquidacao(next);
+    writeLiquidacaoMemory(currentUser, config.tipo, next);
+  }
 
   const liquidarMutation = useMutation({
     mutationFn: (args: { id: string; values: FinanceiroLiquidacaoFormValues }) =>
       config.liquidar!(args.id, args.values),
-    onSuccess: () => {
+    onSuccess: (_data, args) => {
+      lembrarLiquidacao({ contaBancariaId: args.values.contaBancariaId });
+      // A conta saiu da lista de pendentes: não faz sentido continuar selecionada para o lote.
+      removerDaSelecao([args.id]);
       notify('success', 'Lançamento liquidado.');
       invalidateFinanceiro(queryClient);
       setPendingLiquidacao(null);
@@ -210,6 +224,72 @@ export function FinancialAccountListPage({
     onError: (err) =>
       setActionError(err instanceof Error ? err.message : 'Falha ao liquidar o lançamento.')
   });
+
+  function removerDaSelecao(ids: string[]) {
+    setSelecionadas((atual) => {
+      if (!ids.some((id) => atual.has(id))) return atual;
+      const next = new Map(atual);
+      ids.forEach((id) => next.delete(id));
+      return next;
+    });
+    setFalhasLote((atual) => {
+      if (!ids.some((id) => atual.has(id))) return atual;
+      const next = new Map(atual);
+      ids.forEach((id) => next.delete(id));
+      return next;
+    });
+  }
+
+  function limparSelecao() {
+    setSelecionadas(new Map());
+    setFalhasLote(new Map());
+    setLoteResultado(null);
+    setLoteErro(undefined);
+  }
+
+  const loteMutation = useMutation({
+    mutationFn: async (values: LiquidarLoteValues) => {
+      const ids = [...selecionadas.keys()];
+      const itens: Array<{ id: string; sucesso: boolean; erro: string | null }> = [];
+      // O servidor aceita até 100 contas por pedido; cada conta tem transação própria.
+      for (let inicio = 0; inicio < ids.length; inicio += LOTE_MAXIMO) {
+        const resposta = await config.liquidarLote!({
+          ids: ids.slice(inicio, inicio + LOTE_MAXIMO),
+          dataLiquidacao: values.dataLiquidacao,
+          contaBancariaId: values.contaBancariaId,
+          ...(values.formaPagamentoId ? { formaPagamentoId: values.formaPagamentoId } : {})
+        });
+        itens.push(...resposta.itens);
+      }
+      return itens;
+    },
+    onSuccess: (itens, values) => {
+      lembrarLiquidacao({ contaBancariaId: values.contaBancariaId, formaPagamentoId: values.formaPagamentoId });
+      invalidateFinanceiro(queryClient);
+      const falhas = itens.filter((item) => !item.sucesso);
+      const liquidadas = itens.length - falhas.length;
+      setLoteErro(undefined);
+      // Só as que falharam continuam selecionadas, com o motivo.
+      setSelecionadas((atual) => new Map(falhas.flatMap((item) => (atual.has(item.id) ? [[item.id, atual.get(item.id)!] as const] : []))));
+      setFalhasLote(new Map(falhas.map((item) => [item.id, item.erro ?? 'Não foi possível liquidar esta conta.'])));
+      if (falhas.length === 0) {
+        setLoteResultado(null);
+        setLoteAberto(false);
+        notify('success', pluralize(liquidadas, 'conta liquidada.', 'contas liquidadas.'));
+      } else {
+        setLoteResultado({ liquidadas, falhas: falhas.length });
+        notify(
+          'warning',
+          `${pluralize(liquidadas, 'conta liquidada', 'contas liquidadas')}, ${pluralize(falhas.length, 'com falha', 'com falha')}`,
+          'As que falharam continuam selecionadas, com o motivo.'
+        );
+      }
+    },
+    onError: (err) => setLoteErro(getApiErrorMessage(err))
+  });
+
+  const itensSelecionados = useMemo(() => [...selecionadas.values()], [selecionadas]);
+  const totalSelecionado = itensSelecionados.reduce((soma, item) => soma + toCentavos(saldoEmAberto(item)), 0) / 100;
 
   const estornarMutation = useMutation({
     mutationFn: (id: string) => config.estornar!(id),
@@ -327,6 +407,12 @@ export function FinancialAccountListPage({
         <div>
           <div className="flex items-center gap-2">
             <span className="line-clamp-2 text-sm font-bold text-on-surface" title={record.descricao ?? undefined}>{record.descricao ?? '-'}</span>
+            {record.ehContaDaFatura ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-on-surface/8 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-on-surface-variant">
+                <span aria-hidden="true" className="material-symbols-outlined text-[11px]">receipt_long</span>
+                Fatura
+              </span>
+            ) : null}
             {record.contaVinculadaId ? (
               <button
                 type="button"
@@ -340,6 +426,9 @@ export function FinancialAccountListPage({
           </div>
           {record.numeroDocumento ? (
             <div className="text-xs text-on-surface-variant">Doc. {record.numeroDocumento}</div>
+          ) : null}
+          {falhasLote.has(record.id) ? (
+            <div role="alert" className="mt-0.5 text-xs font-semibold text-error">Não liquidada: {falhasLote.get(record.id)}</div>
           ) : null}
         </div>
       )
@@ -440,13 +529,7 @@ export function FinancialAccountListPage({
       key: 'actions',
       align: 'center',
       render: (_value, record) => {
-        const isLiquidated = record.statusCodigo === 'LIQUIDADA';
-        const isParcial = record.statusCodigo === 'PARCIAL';
-        const canEstornar = isLiquidated || isParcial;
-        const open = !isLiquidated && record.statusCodigo !== 'CANCELADA' && record.statusCodigo !== 'EM_FATURA' && record.statusCodigo !== 'FUTURO';
-        // Compra no cartão é paga pela fatura: o servidor recusa a liquidação direta (400).
-        const paidByInvoice = isPagar && open && Boolean(record.formaPagamentoId && cardFormaIds.has(record.formaPagamentoId));
-        const canLiquidate = open && !paidByInvoice;
+        const { isLiquidated, isParcial, canEstornar, canLiquidate, paidByInvoice, faturaPath } = resolveRowActions(record, isPagar);
 
         return (
           <div className="flex items-center justify-center gap-1">
@@ -461,7 +544,7 @@ export function FinancialAccountListPage({
               <IconActionButton
                 label="Compra no cartão: pague pela fatura"
                 icon={<span className="material-symbols-outlined text-[18px]">credit_card</span>}
-                onClick={() => navigate('/faturas')}
+                onClick={() => navigate(faturaPath)}
               />
             ) : null}
             {canEstornar ? (
@@ -936,6 +1019,28 @@ export function FinancialAccountListPage({
         dataSource={(data?.items ?? []) as FinancialRecord[]}
         columns={columns}
         onRowClick={(record) => onEdit(record.id)}
+        selection={config.liquidarLote ? {
+          selectedKeys: new Set(selecionadas.keys()),
+          isSelectable: (record) => resolveRowActions(record, isPagar).canLiquidate,
+          getLabel: (record) => record.descricao ?? 'conta',
+          onChange: (keys, changed) => {
+            setLoteResultado(null);
+            setSelecionadas((atual) => {
+              const next = new Map(atual);
+              for (const record of changed) {
+                if (keys.has(record.id)) next.set(record.id, record); else next.delete(record.id);
+              }
+              return next;
+            });
+            setFalhasLote((atual) => {
+              const removidas = changed.filter((record) => !keys.has(record.id) && atual.has(record.id));
+              if (removidas.length === 0) return atual;
+              const next = new Map(atual);
+              removidas.forEach((record) => next.delete(record.id));
+              return next;
+            });
+          }
+        } : undefined}
         sort={toTableSort(filters.sortBy, filters.sortDirection)}
         onTableChange={(pagination, _tableFilters, sorter) => {
           setFilters((current) => ({
@@ -953,6 +1058,59 @@ export function FinancialAccountListPage({
           showSizeChanger: true,
           onChange: (page, pageSize) => setFilters((current) => ({ ...current, page, pageSize }))
         }}
+      />
+
+      {selecionadas.size > 0 ? (
+        <div
+          role="region"
+          aria-label="Liquidação em lote"
+          data-testid="lote-bar"
+          className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-30 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-primary/30 bg-surface-container/95 px-4 py-3 shadow-[0_-8px_30px_rgba(0,0,0,0.25)] backdrop-blur-md lg:bottom-3"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-on-surface" aria-live="polite">
+              {pluralize(selecionadas.size, 'selecionada', 'selecionadas')} · {formatCurrencyBRL(totalSelecionado)}
+            </p>
+            {falhasLote.size > 0 ? (
+              <p className="text-xs font-semibold text-error">{pluralize(falhasLote.size, 'não foi liquidada', 'não foram liquidadas')}; veja o motivo na linha.</p>
+            ) : (
+              <p className="text-xs text-on-surface-variant">Saldo em aberto das contas marcadas.</p>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-2 max-sm:w-full">
+            <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={limparSelecao}>Limpar</Button>
+            <Button
+              size="sm"
+              className="max-sm:h-11 max-sm:flex-1"
+              icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">checklist</span>}
+              onClick={() => { setLoteErro(undefined); loteMutation.reset(); setLoteAberto(true); }}
+            >
+              Liquidar selecionadas
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      <LiquidarLoteModal
+        open={loteAberto && selecionadas.size > 0}
+        tipo={config.tipo}
+        itens={itensSelecionados.map((record) => ({
+          id: record.id,
+          descricao: record.descricao ?? '—',
+          pessoa: isPagar ? record.recebedorNome : record.pagadorNome,
+          dataVencimento: record.dataVencimento,
+          saldo: saldoEmAberto(record),
+          erro: falhasLote.get(record.id)
+        }))}
+        contaBancariaOptions={contaBancariaOptions}
+        formaPagamentoOptions={formaPagamentoOptions}
+        defaultContaBancariaId={defaultContaBancariaId}
+        defaultFormaPagamentoId={formaLembrada}
+        loading={loteMutation.isPending}
+        error={loteErro}
+        resultado={loteResultado}
+        onClose={() => { if (!loteMutation.isPending) { setLoteAberto(false); setLoteErro(undefined); } }}
+        onConfirmar={(values) => loteMutation.mutate(values)}
       />
 
       <LiquidarModal

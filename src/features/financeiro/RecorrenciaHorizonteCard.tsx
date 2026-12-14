@@ -10,7 +10,7 @@ import { pluralize } from '../../shared/format';
 import { notify } from '../../store/notification-store';
 import type { ConfiguracaoRecorrencia } from '../../types/financeiro';
 
-export const RECORRENCIA_CONFIG_QUERY_KEY = ['recorrencias', 'configuracao'] as const;
+const RECORRENCIA_CONFIG_QUERY_KEY = ['recorrencias', 'configuracao'] as const;
 
 type Modo = 'meses' | 'todas';
 
