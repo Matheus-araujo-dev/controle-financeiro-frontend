@@ -7,8 +7,8 @@ import { pluralize } from '../../shared/format';
 import { userScopedStorageKey } from '../../shared/user-scoped-storage';
 import { useCurrentUser } from '../../store/auth-store';
 import type { ConciliacaoFatura } from '../../types/conciliacao-fatura';
-import { invalidarAposConfirmacaoDeFatura } from './conciliacao-fatura-cache';
-import { applySmartFill, aplicarSugestaoIA, type RascunhoLancamento } from './conciliacao-fatura-form';
+import { invalidateFinanceiro } from '../../shared/invalidate-financeiro';
+import { applySmartFill, aplicarSugestaoIA, lerRascunho, type RascunhoLancamento } from './conciliacao-fatura-form';
 import {
   analisarSessao,
   aplicarAoEstabelecimento,
@@ -66,7 +66,7 @@ export function useRevisaoFatura({ faturaId, sessaoInicial, vencimento, formaPag
     const recuperados: string[] = [];
     for (const item of sessaoInicial.itens) {
       const linha = local[item.id];
-      if (!linha || !pendente(item) || JSON.stringify(linha) === JSON.stringify(servidor[item.id])) continue;
+      if (!linha || !pendente(item) || JSON.stringify(linha) === JSON.stringify(lerRascunho(servidor[item.id]))) continue;
       rows[item.id] = linha;
       recuperados.push(item.id);
     }
@@ -76,7 +76,7 @@ export function useRevisaoFatura({ faturaId, sessaoInicial, vencimento, formaPag
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erroGeral, setErroGeral] = useState('');
   const [mensagem, setMensagem] = useState(
-    inicial.recuperados.length ? `Recuperamos ${pluralize(inicial.recuperados.length, 'alteração que não tinha', 'alterações que não tinham')} sido salva.` : ''
+    inicial.recuperados.length ? `Recuperamos ${pluralize(inicial.recuperados.length, 'alteração que não tinha sido salva', 'alterações que não tinham sido salvas')}.` : ''
   );
   const [confirmando, setConfirmando] = useState(false);
   const [progresso, setProgresso] = useState<{ feitos: number; total: number } | null>(null);
@@ -327,7 +327,8 @@ export function useRevisaoFatura({ faturaId, sessaoInicial, vencimento, formaPag
       if (ativo.current) setErroGeral(texto);
     }
     if (nova) adotarSessao(nova);
-    if (concluidos > 0) invalidarAposConfirmacaoDeFatura(queryClient);
+    // Faturas, contas, painel, extrato, agenda e orçamento mudam com os itens confirmados.
+    if (concluidos > 0) invalidateFinanceiro(queryClient);
     if (!ativo.current) return;
     setErros(falhas);
     setConfirmando(false);

@@ -30,6 +30,13 @@ export type AnaliseItem = { situacao: SituacaoItem; motivo?: string; acao?: Item
 export type Analises = Record<string, AnaliseItem>;
 export type OrdemRevisao = 'arquivo' | 'maior' | 'menor';
 
+/** Texto de uma opção de cadastro pelo id ("Não informado" quando não há). */
+export function nomeDaOpcao(options: { value: string; label: unknown; displayText?: string }[], id?: string | null) {
+  const option = options.find((x) => x.value === id);
+  if (!option) return 'Não informado';
+  return option.displayText ?? (typeof option.label === 'string' ? option.label : 'Não informado');
+}
+
 // ── Origem do preenchimento ──────────────────────────────────────────────────
 
 const ORIGENS: OrigemPreenchimento[] = ['memoria', 'historico', 'ia', 'cadastro'];

@@ -1,4 +1,4 @@
-import { criarRascunho, montarCriacao, montarReembolso, ratearValor, applySmartFill, normalizarEstabelecimento, aplicarSugestaoIA } from './conciliacao-fatura-form';
+import { criarRascunho, montarCriacao, montarReembolso, ratearValor, applySmartFill, normalizarEstabelecimento, aplicarSugestaoIA, lerRascunho } from './conciliacao-fatura-form';
 import type { RascunhoLancamento } from './conciliacao-fatura-form';
 import type { ItemFaturaConciliacao } from '../../types/conciliacao-fatura';
 
@@ -345,5 +345,41 @@ describe('aplicarSugestaoIA (UX-W-20)', () => {
   it('descrição igual ao texto original do banco conta como vazia', () => {
     const row = aplicarSugestaoIA({ ...base(), descricao: item.descricaoOriginal }, sugestao as never, 33.33, item.descricaoOriginal);
     expect(row.descricao).toBe('Academia');
+  });
+});
+
+describe('preenchimento automático da revisão', () => {
+  const base: ItemFaturaConciliacao = { ...item, preferencias: null, descricaoOriginal: 'UBER *TRIP', valor: 20 };
+  const sugestao = { itemId: 'i', descricao: 'Uber', recebedorId: 'rec', pagadorId: null, contaGerencialId: 'cg', confianca: 0.8, origem: 'ia' as const };
+
+  it('aplica a sugestão nos campos vazios e usa o pagador padrão do cartão', () => {
+    const draft = criarRascunho({ ...base, sugestao }, '2026-09-20', 'cartao', { pagadorPadraoId: 'titular' });
+    expect(draft).toMatchObject({ descricao: 'Uber', recebedorId: 'rec', pagadorId: 'titular', rateios: [{ contaGerencialId: 'cg', valor: 20 }] });
+  });
+  it('memória vem antes da sugestão e o pagador sugerido antes do padrão', () => {
+    const draft = criarRascunho(
+      { ...base, sugestao: { ...sugestao, pagadorId: 'sugerido' }, preferencias: { ...item.preferencias!, pagadorId: null, recebedorId: 'memoria', rateios: null, descricao: null } },
+      '2026-09-20', 'cartao', { pagadorPadraoId: 'titular' }
+    );
+    expect(draft).toMatchObject({ recebedorId: 'memoria', pagadorId: 'sugerido' });
+  });
+  it('sem pagador padrão o campo fica vazio para o usuário preencher', () => {
+    expect(criarRascunho(base, '2026-09-20', 'cartao').pagadorId).toBe('');
+    expect(criarRascunho(base, '2026-09-20', 'cartao', { pagadorPadraoId: null }).pagadorId).toBe('');
+  });
+  it('traz forma e conta de receita lembradas do reembolso', () => {
+    const draft = criarRascunho(
+      { ...base, preferencias: { ...item.preferencias!, gerarReembolso: true, reembolsoPagadoresIds: ['dev'], reembolsoFormaPagamentoId: 'pix',
+        reembolsoRateios: [{ contaGerencialId: 'r1', proporcao: 1 }, { contaGerencialId: 'r2', proporcao: 1 }] } },
+      '2026-09-20', 'cartao'
+    );
+    expect(draft.gerarReembolso).toBe(true);
+    expect(draft.reembolso).toMatchObject({ pagadoresIds: ['dev'], formaPagamentoId: 'pix', dataVencimento: '2026-09-20', rateios: [{ contaGerencialId: 'r1', valor: 10 }, { contaGerencialId: 'r2', valor: 10 }] });
+  });
+  it('lê um rascunho completo e recusa conteúdo que não é rascunho', () => {
+    const draft = criarRascunho(base, '2026-09-20', 'cartao');
+    expect(lerRascunho({ ...draft, aceitarParcela: true })).toMatchObject({ aceitarParcela: true });
+    expect(lerRascunho({ descricao: 'só isso' })).toBeNull();
+    expect(lerRascunho(null)).toBeNull();
   });
 });

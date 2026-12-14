@@ -8,7 +8,7 @@ import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import type { ConciliacaoFatura, ContaConciliacao, ItemFaturaConciliacao } from '../../types/conciliacao-fatura';
 import { camposMemoria, centavos, podeGerarReembolso, ratearValor, type RascunhoLancamento } from './conciliacao-fatura-form';
-import { VINCULO_IGNORAR, VINCULO_NOVO, type Linhas } from './conciliacao-fatura-revisao';
+import { nomeDaOpcao, VINCULO_IGNORAR, VINCULO_NOVO, type Linhas } from './conciliacao-fatura-revisao';
 import { PagadoresCell } from './PagadoresCell';
 import { PreviaReembolsoCell } from './PreviaReembolsoCell';
 import { RateiosCell } from './RateiosCell';
@@ -26,13 +26,6 @@ export type AcoesCriacao = {
   onAddPagador?: () => void;
   onAddContaGerencial?: () => void;
 };
-
-/** Texto de uma opção de cadastro pelo id ("Não informado" quando não há). */
-export function nomeDaOpcao(options: ComboBoxOption[], id?: string | null) {
-  const option = options.find((x) => x.value === id);
-  if (!option) return 'Não informado';
-  return option.displayText ?? (typeof option.label === 'string' ? option.label : 'Não informado');
-}
 
 const ROTULOS_MEMORIA = ['Descrição', 'Pagador', 'Recebedor', 'Rateios', 'Recorrência', 'Gerar reembolso', 'Pagadores do reembolso', 'Pagadores adicionais'];
 
