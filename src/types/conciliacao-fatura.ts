@@ -37,8 +37,8 @@ export type CandidatoConciliacao = ApiContract<Api.CandidatoConciliacaoResponse,
 export type ItemFaturaConciliacao = Omit<
   ApiContract<
     Api.ItemFaturaConciliacaoResponse,
-    'contaPagarVinculadaId' | 'valorAnteriorSistema' | 'preferencias' | 'sugestao',
-    'preferencias' | 'rascunho' | 'atualizadoEmUtc' | 'sugestao'
+    'contaPagarVinculadaId' | 'valorAnteriorSistema' | 'preferencias' | 'sugestao' | 'pagadorSugeridoId' | 'origemPagador',
+    'preferencias' | 'rascunho' | 'atualizadoEmUtc' | 'sugestao' | 'pagadorSugeridoId' | 'origemPagador'
   >,
   'preferencias' | 'rascunho' | 'candidatos' | 'sugestao'
 > & {

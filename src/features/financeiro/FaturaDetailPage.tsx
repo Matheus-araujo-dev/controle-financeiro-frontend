@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { EyeOutlined } from '@ant-design/icons';
 import { IconActionButton } from '../../components/data/IconActionButton';
 import { AppDataTable, type AppTableChange } from '../../components/data/AppDataTable';
@@ -14,7 +14,9 @@ import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
+import { conciliacaoFaturaApi } from '../../services/http/conciliacao-fatura-api';
 import { ImportarFaturaDropzone } from './ImportarFaturaDropzone';
+import { conferenciaFatura, textoConferencia } from './fatura-conferencia';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR, formatMonthYearBR } from '../../shared/date';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
@@ -82,6 +84,7 @@ export function FaturaDetailPage() {
   });
   const [actionError, setActionError] = useState<string>();
   const [confirmEstorno, setConfirmEstorno] = useState(false);
+  const [confirmFechar, setConfirmFechar] = useState(false);
   const hasInitializedPayment = useRef(false);
   const [itemsPage, setItemsPage] = useState(1);
   const [itemsPageSize, setItemsPageSize] = useState(50);
@@ -208,6 +211,15 @@ export function FaturaDetailPage() {
     placeholderData: (prev) => prev
   });
 
+  // Revisões do arquivo desta fatura: o card de lançamentos mostra o que veio na importação.
+  const { data: revisoes } = useQuery({
+    queryKey: ['faturas', 'revisoes', id],
+    queryFn: () => conciliacaoFaturaApi.listar(id!),
+    enabled: !!data?.detail,
+    staleTime: 30_000
+  });
+  const revisaoAtual = revisoes?.[0];
+
   const detail = data?.detail;
   const contaOptions = data?.contaOptions ?? [];
   const pagadorOptions = data?.pagadorOptions ?? [];
@@ -216,12 +228,13 @@ export function FaturaDetailPage() {
 
   const kpiCards = useMemo(() => {
     if (!detail) return [];
+    const conferencia = conferenciaFatura(detail);
     return [
       {
         key: 'valor',
-        eyebrow: 'Valor total',
+        eyebrow: detail.valorDocumento != null ? 'Total da fatura (PDF)' : 'Valor total',
         value: formatCurrencyBRL(detail.valorTotal),
-        accent: true
+        footer: conferencia ? textoConferencia(conferencia) : undefined
       },
       {
         key: 'vencimento',
@@ -236,10 +249,13 @@ export function FaturaDetailPage() {
       {
         key: 'itens',
         eyebrow: 'Lançamentos',
-        value: String(detail.itens?.length ?? 0)
+        value: String(detail.itens?.length ?? 0),
+        footer: revisaoAtual?.totalItens
+          ? `${revisaoAtual.totalItens} na importação · ${revisaoAtual.itensConciliados ?? 0} ${revisaoAtual.itensConciliados === 1 ? 'confirmado' : 'confirmados'}`
+          : undefined
       }
     ];
-  }, [detail]);
+  }, [detail, revisaoAtual]);
 
   const richExportColumns: RichColumn<FaturaItem>[] = [
     { header: 'Descrição', value: (r) => r.descricao, cellStyle: STYLE.DATA_TEXT, width: 36 },
@@ -312,27 +328,47 @@ export function FaturaDetailPage() {
   return (
     <div className="space-y-7 animate-in fade-in slide-in-from-bottom-4 duration-700">
 
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
-            Fatura de cartão · {formatMonthYearBR(detail.competencia)}
-          </p>
-          <h1 className="font-headline text-2xl font-bold text-on-surface">{detail.cartaoNome}</h1>
+      {/* Header: voltar ao lado do título, status na linha de contexto e ações do mesmo tamanho. */}
+      <div className="space-y-4">
+        <div className="flex items-start gap-3">
+          <Link
+            to="/faturas"
+            aria-label="Voltar para faturas"
+            className="mt-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-on-surface/12 bg-surface-container text-on-surface hover:bg-surface-container-high"
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-xl leading-none">arrow_back</span>
+          </Link>
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                Fatura de cartão · {formatMonthYearBR(detail.competencia)}
+              </p>
+              <StatusBadge tone={statusBadgeTone(detail.statusCodigo)} label={detail.statusNome} />
+            </div>
+            <h1 className="truncate font-headline text-2xl font-bold text-on-surface">{detail.cartaoNome}</h1>
+          </div>
         </div>
-        {/* UX-M-18: as ações quebram linha em telas estreitas em vez de estourar a largura. */}
-        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
-          <StatusBadge tone={statusBadgeTone(detail.statusCodigo)} label={detail.statusNome} />
+        {/* No celular as ações ficam empilhadas em largura total (duas colunas a partir de 420 px); nunca sobra um botão sozinho. */}
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:flex sm:justify-end">
+          <Button
+            to={`/faturas/${id}/conciliar`}
+            variant="secondary"
+            size="md"
+            className={detail.statusCodigo === 'PAGA' ? 'min-[420px]:col-span-2' : ''}
+            icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">fact_check</span>}
+          >
+            Revisar importação
+          </Button>
           {detail.statusCodigo === 'ABERTA' && (
             <Button
               type="button"
               variant="secondary"
-              size="sm"
+              size="md"
               disabled={saving}
               loading={fecharMutation.isPending}
-              onClick={() => fecharMutation.mutate()}
+              onClick={() => setConfirmFechar(true)}
+              icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">lock</span>}
             >
-              <span className="material-symbols-outlined text-base">lock</span>
               Fechar fatura
             </Button>
           )}
@@ -340,21 +376,27 @@ export function FaturaDetailPage() {
             <Button
               type="button"
               variant="secondary"
-              size="sm"
+              size="md"
               disabled={saving}
               loading={reabrirMutation.isPending}
               onClick={() => reabrirMutation.mutate()}
+              icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">lock_open</span>}
             >
-              <span className="material-symbols-outlined text-base">lock_open</span>
               Reabrir fatura
             </Button>
           )}
-          <Button to={`/faturas/${id}/conciliar`} variant="secondary" size="sm">Revisar importação</Button>
-          <Button to="/faturas" variant="secondary" size="sm" icon={<span aria-hidden="true" className="material-symbols-outlined text-base">arrow_back</span>}>
-            Voltar
-          </Button>
         </div>
       </div>
+      <ConfirmDialog
+        open={confirmFechar}
+        title="Fechar esta fatura?"
+        body="Depois de fechada, a fatura não recebe novas compras e a conta a pagar da fatura é gerada com o valor atual. Dá para reabrir depois."
+        icon="lock"
+        confirmLabel="Fechar fatura"
+        loading={fecharMutation.isPending}
+        onClose={() => setConfirmFechar(false)}
+        onConfirm={() => { setConfirmFechar(false); fecharMutation.mutate(); }}
+      />
 
       {/* KPI cards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -364,9 +406,12 @@ export function FaturaDetailPage() {
             className="rounded-2xl border border-on-surface/6 bg-surface-container-low p-4"
           >
             <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{card.eyebrow}</p>
-            <p className={`mt-1 font-headline text-xl font-bold ${card.accent ? 'text-primary' : 'text-on-surface'}`}>
+            <p className="mt-1 font-headline text-xl font-bold text-on-surface">
               {card.value}
             </p>
+            {card.footer ? (
+              <p className="mt-0.5 text-xs text-on-surface-variant" data-testid={card.key === 'valor' ? 'fatura-conferencia' : undefined}>{card.footer}</p>
+            ) : null}
           </div>
         ))}
       </div>

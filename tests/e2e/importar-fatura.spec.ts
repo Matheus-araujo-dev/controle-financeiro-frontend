@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { PDF, entrar, mockImportacao, type EstadoImportacao } from './importar-fatura.fixtures';
+import { PDF, entrar, mockFaturaComDocumento, mockImportacao, type EstadoImportacao } from './importar-fatura.fixtures';
 
 test('importa a fatura, revisa a tela já preenchida e confirma com um pedido só', async ({ page }) => {
   const estado: EstadoImportacao = { rascunhos: 0, consultas: 0 };
@@ -46,4 +46,17 @@ test('importa a fatura, revisa a tela já preenchida e confirma com um pedido s�
   // Pagador padrão do cartão e conta gerencial sugerida chegaram ao pedido sem digitação.
   expect(lote.itens[2].criar?.pagadorId).toBe('pag1');
   expect(lote.itens[2].criar?.rateios[0].contaGerencialId).toBe('cg3');
+});
+
+test('a fatura vale o total do PDF desde o processamento e mostra o quanto já foi conferido', async ({ page }) => {
+  await mockImportacao(page, { rascunhos: 0, consultas: 0 });
+  await mockFaturaComDocumento(page);
+  await entrar(page);
+  await page.goto('/faturas');
+  await expect(page.getByTestId('fatura-conferencia').first()).toHaveText(/conferido R\$\s?1\.250,40 de R\$\s?4\.012,35/);
+
+  await page.goto('/faturas/fat1');
+  await expect(page.getByText('Total da fatura (PDF)')).toBeVisible();
+  await expect(page.getByTestId('fatura-conferencia')).toHaveText(/conferido R\$\s?1\.250,40 de R\$\s?4\.012,35/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
 });

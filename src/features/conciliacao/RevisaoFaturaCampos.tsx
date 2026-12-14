@@ -232,13 +232,18 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
 
       {(novo || conta) && (
         <details className="group rounded-xl border border-on-surface/8 bg-surface-container/40" open={row.gerarReembolso || row.ehRecorrente || !!row.observacao || undefined}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 text-sm font-semibold text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-            <span aria-hidden="true" className="material-symbols-outlined text-base transition-transform group-open:rotate-180">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold leading-5 text-on-surface">Mais opções</span>
+              <span className="block text-xs leading-4 text-on-surface-variant">
+                Reembolso{novo ? ', recorrência, observação' : ''} e memória
+              </span>
+            </span>
+            <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-xl leading-none text-on-surface-variant transition-transform group-open:rotate-180">
               expand_more
             </span>
-            Mais opções: reembolso{novo ? ', recorrência, observação' : ''} e memória
           </summary>
-          <div className="grid grid-cols-1 gap-x-4 gap-y-4 px-3 pb-3 pt-1 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-4 gap-y-5 border-t border-on-surface/8 px-3 pb-4 pt-4 md:grid-cols-2">
             <Campo titulo="Reembolso" className="md:col-span-2">
               {reembolsoGerado ? (
                 <p className="text-sm text-on-surface-variant">Este lançamento já tem reembolso gerado.</p>
