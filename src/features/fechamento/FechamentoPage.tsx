@@ -202,14 +202,14 @@ export function FechamentoPage() {
               className="w-full min-h-28 rounded-lg bg-surface-container-high p-3 text-sm"
             />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setReabrindo(false)} className="px-4 py-2 text-sm">
+              <button type="button" onClick={() => { setReabrindo(false); setJustificativa(''); }} className="min-h-11 px-4 py-2 text-sm">
                 Cancelar
               </button>
               <button
                 type="button"
                 disabled={!justificativa.trim() || reabrir.isPending}
                 onClick={() => reabrir.mutate()}
-                className="rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary disabled:opacity-40"
+                className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-on-primary disabled:opacity-40"
               >
                 Confirmar reabertura
               </button>

@@ -89,6 +89,16 @@ export default tseslint.config(
     },
   },
 
+  // Script de tema carregado antes do bundle: roda no navegador, sem módulos.
+  {
+    files: ['public/theme-init.js'],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+      },
+    },
+  },
+
   // Arquivos de configuração e scripts rodam em Node.
   {
     files: [

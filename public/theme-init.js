@@ -9,6 +9,7 @@
     if (stored === 'light' || stored === 'dark' || stored === 'system') preference = stored;
   } catch (error) {
     /* storage indisponível: segue o sistema */
+    void error;
   }
   var theme = preference;
   if (preference === 'system') {

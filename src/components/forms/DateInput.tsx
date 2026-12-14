@@ -26,6 +26,8 @@ export type DateInputProps = {
   /** Limites (yyyy-mm-dd) do modo `date`: dias fora ficam desabilitados no calendário e no seletor nativo. */
   min?: string;
   max?: string;
+  /** Avisado quando uma data digitada é recusada por estar fora de `min`/`max` (para a tela explicar). */
+  onOutOfRange?: (iso: string) => void;
 };
 
 const monthLabels = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -137,7 +139,8 @@ export function DateInput({
   onBlur,
   compact = false,
   min,
-  max
+  max,
+  onOutOfRange
 }: DateInputProps) {
   const ariaLabel = ariaLabelProp ?? legacyAriaLabel;
   // PROD-10: em tela de toque, o seletor de data do sistema (roda, teclado numérico) é mais
@@ -403,7 +406,10 @@ export function DateInput({
   // Data digitada fora de min/max não é aceita, como já acontece no calendário (R2-FE-49).
   function typedWithinRange(iso: string | null) {
     if (!iso || mode !== 'date') return iso;
-    if ((min && iso < min) || (max && iso > max)) return null;
+    if ((min && iso < min) || (max && iso > max)) {
+      onOutOfRange?.(iso);
+      return null;
+    }
     return iso;
   }
 

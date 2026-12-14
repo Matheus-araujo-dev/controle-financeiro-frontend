@@ -174,6 +174,7 @@ export function LiquidarModal({
                 value={data}
                 max={todayIso()}
                 ariaLabel="Data do pagamento"
+                onOutOfRange={() => setDataFuturaRecusada(true)}
                 onChange={(v) => {
                   if (!v) return;
                   if (v > todayIso()) {
