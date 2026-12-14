@@ -36,7 +36,11 @@ import type {
   TransferenciaResumo,
   TransferenciaPayload,
   TransferenciaFilters,
-  HistoricoEntrada
+  HistoricoEntrada,
+  LiquidacaoLotePayload,
+  LiquidacaoLoteResultado,
+  ConfiguracaoRecorrencia,
+  AtualizarConfiguracaoRecorrenciaPayload
 } from '../../types/financeiro';
 
 function normalizeFaturaFilters(params: FaturaFilters): Record<string, unknown> {
@@ -83,6 +87,8 @@ export const financeiroApi = {
     encerrarRecorrencia: (id: string, payload: EncerrarRecorrenciaPayload) =>
       post<ContaPagarDetalhe>(`/contas-pagar/${id}/encerrar-recorrencia`, payload),
     liquidar: (id: string, payload: LiquidacaoPayload) => post<ContaPagarDetalhe>(`/contas-pagar/${id}/liquidar`, payload),
+    /** Liquida cada conta pelo saldo em aberto; responde 200 com o resultado por item, mesmo com falhas. */
+    liquidarLote: (payload: LiquidacaoLotePayload) => post<LiquidacaoLoteResultado>('/contas-pagar/liquidar-lote', payload),
     estornar: (id: string) => post<ContaPagarDetalhe>(`/contas-pagar/${id}/estornar`),
     cancelar: (id: string, payload?: CancelarContaPagarPayload) => post<ContaPagarDetalhe>(`/contas-pagar/${id}/cancelar`, payload),
     removerDaFatura: (id: string) => post<void>(`/contas-pagar/${id}/remover-da-fatura`),
@@ -100,6 +106,7 @@ export const financeiroApi = {
     encerrarRecorrencia: (id: string, payload: EncerrarRecorrenciaPayload) =>
       post<ContaReceberDetalhe>(`/contas-receber/${id}/encerrar-recorrencia`, payload),
     liquidar: (id: string, payload: LiquidacaoPayload) => post<ContaReceberDetalhe>(`/contas-receber/${id}/liquidar`, payload),
+    liquidarLote: (payload: LiquidacaoLotePayload) => post<LiquidacaoLoteResultado>('/contas-receber/liquidar-lote', payload),
     estornar: (id: string) => post<ContaReceberDetalhe>(`/contas-receber/${id}/estornar`),
     cancelar: (id: string, payload?: CancelarContaReceberPayload) => post<ContaReceberDetalhe>(`/contas-receber/${id}/cancelar`, payload),
     historico: (id: string) => getById<HistoricoEntrada[]>(`/contas-receber/${id}/historico`)
@@ -137,6 +144,10 @@ export const financeiroApi = {
     obter: (id: string) => getById<RecorrenciaListItem>(`/recorrencias/${id}`),
     pausar: (id: string) => post<RecorrenciaListItem>(`/recorrencias/${id}/pausar`, {}),
     encerrar: (id: string) => post<RecorrenciaListItem>(`/recorrencias/${id}/encerrar`, {}),
-    retomar: (id: string) => post<RecorrenciaListItem>(`/recorrencias/${id}/retomar`, {})
+    retomar: (id: string) => post<RecorrenciaListItem>(`/recorrencias/${id}/retomar`, {}),
+    /** Horizonte de geração da família: qualquer membro lê, só o administrador altera. */
+    obterConfiguracao: () => getById<ConfiguracaoRecorrencia>('/recorrencias/configuracao'),
+    salvarConfiguracao: (payload: AtualizarConfiguracaoRecorrenciaPayload) =>
+      put<ConfiguracaoRecorrencia>('/recorrencias/configuracao', payload)
   }
 };

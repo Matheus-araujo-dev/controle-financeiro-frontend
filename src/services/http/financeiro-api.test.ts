@@ -382,3 +382,24 @@ describe('financeiroApi', () => {
     expect(apiClient.delete).not.toHaveBeenCalled();
   });
 });
+
+describe('financeiroApi — etapa 2', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('liquida em lote e lê/grava o horizonte de recorrência nas rotas do contrato', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { mesesAFrente: 6 } } as never);
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { total: 1, liquidadas: 1, falhas: 0, itens: [] } } as never);
+    vi.mocked(apiClient.put).mockResolvedValue({ data: { mesesAFrente: 12 } } as never);
+    const lote = { ids: ['a'], dataLiquidacao: '2026-12-14', contaBancariaId: 'cb' };
+
+    await financeiroApi.contasPagar.liquidarLote(lote);
+    await financeiroApi.contasReceber.liquidarLote(lote);
+    expect(await financeiroApi.recorrencias.obterConfiguracao()).toEqual({ mesesAFrente: 6 });
+    await financeiroApi.recorrencias.salvarConfiguracao({ mesesAFrente: 12, gerarTodas: false });
+
+    expect(apiClient.post).toHaveBeenCalledWith('/contas-pagar/liquidar-lote', lote);
+    expect(apiClient.post).toHaveBeenCalledWith('/contas-receber/liquidar-lote', lote);
+    expect(apiClient.get).toHaveBeenCalledWith('/recorrencias/configuracao');
+    expect(apiClient.put).toHaveBeenCalledWith('/recorrencias/configuracao', { mesesAFrente: 12, gerarTodas: false });
+  });
+});
