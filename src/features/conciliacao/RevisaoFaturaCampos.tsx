@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
-import { Checkbox, Input, InputNumber, Select } from 'antd';
+import { Checkbox, Select } from 'antd';
 import { ComboBox, type ComboBoxOption } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
+import { formInlineFieldClass } from '../../components/forms/FormPrimitives';
 import { StatusBadge } from '../../components/data/StatusBadge';
 import { Button } from '../../components/ui/Button';
+import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import type { ConciliacaoFatura, ContaConciliacao, ItemFaturaConciliacao } from '../../types/conciliacao-fatura';
@@ -26,6 +28,9 @@ export type AcoesCriacao = {
   onAddPagador?: () => void;
   onAddContaGerencial?: () => void;
 };
+
+/** Área de texto com a aparência dos demais campos (fundo, contorno e foco). */
+const TEXTAREA = `${formInlineFieldClass} h-auto min-h-control resize-y py-2.5`;
 
 const ROTULOS_MEMORIA = ['Descrição', 'Pagador', 'Recebedor', 'Rateios', 'Recorrência', 'Gerar reembolso', 'Pagadores do reembolso', 'Pagadores adicionais'];
 
@@ -159,8 +164,9 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
       {novo && (
         <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
           <Campo titulo="Descrição">
-            <Input
-              className="!h-11 !rounded-xl"
+            <input
+              type="text"
+              className={formInlineFieldClass}
               aria-label={`Descrição de ${item.descricaoOriginal}`}
               maxLength={200}
               value={row.descricao}
@@ -257,12 +263,10 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
                         />
                       </Campo>
                       <Campo titulo="Valor do reembolso">
-                        <InputNumber
-                          className="!w-full"
+                        <CurrencyInput
+                          className={`${formInlineFieldClass} text-right tabular-nums`}
                           aria-label="Valor do reembolso"
-                          min={0.01}
-                          precision={2}
-                          decimalSeparator=","
+                          commitOn="blur"
                           disabled={bloqueado}
                           value={row.reembolso.valorTotal}
                           onChange={(v) => {
@@ -314,20 +318,21 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
                         />
                       </Campo>
                       <Campo titulo="Descrição do reembolso">
-                        <Input
-                          className="!h-11 !rounded-xl"
+                        <input
+                          type="text"
+                          className={formInlineFieldClass}
                           aria-label="Descrição do reembolso"
                           maxLength={200}
                           value={row.reembolso.descricao}
                           disabled={bloqueado}
                           onChange={(e) => refund({ descricao: e.target.value })}
                         />
-                        <Input.TextArea
-                          className="!mt-2"
+                        <textarea
+                          className={`${TEXTAREA} mt-2`}
                           aria-label="Observação do reembolso"
                           placeholder="Observação (opcional)"
                           maxLength={500}
-                          autoSize
+                          rows={2}
                           value={row.reembolso.observacao}
                           disabled={bloqueado}
                           onChange={(e) => refund({ observacao: e.target.value })}
@@ -377,27 +382,39 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
                         ]}
                         onChange={(v) => update({ recorrenciaTipoDia: v as 'DiaFixo' | 'DiaUtil' })}
                       />
-                      <InputNumber
-                        aria-label="Dia da recorrência"
-                        min={1}
-                        max={31}
-                        value={row.recorrenciaDia}
-                        disabled={bloqueado}
-                        onChange={(v) => update({ recorrenciaDia: Number(v ?? 1) })}
-                      />
-                      <DateInput
-                        compact
-                        ariaLabel="Início da recorrência"
-                        value={row.recorrenciaInicio}
-                        disabled={bloqueado}
-                        onChange={(v) => update({ recorrenciaInicio: v })}
-                      />
-                      <DateInput compact ariaLabel="Fim da recorrência" value={row.recorrenciaFim} disabled={bloqueado} onChange={(v) => update({ recorrenciaFim: v })} />
+                      <div className="grid grid-cols-[6rem_1fr] gap-2">
+                        <Campo titulo="Dia">
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            className={formInlineFieldClass}
+                            aria-label="Dia da recorrência"
+                            min={1}
+                            max={31}
+                            value={row.recorrenciaDia}
+                            disabled={bloqueado}
+                            onChange={(e) => update({ recorrenciaDia: Math.min(31, Math.max(1, Number(e.target.value) || 1)) })}
+                          />
+                        </Campo>
+                        <Campo titulo="Começa em">
+                          <DateInput
+                            compact
+                            ariaLabel="Início da recorrência"
+                            value={row.recorrenciaInicio}
+                            disabled={bloqueado}
+                            onChange={(v) => update({ recorrenciaInicio: v })}
+                          />
+                        </Campo>
+                      </div>
+                      <Campo titulo="Termina em (opcional)">
+                        <DateInput compact ariaLabel="Fim da recorrência" value={row.recorrenciaFim} disabled={bloqueado} onChange={(v) => update({ recorrenciaFim: v })} />
+                      </Campo>
                       <Checkbox checked={row.permiteEdicao} disabled={bloqueado} onChange={(e) => update({ permiteEdicao: e.target.checked })}>
                         Permitir edição individual
                       </Checkbox>
-                      <Input
-                        className="!h-11 !rounded-xl"
+                      <input
+                        type="text"
+                        className={formInlineFieldClass}
                         aria-label="Observação da recorrência"
                         placeholder="Observação da recorrência (opcional)"
                         value={row.recorrenciaObservacao}
@@ -412,10 +429,11 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
 
             {novo && (
               <Campo titulo="Observação">
-                <Input.TextArea
+                <textarea
+                  className={TEXTAREA}
                   aria-label={`Observação de ${item.descricaoOriginal}`}
                   maxLength={500}
-                  autoSize
+                  rows={2}
                   value={row.observacao}
                   disabled={bloqueado}
                   onChange={(e) => update({ observacao: e.target.value })}

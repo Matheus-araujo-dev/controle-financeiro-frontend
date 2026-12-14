@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ComboBox } from './ComboBox';
 
@@ -224,6 +224,18 @@ describe('ComboBox', () => {
     expect(input).toHaveValue('Alimentação');
   });
 
+  it('mostra o complemento (código) à parte do nome escolhido, sem entrar no texto do campo', () => {
+    render(
+      <ComboBox
+        aria-label="Conta"
+        value="vet"
+        options={[{ value: 'vet', label: '2.09.02 - Veterinário', displayText: 'Veterinário', displayHint: '2.09.02' }]}
+      />
+    );
+    expect(screen.getByRole('combobox')).toHaveValue('Veterinário');
+    expect(screen.getByText('2.09.02')).toBeInTheDocument();
+  });
+
   describe('UX-W-12', () => {
     it('busca ignora acentos e maiúsculas', async () => {
       const user = userEvent.setup();
@@ -314,6 +326,27 @@ describe('ComboBox', () => {
       await user.click(option);
       expect(onChange).toHaveBeenCalledWith('lazer');
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('acompanha a área visível: com o teclado aberto o sheet fica acima dele', async () => {
+      const originalVv = window.visualViewport;
+      const vv = Object.assign(new EventTarget(), { offsetTop: 0, height: 800 });
+      Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+      try {
+        const user = userEvent.setup();
+        render(<ComboBox aria-label="Categoria" options={OPTIONS} onChange={vi.fn()} />);
+        await user.click(screen.getByRole('combobox'));
+        const dialog = screen.getByRole('dialog', { name: 'Categoria' });
+        expect(dialog.style.height).toBe('800px');
+        act(() => {
+          vv.height = 420;
+          vv.dispatchEvent(new Event('resize'));
+        });
+        expect(dialog.style.height).toBe('420px');
+        expect(dialog.style.top).toBe('0px');
+      } finally {
+        Object.defineProperty(window, 'visualViewport', { value: originalVv, configurable: true });
+      }
     });
 
     it('Escape e "Fechar lista" fecham o sheet', async () => {

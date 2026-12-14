@@ -320,7 +320,7 @@ describe('financeiro module config', () => {
     await expect(contasPagarModuleConfig.loadContaBancariaOptions()).resolves.toEqual([{ label: 'Conta - Banco', value: 'b1' }]);
     await expect(contasPagarModuleConfig.loadCartaoOptions()).resolves.toEqual([{ label: 'Visa - final 1234', value: 'c1' }]);
     await expect(contasPagarModuleConfig.loadRateioOptions()).resolves.toEqual([
-      expect.objectContaining({ value: 'g2', displayText: '2.1 - Receita', label: '2.1 - Receita' })
+      expect.objectContaining({ value: 'g2', displayText: 'Receita', displayHint: '2.1', label: '2.1 - Receita' })
     ]);
     expect(cadastrosApi.contasGerenciais.listar).toHaveBeenCalledWith(
       expect.objectContaining({ tipo: 'Despesa', ativo: true })
@@ -534,7 +534,7 @@ describe('financeiro module config', () => {
 
   it('loads rateio options typed as Receita from receivable config', async () => {
     await expect(contasReceberModuleConfig.loadRateioOptions()).resolves.toEqual([
-      expect.objectContaining({ value: 'g2', displayText: '2.1 - Receita', label: '2.1 - Receita' })
+      expect.objectContaining({ value: 'g2', displayText: 'Receita', displayHint: '2.1', label: '2.1 - Receita' })
     ]);
     expect(cadastrosApi.contasGerenciais.listar).toHaveBeenCalledWith(
       expect.objectContaining({ tipo: 'Receita', ativo: true })

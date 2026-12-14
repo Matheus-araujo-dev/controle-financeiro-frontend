@@ -40,9 +40,18 @@ Ordem aplicada por `criarRascunho` e `criarLinhas`:
 1. rascunho já salvo pelo usuário;
 2. memória ou histórico do estabelecimento (`preferencias`), incluindo forma e conta de receita do reembolso;
 3. sugestão do servidor (`sugestao`), só nos campos vazios;
-4. pagador padrão do cartão, quando o pagador continua vazio.
+4. pagador padrão do cartão quando o pagador continua vazio (o servidor manda o único pagador ativo da família se o cartão não tiver um);
+5. sem nenhum dos dois, o membro padrão da conta gerencial preenchida (só com uma conta, não com rateio dividido) — a mesma regra de quando a pessoa escolhe a conta na tela.
 
 Cada item mostra um selo discreto com a origem (Memória, Histórico, Cadastro ou IA) e a confiança. Sugestão por IA abaixo de 50% entra desmarcada. O vínculo com um lançamento existente só vem pré-escolhido quando a correspondência é clara, única e sem parcelamento divergente; item sem candidato começa como "criar novo".
+
+### Campos do item no celular
+
+- Descrição, valores e observações usam campos nativos com a mesma altura, fundo e contorno do `ComboBox` (`formInlineFieldClass`), não mais `Input`/`InputNumber` do antd, que no tema escuro apareciam sem fundo nem borda.
+- **Conta gerencial / rateios**: com uma conta só não há campo de valor (é o total do item). "Dividir em outra conta" abre outra linha; dividido, cada parte mostra a conta e, abaixo, o valor e o botão de remover, e o rodapé mostra "Soma X de Y" (em destaque quando não fecha).
+- A conta escolhida aparece pelo nome, com o código à direita em tom secundário (`displayHint`); quando falta espaço o nome ganha reticências e o código continua visível. Vale para todo seletor de conta gerencial (lançamentos, lançamento rápido, compras planejadas).
+- Os pagadores aparecem como linhas de 44 px com o botão de remover de tamanho de toque.
+- A lista em sheet do `ComboBox` acompanha a área visível (`visualViewport`): com o teclado aberto no Android, busca e resultados ficam logo acima do teclado.
 
 ### Situações e filtros
 

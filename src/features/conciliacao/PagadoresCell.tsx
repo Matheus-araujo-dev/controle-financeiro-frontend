@@ -1,5 +1,5 @@
-import { InputNumber } from 'antd';
 import { ComboBox, type ComboBoxOption } from '../../components/forms/ComboBox';
+import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL } from '../../shared/currency';
 
 type Props = {
@@ -50,7 +50,7 @@ export function PagadoresCell({ pagadorId, adicionaisIds, valores, total, option
   }
 
   return (
-    <div className="min-w-[180px] space-y-1.5">
+    <div className="min-w-0 space-y-2">
       {!disabled && (
         <ComboBox compact aria-label="Adicionar pagador" value="" options={available}
           placeholder="Adicionar..." disabled={disabled} onChange={handleAdd} onAddNew={onAddNew} addNewLabel="Novo pagador" />
@@ -58,15 +58,19 @@ export function PagadoresCell({ pagadorId, adicionaisIds, valores, total, option
       {allIds.map((id, i) => {
         const label = options.find(o => o.value === id)?.label ?? id;
         return (
-          <div key={id} className="flex items-center gap-1 rounded-lg border border-outline-variant/20 bg-surface-container px-2 py-1">
-            <span className="flex-1 truncate text-xs">{label}</span>
+          <div key={id} className="flex min-h-11 items-center gap-2 rounded-xl bg-surface-container px-3 py-1 ring-1 ring-on-surface/5">
+            <span aria-hidden="true" className="material-symbols-outlined text-base text-on-surface-variant">person</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">{label}</span>
             {count > 1 && (
-              <InputNumber size="small" className="!w-20" min={0} precision={2} decimalSeparator=","
-                value={getValor(i)} disabled={disabled} onChange={v => handleValorChange(i, Number(v ?? 0))} />
+              <CurrencyInput aria-label={`Valor de ${typeof label === 'string' ? label : 'pagador'}`} commitOn="blur"
+                className="h-9 w-28 shrink-0 rounded-lg bg-surface-container-high px-2 text-right text-xs font-medium tabular-nums text-on-surface outline-none ring-1 ring-on-surface/10 focus:ring-2 focus:ring-primary/40 disabled:opacity-60"
+                value={getValor(i)} disabled={disabled} onChange={v => handleValorChange(i, v ?? 0)} />
             )}
             {!disabled && count > 0 && (
               <button type="button" aria-label={`Remover ${label}`} onClick={() => handleRemove(id)}
-                className="text-xs text-on-surface-variant hover:text-error">×</button>
+                className="-mr-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-error/10 hover:text-error">
+                <span aria-hidden="true" className="material-symbols-outlined text-lg">close</span>
+              </button>
             )}
           </div>
         );

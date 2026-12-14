@@ -344,9 +344,10 @@ export function QuickLaunchModal({
   const contasDespesa = useMemo<ContaGerencialOption[]>(() => {
     const items = despesaResult.data?.items ?? [];
     const byId = new Map(items.map((i) => [i.id, i]));
-    const fromServer = mapContaGerencialHierarchyData(items).map(({ value, main, chain }) => ({
+    const fromServer = mapContaGerencialHierarchyData(items).map(({ value, main, chain, nome, codigo }) => ({
       value,
-      displayText: main,
+      displayText: nome,
+      displayHint: codigo,
       responsavelPadraoId: byId.get(value)?.membroPadraoId ?? null,
       label: chain ? (
         <span>
@@ -360,9 +361,10 @@ export function QuickLaunchModal({
   const contasReceita = useMemo<ContaGerencialOption[]>(() => {
     const items = receitaResult.data?.items ?? [];
     const byId = new Map(items.map((i) => [i.id, i]));
-    const fromServer = mapContaGerencialHierarchyData(items).map(({ value, main, chain }) => ({
+    const fromServer = mapContaGerencialHierarchyData(items).map(({ value, main, chain, nome, codigo }) => ({
       value,
-      displayText: main,
+      displayText: nome,
+      displayHint: codigo,
       responsavelPadraoId: byId.get(value)?.membroPadraoId ?? null,
       label: chain ? (
         <span>
