@@ -143,7 +143,7 @@ describe('revisão já preenchida', () => {
     expect(screen.getByText('Vínculo pronto')).toBeInTheDocument();
     expect(screen.getByText('Matheus · Mercado Bom Preço · Mercado')).toBeInTheDocument();
     const rodape = screen.getByRole('region', { name: 'Confirmação' });
-    expect(within(rodape).getByText(/4 prontos marcados · R\$\s?293,00/)).toBeInTheDocument();
+    expect(within(rodape).getByText(/4 prontos · R\$\s?293,00/)).toBeInTheDocument();
     expect(within(rodape).getByText(/0 de 5 concluídos/)).toBeInTheDocument();
     expect(within(rodape).getByRole('progressbar', { name: 'Itens concluídos' })).toHaveAttribute('aria-valuenow', '0');
     expect(screen.getByText(/sem item no arquivo \(0\)/)).toBeInTheDocument();
@@ -369,6 +369,27 @@ describe('lote, atalhos e confirmação', () => {
     await waitFor(() => expect(screen.getByTestId('onde')).toHaveTextContent(/^\/faturas\/fat1$/));
   });
 
+  it('item que ainda não pode ser confirmado aparece desmarcado e travado até ficar pronto', async () => {
+    abrir();
+    await screen.findByRole('heading', { name: 'nubank-abril.pdf' });
+    const caixa = () => screen.getByRole('checkbox', { name: 'Incluir LOJA DESCONHECIDA 123 na confirmação' });
+    expect(caixa()).not.toBeChecked();
+    expect(caixa()).toBeDisabled();
+    // Na aba de pendências não há o que marcar em massa.
+    expect(screen.queryByRole('button', { name: 'Marcar visíveis' })).not.toBeInTheDocument();
+    await userEvent.click(linha('LOJA DESCONHECIDA'));
+    await userEvent.keyboard('x');
+    expect(caixa()).not.toBeChecked();
+
+    await escolher('Destino de LOJA DESCONHECIDA 123', 'Ignorar item');
+    expect(caixa()).toBeEnabled();
+    expect(caixa()).toBeChecked();
+    // O rodapé conta exatamente as caixas marcadas.
+    await userEvent.click(filtro(/^Todos/));
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(5);
+    expect(screen.getByRole('button', { name: 'Confirmar 5 itens' })).toBeEnabled();
+  }, 15_000);
+
   it('desmarcar visíveis tira os itens da confirmação', async () => {
     abrir();
     await screen.findByRole('heading', { name: 'nubank-abril.pdf' });
@@ -387,9 +408,10 @@ describe('leitura parcial e avisos', () => {
     abrir();
     const faixa = await screen.findByRole('region', { name: 'Leitura parcial' });
     expect(within(faixa).getByText(/A leitura deste arquivo foi parcial: faltam R\$\s?12,40 em relação ao total da fatura\./)).toBeInTheDocument();
-    expect(within(faixa).getByText(/Itens lidos: R\$\s?316,30 · total da fatura: R\$\s?328,70/)).toBeInTheDocument();
+    // Os três números fecham: impresso − lido = diferença.
+    expect(within(faixa).getByText(/Total impresso na fatura: R\$\s?328,70 · lido no arquivo: R\$\s?316,30\./)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Confirmar 4 itens' })).toBeDisabled();
-    expect(screen.getByText('Aceite a leitura parcial acima para confirmar.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirmar 4 itens' })).toHaveAccessibleDescription('Aceite a leitura parcial.');
     await userEvent.keyboard('{Control>}{Enter}{/Control}');
     expect(api.processarLote).not.toHaveBeenCalled();
 
@@ -408,7 +430,8 @@ describe('leitura parcial e avisos', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
 
     api.salvarRascunhos.mockRejectedValueOnce(new Error('Sem conexão'));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Incluir LOJA DESCONHECIDA 123 na confirmação' }));
+    await userEvent.click(filtro(/^Prontos/));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Incluir NETFLIX.COM na confirmação' }));
     const tentar = await screen.findByRole('button', { name: 'Tentar de novo' }, { timeout: 4000 });
     expect(screen.getByText(/Rascunho não salvo/)).toBeInTheDocument();
     await act(async () => tentar.click());

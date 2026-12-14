@@ -84,6 +84,7 @@ export const RevisaoFaturaItem = memo(function RevisaoFaturaItem({
   onAplicarEstabelecimento
 }: RevisaoFaturaItemProps) {
   const concluido = analise.situacao === 'concluido';
+  const pronto = analise.situacao === 'pronto';
   const origem = concluido ? null : origemDoItem(item);
   const painelId = `revisao-item-${item.id}`;
   const linhaResumo = resumo(row, session, options);
@@ -97,13 +98,15 @@ export const RevisaoFaturaItem = memo(function RevisaoFaturaItem({
       } ${concluido ? 'opacity-70' : ''}`}
     >
       <div className="flex items-stretch">
-        <label className="flex w-11 shrink-0 cursor-pointer items-start justify-center pt-4">
+        <label className={`flex w-11 shrink-0 items-start justify-center pt-4 ${pronto ? 'cursor-pointer' : 'cursor-not-allowed'}`}>
           <input
             type="checkbox"
             className="h-5 w-5 accent-primary"
             aria-label={`Incluir ${item.descricaoOriginal} na confirmação`}
-            checked={!concluido && !!row?.selecionado}
-            disabled={bloqueado || concluido}
+            // Só o que será enviado aparece marcado: item que ainda não pode ser confirmado fica desmarcado e travado.
+            checked={pronto && !!row?.selecionado}
+            disabled={bloqueado || !pronto}
+            title={concluido || pronto ? undefined : 'Resolva o item para incluí-lo na confirmação'}
             onChange={(e) => onUpdate(item.id, { selecionado: e.target.checked })}
           />
         </label>

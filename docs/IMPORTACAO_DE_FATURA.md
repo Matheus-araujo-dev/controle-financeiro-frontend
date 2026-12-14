@@ -42,6 +42,8 @@ Cada item cai em uma situação, com contador no filtro: **Prontos**, **Faltam d
 
 - Candidato com parcelamento diferente fica em "Conferir vínculo" e só vincula depois de marcar "É o mesmo lançamento, mesmo com parcelamento diferente" (`aceitarParcelaDivergente`). Valor diferente exige "Usar o valor da fatura".
 - Leitura parcial mostra a diferença em relação ao total da fatura e bloqueia a confirmação (botão e atalho) até "Continuar mesmo assim" (`POST …/aceitar-leitura-parcial`).
+  Os números da faixa vêm do contrato e fecham entre si: `diferencaLeitura` = total impresso (`totalDocumento`) − total lido; o "lido" é calculado dessa conta, não da soma dos itens da tela (a leitura também soma saldo anterior e pagamentos).
+- A caixa de seleção só fica marcada (e só pode ser marcada) em item pronto: o que está em "Faltam dados" ou "Conferir vínculo" aparece desmarcado e travado até ser resolvido. As caixas marcadas são exatamente o que o rodapé conta e o que é enviado.
 
 ### Edição em volume
 
@@ -68,7 +70,7 @@ Toda alteração vai na hora para uma cópia local (por usuário, espaço e revi
 
 ### Confirmação
 
-O rodapé fixo mostra progresso, quantidade e total dos prontos marcados, estado do rascunho e o botão "Confirmar N itens". A confirmação é um pedido (`POST …/itens/lote`, em blocos de 100). O resultado vem por item: os que falharam continuam na lista com o motivo do servidor, e a primeira linha recusada é aberta. `409` recarrega a revisão e pede nova confirmação. Com ao menos um item confirmado, `invalidateFinanceiro` invalida faturas, contas a pagar e a receber, painel, extrato, agenda e orçamento. Quando não sobra item pendente, a tela volta para a fatura.
+O rodapé fixo é compacto (até 72 px, uma linha com "N prontos · total", barra fina de progresso e o botão "Confirmar N itens"); o motivo de bloqueio aparece numa linha curta e como descrição acessível do botão. A confirmação é um pedido (`POST …/itens/lote`, em blocos de 100). O resultado vem por item: os que falharam continuam na lista com o motivo do servidor, e a primeira linha recusada é aberta. `409` recarrega a revisão e pede nova confirmação. Com ao menos um item confirmado, `invalidateFinanceiro` invalida faturas, contas a pagar e a receber, painel, extrato, agenda e orçamento. Quando não sobra item pendente, a tela volta para a fatura.
 
 ## 3. Celular e PWA
 

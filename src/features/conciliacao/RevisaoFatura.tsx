@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { Button } from '../../components/ui/Button';
@@ -17,6 +17,7 @@ import {
   irmaosDoEstabelecimento,
   itensParaConfirmar,
   ordenarItens,
+  textoLeituraParcial,
   type AbaRevisao,
   type Linhas,
   type OrdemRevisao
@@ -77,6 +78,7 @@ type Props = {
 export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes, debounceMs }: Props) {
   const formaPagamentoId = sessaoInicial.contasSistema[0]?.formaPagamentoId ?? options.formas.find((f) => f.ehCartao)?.value ?? '';
   const sairRef = useRef<() => void>(() => undefined);
+  const motivoBloqueioId = useId();
   const revisao = useRevisaoFatura({
     faturaId,
     sessaoInicial,
@@ -114,6 +116,8 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
   const desenhados = useMemo(() => visiveis.slice(0, limite), [visiveis, limite]);
   const grupos = useMemo(() => (agrupar ? agruparPorEstabelecimento(desenhados) : null), [agrupar, desenhados]);
   const pendentesVisiveis = useMemo(() => visiveis.filter((i) => i.status === 'Pendente'), [visiveis]);
+  // Só item pronto pode ser marcado: a seleção mostra exatamente o que será enviado.
+  const prontosVisiveis = useMemo(() => visiveis.filter((i) => analises[i.id]?.situacao === 'pronto'), [visiveis, analises]);
   const paraConfirmar = useMemo(() => itensParaConfirmar(session, rows, analises), [session, rows, analises]);
   const totalConfirmar = paraConfirmar.reduce((soma, item) => soma + item.valor, 0);
   const irmaosPorItem = useMemo(() => {
@@ -123,6 +127,7 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
   }, [session.itens, abertoId]);
   const precisaAceite = !!session.leituraParcial && !session.leituraParcialAceita;
   const somaItens = session.itens.reduce((soma, item) => soma + item.valor, 0);
+  const leitura = textoLeituraParcial(session, !precisaAceite, formatCurrencyBRL);
   const semVinculo = session.contasSistema.filter((c) => !session.itens.some((i) => i.contaPagarVinculadaId === c.id || rows[i.id]?.vinculo === c.id));
   const temReembolso = useMemo(() => Object.values(rows).some((r) => r.gerarReembolso), [rows]);
   const semSugestao = session.itens.some((i) => analises[i.id]?.situacao === 'faltamDados');
@@ -189,12 +194,12 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
       } else if (key === 'x' && ativa?.dataset.itemId) {
         const id = ativa.dataset.itemId;
         event.preventDefault();
-        selecionar([id], !rows[id]?.selecionado);
+        if (analises[id]?.situacao === 'pronto') selecionar([id], !rows[id]?.selecionado);
       }
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [confirmar, selecionar, rows, bloqueiaConfirmar]);
+  }, [confirmar, selecionar, rows, analises, bloqueiaConfirmar]);
 
   function renderItem(item: ItemFaturaConciliacao) {
     const aberto = abertoId === item.id;
@@ -245,19 +250,8 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
           aria-label="Leitura parcial"
           className={`rounded-2xl border p-4 text-sm ${precisaAceite ? 'border-warning/40 bg-warning/10' : 'border-on-surface/8 bg-surface-container-low'}`}
         >
-          <p className="font-semibold text-on-surface">
-            {precisaAceite ? 'A leitura deste arquivo foi parcial' : 'Leitura parcial aceita'}
-            {session.diferencaLeitura != null &&
-              `: ${session.diferencaLeitura > 0 ? 'faltam' : 'sobram'} ${formatCurrencyBRL(Math.abs(session.diferencaLeitura))} em relação ao total da fatura`}
-            .
-          </p>
-          <p className="mt-1 text-on-surface-variant">
-            Itens lidos: {formatCurrencyBRL(somaItens)}
-            {session.totalDocumento != null && ` · total da fatura: ${formatCurrencyBRL(session.totalDocumento)}`}.{' '}
-            {precisaAceite
-              ? 'Confira o arquivo: algum lançamento pode não ter sido lido. Para criar ou vincular itens é preciso aceitar a diferença.'
-              : 'Você aceitou continuar com a diferença.'}
-          </p>
+          <p className="font-semibold text-on-surface">{leitura.titulo}</p>
+          <p className="mt-1 text-on-surface-variant">{leitura.detalhe}</p>
           {precisaAceite && (
             <Button className="mt-3" size="sm" variant="secondary" loading={revisao.aceitando} disabled={revisao.aceitando} onClick={() => void revisao.aceitarLeituraParcial()}>
               Continuar mesmo assim
@@ -353,12 +347,12 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
               {revisao.sugerindo ? 'Buscando sugestões…' : 'Pedir sugestões'}
             </Button>
           )}
-          {pendentesVisiveis.length > 0 && (
+          {prontosVisiveis.length > 0 && (
             <>
-              <Button size="sm" variant="ghost" disabled={confirmando} onClick={() => selecionar(pendentesVisiveis.map((i) => i.id), true)}>
+              <Button size="sm" variant="ghost" disabled={confirmando} onClick={() => selecionar(prontosVisiveis.map((i) => i.id), true)}>
                 Marcar visíveis
               </Button>
-              <Button size="sm" variant="ghost" disabled={confirmando} onClick={() => selecionar(pendentesVisiveis.map((i) => i.id), false)}>
+              <Button size="sm" variant="ghost" disabled={confirmando} onClick={() => selecionar(prontosVisiveis.map((i) => i.id), false)}>
                 Desmarcar visíveis
               </Button>
             </>
@@ -442,7 +436,8 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
       <div
         role="region"
         aria-label="Confirmação"
-        className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-30 rounded-2xl border border-on-surface/12 bg-surface-container/95 p-3 shadow-[0_-8px_30px_rgba(0,0,0,0.25)] backdrop-blur-md lg:bottom-4"
+        data-revisao-rodape
+        className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-30 overflow-hidden rounded-2xl border border-on-surface/12 bg-surface-container/95 shadow-[0_-8px_30px_rgba(0,0,0,0.25)] backdrop-blur-md lg:bottom-3"
       >
         <div
           role="progressbar"
@@ -450,20 +445,28 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
           aria-valuemin={0}
           aria-valuemax={contadores.todos}
           aria-valuenow={concluidos}
-          className="mb-2 h-1.5 overflow-hidden rounded-full bg-on-surface/10"
+          aria-valuetext={`${concluidos} de ${contadores.todos} concluídos`}
+          className="h-1 bg-on-surface/10"
         >
-          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percentual}%` }} />
+          <div className="h-full bg-primary transition-[width]" style={{ width: `${percentual}%` }} />
         </div>
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 flex-1 text-xs text-on-surface-variant">
-            <p className="text-sm font-semibold text-on-surface">
-              {pluralize(paraConfirmar.length, 'pronto marcado', 'prontos marcados')} · {formatCurrencyBRL(totalConfirmar)}
+        <div className="flex items-center justify-between gap-3 px-3 py-1.5">
+          <div className="min-w-0 flex-1">
+            <p className="m-0 truncate text-sm font-semibold leading-5 text-on-surface">
+              {pluralize(paraConfirmar.length, 'pronto', 'prontos')} · {formatCurrencyBRL(totalConfirmar)}
             </p>
-            <p>
-              {concluidos} de {contadores.todos} concluídos ·{' '}
-              <span role="status" className={salvamento.estado === 'erro' ? 'text-error' : undefined}>
-                {TEXTO_SALVAMENTO[salvamento.estado]}
-                {salvamento.estado === 'erro' && salvamento.erro ? `: ${salvamento.erro}` : ''}
+            <p className="m-0 truncate text-xs leading-4 text-on-surface-variant">
+              {precisaAceite && salvamento.estado !== 'erro' && (
+                <span id={motivoBloqueioId} className="text-warning">
+                  Aceite a leitura parcial.
+                </span>
+              )}
+              <span className={precisaAceite && salvamento.estado !== 'erro' ? 'sr-only' : undefined}>
+                {concluidos} de {contadores.todos} concluídos ·{' '}
+                <span role="status" className={salvamento.estado === 'erro' ? 'text-error' : undefined}>
+                  {TEXTO_SALVAMENTO[salvamento.estado]}
+                  {salvamento.estado === 'erro' && salvamento.erro ? `: ${salvamento.erro}` : ''}
+                </span>
               </span>
               {salvamento.estado === 'erro' && (
                 <button type="button" className="ml-2 font-semibold text-primary underline" onClick={() => void revisao.salvarAgora()}>
@@ -471,9 +474,14 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
                 </button>
               )}
             </p>
-            {precisaAceite && <p className="text-warning">Aceite a leitura parcial acima para confirmar.</p>}
           </div>
-          <Button className="shrink-0" disabled={bloqueiaConfirmar} loading={confirmando} onClick={() => void confirmar()}>
+          <Button
+            className="shrink-0"
+            disabled={bloqueiaConfirmar}
+            loading={confirmando}
+            aria-describedby={precisaAceite && salvamento.estado !== 'erro' ? motivoBloqueioId : undefined}
+            onClick={() => void confirmar()}
+          >
             {confirmando && revisao.progresso
               ? `Confirmando ${revisao.progresso.feitos} de ${revisao.progresso.total}…`
               : `Confirmar ${pluralize(paraConfirmar.length, 'item', 'itens')}`}

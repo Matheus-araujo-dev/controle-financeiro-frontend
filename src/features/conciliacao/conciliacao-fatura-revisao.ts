@@ -176,6 +176,41 @@ export function abaInicial(contadores: Contadores): AbaRevisao {
   return 'todos';
 }
 
+// ── Leitura parcial ──────────────────────────────────────────────────────────
+
+export type ResumoLeituraParcial = { diferenca: number | null; totalImpresso: number | null; totalLido: number | null };
+
+/**
+ * Números da leitura parcial, sempre coerentes entre si. Pelo contrato, `diferencaLeitura` é o
+ * total impresso no documento menos o que a leitura conseguiu somar (compras, saldo anterior e
+ * pagamentos) — por isso o "lido" sai dessa conta, e não da soma dos itens da tela.
+ */
+export function resumoLeituraParcial(session: Pick<ConciliacaoFatura, 'diferencaLeitura' | 'totalDocumento'>): ResumoLeituraParcial {
+  const diferenca = typeof session.diferencaLeitura === 'number' ? session.diferencaLeitura : null;
+  const totalImpresso = typeof session.totalDocumento === 'number' ? session.totalDocumento : null;
+  const totalLido = diferenca !== null && totalImpresso !== null ? Math.round((totalImpresso - diferenca) * 100) / 100 : null;
+  return { diferenca, totalImpresso, totalLido };
+}
+
+/** Frases da faixa de leitura parcial: título com a diferença e detalhe com os dois totais. */
+export function textoLeituraParcial(
+  session: Pick<ConciliacaoFatura, 'diferencaLeitura' | 'totalDocumento'>,
+  aceita: boolean,
+  moeda: (valor: number) => string
+): { titulo: string; detalhe: string } {
+  const { diferenca, totalImpresso, totalLido } = resumoLeituraParcial(session);
+  const inicio = aceita ? 'Leitura parcial aceita' : 'A leitura deste arquivo foi parcial';
+  const titulo =
+    diferenca === null || diferenca === 0
+      ? `${inicio}.`
+      : `${inicio}: ${diferenca > 0 ? 'faltam' : 'sobram'} ${moeda(Math.abs(diferenca))} em relação ao total da fatura.`;
+  const totais = totalImpresso !== null && totalLido !== null ? `Total impresso na fatura: ${moeda(totalImpresso)} · lido no arquivo: ${moeda(totalLido)}. ` : '';
+  const orientacao = aceita
+    ? 'Você aceitou continuar com a diferença.'
+    : 'Confira o arquivo: algum lançamento pode não ter sido lido. Para criar ou vincular itens é preciso aceitar a diferença.';
+  return { titulo, detalhe: `${totais}${orientacao}` };
+}
+
 // ── Busca, ordenação e agrupamento ───────────────────────────────────────────
 
 export function filtrarItens(

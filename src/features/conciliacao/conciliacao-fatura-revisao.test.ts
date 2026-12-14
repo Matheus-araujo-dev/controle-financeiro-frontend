@@ -1,7 +1,7 @@
 import {
   abaInicial, agruparPorEstabelecimento, analisarSessao, aplicarAoEstabelecimento, aplicarLote, contarSituacoes, criarLinhas, emBlocos,
   filtrarItens, gravarCopiaLocal, irmaosDoEstabelecimento, itensParaConfirmar, lerCopiaLocal, montarLote, nomeDaOpcao, ordenarItens,
-  origemDoItem, temCamposLote
+  origemDoItem, resumoLeituraParcial, temCamposLote, textoLeituraParcial
 } from './conciliacao-fatura-revisao';
 import { CONTEXTO_FATURA, candidato, contaSistema, itemFatura, memoriaFatura, sessaoFatura } from './revisao-fatura-fixtures';
 
@@ -263,5 +263,28 @@ describe('cópia local', () => {
     });
     expect(gravarCopiaLocal('k', linhas())).toBe(false);
     spy.mockRestore();
+  });
+});
+
+describe('faixa de leitura parcial', () => {
+  const moeda = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
+  it('mostra diferença, total impresso e total lido que fecham entre si', () => {
+    const session = { diferencaLeitura: 12.4, totalDocumento: 328.7 };
+    expect(resumoLeituraParcial(session)).toEqual({ diferenca: 12.4, totalImpresso: 328.7, totalLido: 316.3 });
+    expect(textoLeituraParcial(session, false, moeda)).toEqual({
+      titulo: 'A leitura deste arquivo foi parcial: faltam R$ 12,40 em relação ao total da fatura.',
+      detalhe:
+        'Total impresso na fatura: R$ 328,70 · lido no arquivo: R$ 316,30. Confira o arquivo: algum lançamento pode não ter sido lido. Para criar ou vincular itens é preciso aceitar a diferença.'
+    });
+  });
+  it('diferença negativa vira "sobram" e o lido fica acima do impresso', () => {
+    const texto = textoLeituraParcial({ diferencaLeitura: -12.5, totalDocumento: 100 }, true, moeda);
+    expect(texto.titulo).toBe('Leitura parcial aceita: sobram R$ 12,50 em relação ao total da fatura.');
+    expect(texto.detalhe).toBe('Total impresso na fatura: R$ 100,00 · lido no arquivo: R$ 112,50. Você aceitou continuar com a diferença.');
+  });
+  it('sem total impresso ou sem diferença não inventa números', () => {
+    expect(textoLeituraParcial({ diferencaLeitura: 30, totalDocumento: null }, false, moeda).detalhe).not.toContain('Total impresso');
+    expect(textoLeituraParcial({ diferencaLeitura: null, totalDocumento: 100 }, false, moeda)).toMatchObject({ titulo: 'A leitura deste arquivo foi parcial.' });
+    expect(resumoLeituraParcial({ diferencaLeitura: null, totalDocumento: 100 }).totalLido).toBeNull();
   });
 });

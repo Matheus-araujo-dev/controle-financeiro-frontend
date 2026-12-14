@@ -23,9 +23,14 @@ test('importa a fatura, revisa a tela já preenchida e confirma com um pedido s�
   await expect(page.getByText('Memória · 95%')).toBeVisible();
   await expect(page.getByText('IA · 82%').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+  // Rodapé de confirmação compacto: não esconde a lista, nem no celular.
+  const rodape = await page.getByRole('region', { name: 'Confirmação' }).boundingBox();
+  expect(rodape!.height).toBeLessThanOrEqual(72);
 
   // O único item sem dados é resolvido ignorando; a gravação automática do rascunho acontece sozinha.
   await page.getByRole('button', { name: /Faltam dados\s*1/ }).click();
+  // Item que ainda não pode ser confirmado não aparece marcado.
+  await expect(page.getByRole('checkbox', { name: 'Incluir LOJA DESCONHECIDA 123 na confirmação' })).not.toBeChecked();
   await page.getByRole('button', { name: /LOJA DESCONHECIDA 123/ }).click();
   await page.getByLabel('Destino de LOJA DESCONHECIDA 123').click();
   await page.getByRole('option', { name: 'Ignorar item' }).click();

@@ -1595,7 +1595,7 @@ Redesenho do envio e da revisão de fatura de cartão sobre o contrato novo da A
 | `npm run contracts:check` | tipos em dia com `contracts/openapi.json` |
 | `npm run typecheck` | sem erros |
 | `npm run security:audit` | aprovado |
-| `npm run coverage` | 236 arquivos, 2.233 testes; 88,7% instruções, 83,8% ramos, 86,0% funções, 90,9% linhas |
+| `npm run coverage` | 236 arquivos, 2.237 testes; 88,8% instruções, 83,9% ramos, 86,0% funções, 90,9% linhas |
 | `npm run build`, `pwa:check` | aprovados |
 | `npm run bundle:check` | JS inicial 411,4 kB (limite 480) e 133,5 kB gzip (limite 160); a importação continua em rotas carregadas sob demanda |
 | `npm run test:e2e` com `E2E_PREVIEW=1` | 18 testes aprovados (desktop, celular e build de produção) |
@@ -1633,6 +1633,9 @@ Também entregue: `share_target` no manifesto do PWA com tratador no service wor
 1. O atalho Ctrl+Enter confirmava mesmo com a leitura parcial sem aceite; passou a respeitar os mesmos bloqueios do botão.
 2. A recuperação da cópia local contava como "alteração não salva" uma linha idêntica à do servidor, por diferença na ordem das chaves; a comparação passou a normalizar a linha.
 3. A linha de rateio (conta gerencial + valor) estourava a largura no celular; a largura mínima fixa foi removida de `RateiosCell`.
+4. Itens ainda não confirmáveis apareciam marcados, em desacordo com o rodapé; a caixa passou a refletir só o que será enviado.
+5. A faixa de leitura parcial comparava a diferença com a soma dos itens da tela; passou a usar total impresso e total lido derivados do contrato.
+6. O rodapé de confirmação ocupava quase metade da tela no celular; ficou com 62 px.
 
 ### 8.4 Pendências
 
