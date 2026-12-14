@@ -418,9 +418,10 @@ async function loadRateioOptions(tipo: ContaGerencialTipo): Promise<RateioOption
 
   const responsavelMap = new Map(response.items.map((i) => [i.id, i.membroPadraoId ?? null]));
 
-  return mapContaGerencialHierarchyData(response.items).map(({ value, main, chain }) => ({
+  return mapContaGerencialHierarchyData(response.items).map(({ value, main, chain, nome, codigo }) => ({
     value,
-    displayText: main,
+    displayText: nome,
+      displayHint: codigo,
     responsavelPadraoId: responsavelMap.get(value) ?? null,
     label: chain ? (
       <>

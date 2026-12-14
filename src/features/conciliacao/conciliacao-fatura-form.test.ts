@@ -15,6 +15,15 @@ describe('rascunho da conciliação', () => {
     expect(item.descricaoOriginal).toBe('ASAAS*NEXTFITago 26');
     expect(montarCriacao(item, draft)).not.toHaveProperty('valorOriginal');
   });
+  it('sem pagador nem padrão do cartão, usa o membro padrão da conta gerencial preenchida', () => {
+    const semPagador = { ...item, preferencias: { ...item.preferencias!, pagadorId: null, rateios: [{ contaGerencialId: 'vet', proporcao: 1 }] } };
+    const despesas = [{ value: 'vet', responsavelPadraoId: 'ana' }];
+    expect(criarRascunho(semPagador, '2026-09-20', 'cartao', { despesas }).pagadorId).toBe('ana');
+    // O padrão do cartão continua tendo prioridade; com mais de uma conta não há membro a escolher.
+    expect(criarRascunho(semPagador, '2026-09-20', 'cartao', { despesas, pagadorPadraoId: 'pag' }).pagadorId).toBe('pag');
+    const dividido = { ...semPagador, preferencias: { ...semPagador.preferencias, rateios: [{ contaGerencialId: 'vet', proporcao: 1 }, { contaGerencialId: 'x', proporcao: 1 }] } };
+    expect(criarRascunho(dividido, '2026-09-20', 'cartao', { despesas }).pagadorId).toBe('');
+  });
   it('exige os campos do reembolso antes de enviar a linha', () => {
     const draft = criarRascunho(item, '2026-09-20', 'cartao');
     draft.gerarReembolso = true;

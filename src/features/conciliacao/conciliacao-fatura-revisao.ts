@@ -74,17 +74,20 @@ const mesmaParcela = (item: ItemFaturaConciliacao, conta: ContaConciliacao) =>
 
 /**
  * Monta a linha de cada item já preenchida: rascunho salvo, memória/histórico, sugestão e
- * pagador padrão do cartão. O vínculo só vem pré-escolhido quando a correspondência é clara,
+ * pagador padrão do cartão (ou membro padrão da conta gerencial). O vínculo só vem pré-escolhido quando a correspondência é clara,
  * única na fatura e sem parcelamento divergente; item sem candidato vira "criar novo".
  */
-export function criarLinhas(session: ConciliacaoFatura, contexto: { vencimento: string; formaPagamentoId: string }): Linhas {
+export function criarLinhas(
+  session: ConciliacaoFatura,
+  contexto: { vencimento: string; formaPagamentoId: string; despesas?: Array<{ value: string; responsavelPadraoId?: string | null }> }
+): Linhas {
   const disputas = new Map<string, number>();
   for (const item of session.itens)
     for (const c of item.candidatos) if (c.correspondenciaClara && !c.parcelamentoDivergente) disputas.set(c.contaId, (disputas.get(c.contaId) ?? 0) + 1);
 
   return Object.fromEntries(
     session.itens.map((item) => {
-      const base = criarRascunho(item, contexto.vencimento, contexto.formaPagamentoId, { pagadorPadraoId: session.pagadorPadraoId });
+      const base = criarRascunho(item, contexto.vencimento, contexto.formaPagamentoId, { pagadorPadraoId: session.pagadorPadraoId, despesas: contexto.despesas });
       const clara = item.candidatos.find((c) => c.correspondenciaClara && !c.parcelamentoDivergente && disputas.get(c.contaId) === 1);
       const vinculo = item.contaPagarVinculadaId ?? base.vinculo ?? clara?.contaId ?? (item.candidatos.length === 0 ? VINCULO_NOVO : '');
       const selecionado = base.selecionado ?? !origemDoItem(item)?.baixaConfianca;

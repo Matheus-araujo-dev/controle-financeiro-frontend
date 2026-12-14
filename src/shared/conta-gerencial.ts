@@ -84,12 +84,15 @@ function buildContaGerencialParentChain<T extends ContaGerencialWithParent>(
 
 export function mapContaGerencialHierarchyData<T extends ContaGerencialWithParent>(
   allItems: T[]
-): Array<{ value: string; main: string; chain: string | null }> {
+): Array<{ value: string; main: string; chain: string | null; nome: string; codigo: string | undefined }> {
   const allById = new Map(allItems.map((item) => [item.id, item]));
   return sortContasGerenciaisByCodigo(filterContaGerencialLancavel(allItems)).map((item) => ({
     value: item.id,
     main: buildContaGerencialOptionLabel(item),
-    chain: buildContaGerencialParentChain(item, allById)
+    chain: buildContaGerencialParentChain(item, allById),
+    // No campo fechado o nome é o que importa (e é ele que ganha reticências); o código vai à parte.
+    nome: item.descricao,
+    codigo: item.codigo || undefined
   }));
 }
 

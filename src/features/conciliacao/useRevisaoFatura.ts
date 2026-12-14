@@ -60,7 +60,7 @@ export function useRevisaoFatura({ faturaId, sessaoInicial, vencimento, formaPag
   const [session, setSession] = useState(sessaoInicial);
   // Linhas do servidor + o que ficou só no navegador (aba fechada antes de gravar).
   const [inicial] = useState(() => {
-    const servidor = criarLinhas(sessaoInicial, { vencimento, formaPagamentoId });
+    const servidor = criarLinhas(sessaoInicial, { vencimento, formaPagamentoId, despesas });
     const local = lerCopiaLocal(copiaKey);
     const rows = { ...servidor };
     const recuperados: string[] = [];
