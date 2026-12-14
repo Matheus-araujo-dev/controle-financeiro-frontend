@@ -9,6 +9,8 @@ import { bottomNavItems, isBottomNavItemActive } from './bottom-nav';
 import { useAppShellStore } from '../store/app-shell-store';
 import { clearLogoutPendente, markLogoutPendente, useAuthStore, useCurrentUser } from '../store/auth-store';
 import { logoutSession } from '../services/http/auth-api';
+import { alertasApi } from '../services/http/alertas-api';
+import { authHeadersForFetch } from '../services/http/api-client';
 import { QuickLaunchButton } from '../components/quick-launch/QuickLaunchButton';
 import { Tooltip } from '../components/ui/Tooltip';
 import { listarMinhasParticipacoes, selecionarWorkspace, type ParticipacaoWorkspaceResponse } from '../features/familia/familia-api';
@@ -257,9 +259,13 @@ export function AppLayout({ children }: AppLayoutProps) {
     // otimista bloqueia a renovação silenciosa até o servidor confirmar; se ele não confirmar
     // (ex.: 403 ou sem rede), o bloqueio vale até o próximo login.
     markLogoutPendente();
-    // Aparelho compartilhado: quem sai não deve continuar recebendo alertas aqui (R2-FE-43).
-    void cancelarPushDoAparelho();
-    void logoutSession(LOGOUT_TIMEOUT_MS)
+    // Aparelho compartilhado: quem sai não deve continuar recebendo alertas aqui (R2-FE-43). A
+    // inscrição é removida no servidor pelo endpoint, com a identidade lida antes de a sessão local
+    // ser apagada, e só então o navegador cancela e o logout é enviado (depois dele o token não vale).
+    const identidade = authHeadersForFetch();
+    void cancelarPushDoAparelho((endpoint) => alertasApi.push.removerDispositivo(endpoint, identidade))
+      .catch(() => false)
+      .then(() => logoutSession(LOGOUT_TIMEOUT_MS))
       .catch(() => false)
       .then((confirmado) => {
         // Se o usuário já entrou de novo, o login limpou a marca e não há nada a fazer.

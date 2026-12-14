@@ -15,6 +15,8 @@ type ConfirmDialogProps = {
   cancelLabel?: string;
   confirmVariant?: ButtonVariant;
   loading?: boolean;
+  /** Mantém o botão de confirmar desabilitado (ex.: confirmação digitada ainda não confere). */
+  confirmDisabled?: boolean;
   onClose: () => void;
   onConfirm: () => void;
 };
@@ -30,6 +32,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancelar',
   confirmVariant = 'primary',
   loading = false,
+  confirmDisabled = false,
   onClose,
   onConfirm
 }: ConfirmDialogProps) {
@@ -138,6 +141,7 @@ export function ConfirmDialog({
             size="lg"
             className="rounded-2xl font-black"
             loading={loading}
+            disabled={confirmDisabled}
             onClick={onConfirm}
           >
             {confirmLabel}

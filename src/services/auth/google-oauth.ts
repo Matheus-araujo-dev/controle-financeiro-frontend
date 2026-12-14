@@ -20,10 +20,18 @@ function randomToken(bytes = 16) {
   return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+export type GoogleOAuthOptions = {
+  /** E-mail sugerido na tela do Google (reautenticação da conta logada). */
+  loginHint?: string;
+  /** `select_account` faz o Google pedir a escolha da conta de novo, mesmo com sessão ativa. */
+  prompt?: 'select_account' | 'consent';
+};
+
 export function buildGoogleOAuthUrl(
   googleClientId: string,
   origin: string = window.location.origin,
-  storage: StorageLike = sessionStorage
+  storage: StorageLike = sessionStorage,
+  options: GoogleOAuthOptions = {}
 ): string {
   const nonce = randomToken();
   const state = randomToken();
@@ -36,7 +44,9 @@ export function buildGoogleOAuthUrl(
     response_type: 'id_token',
     scope: 'openid email profile',
     nonce,
-    state
+    state,
+    ...(options.loginHint ? { login_hint: options.loginHint } : {}),
+    ...(options.prompt ? { prompt: options.prompt } : {})
   });
 
   return `https://accounts.google.com/o/oauth2/v2/auth?${params}`;

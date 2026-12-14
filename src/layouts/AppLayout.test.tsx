@@ -33,7 +33,11 @@ vi.mock('../store/app-shell-store', () => ({
 const mockLogoutSession = vi.fn().mockResolvedValue(true);
 const mockCancelarPush = vi.fn().mockResolvedValue(true);
 vi.mock('../shared/push-cleanup', () => ({
-  cancelarPushDoAparelho: () => mockCancelarPush()
+  cancelarPushDoAparelho: (...args: unknown[]) => mockCancelarPush(...args)
+}));
+const mockRemoverDispositivo = vi.fn().mockResolvedValue(undefined);
+vi.mock('../services/http/alertas-api', () => ({
+  alertasApi: { push: { removerDispositivo: (...args: unknown[]) => mockRemoverDispositivo(...args) } }
 }));
 vi.mock('../services/http/auth-api', () => ({
   logoutSession: (...args: unknown[]) => mockLogoutSession(...args)
@@ -411,6 +415,25 @@ describe('AppLayout', () => {
     await waitFor(() => {
       expect(useAuthStore.getState().currentUser).toBeNull();
     });
+  });
+
+  it('logout remove o dispositivo no servidor com a identidade de antes de sair, e só depois envia o logout', async () => {
+    setUser();
+    useAuthStore.setState({ token: 'tok-antigo' });
+    const ordem: string[] = [];
+    mockCancelarPush.mockImplementationOnce(async (remover: (endpoint: string) => Promise<void>) => {
+      await remover('https://push.example/abc');
+      ordem.push('push');
+      return true;
+    });
+    mockLogoutSession.mockImplementationOnce(async () => { ordem.push('logout'); return true; });
+    renderLayout();
+    await userEvent.click(screen.getByRole('button', { name: /Menu da conta/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
+
+    await waitFor(() => expect(ordem).toEqual(['push', 'logout']));
+    expect(mockRemoverDispositivo).toHaveBeenCalledWith('https://push.example/abc', { Authorization: 'Bearer tok-antigo' });
+    expect(useAuthStore.getState().token).toBeNull();
   });
 
   it('clears session even when logoutSession API throws', async () => {
