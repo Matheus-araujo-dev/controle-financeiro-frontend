@@ -45,6 +45,8 @@ describe('envio', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/faturas/importacoes/imp1', { _silentError: true });
     await conciliacaoFaturaApi.retomar('imp1', { senha: '123' });
     expect(apiClient.post).toHaveBeenCalledWith('/faturas/importacoes/imp1/retomar', { senha: '123' }, { _silentError: true });
+    await conciliacaoFaturaApi.cancelarImportacao('imp1');
+    expect(apiClient.post).toHaveBeenCalledWith('/faturas/importacoes/imp1/cancelar', undefined, { _silentError: true });
   });
 });
 
