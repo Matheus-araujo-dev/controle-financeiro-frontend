@@ -21,6 +21,14 @@ Componente `ImportarFaturaDropzone` (`src/features/financeiro/`), usado em três
 - Os envios que o servidor já conhece ficam em `localStorage` (chave por usuário, espaço e fatura; só `id` e nome do arquivo) e voltam a ser acompanhados depois de recarregar a página.
 - Com um arquivo só, acompanhado na tela, a navegação segue direto para a revisão. Com vários, cada item ganha "Revisar agora".
 
+### Cancelar um envio
+
+Enquanto o arquivo é processado, ou espera a escolha do cartão ou a senha do PDF, o item da fila tem "Cancelar envio". O cancelamento é feito no servidor (`POST /faturas/importacoes/{id}/cancelar`), que devolve o envio como `falhou` com `erro.codigo = IMPORTACAO_CANCELADA`. A fila mostra "Envio cancelado. Nada foi lançado a partir deste arquivo.", sem tom de erro, e oferece "Enviar de novo" (se o arquivo ainda está em memória) e "Remover".
+
+- Se o processamento terminou antes de o pedido chegar (422), a tela consulta o estado real e segue para a revisão.
+- Se o envio não existe mais (404), o item vira falha de envio.
+- Um envio cancelado restaurado do navegador depois de recarregar aparece como cancelado.
+
 ## 2. Revisão (`/faturas/:id/conciliar`)
 
 `ConciliacaoFaturaPage` abre a revisão indicada em `?sessao=`. Sem o parâmetro, retoma sozinha quando há exatamente uma revisão em andamento; com mais de uma, pergunta qual continuar. Os cadastros usados nos campos são carregados uma vez e reaproveitados por 5 minutos.
@@ -84,7 +92,7 @@ O rodapé fixo é compacto (até 72 px, uma linha com "N prontos · total", barr
 
 | Arquivo | Cobre |
 |---|---|
-| `ImportarFaturaDropzone.test.tsx` | clique, arrastar, colar, vários arquivos, etapas, cartão ambíguo, senha (inclusive inválida), falhas, retomada e compartilhamento |
+| `ImportarFaturaDropzone.test.tsx` | clique, arrastar, colar, vários arquivos, etapas, cartão ambíguo, senha (inclusive inválida), falhas, cancelamento (200, 422, 404), retomada e compartilhamento |
 | `share-target.test.ts`, `importar-fatura-compartilhada.test.ts` | manifesto, service worker e leitura do cache |
 | `conciliacao-fatura-form.test.ts`, `conciliacao-fatura-revisao.test.ts` | preenchimento, situações, busca, ordem, agrupamento, lote, montagem do pedido, cópia local |
 | `useRevisaoFatura.test.tsx` | gravação automática, conflito, recuperação, confirmação com falha parcial, 409, invalidação |
