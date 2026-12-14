@@ -176,11 +176,15 @@ export function RelatoriosPage() {
 
   const recorrenciasFiltradas = useMemo(() => {
     if (!responsavelId) return recorrencias;
-    const option = responsavelOptions.find((o) => o.value === responsavelId);
-    if (!option) return recorrencias;
-    // O responsável da recorrência é a pessoa secundária (pagador da conta a pagar, recebedor da a receber).
-    const name = option.label.toLowerCase();
-    return recorrencias.filter((r) => r.pessoaSecundariaNome?.toLowerCase() === name);
+    // O responsável da recorrência é a pessoa secundária (pagador da conta a pagar, recebedor da a
+    // receber). A API devolve o id (R2-FE-59); o nome só serve de reserva para resposta antiga em
+    // cache, que não tinha o campo — por nome, homônimos se misturavam.
+    const name = responsavelOptions.find((o) => o.value === responsavelId)?.label.toLowerCase();
+    return recorrencias.filter((r) =>
+      r.pessoaSecundariaId !== undefined
+        ? r.pessoaSecundariaId === responsavelId
+        : Boolean(name) && r.pessoaSecundariaNome?.toLowerCase() === name
+    );
   }, [recorrencias, responsavelId, responsavelOptions]);
 
   const lancamentosRows = useMemo(

@@ -46,6 +46,7 @@ export function LiquidarModal({
 
   const [step, setStep] = useState<Step>('form');
   const [data, setData] = useState(todayIso());
+  const [dataFuturaRecusada, setDataFuturaRecusada] = useState(false);
   const [paymentRows, setPaymentRows] = useState<MeioPagamento[]>([
     { contaBancariaId: defaultContaBancariaId ?? '', formaPagamentoId: formaPagamentoId ?? '', valor: valorRestante }
   ]);
@@ -171,8 +172,24 @@ export function LiquidarModal({
               <DateInput
                 mode="date"
                 value={data}
-                onChange={(v) => { if (v && v <= todayIso()) setData(v); }}
+                max={todayIso()}
+                ariaLabel="Data do pagamento"
+                onOutOfRange={() => setDataFuturaRecusada(true)}
+                onChange={(v) => {
+                  if (!v) return;
+                  if (v > todayIso()) {
+                    setDataFuturaRecusada(true);
+                    return;
+                  }
+                  setDataFuturaRecusada(false);
+                  setData(v);
+                }}
               />
+              {dataFuturaRecusada ? (
+                <p role="alert" className="mt-1 text-xs font-semibold text-error">
+                  A data do pagamento não pode ser futura.
+                </p>
+              ) : null}
             </div>
 
             {/* Payment rows */}

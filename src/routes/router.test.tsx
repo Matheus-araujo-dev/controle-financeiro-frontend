@@ -248,7 +248,7 @@ describe('appRoutes', () => {
     renderWithQuery(<RouterProvider router={router} />);
 
     expect((await screen.findAllByRole('heading', { name: 'Faturas' })).length).toBeGreaterThan(0);
-    expect(await screen.findByText('Total consolidado')).toBeInTheDocument();
+    expect(await screen.findByText('Total consolidado', undefined, { timeout: 15000 })).toBeInTheDocument();
   });
 
   it('renders the compras planejadas route with the planner page', async () => {

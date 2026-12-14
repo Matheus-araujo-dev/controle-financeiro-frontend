@@ -34,6 +34,8 @@ export type AppTableSorter<T extends object> = {
   column?: AppDataColumn<T>;
 };
 
+export type AppTableSort = { field?: string; order?: SortOrder };
+
 export type AppTableChange<T extends object> = (
   pagination: TablePaginationConfig,
   filters: Record<string, unknown>,
@@ -64,6 +66,20 @@ export type AppDataColumn<T extends object> = {
 
 export type TableColumnsType<T extends object> = AppDataColumn<T>[];
 
+/**
+ * Seleção múltipla de linhas (S3). O estado é de quem usa a tabela: as chaves selecionadas podem
+ * incluir linhas de outras páginas. Linhas não selecionáveis ficam sem caixa.
+ */
+export type AppTableSelection<T extends object> = {
+  selectedKeys: ReadonlySet<string>;
+  onChange: (keys: Set<string>, records: T[]) => void;
+  isSelectable?: (record: T) => boolean;
+  /** Nome da linha para o rótulo acessível da caixa ("Selecionar Aluguel"). */
+  getLabel?: (record: T) => string;
+};
+
+const SELECTION_COLUMN_WIDTH = 52;
+
 type AppDataTableProps<T extends object> = {
   columns: TableColumnsType<T>;
   ariaLabel?: string;
@@ -81,11 +97,18 @@ type AppDataTableProps<T extends object> = {
   emptyAction?: EmptyStateAction;
   onRetry?: () => void;
   onTableChange?: AppTableChange<T>;
+  /**
+   * Ordenação em vigor, controlada por quem guarda os filtros (R2-FE-04). Com ela o cabeçalho
+   * mostra a seta certa depois de sair e voltar, e a troca de página não apaga a ordenação.
+   * Sem a prop a tabela guarda a ordenação internamente.
+   */
+  sort?: AppTableSort;
   onRowClick?: (record: T) => void;
   rowClassName?: (record: T) => string;
   size?: 'small' | 'middle' | 'large';
   groupBy?: (record: T) => string;
   renderGroupHeader?: (groupKey: string, items: T[]) => ReactNode;
+  selection?: AppTableSelection<T>;
 };
 
 const alignClass = {
@@ -233,13 +256,15 @@ function getSortField<T extends object>(column: AppDataColumn<T>) {
   return columnKey.length > 0 ? columnKey : undefined;
 }
 
-function nextSortOrder(current?: SortOrder): SortOrder {
+// Com ordenação controlada (feita no servidor) não existe estado "sem ordenação":
+// o servidor sempre aplica uma ordem padrão, então o ciclo alterna asc/desc.
+function nextSortOrder(current: SortOrder | undefined, controlled: boolean): SortOrder {
   if (current === 'ascend') {
     return 'descend';
   }
 
   if (current === 'descend') {
-    return undefined;
+    return controlled ? 'ascend' : undefined;
   }
 
   return 'ascend';
@@ -462,10 +487,12 @@ export function AppDataTable<T extends object>({
   emptyAction,
   onRetry,
   onTableChange,
+  sort,
   onRowClick,
   rowClassName,
   groupBy,
   renderGroupHeader,
+  selection,
   size = 'middle',
 }: AppDataTableProps<T>) {
   const cellPadding = size === 'small' ? 'px-3 py-2' : 'px-4 py-4';
@@ -475,21 +502,47 @@ export function AppDataTable<T extends object>({
   const compactViewport = useMediaQuery(COMPACT_VIEWPORT_QUERY);
   const containerWidth = useTableContainerWidth(tableElement);
   const compactLayout = compactViewport || (containerWidth > 0 && containerWidth < 768);
-  const minimumWidth = tableMinimumWidth(flatColumns);
+  const minimumWidth = tableMinimumWidth(flatColumns) + (selection ? SELECTION_COLUMN_WIDTH : 0);
   // Sem rolagem horizontal o cabeçalho pode grudar no topo da página (PROD-05); com ela, o
   // contêiner de rolagem impede o sticky, então ele só vale quando a tabela cabe.
   const fitsWithoutScroll = containerWidth > 0 && containerWidth >= minimumWidth;
-  const [sortState, setSortState] = useState<{ columnKey?: string; order?: SortOrder }>({});
+  const [internalSort, setSortState] = useState<{ columnKey?: string; order?: SortOrder }>({});
+  const sortState = useMemo(() => {
+    if (!sort) return internalSort;
+    if (!sort.field || !sort.order) return {};
+    const column = flatColumns.find((item) => getSortField(item) === sort.field) ?? flatColumns.find((item) => getColumnKey(item) === sort.field);
+    return column ? { columnKey: getColumnKey(column), order: sort.order } : {};
+  }, [sort, internalSort, flatColumns]);
 
   const serverSideSort = Boolean(onTableChange);
   const loadMoreMode = compactLayout && pagination !== false;
   const currentPage = pagination === false ? 1 : Math.max(1, pagination.current ?? 1);
 
   // Páginas já carregadas no modo "Carregar mais" (ajuste de estado durante o render, sem efeito).
-  const [loaded, setLoaded] = useState<{ source: T[] | null; pages: Record<number, T[]> }>({ source: null, pages: {} });
-  if (loadMoreMode && loaded.source !== rawDataSource && !loading) {
-    setLoaded({ source: rawDataSource, pages: currentPage === 1 ? { 1: rawDataSource } : { ...loaded.pages, [currentPage]: rawDataSource } });
+  const [loaded, setLoaded] = useState<{ source: T[] | null; page: number; pages: Record<number, T[]> }>({ source: null, page: 0, pages: {} });
+  const bothEmpty = rawDataSource.length === 0 && loaded.source?.length === 0;
+  if (loadMoreMode && loaded.source !== rawDataSource && !loading && !bothEmpty) {
+    // A mesma página chegou de novo (invalidação depois de liquidar, por exemplo): as páginas
+    // anteriores guardadas aqui ficaram velhas e são descartadas (R2-FE-05).
+    const refetchedSamePage = loaded.source !== null && loaded.page === currentPage && currentPage > 1;
+    setLoaded({
+      source: rawDataSource,
+      page: currentPage,
+      pages: currentPage === 1 ? { 1: rawDataSource } : refetchedSamePage ? { [currentPage]: rawDataSource } : { ...loaded.pages, [currentPage]: rawDataSource },
+    });
   }
+  // Sem as páginas anteriores (voltou para a lista numa página adiante, ou elas foram descartadas)
+  // o "Carregar mais" não tem como mostrá-las: recomeça da primeira (R2-FE-05).
+  const missingEarlierPages = loadMoreMode && !loading && currentPage > 1 && loaded.source === rawDataSource
+    && Array.from({ length: currentPage - 1 }, (_, index) => index + 1).some((page) => !loaded.pages[page]);
+  useEffect(() => {
+    if (!missingEarlierPages || !pagination) return;
+    const pageSize = Math.max(1, pagination.pageSize ?? pagination.defaultPageSize ?? 20);
+    pagination.onChange?.(1, pageSize);
+    emitChange({ ...pagination, current: 1, pageSize }, currentSorter());
+    // Só reage à falta das páginas; paginação e ordenação são lidas no momento do disparo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingEarlierPages]);
   const accumulatedData = useMemo(() => {
     if (!loadMoreMode) return rawDataSource;
     const pages: T[] = [];
@@ -560,13 +613,25 @@ export function AppDataTable<T extends object>({
     onTableChange?.(nextPagination, {}, sorter);
   }
 
+  function currentSorter(): AppTableSorter<T> {
+    const column = flatColumns.find((item) => getColumnKey(item) === sortState.columnKey);
+    // Controlada: devolve o que veio dos filtros, mesmo que nenhuma coluna visível corresponda.
+    if (sort) return { field: sort.order ? sort.field : undefined, columnKey: sortState.columnKey, order: sort.field ? sort.order : undefined, column };
+    return {
+      field: sortState.order && column ? getSortField(column) : undefined,
+      columnKey: sortState.order ? sortState.columnKey : undefined,
+      order: sortState.order,
+      column
+    };
+  }
+
   function handleSort(column: AppDataColumn<T>) {
     if (!isSortableColumn(column, serverSideSort)) {
       return;
     }
 
     const columnKey = getColumnKey(column);
-    const order = nextSortOrder(sortState.columnKey === columnKey ? sortState.order : undefined);
+    const order = nextSortOrder(sortState.columnKey === columnKey ? sortState.order : undefined, sort !== undefined);
     const nextSort = { columnKey: order ? columnKey : undefined, order };
     setSortState(nextSort);
 
@@ -596,6 +661,69 @@ export function AppDataTable<T extends object>({
 
   const sortableColumns = flatColumns.filter((column) => isSortableColumn(column, serverSideSort) && typeof column.title === 'string');
 
+  const selectableRecords = selection ? dataSource.filter((record) => selection.isSelectable?.(record) ?? true) : [];
+  const selectedOnPage = selection ? selectableRecords.filter((record) => selection.selectedKeys.has(getRowKey(rowKey, record))) : [];
+  const allSelected = selectableRecords.length > 0 && selectedOnPage.length === selectableRecords.length;
+  const someSelected = selectedOnPage.length > 0 && !allSelected;
+
+  function toggleRecord(record: T, checked: boolean) {
+    if (!selection) return;
+    const next = new Set(selection.selectedKeys);
+    const key = getRowKey(rowKey, record);
+    if (checked) next.add(key); else next.delete(key);
+    selection.onChange(next, [record]);
+  }
+
+  function toggleAll(checked: boolean) {
+    if (!selection) return;
+    const next = new Set(selection.selectedKeys);
+    for (const record of selectableRecords) {
+      const key = getRowKey(rowKey, record);
+      if (checked) next.add(key); else next.delete(key);
+    }
+    selection.onChange(next, selectableRecords);
+  }
+
+  function renderSelectAll(id?: string) {
+    return (
+      <input
+        id={id}
+        type="checkbox"
+        aria-label="Selecionar todas as linhas desta página"
+        checked={allSelected}
+        disabled={selectableRecords.length === 0}
+        ref={(element) => { if (element) element.indeterminate = someSelected; }}
+        onChange={(event) => toggleAll(event.target.checked)}
+        className="h-5 w-5 cursor-pointer accent-primary disabled:cursor-not-allowed"
+      />
+    );
+  }
+
+  /** Caixa da linha num alvo de 44 px; o clique não vale como clique na linha. */
+  function renderRowCheckbox(record: T) {
+    if (!selection || !(selection.isSelectable?.(record) ?? true)) return null;
+    const label = selection.getLabel?.(record);
+    return (
+      <label
+        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl hover:bg-on-surface/5"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        <input
+          type="checkbox"
+          aria-label={label ? `Selecionar ${label}` : 'Selecionar linha'}
+          checked={selection.selectedKeys.has(getRowKey(rowKey, record))}
+          onChange={(event) => toggleRecord(record, event.target.checked)}
+          className="h-5 w-5 cursor-pointer accent-primary"
+        />
+      </label>
+    );
+  }
+
+  function isSelected(record: T) {
+    return Boolean(selection?.selectedKeys.has(getRowKey(rowKey, record)));
+  }
+
   function rowInteraction(record: T) {
     if (!onRowClick) return {};
     return {
@@ -610,12 +738,19 @@ export function AppDataTable<T extends object>({
       <tr
         key={getRowKey(rowKey, record)}
         {...rowInteraction(record)}
-        className={`group border-b border-on-surface/5 last:border-b-0 transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+        className={`group border-b border-on-surface/5 last:border-b-0 transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${onRowClick ? 'cursor-pointer' : ''} ${isSelected(record) ? 'bg-primary/8' : ''} ${rowClassName?.(record) ?? ''}`}
       >
+        {selection ? (
+          <td className="px-1 py-1 align-middle" onClick={(event) => event.stopPropagation()}>
+            {renderRowCheckbox(record)}
+          </td>
+        ) : null}
         {flatColumns.map((column) => (
           <td
             key={getColumnKey(column)}
             data-layout={resolveColumnLayout(column).role}
+            // Ação da linha (liquidar, estornar...) não pode valer também como clique na linha (R2-FE-01).
+            onClick={onRowClick && isActionColumn(column) ? (event) => event.stopPropagation() : undefined}
             // Texto quebra linha dentro da coluna (a utility venceria a regra de table-layout.css e o
             // conteúdo invadia a coluna vizinha); datas, valores e status seguem numa linha só.
             className={`${['text', 'compact'].includes(resolveColumnLayout(column).role) ? 'whitespace-normal break-words' : 'whitespace-nowrap'} ${cellPadding} text-sm text-on-surface ${alignClass[column.align ?? 'left']} ${
@@ -630,13 +765,7 @@ export function AppDataTable<T extends object>({
   }
 
   function handlePaginationChange(nextPagination: TablePaginationConfig) {
-    const column = flatColumns.find((item) => getColumnKey(item) === sortState.columnKey);
-    emitChange(nextPagination, {
-      field: sortState.order && column ? getSortField(column) : undefined,
-      columnKey: sortState.order ? sortState.columnKey : undefined,
-      order: sortState.order,
-      column
-    });
+    emitChange(nextPagination, currentSorter());
   }
 
   return (
@@ -668,6 +797,12 @@ export function AppDataTable<T extends object>({
           </select>
         </div>
       ) : null}
+      {compactLayout && selection && selectableRecords.length > 0 ? (
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-on-surface/5 px-4 py-1 text-xs font-semibold text-on-surface-variant">
+          {renderSelectAll()}
+          <span>Selecionar todas ({selectableRecords.length})</span>
+        </label>
+      ) : null}
       {compactLayout ? (() => {
         const actionCols = flatColumns.filter((col) => isActionColumn(col) && col.mobileRole !== 'hidden');
         const dateCol = flatColumns.find((col) => col.mobileRole === 'date');
@@ -688,6 +823,7 @@ export function AppDataTable<T extends object>({
                     {...rowInteraction(record)}
                     className={`rounded-2xl border border-on-surface/5 bg-surface-container p-4 ${onRowClick ? 'cursor-pointer transition-colors hover:bg-surface-container-high' : ''} ${rowClassName?.(record) ?? ''}`}
                   >
+                    {selection ? <div className="-ml-2 -mt-2 mb-1">{renderRowCheckbox(record)}</div> : null}
                     <div className="space-y-3">
                       {dataCols.map((col) => (
                         <div key={getColumnKey(col)} className="grid gap-1">
@@ -719,9 +855,10 @@ export function AppDataTable<T extends object>({
                 <article
                   key={getRowKey(rowKey, record)}
                   {...rowInteraction(record)}
-                  className={`rounded-2xl border border-on-surface/5 bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+                  className={`rounded-2xl border bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${isSelected(record) ? 'border-primary/50 bg-primary/8' : 'border-on-surface/5'} ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
                 >
                   <div className="flex items-start gap-2">
+                    {selection ? <div className="-ml-2 -mt-1 w-9 shrink-0">{renderRowCheckbox(record)}</div> : null}
                     {/* Bloco de data à esquerda */}
                     {dateCol ? (
                       parsedDate ? (
@@ -752,7 +889,9 @@ export function AppDataTable<T extends object>({
 
                     {/* Direita: valor e status */}
                     {(valueCol ?? statusCol) ? (
-                      <div className="flex shrink-0 flex-col items-end gap-1">
+                      // Largura limitada: um valor com linha de apoio longa ("pago · restante") não pode
+                      // espremer o título até sumir.
+                      <div className="flex max-w-[48%] shrink-0 flex-col items-end gap-1">
                         {valueCol ? <div className="text-sm font-bold">{renderCell(valueCol, record, rowIndex)}</div> : null}
                         {statusCol ? <div>{renderCell(statusCol, record, rowIndex)}</div> : null}
                       </div>
@@ -812,9 +951,14 @@ export function AppDataTable<T extends object>({
       })() : (
         <div className={fitsWithoutScroll ? '' : 'overflow-x-auto'}>
           <table aria-label={ariaLabel} className="w-full border-collapse" style={{ tableLayout: 'fixed', minWidth: minimumWidth }}>
-            <colgroup>{flatColumns.map(column => <col key={getColumnKey(column)} style={{ width: resolveColumnLayout(column).width }} />)}</colgroup>
+            <colgroup>{selection ? <col style={{ width: SELECTION_COLUMN_WIDTH }} /> : null}{flatColumns.map(column => <col key={getColumnKey(column)} style={{ width: resolveColumnLayout(column).width }} />)}</colgroup>
             <thead className={`bg-surface-container ${fitsWithoutScroll ? 'sticky top-(--shell-header-h) z-20' : ''}`}>
               <tr>
+                {selection ? (
+                  <th scope="col" className={`border-b border-on-surface/5 px-1 text-center ${fitsWithoutScroll ? 'bg-surface-container' : ''}`}>
+                    <span className="flex h-11 w-11 items-center justify-center">{renderSelectAll()}</span>
+                  </th>
+                ) : null}
                 {flatColumns.map((column) => {
                   const columnKey = getColumnKey(column);
                   const sortable = isSortableColumn(column, serverSideSort);
@@ -872,7 +1016,7 @@ export function AppDataTable<T extends object>({
               {groups
                 ? groups.flatMap((group) => [
                     <tr key={`__group__${group.key}`} className="border-b border-on-surface/5 bg-surface-container/40">
-                      <td colSpan={flatColumns.length} className="px-4 py-2">
+                      <td colSpan={flatColumns.length + (selection ? 1 : 0)} className="px-4 py-2">
                         {renderGroupHeader
                           ? renderGroupHeader(group.key, group.items)
                           : <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{group.key}</span>}

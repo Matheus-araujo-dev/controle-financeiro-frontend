@@ -30,6 +30,7 @@ import { useAuthStore, useCurrentUser, useWorkspaceAtual } from '../../store/aut
 import { getApiErrorMessage } from '../../services/http/api-error';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
+import { RecorrenciaHorizonteCard } from '../financeiro/RecorrenciaHorizonteCard';
 
 const MAX_WORKSPACES = 3;
 
@@ -389,6 +390,8 @@ export function FamiliaPage() {
               </div>
             ) : null}
           </Card>
+
+          {familia ? <RecorrenciaHorizonteCard isAdmin={isAdmin} /> : null}
 
           <Card loading={loading} title="Membros">
             <ItemList empty="Nenhum membro.">

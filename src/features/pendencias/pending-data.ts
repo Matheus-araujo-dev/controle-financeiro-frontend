@@ -1,14 +1,14 @@
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { importacoesWhatsappApi } from '../../services/http/importacoes-whatsapp-api';
 import { buildPendingItems } from './pending-items';
+import { fetchPageRange } from '../../shared/load-all-pages';
 
 export async function loadPendingPages<T>(fetch: (page: number) => Promise<{ items: T[]; totalPages: number; totalItems: number }>): Promise<T[]> {
   const first = await fetch(1);
   const inconsistent = () => new Error('Pendências alteradas durante a consulta. Atualize a lista.');
   if (!Number.isSafeInteger(first.totalPages) || first.totalPages < 0 || !Number.isSafeInteger(first.totalItems) || first.totalItems < 0 || first.totalPages > Math.max(1, first.totalItems)) throw inconsistent();
   const rows = [...first.items];
-  for (let page = 2; page <= first.totalPages; page++) {
-    const next = await fetch(page);
+  for (const next of await fetchPageRange(2, first.totalPages, fetch)) {
     if (next.totalItems !== first.totalItems || next.totalPages !== first.totalPages) throw new Error('Pendências alteradas durante a consulta. Atualize a lista.');
     rows.push(...next.items);
   }

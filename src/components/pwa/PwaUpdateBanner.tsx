@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Button } from '../ui/Button';
 
@@ -27,7 +28,10 @@ export function PwaUpdateBanner() {
     },
   });
 
-  if (!needRefresh) return null;
+  // "Depois" tira o aviso de cima do conteúdo até a próxima abertura do app (S12).
+  const [dismissed, setDismissed] = useState(false);
+
+  if (!needRefresh || dismissed) return null;
 
   return (
     <div
@@ -53,6 +57,15 @@ export function PwaUpdateBanner() {
       >
         Atualizar
       </Button>
+      <button
+        type="button"
+        onClick={() => setDismissed(true)}
+        aria-label="Atualizar depois"
+        title="Depois"
+        className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-on-surface/8 hover:text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >
+        <span aria-hidden="true" className="material-symbols-outlined text-xl">close</span>
+      </button>
     </div>
   );
 }

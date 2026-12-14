@@ -1,6 +1,7 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { DashboardPage } from './DashboardPage';
 import { dashboardApi } from '../../../services/http/dashboard-api';
@@ -236,4 +237,52 @@ describe('DashboardPage', () => {
       expect(orcamentosApi.obterPorCompetencia).toHaveBeenLastCalledWith('2026-05')
     );
   });
+});
+
+describe('DashboardPage — rodada 2', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('desabilita "Exportar PDF" quando o resumo não carregou (R2-FE-27)', async () => {
+    vi.mocked(dashboardApi.obterResumo).mockRejectedValue(new Error('offline'));
+    vi.mocked(dashboardApi.obterFluxoCaixa).mockResolvedValue(fluxoCaixaMock as never);
+    renderPage();
+    const exportar = await screen.findByRole('button', { name: 'Exportar PDF' });
+    await waitFor(() => expect(dashboardApi.obterResumo).toHaveBeenCalled());
+    expect(exportar).toBeDisabled();
+  }, 30000);
+
+  it('habilita a exportação com os dados e rebusca o resumo em "Atualizar" (R2-FE-08)', async () => {
+    mockDashboardBase();
+    renderPage();
+    await screen.findByText('Saldo Atual');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Exportar PDF' })).toBeEnabled());
+    const chamadas = vi.mocked(dashboardApi.obterResumo).mock.calls.length;
+    await userEvent.click(await screen.findByRole('button', { name: 'Atualizar dados do dashboard' }));
+    await waitFor(() => expect(vi.mocked(dashboardApi.obterResumo).mock.calls.length).toBeGreaterThan(chamadas));
+  }, 30000);
+});
+
+describe('DashboardPage — mês na URL (S8)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('abre no mês indicado em ?mes= e ignora valor inválido', async () => {
+    mockDashboardBase();
+    const { unmount } = render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter initialEntries={['/dashboard?mes=2025-03&contas=cb-1']}><DashboardPage /></MemoryRouter>
+      </QueryClientProvider>
+    );
+    await waitFor(() => expect(dashboardApi.obterResumo).toHaveBeenCalledWith({ mesReferencia: '2025-03', contaBancariaIds: ['cb-1'] }));
+    unmount();
+    vi.clearAllMocks();
+    mockDashboardBase();
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter initialEntries={['/dashboard?mes=2025-13']}><DashboardPage /></MemoryRouter>
+      </QueryClientProvider>
+    );
+    await waitFor(() => expect(dashboardApi.obterResumo).toHaveBeenCalledWith({ mesReferencia: defaultReferenceMonth, contaBancariaIds: undefined }));
+  }, 30000);
 });

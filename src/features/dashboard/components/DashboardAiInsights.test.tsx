@@ -163,3 +163,31 @@ describe('DashboardAiInsights', () => {
     expect(screen.getByRole('link', { name: 'Perguntar ao agente →' })).toHaveAttribute('href', '/agente/chat');
   });
 });
+
+describe('DashboardAiInsights — só pede a análise quando aparece na tela (R2-FE-09)', () => {
+  let notificar: ((entries: Array<{ isIntersecting: boolean }>) => void) | undefined;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    notificar = undefined;
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) { notificar = callback; }
+      observe() {}
+      disconnect() {}
+    });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('não chama a IA enquanto o cartão está fora da tela ou recolhido', async () => {
+    agenteApiMock.obterInsights.mockResolvedValue({ insights: [] });
+    renderComponent();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(agenteApiMock.obterInsights).not.toHaveBeenCalled();
+
+    const { act } = await import('@testing-library/react');
+    act(() => notificar?.([{ isIntersecting: true }]));
+    expect(await screen.findByText('Sem alertas para este período.')).toBeInTheDocument();
+    expect(agenteApiMock.obterInsights).toHaveBeenCalledTimes(1);
+  });
+});

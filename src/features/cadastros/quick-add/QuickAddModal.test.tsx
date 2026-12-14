@@ -156,7 +156,7 @@ describe('QuickAddModal', () => {
     renderModal({ isDirty: false });
     // Clicking on the dialog itself (not the backdrop) should not close
     const dialog = screen.getByRole('dialog');
-    fireEvent.mouseDown(dialog, { target: dialog });
+    fireEvent.mouseDown(dialog);
     expect(defaultProps.onClose).not.toHaveBeenCalled();
   });
 

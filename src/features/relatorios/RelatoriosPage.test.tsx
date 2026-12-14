@@ -974,6 +974,26 @@ describe('RelatoriosPage', () => {
     expect(screen.getByText('Assinatura pausada')).toBeInTheDocument();
   });
 
+  it('recorrências: filtro por responsável compara o id, sem misturar homônimos (R2-FE-59)', async () => {
+    vi.mocked(financeiroApi.recorrencias.listar).mockResolvedValue({
+      ...recorrenciasRich,
+      items: [
+        { ...recorrenciasRich.items[1], id: 'rec-a', descricao: 'Do Matheus certo', pessoaId: 'f-1', pessoaSecundariaId: 'p-1' },
+        { ...recorrenciasRich.items[1], id: 'rec-b', descricao: 'Do homônimo', pessoaId: 'f-1', pessoaSecundariaId: 'p-9' }
+      ]
+    } as never);
+    renderPage();
+    await screen.findByText(/Leitura gerencial/);
+    await userEvent.click(screen.getByRole('button', { name: /recorrências/i }));
+    await screen.findByText('Do homônimo');
+
+    await userEvent.click(screen.getByLabelText('Responsável (recorrências)'));
+    await userEvent.click(await screen.findByRole('button', { name: /Matheus/i }));
+
+    await waitFor(() => expect(screen.queryByText('Do homônimo')).not.toBeInTheDocument());
+    expect(screen.getByText('Do Matheus certo')).toBeInTheDocument();
+  });
+
   it('passes responsavelId to inadimplencia API calls', async () => {
     renderPage();
     await screen.findByText('Conta vencida');

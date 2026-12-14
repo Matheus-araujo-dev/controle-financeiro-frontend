@@ -1,4 +1,6 @@
+import { Button } from '../../components/ui/Button';
 import { useMemo, useState } from 'react';
+import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircleFilled, EyeOutlined, PauseCircleOutlined, PlayCircleOutlined, SearchOutlined } from '@ant-design/icons';
@@ -159,7 +161,11 @@ export function RecurrenceListPage() {
   return (
     <ListPageShell
       actions={
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {/* O horizonte (quantos meses à frente as contas são geradas) é configuração do espaço. */}
+          <Button to="/familia" variant="ghost" icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">event_repeat</span>}>
+            Contas futuras
+          </Button>
           <ExportButton fetchPage={fetchPageTyped} filters={filters} columns={[]} filename="recorrencias" label="XLSX" onExport={handleXlsxExport} />
           <ExportButton fetchPage={fetchPageTyped} filters={filters} columns={[]} filename="recorrencias" label="PDF" onExport={handlePdfExport} />
         </div>
@@ -332,6 +338,7 @@ export function RecurrenceListPage() {
             )
           }
         ]}
+        sort={toTableSort(filters.sortBy, filters.sortDirection)}
         onTableChange={(pagination, _f, sorter) => {
           const s = Array.isArray(sorter) ? sorter[0] : sorter;
           const sortKey =

@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useModalLayer } from '../../shared/modal-stack';
 import { Button, type ButtonVariant } from '../ui/Button';
 
 export type ChoiceDialogTone = 'danger' | 'warning' | 'primary';
@@ -62,6 +63,7 @@ export function ChoiceDialog({
 }: ChoiceDialogProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const isTopModal = useModalLayer(open);
   const onCloseRef = useRef(onClose);
   useLayoutEffect(() => {
     onCloseRef.current = onClose;
@@ -72,14 +74,14 @@ export function ChoiceDialog({
     const previouslyFocused = document.activeElement as HTMLElement | null;
     panelRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) onCloseRef.current();
+      if (event.key === 'Escape' && !busy && isTopModal()) onCloseRef.current();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       previouslyFocused?.focus?.();
     };
-  }, [open, busy]);
+  }, [open, busy, isTopModal]);
 
   if (!open) return null;
 

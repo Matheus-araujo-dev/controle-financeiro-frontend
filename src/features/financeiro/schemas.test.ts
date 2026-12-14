@@ -122,4 +122,25 @@ describe('financialAccountFormSchema', () => {
       })
     ).toThrow('Informe o mês final no formato mês/ano.');
   });
+
+  it('R2-FE-41: compra no cartão não é barrada por vencimento anterior à emissão (campos ocultos)', () => {
+    const cartao = { ...validValues, cartaoId: 'cartao-1', dataCompra: '2026-03-01', dataVencimento: '2026-03-01', dataEmissao: '2026-03-10' };
+    expect(financialAccountFormSchema.safeParse(cartao).success).toBe(true);
+    // Fora do cartão a regra continua valendo.
+    const semCartao = financialAccountFormSchema.safeParse({ ...cartao, cartaoId: '' });
+    expect(semCartao.success).toBe(false);
+  });
+
+  it('R2-FE-42/53: valor zerado e dia inválido têm mensagem em português', () => {
+    const zerado = financialAccountFormSchema.safeParse({ ...validValues, valorOriginal: 0, rateios: [{ contaGerencialId: 'cg', valor: 0 }] });
+    expect(zerado.success).toBe(false);
+    const mensagens = zerado.success ? [] : zerado.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
+    expect(mensagens).toContain('valorOriginal: Informe um valor maior que zero');
+
+    const dia = financialAccountFormSchema.safeParse({ ...validValues, recorrenciaDiaOrdemMensal: 40, valorDesconto: -1 });
+    const textos = dia.success ? [] : dia.error.issues.map((issue) => issue.message);
+    expect(textos).toContain('Informe um dia entre 1 e 31');
+    expect(textos).toContain('O desconto não pode ser negativo');
+    for (const texto of textos) expect(texto).not.toMatch(/Too (big|small)|expected|Invalid/i);
+  });
 });

@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { Spin } from 'antd';
 import { isLogoutPendente, useAuthStore, useAuthMode, useCurrentUser } from '../store/auth-store';
 import { refreshSession } from '../services/http/auth-api';
 import { isSessionRefreshRejected } from '../services/http/api-error';
 import { Button } from '../components/ui/Button';
+import { FullPageSpinner } from '../components/states/Spinner';
 import type { AuthMode } from '../types/auth';
 
 type ProtectedRouteProps = {
@@ -26,6 +26,8 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const applyTokenResponse = useAuthStore((state) => state.applyTokenResponse);
   const clearSession = useAuthStore((state) => state.clearSession);
 
+  // Destino completo (R2-FE-22): filtros e atalhos na query string sobrevivem ao login.
+  const from = `${location.pathname}${location.search}${location.hash}`;
   const requiresBackendSession = backendVerifiedModes.has(mode);
 
   // Nos modos de produção, o acesso depende de um token verificado pelo backend —
@@ -78,18 +80,14 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   // Modos locais (development/disabled): gate simples pelo currentUser em memória.
   if (!requiresBackendSession) {
     if (mode !== 'disabled' && !currentUser) {
-      return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+      return <Navigate to="/login" replace state={{ from }} />;
     }
     return children;
   }
 
   // Modos de produção: enquanto a sessão não é confirmada, exibe apenas um carregador neutro.
   if (status === 'checking') {
-    return (
-      <div className="min-h-screen bg-surface flex items-center justify-center">
-        <Spin size="large" />
-      </div>
-    );
+    return <FullPageSpinner label="Carregando sua sessão…" />;
   }
 
   if (status === 'unavailable' && !token) {
@@ -104,7 +102,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   // Sem token verificado pelo backend, redireciona para o login sem renderizar telas.
   if (status === 'denied' || !token) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/login" replace state={{ from }} />;
   }
 
   return children;

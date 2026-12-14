@@ -3,7 +3,7 @@ import { Controller } from 'react-hook-form';
 
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { CurrencyInput } from '../../../shared/CurrencyInput';
-import { nativeCompactFieldClass, fieldLabelClass } from './field-classes';
+import { errorTextClass, nativeCompactFieldClass, fieldLabelClass } from './field-classes';
 import type { FinancialAccountFormApi } from './useFinancialAccountForm';
 import { ComboBox } from '../../../components/forms/ComboBox';
 import { QuickAddContaGerencialModal } from '../../cadastros/quick-add/QuickAddContaGerencialModal';
@@ -13,7 +13,7 @@ type RateioSectionProps = {
 };
 
 export function RateioSection({ form }: RateioSectionProps) {
-  const { control, canEdit, fields, append, remove, rateioOptions, totalRateios, valorLiquido, setValue, reloadRateioOptions } = form;
+  const { control, errors, canEdit, fields, append, remove, rateioOptions, totalRateios, valorLiquido, setValue, reloadRateioOptions } = form;
   const [contaGerencialModalIndex, setContaGerencialModalIndex] = useState<number | null>(null);
   const singleRow = fields.length === 1;
 
@@ -36,7 +36,8 @@ export function RateioSection({ form }: RateioSectionProps) {
           type="button"
           onClick={() => append({ contaGerencialId: '', valor: 0 })}
           disabled={!canEdit}
-          className="rounded-lg p-1 text-primary transition-all hover:bg-primary/15 hover:text-primary disabled:opacity-50"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-primary transition-all hover:bg-primary/15 hover:text-primary disabled:opacity-50"
+          aria-label="Adicionar conta ao rateio"
           title="Adicionar conta ao rateio"
         >
           <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>add_circle</span>
@@ -61,6 +62,9 @@ export function RateioSection({ form }: RateioSectionProps) {
                   />
                 )}
               />
+              {errors.rateios?.[index]?.contaGerencialId ? (
+                <span className={errorTextClass}>{errors.rateios[index]?.contaGerencialId?.message}</span>
+              ) : null}
             </div>
 
             <div className="space-y-1 md:col-span-4">
@@ -77,6 +81,9 @@ export function RateioSection({ form }: RateioSectionProps) {
                   />
                 )}
               />
+              {errors.rateios?.[index]?.valor ? (
+                <span className={errorTextClass}>{errors.rateios[index]?.valor?.message}</span>
+              ) : null}
             </div>
 
             <div className="pb-1 md:col-span-1">
@@ -84,7 +91,8 @@ export function RateioSection({ form }: RateioSectionProps) {
                 type="button"
                 onClick={() => remove(index)}
                 disabled={fields.length === 1 || !canEdit}
-                className="rounded-xl p-2 text-error transition-all hover:bg-error/10 disabled:opacity-30"
+                aria-label={`Remover linha ${index + 1} do rateio`}
+                className="grid h-11 w-11 place-items-center rounded-xl text-error transition-all hover:bg-error/10 disabled:opacity-30"
               >
                 <span className="material-symbols-outlined text-xl">delete</span>
               </button>
@@ -99,6 +107,10 @@ export function RateioSection({ form }: RateioSectionProps) {
           {formatCurrencyBRL(totalRateios)}
         </span>
       </div>
+
+      {errors.rateios?.root?.message ?? errors.rateios?.message ? (
+        <p role="alert" className={errorTextClass}>{errors.rateios?.root?.message ?? errors.rateios?.message}</p>
+      ) : null}
 
       <QuickAddContaGerencialModal
         open={contaGerencialModalIndex !== null}

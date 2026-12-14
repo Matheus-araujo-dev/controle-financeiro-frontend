@@ -329,3 +329,16 @@ describe('LiquidarModal', () => {
     expect(screen.queryByText(/Confirmar liquidação/i)).not.toBeInTheDocument();
   });
 });
+
+describe('LiquidarModal — data futura (R2-FE-28)', () => {
+  it('explica por que a data futura não foi aceita', async () => {
+    renderModal();
+    const campo = screen.getByRole('textbox', { name: 'Data do pagamento' });
+    const valorInicial = (campo as HTMLInputElement).value;
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '01/01/2999');
+    expect(await screen.findByRole('alert')).toHaveTextContent('A data do pagamento não pode ser futura.');
+    await userEvent.tab();
+    expect(campo).toHaveValue(valorInicial);
+  });
+});

@@ -20,6 +20,8 @@ import type {
   ContaReceberPayload,
   ContaReceberResumo,
   LiquidacaoPayload,
+  LiquidacaoLotePayload,
+  LiquidacaoLoteResultado,
   RecorrenciaPayload,
   StatusContaCodigo,
   CancelarContaPagarPayload
@@ -131,6 +133,8 @@ export type FinanceiroModuleConfig<TSummary extends object, TDetail, TFilters> =
   update(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean; propagarParaVinculada?: boolean }): Promise<TDetail>;
   alterarFuturas?(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
   liquidar?(id: string, values: FinanceiroLiquidacaoFormValues): Promise<TDetail>;
+  /** Liquida várias contas pelo saldo em aberto; o resultado vem por conta (S3). */
+  liquidarLote?(payload: LiquidacaoLotePayload): Promise<LiquidacaoLoteResultado>;
   estornar?(id: string): Promise<TDetail>;
   cancelar?(id: string, options?: CancelarContaPagarPayload): Promise<TDetail>;
   removerDaFatura?(id: string): Promise<void>;
@@ -591,6 +595,7 @@ export const contasPagarModuleConfig: FinanceiroModuleConfig<ContaPagarResumo, C
   update: (id, values, opts) => financeiroApi.contasPagar.atualizar(id, buildContaPagarPayload(values, opts)),
   alterarFuturas: (id, values, opts) => financeiroApi.contasPagar.alterarFuturas(id, buildContaPagarPayload(values, opts)),
   liquidar: async (id, values) => financeiroApi.contasPagar.liquidar(id, buildLiquidacaoPayload(values)),
+  liquidarLote: (payload) => financeiroApi.contasPagar.liquidarLote(payload),
   estornar: financeiroApi.contasPagar.estornar,
   cancelar: financeiroApi.contasPagar.cancelar,
   removerDaFatura: financeiroApi.contasPagar.removerDaFatura,
@@ -688,6 +693,7 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   update: (id, values, opts) => financeiroApi.contasReceber.atualizar(id, buildContaReceberPayload(values, opts)),
   alterarFuturas: (id, values) => financeiroApi.contasReceber.alterarFuturas(id, buildContaReceberPayload(values)),
   liquidar: async (id, values) => financeiroApi.contasReceber.liquidar(id, buildLiquidacaoPayload(values)),
+  liquidarLote: (payload) => financeiroApi.contasReceber.liquidarLote(payload),
   estornar: financeiroApi.contasReceber.estornar,
   cancelar: financeiroApi.contasReceber.cancelar,
   toFormValues: (detail) => ({

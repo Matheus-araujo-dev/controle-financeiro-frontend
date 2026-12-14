@@ -64,6 +64,14 @@ export type DashboardCentralPrevisaoOrigem =
 
 export type ContaGerencialTipo = "Receita" | "Despesa";
 
+export interface AgentFileOutputDto {
+  nome?: string | null;
+  mimeType?: string | null;
+  url?: string | null;
+  /** @format int64 */
+  tamanhoBytes?: number;
+}
+
 export interface AgenteCategorizacaoItem {
   descricao?: string | null;
   /** @format uuid */
@@ -103,14 +111,6 @@ export interface AgentePerguntarRequest {
   conversaId?: string | null;
 }
 
-export interface AgentFileOutputDto {
-  nome?: string | null;
-  mimeType?: string | null;
-  url?: string | null;
-  /** @format int64 */
-  tamanhoBytes?: number;
-}
-
 export interface AgentePerguntarResponse {
   resposta?: string | null;
   /** @format uuid */
@@ -128,6 +128,13 @@ export interface AlteracaoCampoResponse {
 
 export interface AlterarPapelMembroRequest {
   papel?: string | null;
+}
+
+export interface AmbiguidadeImportacaoResponse {
+  motivo?: string | null;
+  mensagem?: string | null;
+  finaisNoArquivo?: string[] | null;
+  cartoes?: CartaoImportacaoResponse[] | null;
 }
 
 export interface AnexoResponse {
@@ -163,6 +170,7 @@ export interface ApiKeyCriadaResponse {
   expiraEmUtc?: string | null;
   /** @format date-time */
   criadoEmUtc?: string;
+  escopo?: string | null;
 }
 
 export interface ApiKeyResponse {
@@ -180,6 +188,7 @@ export interface ApiKeyResponse {
   ultimoUsoEmUtc?: string | null;
   /** @format date-time */
   criadoEmUtc?: string;
+  escopo?: string | null;
 }
 
 export interface AprovarImportacaoWhatsappRequest {
@@ -209,6 +218,8 @@ export interface AtualizarCartaoRequest {
   recebedorPadraoFaturaId?: string | null;
   /** @format uuid */
   formaPagamentoPadraoFaturaId?: string | null;
+  /** @format uuid */
+  pagadorPadraoId?: string | null;
 }
 
 export interface AtualizarCompraPlanejadaRequest {
@@ -229,6 +240,12 @@ export interface AtualizarCompraPlanejadaRequest {
   pagadorId?: string;
   link?: string | null;
   observacao?: string | null;
+}
+
+export interface AtualizarConfiguracaoRecorrenciaRequest {
+  /** @format int32 */
+  mesesAFrente?: number;
+  gerarTodas?: boolean;
 }
 
 export interface AtualizarContaBancariaRequest {
@@ -459,6 +476,15 @@ export interface CancelarContaReceberRequest {
   cancelarContaVinculada?: boolean | null;
 }
 
+export interface CancelarReembolsoResponse {
+  /** @format uuid */
+  grupoReembolsoId?: string;
+  /** @format int32 */
+  contasReceberCanceladas?: number;
+  /** @format int32 */
+  contasPagarLiberadas?: number;
+}
+
 export interface CandidatoConciliacaoResponse {
   /** @format uuid */
   contaId?: string;
@@ -468,6 +494,7 @@ export interface CandidatoConciliacaoResponse {
   pontos?: number;
   motivo?: string | null;
   correspondenciaClara?: boolean;
+  parcelamentoDivergente?: boolean;
 }
 
 export interface CartaoDetalheResponse {
@@ -502,6 +529,18 @@ export interface CartaoDetalheResponse {
   recebedorPadraoFaturaId?: string | null;
   /** @format uuid */
   formaPagamentoPadraoFaturaId?: string | null;
+  /** @format uuid */
+  pagadorPadraoId?: string | null;
+}
+
+export interface CartaoImportacaoResponse {
+  /** @format uuid */
+  id?: string;
+  nome?: string | null;
+  bandeira?: string | null;
+  numeroFinal?: string | null;
+  /** @format uuid */
+  pagadorPadraoId?: string | null;
 }
 
 export interface CartaoResumoResponse {
@@ -532,6 +571,8 @@ export interface CartaoResumoResponse {
   recebedorPadraoFaturaId?: string | null;
   /** @format uuid */
   formaPagamentoPadraoFaturaId?: string | null;
+  /** @format uuid */
+  pagadorPadraoId?: string | null;
 }
 
 export interface CartaoResumoResponsePagedResult {
@@ -657,6 +698,14 @@ export interface ConciliacaoFaturaResponse {
   avisoLeitura?: string | null;
   /** @format double */
   totalDocumento?: number | null;
+  /** @format uuid */
+  cartaoId?: string | null;
+  /** @format uuid */
+  pagadorPadraoId?: string | null;
+  leituraParcial?: boolean;
+  /** @format double */
+  diferencaLeitura?: number | null;
+  leituraParcialAceita?: boolean;
 }
 
 export interface ConciliacaoResumoResponse {
@@ -680,23 +729,21 @@ export interface ConciliacaoResumoResponse {
   contaBancariaNome?: string | null;
 }
 
+export interface ConciliacaoResumoResponsePagedResult {
+  items?: ConciliacaoResumoResponse[] | null;
+  /** @format int32 */
+  page?: number;
+  /** @format int32 */
+  pageSize?: number;
+  /** @format int32 */
+  totalItems?: number;
+  /** @format int32 */
+  totalPages?: number;
+}
+
 export interface ConciliarItemRequest {
   /** @format uuid */
   movimentacaoId?: string | null;
-}
-
-export interface ConfiguracaoNotificacaoResponse {
-  emailAtivo?: boolean;
-  emailDestinatario?: string | null;
-  emailVencimento?: boolean;
-  /** @format int32 */
-  emailDiasAntecedencia?: number;
-  emailLimiteCategoria?: boolean;
-  pushAtivo?: boolean;
-  pushVencimento?: boolean;
-  /** @format int32 */
-  pushDiasAntecedencia?: number;
-  pushLimiteCategoria?: boolean;
 }
 
 export interface ConfiguracaoLlmResponse {
@@ -717,27 +764,38 @@ export interface ConfiguracaoLlmResponse {
   atualizadoPor?: string | null;
 }
 
-export interface ConfirmarImportacaoFaturaRequest {
-  /** @format uuid */
-  cartaoId?: string;
-  /** @format uuid */
-  recebedorPadraoId?: string;
-  itens?: ImportacaoFaturaItemConfirmar[] | null;
-  /** @format uuid */
-  formaPagamentoId?: string | null;
-  /** @format uuid */
-  contaGerencialPadraoId?: string | null;
+export interface ConfiguracaoNotificacaoResponse {
+  emailAtivo?: boolean;
+  emailDestinatario?: string | null;
+  emailVencimento?: boolean;
+  /** @format int32 */
+  emailDiasAntecedencia?: number;
+  emailLimiteCategoria?: boolean;
+  pushAtivo?: boolean;
+  pushVencimento?: boolean;
+  /** @format int32 */
+  pushDiasAntecedencia?: number;
+  pushLimiteCategoria?: boolean;
 }
 
-export interface ConfirmarImportacaoFaturaResponse {
+export interface ConfiguracaoRecorrenciaResponse {
   /** @format int32 */
-  contasCriadas?: number;
+  mesesAFrente?: number;
+  gerarTodas?: boolean;
   /** @format int32 */
-  contasDuplicadas?: number;
+  mesesPadrao?: number;
   /** @format int32 */
-  contasPossivelmenteDuplicadas?: number;
+  mesesMinimo?: number;
   /** @format int32 */
-  itensEmFaturaFechada?: number;
+  mesesMaximo?: number;
+  /** @format int32 */
+  mesesTetoGerarTodas?: number;
+  /** @format date */
+  horizonteAte?: string;
+  /** @format date */
+  limiteGeracaoManualAte?: string;
+  /** @format int32 */
+  ocorrenciasGeradas?: number | null;
 }
 
 export interface ContaBancariaDetalheResponse {
@@ -1034,6 +1092,13 @@ export interface ContaPagarResumoResponse {
   /** @format uuid */
   grupoParcelamentoId?: string | null;
   ehRecorrente?: boolean;
+  /** @format uuid */
+  cartaoId?: string | null;
+  ehContaDaFatura?: boolean;
+  /** @format uuid */
+  faturaCartaoId?: string | null;
+  /** @format uuid */
+  planoId?: string | null;
 }
 
 export interface ContaPagarResumoResponseCursorPagedResult {
@@ -1187,6 +1252,35 @@ export interface ContaVinculadaResumo {
   quantidadeParcelas?: number;
 }
 
+export interface ConversaDetalheResponse {
+  /** @format uuid */
+  id?: string;
+  /** @format date-time */
+  criadaEmUtc?: string;
+  mensagens?: ConversaMensagemResponse[] | null;
+}
+
+export interface ConversaMensagemResponse {
+  /** @format uuid */
+  id?: string;
+  papel?: string | null;
+  conteudo?: string | null;
+  /** @format date-time */
+  criadaEmUtc?: string;
+}
+
+export interface ConversaResumoResponse {
+  /** @format uuid */
+  id?: string;
+  /** @format date-time */
+  criadaEmUtc?: string;
+  /** @format date-time */
+  ultimaMensagemUtc?: string | null;
+  ultimaMensagemResumo?: string | null;
+  /** @format int32 */
+  totalMensagens?: number;
+}
+
 export interface ConviteCriadoResponse {
   /** @format uuid */
   id?: string;
@@ -1214,10 +1308,22 @@ export interface ConviteFamiliaResponse {
   expiraEmUtc?: string;
 }
 
+export interface ConviteRecebidoResponse {
+  /** @format uuid */
+  id?: string;
+  /** @format uuid */
+  familiaId?: string;
+  nomeFamilia?: string | null;
+  papel?: string | null;
+  /** @format date-time */
+  expiraEmUtc?: string;
+}
+
 export interface CriarApiKeyRequest {
   nome?: string | null;
   /** @format date-time */
   expiraEmUtc?: string | null;
+  escopo?: string | null;
 }
 
 export interface CriarCartaoRequest {
@@ -1239,6 +1345,8 @@ export interface CriarCartaoRequest {
   recebedorPadraoFaturaId?: string | null;
   /** @format uuid */
   formaPagamentoPadraoFaturaId?: string | null;
+  /** @format uuid */
+  pagadorPadraoId?: string | null;
 }
 
 export interface CriarCompraPlanejadaRequest {
@@ -1419,6 +1527,18 @@ export interface CriarItemFaturaRequest {
   camposParaAprender?: string[] | null;
   pagadoresAdicionaisIds?: string[] | null;
   valoresPorPagador?: number[] | null;
+}
+
+export interface CriarLancamentoItemExtratoRequest {
+  descricao?: string | null;
+  /** @format uuid */
+  contraparteId?: string;
+  /** @format uuid */
+  formaPagamentoId?: string;
+  rateios?: RateioRequest[] | null;
+  /** @format uuid */
+  responsavelId?: string | null;
+  observacao?: string | null;
 }
 
 export interface CriarPessoaRequest {
@@ -1792,6 +1912,29 @@ export interface EncerrarRecorrenciaRequest {
   dataFim?: string;
 }
 
+export interface ErroImportacaoFaturaResponse {
+  codigo?: string | null;
+  mensagem?: string | null;
+}
+
+export interface ExcluirContaRequest {
+  confirmacao?: string | null;
+  idToken?: string | null;
+}
+
+export interface ExcluirFamiliaRequest {
+  confirmacao?: string | null;
+  idToken?: string | null;
+}
+
+export interface ExclusaoDadosResponse {
+  usuarioAnonimizado?: boolean;
+  /** @format int32 */
+  familiasExpurgadas?: number;
+  /** @format int32 */
+  familiasComExpurgoPendente?: number;
+}
+
 export interface FamiliaDetalheResponse {
   /** @format uuid */
   id?: string;
@@ -2024,15 +2167,15 @@ export interface GoogleLoginRequest {
   nonce?: string | null;
 }
 
-export interface GrupoReembolsoInfo {
-  /** @format uuid */
-  grupoReembolsoId?: string;
-  contas?: ContaVinculadaResumo[] | null;
-}
-
 export interface GrupoPagadoresInfo {
   /** @format uuid */
   grupoPagadoresId?: string;
+  contas?: ContaVinculadaResumo[] | null;
+}
+
+export interface GrupoReembolsoInfo {
+  /** @format uuid */
+  grupoReembolsoId?: string;
   contas?: ContaVinculadaResumo[] | null;
 }
 
@@ -2048,49 +2191,36 @@ export interface HistoricoEntradaResponse {
   regraRecorrenciaId?: string | null;
 }
 
-export interface ImportacaoFaturaItemConfirmar {
-  /** @format date */
-  dataTransacao?: string;
-  descricao?: string | null;
-  /** @format double */
-  valor?: number;
-  chaveImportacao?: string | null;
+export interface ImportacaoFaturaResponse {
   /** @format uuid */
-  contaGerencialId?: string | null;
+  id?: string;
+  status?: string | null;
+  etapa?: string | null;
+  nomeArquivo?: string | null;
+  /** @format uuid */
+  faturaId?: string | null;
+  /** @format uuid */
+  conciliacaoId?: string | null;
+  cartaoDetectado?: CartaoImportacaoResponse;
+  criterioCartao?: string | null;
   /** @format date */
-  dataVencimentoFatura?: string | null;
-  /** @format int32 */
-  numeroParcela?: number;
-  /** @format int32 */
-  quantidadeParcelas?: number;
-  importarMesmoSeDuplicata?: boolean;
-}
-
-export interface ImportacaoFaturaItemPreview {
-  /** @format date */
-  dataTransacao?: string;
-  descricao?: string | null;
-  /** @format double */
-  valor?: number;
-  jaImportado?: boolean;
-  chaveImportacao?: string | null;
-  /** @format date */
-  dataVencimentoFatura?: string | null;
-  /** @format int32 */
-  numeroParcela?: number;
-  /** @format int32 */
-  quantidadeParcelas?: number;
-  possivelDuplicata?: boolean;
-  faturaFechada?: boolean;
-}
-
-export interface ImportacaoFaturaPreviewResponse {
-  itens?: ImportacaoFaturaItemPreview[] | null;
-  /** @format double */
-  valorTotal?: number;
+  vencimentoDetectado?: string | null;
+  vencimentoInferido?: boolean;
+  faturaCriada?: boolean;
+  sessaoReutilizada?: boolean;
+  statusFatura?: string | null;
   /** @format int32 */
   totalItens?: number;
-  avisoFormato?: string | null;
+  leituraParcial?: boolean;
+  /** @format double */
+  diferencaLeitura?: number | null;
+  ambiguidade?: AmbiguidadeImportacaoResponse;
+  erro?: ErroImportacaoFaturaResponse;
+  avisos?: string[] | null;
+  /** @format date-time */
+  criadoEmUtc?: string;
+  /** @format date-time */
+  atualizadoEmUtc?: string;
 }
 
 export interface ImportacaoWhatsappDetalheResponse {
@@ -2251,6 +2381,7 @@ export interface ItemFaturaConciliacaoResponse {
   rascunho?: any;
   /** @format date-time */
   atualizadoEmUtc?: string;
+  sugestao?: SugestaoItemConciliacaoResponse;
 }
 
 export interface ItemImportadoWhatsappResponse {
@@ -2283,6 +2414,45 @@ export interface ItemImportadoWhatsappResponse {
   predicao?: PredicaoClassificacaoImportacaoWhatsappResponse;
 }
 
+export interface ItemLoteFaturaRequest {
+  /** @format uuid */
+  itemId?: string;
+  acao?: string | null;
+  vincular?: VincularItemFaturaRequest;
+  criar?: CriarItemFaturaRequest;
+}
+
+export interface LancamentoItemExtratoResponse {
+  /** @format uuid */
+  itemId?: string;
+  /** @format uuid */
+  movimentacaoId?: string;
+  /** @format uuid */
+  contaPagarId?: string | null;
+  /** @format uuid */
+  contaReceberId?: string | null;
+}
+
+export interface LiquidacaoLoteItemResponse {
+  /** @format uuid */
+  id?: string;
+  sucesso?: boolean;
+  statusCodigo?: string | null;
+  /** @format double */
+  valorLiquidado?: number | null;
+  erro?: string | null;
+}
+
+export interface LiquidacaoLoteResponse {
+  /** @format int32 */
+  total?: number;
+  /** @format int32 */
+  liquidadas?: number;
+  /** @format int32 */
+  falhas?: number;
+  itens?: LiquidacaoLoteItemResponse[] | null;
+}
+
 export interface LiquidarContaPagarRequest {
   /** @format double */
   valorLiquidacao?: number;
@@ -2311,6 +2481,16 @@ export interface LiquidarContaReceberRequest {
   atualizarRecorrencia?: boolean;
   cancelarValorRestante?: boolean;
   meiosPagamento?: MeioPagamentoLiquidacaoRequest[] | null;
+}
+
+export interface LiquidarContasLoteRequest {
+  ids?: string[] | null;
+  /** @format date */
+  dataLiquidacao?: string;
+  /** @format uuid */
+  contaBancariaId?: string;
+  /** @format uuid */
+  formaPagamentoId?: string | null;
 }
 
 export interface MeioPagamentoLiquidacaoRequest {
@@ -2343,38 +2523,17 @@ export interface MetaOrcamentoResponse {
   valorMeta?: number;
 }
 
-export interface MuseMensagemResponse {
-  role?: string | null;
-  content?: string | null;
-}
-
-export interface MuseSolicitacaoPendenteResponse {
+export interface MovimentacaoConciliacaoResponse {
   /** @format uuid */
   id?: string;
-  /** @format uuid */
-  familiaId?: string;
-  tier?: string | null;
-  systemPrompt?: string | null;
-  messages?: MuseMensagemResponse[] | null;
-  tools?: MuseToolResponse[] | null;
-  /** @format date-time */
-  criadaEm?: string;
-  /** @format date-time */
-  expiraEm?: string;
-}
-
-export interface MuseSolicitacaoRespostaResponse {
-  /** @format uuid */
-  solicitacaoId?: string;
-  status?: string | null;
-  /** @format date-time */
-  respondidaEm?: string;
-}
-
-export interface MuseToolResponse {
-  name?: string | null;
-  description?: string | null;
-  inputSchema?: string | null;
+  /** @format date */
+  data?: string;
+  /** @format double */
+  valor?: number;
+  tipo?: string | null;
+  descricao?: string | null;
+  statusCodigo?: string | null;
+  statusNome?: string | null;
 }
 
 export interface MovimentacaoDetalheResponse {
@@ -2429,6 +2588,20 @@ export interface MovimentacaoListSummaryResponse {
   porContaBancaria?: MovimentacaoResumoContaBancariaResponse[] | null;
 }
 
+export interface MovimentacaoResumoContaBancariaResponse {
+  /** @format uuid */
+  contaBancariaId?: string | null;
+  contaBancariaNome?: string | null;
+  /** @format int32 */
+  totalRegistros?: number;
+  /** @format double */
+  totalEntradas?: number;
+  /** @format double */
+  totalSaidas?: number;
+  /** @format double */
+  saldo?: number;
+}
+
 export interface MovimentacaoResumoResponse {
   /** @format uuid */
   id?: string;
@@ -2451,6 +2624,40 @@ export interface MovimentacaoResumoResponse {
   faturaCartaoId?: string | null;
   observacao?: string | null;
   responsavelNome?: string | null;
+}
+
+export interface MuseMensagemResponse {
+  role?: string | null;
+  content?: string | null;
+}
+
+export interface MuseSolicitacaoPendenteResponse {
+  /** @format uuid */
+  id?: string;
+  /** @format uuid */
+  familiaId?: string;
+  tier?: string | null;
+  systemPrompt?: string | null;
+  messages?: MuseMensagemResponse[] | null;
+  tools?: MuseToolResponse[] | null;
+  /** @format date-time */
+  criadaEm?: string;
+  /** @format date-time */
+  expiraEm?: string;
+}
+
+export interface MuseSolicitacaoRespostaResponse {
+  /** @format uuid */
+  solicitacaoId?: string;
+  status?: string | null;
+  /** @format date-time */
+  respondidaEm?: string;
+}
+
+export interface MuseToolResponse {
+  name?: string | null;
+  description?: string | null;
+  inputSchema?: string | null;
 }
 
 export interface OrcamentoCompetenciaResponse {
@@ -2572,6 +2779,17 @@ export interface PessoaListSummaryResponse {
   juridicas?: number;
 }
 
+export interface PessoaResumoDirecaoResponse {
+  /** @format double */
+  pendente?: number;
+  /** @format double */
+  liquidado?: number;
+  /** @format double */
+  vencido?: number;
+  /** @format int32 */
+  quantidade?: number;
+}
+
 export interface PessoaResumoFinanceiroResponse {
   /** @format uuid */
   pessoaId?: string;
@@ -2687,6 +2905,12 @@ export interface PreferenciasFaturaResponse {
   gerarReembolso?: boolean | null;
   reembolsoPagadoresIds?: string[] | null;
   pagadoresAdicionaisIds?: string[] | null;
+  /** @format uuid */
+  reembolsoFormaPagamentoId?: string | null;
+  reembolsoRateios?: RateioMemoriaResponse[] | null;
+  origem?: string | null;
+  /** @format double */
+  confianca?: number | null;
 }
 
 export interface PreviaReembolsoFaturaRequest {
@@ -2724,6 +2948,16 @@ export interface ProblemDetails {
   [key: string]: any;
 }
 
+export interface ProcessarLoteFaturaRequest {
+  itens?: ItemLoteFaturaRequest[] | null;
+  aceitarLeituraParcial?: boolean;
+}
+
+export interface ProcessarLoteFaturaResponse {
+  resultados?: ResultadoItemLoteFaturaResponse[] | null;
+  sessao?: ConciliacaoFaturaResponse;
+}
+
 export interface PushSubscriptionResponse {
   /** @format uuid */
   id?: string;
@@ -2738,6 +2972,14 @@ export interface RascunhoFaturaRequest {
 }
 
 export interface RascunhoFaturaResponse {
+  /** @format date-time */
+  atualizadoEmUtc?: string;
+}
+
+export interface RascunhoLoteItemRequest {
+  /** @format uuid */
+  itemId?: string;
+  dados?: any;
   /** @format date-time */
   atualizadoEmUtc?: string;
 }
@@ -2847,6 +3089,10 @@ export interface RecorrenciaListItemResponse {
   pessoaNome?: string | null;
   pessoaSecundariaNome?: string | null;
   encerrada?: boolean;
+  /** @format uuid */
+  pessoaId?: string | null;
+  /** @format uuid */
+  pessoaSecundariaId?: string | null;
 }
 
 export interface RecorrenciaListResponse {
@@ -2923,8 +3169,35 @@ export interface RegistrarPushSubscriptionRequest {
   auth?: string | null;
 }
 
+export interface RemoverPushSubscriptionDoDispositivoRequest {
+  endpoint?: string | null;
+}
+
 export interface RenomearFamiliaRequest {
   nome?: string | null;
+}
+
+export interface ResponderMuseSolicitacaoRequest {
+  /** @format uuid */
+  solicitacaoId?: string;
+  completionJson?: string | null;
+}
+
+export interface ResultadoItemLoteFaturaResponse {
+  /** @format uuid */
+  itemId?: string;
+  ok?: boolean;
+  erro?: string | null;
+}
+
+export interface ResultadoRascunhoLoteResponse {
+  /** @format uuid */
+  itemId?: string;
+  ok?: boolean;
+  /** @format date-time */
+  atualizadoEmUtc?: string | null;
+  erro?: string | null;
+  conflito?: boolean;
 }
 
 export interface RetirarDinheiroRequest {
@@ -2932,10 +3205,10 @@ export interface RetirarDinheiroRequest {
   valor?: number;
 }
 
-export interface ResponderMuseSolicitacaoRequest {
+export interface RetomarImportacaoFaturaRequest {
   /** @format uuid */
-  solicitacaoId?: string;
-  completionJson?: string | null;
+  cartaoId?: string | null;
+  senha?: string | null;
 }
 
 export interface RevisaoFaturaResumoResponse {
@@ -2960,6 +3233,18 @@ export interface RevisarItemImportadoWhatsappRequest {
   marcarComoRecorrente?: boolean;
 }
 
+export interface SalvarConfiguracaoLlmRequest {
+  provider?: string | null;
+  baseUrl?: string | null;
+  fastModel?: string | null;
+  reasoningModel?: string | null;
+  /** @format int32 */
+  maxTokens?: number;
+  enabled?: boolean;
+  chave?: string | null;
+  limparChave?: boolean;
+}
+
 export interface SalvarConfiguracaoNotificacaoRequest {
   emailAtivo?: boolean;
   emailDestinatario?: string | null;
@@ -2974,16 +3259,12 @@ export interface SalvarConfiguracaoNotificacaoRequest {
   pushLimiteCategoria?: boolean;
 }
 
-export interface SalvarConfiguracaoLlmRequest {
-  provider?: string | null;
-  baseUrl?: string | null;
-  fastModel?: string | null;
-  reasoningModel?: string | null;
-  /** @format int32 */
-  maxTokens?: number;
-  enabled?: boolean;
-  chave?: string | null;
-  limparChave?: boolean;
+export interface SalvarRascunhosFaturaRequest {
+  itens?: RascunhoLoteItemRequest[] | null;
+}
+
+export interface SalvarRascunhosFaturaResponse {
+  resultados?: ResultadoRascunhoLoteResponse[] | null;
 }
 
 export interface SeedPlanoInicialResponse {
@@ -2993,6 +3274,25 @@ export interface SeedPlanoInicialResponse {
 
 export interface SelecionarFamiliaResponse {
   sessao?: AuthTokenResponse;
+}
+
+export interface SugestaoItemConciliacaoResponse {
+  /** @format uuid */
+  itemId?: string;
+  descricao?: string | null;
+  /** @format uuid */
+  recebedorId?: string | null;
+  /** @format uuid */
+  pagadorId?: string | null;
+  /** @format uuid */
+  contaGerencialId?: string | null;
+  /** @format double */
+  confianca?: number;
+  origem?: string | null;
+}
+
+export interface SugestoesConciliacaoResponse {
+  sugestoes?: SugestaoItemConciliacaoResponse[] | null;
 }
 
 export interface TransferenciaListResponse {
@@ -3057,6 +3357,7 @@ export interface VincularItemFaturaRequest {
   aprender?: boolean;
   camposParaAprender?: string[] | null;
   reembolso?: ReembolsoFaturaConfig;
+  aceitarParcelaDivergente?: boolean;
 }
 
 export interface WhatsappAlertasRequest {
@@ -3121,144 +3422,4 @@ export interface WorkspaceResumoResponse {
   id?: string;
   nome?: string | null;
   papel?: string | null;
-}
-
-export interface ConversaDetalheResponse {
-  /** @format uuid */
-  id?: string;
-  /** @format date-time */
-  criadaEmUtc?: string;
-  mensagens?: ConversaMensagemResponse[] | null;
-}
-
-export interface ConversaMensagemResponse {
-  /** @format uuid */
-  id?: string;
-  papel?: string | null;
-  conteudo?: string | null;
-  /** @format date-time */
-  criadaEmUtc?: string;
-}
-
-export interface ConversaResumoResponse {
-  /** @format uuid */
-  id?: string;
-  /** @format date-time */
-  criadaEmUtc?: string;
-  /** @format date-time */
-  ultimaMensagemUtc?: string | null;
-  ultimaMensagemResumo?: string | null;
-  /** @format int32 */
-  totalMensagens?: number;
-}
-
-export interface SugestaoItemConciliacaoResponse {
-  /** @format uuid */
-  itemId?: string;
-  descricao?: string | null;
-  /** @format uuid */
-  recebedorId?: string | null;
-  /** @format uuid */
-  pagadorId?: string | null;
-  /** @format uuid */
-  contaGerencialId?: string | null;
-  /** @format double */
-  confianca?: number;
-}
-
-export interface SugestoesConciliacaoResponse {
-  sugestoes?: SugestaoItemConciliacaoResponse[] | null;
-}
-
-export interface ConviteRecebidoResponse {
-  /** @format uuid */
-  id?: string;
-  /** @format uuid */
-  familiaId?: string;
-  nomeFamilia?: string | null;
-  papel?: string | null;
-  /** @format date-time */
-  expiraEmUtc?: string;
-}
-
-export interface CancelarReembolsoResponse {
-  /** @format uuid */
-  grupoReembolsoId?: string;
-  /** @format int32 */
-  contasReceberCanceladas?: number;
-  /** @format int32 */
-  contasPagarLiberadas?: number;
-}
-
-export interface ConciliacaoResumoResponsePagedResult {
-  items?: ConciliacaoResumoResponse[] | null;
-  /** @format int32 */
-  page?: number;
-  /** @format int32 */
-  pageSize?: number;
-  /** @format int32 */
-  totalItems?: number;
-  /** @format int32 */
-  totalPages?: number;
-}
-
-export interface MovimentacaoResumoContaBancariaResponse {
-  /** @format uuid */
-  contaBancariaId?: string | null;
-  contaBancariaNome?: string | null;
-  /** @format int32 */
-  totalRegistros?: number;
-  /** @format double */
-  totalEntradas?: number;
-  /** @format double */
-  totalSaidas?: number;
-  /** @format double */
-  saldo?: number;
-}
-
-export interface PessoaResumoDirecaoResponse {
-  /** @format double */
-  pendente?: number;
-  /** @format double */
-  liquidado?: number;
-  /** @format double */
-  vencido?: number;
-  /** @format int32 */
-  quantidade?: number;
-}
-
-export interface CriarLancamentoItemExtratoRequest {
-  descricao?: string | null;
-  /** @format uuid */
-  contraparteId?: string;
-  /** @format uuid */
-  formaPagamentoId?: string;
-  rateios?: RateioRequest[] | null;
-  /** @format uuid */
-  responsavelId?: string | null;
-  observacao?: string | null;
-}
-
-export interface LancamentoItemExtratoResponse {
-  /** @format uuid */
-  itemId?: string;
-  /** @format uuid */
-  movimentacaoId?: string;
-  /** @format uuid */
-  contaPagarId?: string | null;
-  /** @format uuid */
-  contaReceberId?: string | null;
-}
-
-export interface MovimentacaoConciliacaoResponse {
-  /** @format uuid */
-  id?: string;
-  /** @format date */
-  data?: string;
-  /** @format double */
-  valor?: number;
-  tipo?: string | null;
-  descricao?: string | null;
-  statusCodigo?: string | null;
-  statusNome?: string | null;
 }

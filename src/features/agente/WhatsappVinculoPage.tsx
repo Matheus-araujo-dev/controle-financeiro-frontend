@@ -6,6 +6,7 @@ import { MobileOutlined, CheckCircleOutlined, ClockCircleOutlined, DisconnectOut
 import { agenteApi, type WhatsappAlertasResponse, type WhatsappStatusResponse } from '../../services/http/agente-api';
 import { getApiErrorMessage, getApiFieldErrors } from '../../services/http/api-error';
 import { useAuthStore } from '../../store/auth-store';
+import { mascararTelefone, somenteDigitosTelefone } from './telefone';
 import { notify } from '../../store/notification-store';
 import { Button } from '../../components/ui/Button';
 
@@ -14,6 +15,8 @@ const { Title, Text, Paragraph } = Typography;
 const PAPEL_ADMINISTRADOR = 'Administrador';
 const VALIDADE_CODIGO_MINUTOS = 15;
 const TENTATIVAS_CODIGO = 5;
+const ESPERA_NOVO_CODIGO_SEGUNDOS = 60;
+const PLACEHOLDER_TELEFONE = '+55 (31) 99999-8888';
 const MENSAGEM_AGUARDE_NOVO_CODIGO = 'Aguarde um minuto antes de pedir um novo código.';
 
 type VinculoQueryData = {
@@ -193,6 +196,13 @@ export function WhatsappVinculoPage() {
   const [conferindo, setConferindo] = useState(false);
   const [salvandoAlertas, setSalvandoAlertas] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // Contagem regressiva do reenvio: o servidor recusa um novo código antes de 1 minuto.
+  const [esperaReenvio, setEsperaReenvio] = useState(0);
+  useEffect(() => {
+    if (esperaReenvio <= 0) return undefined;
+    const timer = setTimeout(() => setEsperaReenvio((atual) => Math.max(0, atual - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [esperaReenvio]);
   const [form] = Form.useForm<{ telefone: string }>();
   const [formAlertas] = Form.useForm<WhatsappAlertasResponse>();
   const hasInitializedForms = useRef(false);
@@ -229,7 +239,7 @@ export function WhatsappVinculoPage() {
 
   useEffect(() => {
     if (!queryData || hasInitializedForms.current) return;
-    if (queryData.status?.telefone) form.setFieldValue('telefone', queryData.status.telefone);
+    if (queryData.status?.telefone) form.setFieldValue('telefone', mascararTelefone(queryData.status.telefone));
     if (queryData.alertas) formAlertas.setFieldsValue(queryData.alertas);
     if (queryData.statusError) setErro(queryData.statusError);
     hasInitializedForms.current = true;
@@ -239,8 +249,9 @@ export function WhatsappVinculoPage() {
     setSalvando(true);
     setErro(null);
     try {
-      const res = await agenteApi.registrarWhatsapp({ telefone: values.telefone });
+      const res = await agenteApi.registrarWhatsapp({ telefone: somenteDigitosTelefone(values.telefone) });
       aplicarStatus(res);
+      if (!res.ativo) setEsperaReenvio(ESPERA_NOVO_CODIGO_SEGUNDOS);
       if (res.ativo) {
         notify('success', 'Este número já está vinculado.');
       } else {
@@ -260,11 +271,21 @@ export function WhatsappVinculoPage() {
     try {
       const res = await agenteApi.registrarWhatsapp({ telefone: status.telefone });
       aplicarStatus(res);
+      setEsperaReenvio(ESPERA_NOVO_CODIGO_SEGUNDOS);
       notify('success', 'Enviamos um novo código para o seu WhatsApp.');
     } catch (err) {
       // O backend recusa com 400 um novo código pedido menos de 1 minuto depois do anterior.
       const mensagemCampo = getApiFieldErrors(err).telefone?.[0];
-      setErro(mensagemCampo ?? (httpStatus(err) === 400 ? MENSAGEM_AGUARDE_NOVO_CODIGO : getApiErrorMessage(err)));
+      // Prefere a mensagem do servidor; nem todo 400 é "aguarde um minuto" (R2-FE-57).
+      const mensagemServidor = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+      setErro(
+        mensagemCampo ??
+          (typeof mensagemServidor === 'string' && mensagemServidor.trim()
+            ? mensagemServidor
+            : httpStatus(err) === 400
+              ? MENSAGEM_AGUARDE_NOVO_CODIGO
+              : getApiErrorMessage(err))
+      );
     } finally {
       setReenviando(false);
     }
@@ -347,7 +368,7 @@ export function WhatsappVinculoPage() {
             <div className="flex items-center gap-2">
               <CheckCircleOutlined className="text-primary" />
               <div>
-                <Text className="text-on-surface font-medium">{status.telefone}</Text>
+                <Text className="text-on-surface font-medium">{mascararTelefone(status.telefone)}</Text>
                 {status.verificadoEm && (
                   <div>
                     <Text className="text-xs text-on-surface-variant">
@@ -368,7 +389,7 @@ export function WhatsappVinculoPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ClockCircleOutlined className="text-warning" />
-                <Text className="text-on-surface font-medium">{status?.telefone}</Text>
+                <Text className="text-on-surface font-medium">{mascararTelefone(status?.telefone)}</Text>
               </div>
               <Tag color="warning">Aguardando confirmação</Tag>
             </div>
@@ -389,9 +410,10 @@ export function WhatsappVinculoPage() {
                 variant="secondary"
                 onClick={reenviarCodigo}
                 loading={reenviando}
+                disabled={esperaReenvio > 0}
                 icon={<ReloadOutlined />}
               >
-                Reenviar código
+                {esperaReenvio > 0 ? `Reenviar em ${esperaReenvio} s` : 'Reenviar código'}
               </Button>
             </div>
           </div>
@@ -405,20 +427,25 @@ export function WhatsappVinculoPage() {
           <Form.Item
             name="telefone"
             label={<Text className="text-on-surface">Número de telefone</Text>}
+            getValueFromEvent={(event: { target: { value: string } }) => mascararTelefone(event.target.value)}
             rules={[
               { required: true, message: 'Informe o número de telefone.' },
               {
-                pattern: /^[\d\s+\-()]{10,20}$/,
-                message: 'Informe um número válido (ex: 5531999998888).',
-              },
+                validator: (_, valor: string) => {
+                  const digitos = somenteDigitosTelefone(valor ?? '').length;
+                  return !valor || (digitos >= 10 && digitos <= 15)
+                    ? Promise.resolve()
+                    : Promise.reject(new Error(`Informe um número válido (ex: ${PLACEHOLDER_TELEFONE}).`));
+                }
+              }
             ]}
             extra={
               <Text className="text-xs text-on-surface-variant">
-                Informe o número com código do país e DDD (ex: 5531999998888).
+                Informe o número com código do país e DDD (ex: {PLACEHOLDER_TELEFONE}).
               </Text>
             }
           >
-            <Input placeholder="5531999998888" prefix={<MobileOutlined />} disabled={salvando} />
+            <Input type="tel" inputMode="tel" autoComplete="tel" placeholder={PLACEHOLDER_TELEFONE} prefix={<MobileOutlined />} disabled={salvando} />
           </Form.Item>
 
           <div className="flex gap-2">

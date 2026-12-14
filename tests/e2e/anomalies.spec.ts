@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { mesCorrenteBrasilia } from './brasilia';
 
 test('explica alerta determinístico e abre a conta de origem', async ({ page }) => {
-  const now = new Date();
-  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const { month } = mesCorrenteBrasilia();
   await page.route('**/api/v1/**', route => route.fulfill({ json: { items: [], page: 1, pageSize: 100, totalItems: 0, totalPages: 0 } }));
   await page.route('**/api/v1/dashboard/resumo?**', route => route.fulfill({ json: {
     saldoAtual: 100, totalAPagar: 200, totalAReceber: 0, saldoProjetado: -100,

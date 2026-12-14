@@ -69,6 +69,22 @@ describe('exportListing', () => {
     expect(fetchPage).toHaveBeenCalledTimes(1);
   });
 
+  it('avisa quando o teto corta a exportação e busca as páginas restantes em paralelo (R2-FE-26)', async () => {
+    const { useNotificationStore } = await import('../../store/notification-store');
+    useNotificationStore.getState().clear();
+    const fetchPage = vi.fn(async ({ page }: { page: number; pageSize: number }) => ({
+      items: [{ id: page * 2 - 1 }, { id: page * 2 }],
+      totalItems: 10,
+      totalPages: 5
+    }));
+    const rows = await fetchAllRows(fetchPage, { page: 1, pageSize: 2 }, { pageSize: 2, maxRows: 5 });
+    expect(rows.map((row) => row.id)).toEqual([1, 2, 3, 4, 5]);
+    // Só as páginas necessárias para o teto: 1, 2 e 3.
+    expect(fetchPage).toHaveBeenCalledTimes(3);
+    expect(useNotificationStore.getState().queue.at(-1)).toEqual(expect.objectContaining({ level: 'warning', title: 'Exportação limitada' }));
+    useNotificationStore.getState().clear();
+  });
+
   it('exports fetched rows as csv with headers, null fallback and date stamp', async () => {
     const fetchPage = vi.fn().mockResolvedValue({
       items: [

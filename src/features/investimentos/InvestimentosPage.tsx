@@ -1,4 +1,6 @@
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { AppDataTable } from '../../components/data/AppDataTable';
+import { useContasBancariasOptions } from '../../hooks/useCadastroOptions';
 import { formatPercent, formatSignedPercent } from '../../shared/format';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -8,7 +10,6 @@ import { ListPageShell } from '../../components/layout/ListPageShell';
 import { SummaryCard } from '../../components/layout/SummaryCard';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
-import { cadastrosApi } from '../../services/http/cadastros-api';
 import { investimentosApi } from '../../services/http/investimentos-api';
 import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL } from '../../shared/currency';
@@ -92,11 +93,7 @@ function InvModal({ inv, onClose, onSaved }: InvModalProps) {
   const [form, setForm] = useState<FormData>(inv ? invToForm(inv) : emptyForm());
   const [error, setError] = useState<string>();
 
-  const { data: contasData } = useQuery({
-    queryKey: ['contas-bancarias', 'options'],
-    queryFn: () => cadastrosApi.contasBancarias.listar({ page: 1, pageSize: 200, search: '', ativo: true }),
-    staleTime: 10 * 60_000
-  });
+  const { data: contasData } = useContasBancariasOptions();
 
   const contasOptions = (contasData?.items ?? []).map((c) => ({ label: c.nome, value: c.id }));
 
@@ -465,10 +462,12 @@ export function InvestimentosPage() {
   const [atualizandoValor, setAtualizandoValor] = useState<InvestimentoResumo>();
   const [encerrando, setEncerrando] = useState<InvestimentoResumo>();
 
+  // Busca com espera (S27): não recarrega todas as páginas a cada tecla.
+  const searchDebounced = useDebouncedValue(search, 300);
   const listQuery = {
     page: 1,
     pageSize: 50,
-    search: search || undefined,
+    search: searchDebounced || undefined,
     tipo: tipoFiltro ? (Number(tipoFiltro) as TipoInvestimento) : undefined,
     encerrado: showEncerrados ? undefined : false
   };

@@ -53,7 +53,7 @@ export type RecorrenciaDetalhe = Omit<ApiContract<Api.RecorrenciaResponse, 'data
   contaOrigemTipo: 'ContaPagar' | 'ContaReceber';
 };
 
-export type RecorrenciaListItem = RecorrenciaDetalhe & ApiContract<Pick<Api.RecorrenciaListItemResponse, 'contaOrigemId' | 'descricao' | 'valorLiquido' | 'pessoaNome' | 'pessoaSecundariaNome'>, 'pessoaSecundariaNome'>;
+export type RecorrenciaListItem = RecorrenciaDetalhe & ApiContract<Pick<Api.RecorrenciaListItemResponse, 'contaOrigemId' | 'descricao' | 'valorLiquido' | 'pessoaNome' | 'pessoaSecundariaNome' | 'pessoaId' | 'pessoaSecundariaId'>, 'pessoaSecundariaNome' | 'pessoaId' | 'pessoaSecundariaId', 'pessoaId' | 'pessoaSecundariaId'>;
 
 export type ContaFinanceiraListSummary = ApiContract<Api.ContaPagarListSummaryResponse>;
 
@@ -78,7 +78,7 @@ export type RecorrenciaPayload = Omit<ApiContract<Api.RecorrenciaConfigRequest, 
   tipoDia: TipoDiaRecorrencia;
 };
 
-export type ContaPagarResumo = Omit<ApiContract<Api.ContaPagarResumoResponse, 'numeroDocumento' | 'pagadorNome' | 'dataLiquidacao' | 'valorPago' | 'grupoParcelamentoId'>, 'statusCodigo' | 'contaVinculadaId'> & {
+export type ContaPagarResumo = Omit<ApiContract<Api.ContaPagarResumoResponse, 'numeroDocumento' | 'pagadorNome' | 'dataLiquidacao' | 'valorPago' | 'grupoParcelamentoId' | 'cartaoId' | 'faturaCartaoId' | 'planoId'>, 'statusCodigo' | 'contaVinculadaId'> & {
   statusCodigo: StatusContaCodigo;
   contaVinculadaId?: string | null;
 };
@@ -177,6 +177,16 @@ export type LiquidacaoPayload = {
   cancelarValorRestante: boolean;
   meiosPagamento?: MeioPagamentoLiquidacaoPayload[];
 };
+
+export type LiquidacaoLotePayload = ApiContract<Api.LiquidarContasLoteRequest, never, 'formaPagamentoId'> & { ids: string[] };
+
+export type LiquidacaoLoteItem = ApiContract<Api.LiquidacaoLoteItemResponse, 'statusCodigo' | 'valorLiquidado' | 'erro'>;
+
+export type LiquidacaoLoteResultado = Omit<ApiContract<Api.LiquidacaoLoteResponse>, 'itens'> & { itens: LiquidacaoLoteItem[] };
+
+export type ConfiguracaoRecorrencia = ApiContract<Api.ConfiguracaoRecorrenciaResponse, 'ocorrenciasGeradas'>;
+
+export type AtualizarConfiguracaoRecorrenciaPayload = ApiContract<Api.AtualizarConfiguracaoRecorrenciaRequest>;
 
 export type CancelarContaPagarPayload = ApiContract<Api.CancelarContaPagarRequest, 'cancelarPlanejamentoRelacionado' | 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas' | 'cancelarContaVinculada', 'cancelarPlanejamentoRelacionado' | 'pausarRecorrenciaRelacionada' | 'cancelarParcelasFuturas' | 'cancelarContaVinculada'>;
 

@@ -1,47 +1,81 @@
-import axios from 'axios';
-import { getApiFieldErrors } from './api-error';
 import type { PreviaReembolsoFaturaRequest, PreviaReembolsoFaturaResponse } from '../../types/generated/api';
 import { apiClient } from './api-client';
-import type { ConciliacaoFatura, VincularItemFatura, CriarItemFatura, RevisaoFaturaResumo, SugestoesConciliacao } from '../../types/conciliacao-fatura';
+import type {
+  ConciliacaoFatura,
+  EnviarImportacaoOpcoes,
+  ImportacaoFatura,
+  ProcessarLoteFatura,
+  RascunhoLoteItem,
+  ResultadoLoteFatura,
+  ResultadoRascunhosLote,
+  RetomarImportacaoFatura,
+  RevisaoFaturaResumo,
+  SugestoesConciliacao
+} from '../../types/conciliacao-fatura';
 
-/** Limite do PDF de fatura no backend (SEG-20: 20 MB, o mesmo do documento anexado ao agente). */
+/** Limites do backend: PDF até 20 MB (SEG-20); CSV, TXT e OFX até 5 MB. */
 export const MAX_PDF_FATURA_MB = 20;
-export const MAX_PDF_FATURA_BYTES = MAX_PDF_FATURA_MB * 1024 * 1024;
-const MENSAGEM_LIMITE_PDF = `O PDF deve ter até ${MAX_PDF_FATURA_MB} MB.`;
+export const MAX_TEXTO_FATURA_MB = 5;
+export const EXTENSOES_FATURA = ['.pdf', '.csv', '.txt', '.ofx'] as const;
+/** Valor do atributo `accept` do seletor de arquivos. */
+export const ACCEPT_FATURA = '.pdf,.csv,.txt,.ofx,application/pdf,text/csv,text/plain,application/x-ofx';
+/** O backend aceita entre 1 e 100 itens por chamada, na confirmação e nos rascunhos. */
+export const MAX_ITENS_POR_LOTE = 100;
+
+/**
+ * Confere o arquivo antes do envio (extensão, vazio e tamanho) com as mesmas mensagens do
+ * servidor. Devolve o texto do problema, ou `null` quando o arquivo pode ser enviado.
+ */
+export function validarArquivoFatura(arquivo: Pick<File, 'name' | 'size'>): string | null {
+  const nome = arquivo.name.toLowerCase();
+  const extensao = EXTENSOES_FATURA.find((ext) => nome.endsWith(ext));
+  if (!extensao) return 'Envie a fatura em PDF, CSV ou OFX.';
+  if (arquivo.size === 0) return 'Arquivo vazio.';
+  const limiteMb = extensao === '.pdf' ? MAX_PDF_FATURA_MB : MAX_TEXTO_FATURA_MB;
+  if (arquivo.size > limiteMb * 1024 * 1024) {
+    return extensao === '.pdf' ? `O PDF deve ter até ${limiteMb} MB.` : `Arquivos CSV e OFX devem ter até ${limiteMb} MB.`;
+  }
+  return null;
+}
+
+const base = (faturaId: string, id: string) => `/faturas/${faturaId}/conciliacoes/${id}`;
 
 export const conciliacaoFaturaApi = {
-  previaReembolso: async (faturaId: string, id: string, itemId: string, request: PreviaReembolsoFaturaRequest) =>
-    (await apiClient.post<PreviaReembolsoFaturaResponse[]>(`/faturas/${faturaId}/conciliacoes/${id}/itens/${itemId}/previa-reembolso`, request)).data,
-  listar: async (faturaId: string) => (await apiClient.get<RevisaoFaturaResumo[]>(`/faturas/${faturaId}/conciliacoes`)).data,
-  criar: async (faturaId: string, id: string, itemId: string, request: CriarItemFatura) => {
-    await apiClient.post(`/faturas/${faturaId}/conciliacoes/${id}/itens/${itemId}/criar`, request);
-  },
-  ignorar: async (faturaId: string, id: string, itemId: string) => {
-    await apiClient.post(`/faturas/${faturaId}/conciliacoes/${id}/itens/${itemId}/ignorar`);
-  },
-  salvarRascunho: async (faturaId: string, id: string, itemId: string, dados: unknown, atualizadoEmUtc: string) =>
-    (await apiClient.put<{ atualizadoEmUtc: string }>(`/faturas/${faturaId}/conciliacoes/${id}/itens/${itemId}/rascunho`, { dados, atualizadoEmUtc })).data,
-  iniciar: async (faturaId: string, arquivo: File, senha?: string) => {
-    if (!arquivo.name.toLowerCase().endsWith('.pdf')) throw new Error('Selecione um arquivo PDF.');
-    if (arquivo.size === 0) throw new Error('O arquivo PDF está vazio.');
-    if (arquivo.size > MAX_PDF_FATURA_BYTES) throw new Error(MENSAGEM_LIMITE_PDF);
+  // ── Envio: enviar → consultar o estado → (retomar) ──
+  /** `202` com o `id` do envio em `processando`; a revisão só existe quando o estado chega a `concluida`. */
+  enviar: async (arquivo: File, opcoes: EnviarImportacaoOpcoes = {}) => {
     const form = new FormData();
     form.append('arquivo', arquivo);
-    if (senha) form.append('senha', senha);
-    try {
-      return (await apiClient.post<ConciliacaoFatura>(`/faturas/${faturaId}/conciliacoes`, form, { timeout: 240000 })).data;
-    } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 413) throw new Error(MENSAGEM_LIMITE_PDF, { cause: error });
-      const details = Object.values(getApiFieldErrors(error)).flat();
-      if (details.length) throw new Error(details.join(' '), { cause: error });
-      throw error;
-    }
+    if (opcoes.senha) form.append('senha', opcoes.senha);
+    if (opcoes.cartaoId) form.append('cartaoId', opcoes.cartaoId);
+    if (opcoes.faturaId) form.append('faturaId', opcoes.faturaId);
+    // A tela mostra a mensagem do servidor ao lado do arquivo: sem o toast global duplicado.
+    return (await apiClient.post<ImportacaoFatura>('/faturas/importacoes', form, { _silentError: true })).data;
   },
-  obter: async (faturaId: string, id: string) =>
-    (await apiClient.get<ConciliacaoFatura>(`/faturas/${faturaId}/conciliacoes/${id}`)).data,
-  vincular: async (faturaId: string, id: string, itemId: string, request: VincularItemFatura) => {
-    await apiClient.post(`/faturas/${faturaId}/conciliacoes/${id}/itens/${itemId}/vincular`, request);
+  obterImportacao: async (id: string) =>
+    (await apiClient.get<ImportacaoFatura>(`/faturas/importacoes/${id}`, { _silentError: true })).data,
+  retomar: async (id: string, request: RetomarImportacaoFatura) =>
+    (await apiClient.post<ImportacaoFatura>(`/faturas/importacoes/${id}/retomar`, request, { _silentError: true })).data,
+  /**
+   * Cancela um envio que ainda não terminou. O servidor devolve o envio como `falhou` com
+   * `erro.codigo = IMPORTACAO_CANCELADA`; `422` quando ele já terminou por conta própria.
+   */
+  cancelarImportacao: async (id: string) =>
+    (await apiClient.post<ImportacaoFatura>(`/faturas/importacoes/${id}/cancelar`, undefined, { _silentError: true })).data,
+
+  // ── Revisão ──
+  listar: async (faturaId: string) => (await apiClient.get<RevisaoFaturaResumo[]>(`/faturas/${faturaId}/conciliacoes`)).data,
+  obter: async (faturaId: string, id: string) => (await apiClient.get<ConciliacaoFatura>(base(faturaId, id))).data,
+  /** Vincula, cria e ignora vários itens numa chamada. O HTTP é 200 mesmo com itens em erro: olhar `ok` por item. */
+  processarLote: async (faturaId: string, id: string, request: ProcessarLoteFatura) =>
+    (await apiClient.post<ResultadoLoteFatura>(`${base(faturaId, id)}/itens/lote`, request, { timeout: 120_000, _silentError: true })).data,
+  salvarRascunhos: async (faturaId: string, id: string, itens: RascunhoLoteItem[]) =>
+    (await apiClient.put<ResultadoRascunhosLote>(`${base(faturaId, id)}/rascunhos`, { itens }, { _silentError: true })).data,
+  aceitarLeituraParcial: async (faturaId: string, id: string) => {
+    await apiClient.post(`${base(faturaId, id)}/aceitar-leitura-parcial`);
   },
   sugerir: async (faturaId: string, id: string) =>
-    (await apiClient.post<SugestoesConciliacao>(`/faturas/${faturaId}/conciliacoes/${id}/sugerir`, null, { timeout: 120000 })).data
+    (await apiClient.post<SugestoesConciliacao>(`${base(faturaId, id)}/sugerir`, null, { timeout: 120_000 })).data,
+  previaReembolso: async (faturaId: string, id: string, itemId: string, request: PreviaReembolsoFaturaRequest) =>
+    (await apiClient.post<PreviaReembolsoFaturaResponse[]>(`${base(faturaId, id)}/itens/${itemId}/previa-reembolso`, request)).data
 };

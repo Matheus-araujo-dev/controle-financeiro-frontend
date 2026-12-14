@@ -36,29 +36,12 @@ import type {
   TransferenciaResumo,
   TransferenciaPayload,
   TransferenciaFilters,
-  HistoricoEntrada
+  HistoricoEntrada,
+  LiquidacaoLotePayload,
+  LiquidacaoLoteResultado,
+  ConfiguracaoRecorrencia,
+  AtualizarConfiguracaoRecorrenciaPayload
 } from '../../types/financeiro';
-
-// ── Tipos de importação de fatura ────────────────────────────────────────────
-
-// API-08: derivados do contrato gerado. Campos com valor padrão no record C# são opcionais no envio.
-export type ImportacaoFaturaItemPreview = ApiContract<Api.ImportacaoFaturaItemPreview, 'dataVencimentoFatura',
-  'dataVencimentoFatura' | 'numeroParcela' | 'quantidadeParcelas' | 'possivelDuplicata' | 'faturaFechada'>;
-
-export type ImportacaoFaturaPreview = Omit<ApiContract<Api.ImportacaoFaturaPreviewResponse, 'avisoFormato'>, 'itens'> & {
-  itens: ImportacaoFaturaItemPreview[];
-};
-
-type ImportacaoFaturaItemConfirmar = ApiContract<Api.ImportacaoFaturaItemConfirmar, 'dataVencimentoFatura',
-  'contaGerencialId' | 'dataVencimentoFatura' | 'numeroParcela' | 'quantidadeParcelas' | 'importarMesmoSeDuplicata'>;
-
-export type ConfirmarImportacaoPayload = Omit<ApiContract<Api.ConfirmarImportacaoFaturaRequest, never, 'formaPagamentoId' | 'contaGerencialPadraoId'>, 'itens'> & {
-  itens: ImportacaoFaturaItemConfirmar[];
-};
-
-export type ConfirmarImportacaoResponse = ApiContract<Api.ConfirmarImportacaoFaturaResponse, never, 'contasPossivelmenteDuplicadas' | 'itensEmFaturaFechada'>;
-
-// ─────────────────────────────────────────────────────────────────────────────
 
 function normalizeFaturaFilters(params: FaturaFilters): Record<string, unknown> {
   const { competencia, competencias, ...rest } = params;
@@ -104,6 +87,8 @@ export const financeiroApi = {
     encerrarRecorrencia: (id: string, payload: EncerrarRecorrenciaPayload) =>
       post<ContaPagarDetalhe>(`/contas-pagar/${id}/encerrar-recorrencia`, payload),
     liquidar: (id: string, payload: LiquidacaoPayload) => post<ContaPagarDetalhe>(`/contas-pagar/${id}/liquidar`, payload),
+    /** Liquida cada conta pelo saldo em aberto; responde 200 com o resultado por item, mesmo com falhas. */
+    liquidarLote: (payload: LiquidacaoLotePayload) => post<LiquidacaoLoteResultado>('/contas-pagar/liquidar-lote', payload),
     estornar: (id: string) => post<ContaPagarDetalhe>(`/contas-pagar/${id}/estornar`),
     cancelar: (id: string, payload?: CancelarContaPagarPayload) => post<ContaPagarDetalhe>(`/contas-pagar/${id}/cancelar`, payload),
     removerDaFatura: (id: string) => post<void>(`/contas-pagar/${id}/remover-da-fatura`),
@@ -121,6 +106,7 @@ export const financeiroApi = {
     encerrarRecorrencia: (id: string, payload: EncerrarRecorrenciaPayload) =>
       post<ContaReceberDetalhe>(`/contas-receber/${id}/encerrar-recorrencia`, payload),
     liquidar: (id: string, payload: LiquidacaoPayload) => post<ContaReceberDetalhe>(`/contas-receber/${id}/liquidar`, payload),
+    liquidarLote: (payload: LiquidacaoLotePayload) => post<LiquidacaoLoteResultado>('/contas-receber/liquidar-lote', payload),
     estornar: (id: string) => post<ContaReceberDetalhe>(`/contas-receber/${id}/estornar`),
     cancelar: (id: string, payload?: CancelarContaReceberPayload) => post<ContaReceberDetalhe>(`/contas-receber/${id}/cancelar`, payload),
     historico: (id: string) => getById<HistoricoEntrada[]>(`/contas-receber/${id}/historico`)
@@ -139,19 +125,6 @@ export const financeiroApi = {
     fechar: (id: string) => post<FaturaDetalhe>(`/faturas/${id}/fechar`),
     estornar: (id: string) => post<FaturaDetalhe>(`/faturas/${id}/estornar`),
     reabrir: (id: string) => post<FaturaDetalhe>(`/faturas/${id}/reabrir`),
-    importar: {
-      preview: async (cartaoId: string, arquivo: File): Promise<ImportacaoFaturaPreview> => {
-        const form = new FormData();
-        form.append('arquivo', arquivo);
-        const { data } = await apiClient.post<ImportacaoFaturaPreview>(
-          `/faturas/importar/preview?cartaoId=${cartaoId}`,
-          form,
-          { headers: { 'Content-Type': 'multipart/form-data' } });
-        return data;
-      },
-      confirmar: (payload: ConfirmarImportacaoPayload): Promise<ConfirmarImportacaoResponse> =>
-        post<ConfirmarImportacaoResponse>('/faturas/importar/confirmar', payload),
-    },
   },
   reembolsos: {
     criar: (payload: CriarReembolsoPayload) => post<CriarReembolsoResponse>('/reembolsos/contas-pagar', payload),
@@ -171,6 +144,10 @@ export const financeiroApi = {
     obter: (id: string) => getById<RecorrenciaListItem>(`/recorrencias/${id}`),
     pausar: (id: string) => post<RecorrenciaListItem>(`/recorrencias/${id}/pausar`, {}),
     encerrar: (id: string) => post<RecorrenciaListItem>(`/recorrencias/${id}/encerrar`, {}),
-    retomar: (id: string) => post<RecorrenciaListItem>(`/recorrencias/${id}/retomar`, {})
+    retomar: (id: string) => post<RecorrenciaListItem>(`/recorrencias/${id}/retomar`, {}),
+    /** Horizonte de geração da família: qualquer membro lê, só o administrador altera. */
+    obterConfiguracao: () => getById<ConfiguracaoRecorrencia>('/recorrencias/configuracao'),
+    salvarConfiguracao: (payload: AtualizarConfiguracaoRecorrenciaPayload) =>
+      put<ConfiguracaoRecorrencia>('/recorrencias/configuracao', payload)
   }
 };

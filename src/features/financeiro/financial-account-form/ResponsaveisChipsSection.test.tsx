@@ -195,6 +195,67 @@ describe('ResponsaveisChipsSection', () => {
     expect((screen.getByLabelText('Valor de Bob') as HTMLInputElement).value).toBe('R$89,50');
   });
 
+  it('R2-FE-45: 50/30/20 entre três pessoas — valor já digitado não é apagado', () => {
+    render(
+      <Wrapper
+        defaultValues={{ responsavelId: 'r1', responsaveisAdicionaisIds: ['r2', 'r3'] }}
+        valorLiquido={100}
+      />
+    );
+    const digitar = (nome: string, valor: string) => {
+      const input = screen.getByLabelText(`Valor de ${nome}`);
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: valor } });
+      fireEvent.blur(input);
+    };
+    digitar('Alice', '50');
+    digitar('Bob', '30');
+    expect((screen.getByLabelText('Valor de Alice') as HTMLInputElement).value).toBe('R$50,00');
+    expect((screen.getByLabelText('Valor de Bob') as HTMLInputElement).value).toBe('R$30,00');
+    expect((screen.getByLabelText('Valor de Carlos') as HTMLInputElement).value).toBe('R$20,00');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dividir igualmente' }));
+    expect((screen.getByLabelText('Valor de Alice') as HTMLInputElement).value).toBe('R$33,33');
+  });
+
+  it('S21: alterna para percentual, converte para valor e mantém as travas', () => {
+    render(
+      <Wrapper
+        defaultValues={{ responsavelId: 'r1', responsaveisAdicionaisIds: ['r2', 'r3'] }}
+        valorLiquido={200}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Valor (R$)' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Percentual (%)' }));
+    expect(screen.queryByLabelText('Valor de Alice')).not.toBeInTheDocument();
+    expect((screen.getByLabelText('Percentual de Alice') as HTMLInputElement).value).toBe('33,3');
+    const digitar = (nome: string, valor: string, tecla?: string) => {
+      const input = screen.getByLabelText(`Percentual de ${nome}`);
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: valor } });
+      if (tecla) fireEvent.keyDown(input, { key: tecla });
+      else fireEvent.blur(input);
+    };
+    digitar('Alice', '50');
+    digitar('Bob', '12,5', 'Enter');
+    expect((screen.getByLabelText('Percentual de Alice') as HTMLInputElement).value).toBe('50');
+    expect((screen.getByLabelText('Percentual de Bob') as HTMLInputElement).value).toBe('12,5');
+    expect((screen.getByLabelText('Percentual de Carlos') as HTMLInputElement).value).toBe('37,5');
+    // Texto vazio ou inválido não altera nada; acima de 100 % vira 100 %.
+    digitar('Carlos', '');
+    expect((screen.getByLabelText('Percentual de Carlos') as HTMLInputElement).value).toBe('37,5');
+    fireEvent.click(screen.getByRole('button', { name: 'Valor (R$)' }));
+    expect((screen.getByLabelText('Valor de Alice') as HTMLInputElement).value).toBe('R$100,00');
+    expect((screen.getByLabelText('Valor de Bob') as HTMLInputElement).value).toBe('R$25,00');
+    expect((screen.getByLabelText('Valor de Carlos') as HTMLInputElement).value).toBe('R$75,00');
+    expect(screen.getByText(/R\$\s?200,00 ✓/)).toBeInTheDocument();
+  });
+
+  it('S21: sem valor líquido não oferece a divisão por percentual', () => {
+    render(<Wrapper defaultValues={{ responsavelId: 'r1', responsaveisAdicionaisIds: ['r2'] }} valorLiquido={0} />);
+    expect(screen.queryByRole('button', { name: 'Percentual (%)' })).not.toBeInTheDocument();
+  });
+
   it('descarta os valores por membro quando o valor líquido muda (BUG-13c)', () => {
     const { rerender } = render(
       <Wrapper

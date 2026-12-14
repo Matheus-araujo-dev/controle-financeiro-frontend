@@ -20,20 +20,23 @@ export function RateiosCell({
   onAddContaGerencial?: () => void;
 }) {
   return (
-    <div className="min-w-[230px] space-y-2">
+    <div className="min-w-0 space-y-2">
       {value.map((r, index) => (
         <div key={index} className="flex gap-1">
-          <ComboBox
-            compact
-            aria-label={`Categoria do rateio ${index + 1}`}
-            disabled={disabled}
-            options={options}
-            value={r.contaGerencialId}
-            onChange={(id) => onChange(value.map((x, i) => (i === index ? { ...x, contaGerencialId: id } : x)))}
-            onAddNew={onAddContaGerencial}
-            addNewLabel="Nova conta gerencial"
-          />
+          <div className="min-w-0 flex-1">
+            <ComboBox
+              compact
+              aria-label={`Categoria do rateio ${index + 1}`}
+              disabled={disabled}
+              options={options}
+              value={r.contaGerencialId}
+              onChange={(id) => onChange(value.map((x, i) => (i === index ? { ...x, contaGerencialId: id } : x)))}
+              onAddNew={onAddContaGerencial}
+              addNewLabel="Nova conta gerencial"
+            />
+          </div>
           <InputNumber
+            className="w-24 shrink-0"
             aria-label={`Valor do rateio ${index + 1}`}
             disabled={disabled}
             value={r.valor}

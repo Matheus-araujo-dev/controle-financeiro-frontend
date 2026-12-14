@@ -102,3 +102,20 @@ describe('formatDateBR com datetime ISO (CC-04)', () => {
     expect(formatDateBR('2026-03-10T23:30:00-03:00')).toBe('10/03/2026');
   });
 });
+
+describe('mês corrente e intervalo do mês (R2-FE-25)', () => {
+  it('usa o fuso de Brasília, não o do aparelho nem UTC', async () => {
+    const { currentMonthIso } = await import('./date');
+    // 01/03 01:30 UTC ainda é 28/02 22:30 em Brasília.
+    expect(currentMonthIso(new Date('2026-03-01T01:30:00Z'))).toBe('2026-02');
+    expect(currentMonthIso(new Date('2026-03-01T03:30:00Z'))).toBe('2026-03');
+  });
+
+  it('devolve primeiro e último dia, inclusive em ano bissexto', async () => {
+    const { monthRange, currentMonthIso } = await import('./date');
+    expect(monthRange('2028-02')).toEqual({ start: '2028-02-01', end: '2028-02-29' });
+    expect(monthRange('2026-12')).toEqual({ start: '2026-12-01', end: '2026-12-31' });
+    expect(monthRange('abc').start).toBe(`${currentMonthIso()}-01`);
+    expect(monthRange(undefined).start).toBe(`${currentMonthIso()}-01`);
+  });
+});

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ProtectedRoute } from './ProtectedRoute';
 import { markLogoutPendente, useAuthStore } from '../store/auth-store';
 import { refreshSession } from '../services/http/auth-api';
@@ -133,5 +133,29 @@ describe('ProtectedRoute', () => {
 
     expect(await screen.findByText('Tela de login')).toBeInTheDocument();
     expect(mockedRefresh).not.toHaveBeenCalled();
+  });
+
+  it('R2-FE-22: guarda o destino com query string e hash para depois do login', () => {
+    useAuthStore.setState({ mode: 'development', currentUser: null, token: null });
+    function LoginProbe() {
+      const state = useLocation().state as { from?: string } | null;
+      return <div>destino: {state?.from}</div>;
+    }
+    render(
+      <MemoryRouter initialEntries={['/contas-pagar?status=VENCIDA#topo']}>
+        <Routes>
+          <Route path="/contas-pagar" element={<ProtectedRoute><div>protegido</div></ProtectedRoute>} />
+          <Route path="/login" element={<LoginProbe />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    expect(screen.getByText('destino: /contas-pagar?status=VENCIDA#topo')).toBeInTheDocument();
+  });
+
+  it('enquanto confirma a sessão mostra um carregador com rótulo acessível', () => {
+    useAuthStore.setState({ mode: 'google', currentUser: null, token: null });
+    mockedRefresh.mockReturnValue(new Promise(() => undefined));
+    renderProtected();
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando');
   });
 });
