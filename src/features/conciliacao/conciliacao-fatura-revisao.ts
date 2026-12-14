@@ -297,12 +297,12 @@ export function aplicarLote(
     let row = atual;
     if (campos.vinculo && (!opcoes.soVazios || !row.vinculo)) row = { ...row, vinculo: campos.vinculo, selecionado: true };
     if (row.vinculo === VINCULO_NOVO) {
-      if (campos.pagadorId && vazio(row.pagadorId)) row = { ...row, pagadorId: campos.pagadorId };
+      if (campos.pagadorId && vazio(row.pagadorId)) row = { ...row, pagadorId: campos.pagadorId, pagadorAutomatico: false };
       if (campos.recebedorId && vazio(row.recebedorId)) row = { ...row, recebedorId: campos.recebedorId };
       if (campos.contaGerencialId && (!opcoes.soVazios || row.rateios.every((r) => !r.contaGerencialId))) {
         row = { ...row, rateios: [{ contaGerencialId: campos.contaGerencialId, valor: item.valor }] };
         const responsavel = opcoes.despesas?.find((d) => d.value === campos.contaGerencialId)?.responsavelPadraoId;
-        if (responsavel && !row.pagadorId && !campos.pagadorId) row = { ...row, pagadorId: responsavel };
+        if (responsavel && (!row.pagadorId || row.pagadorAutomatico) && !campos.pagadorId) row = { ...row, pagadorId: responsavel, pagadorAutomatico: true };
       }
     }
     if (podeGerarReembolso(item.valor) && row.vinculo !== VINCULO_IGNORAR) {

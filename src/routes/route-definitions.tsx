@@ -291,7 +291,7 @@ export const financialRouteObjects: RouteObject[] = [
     path: 'faturas/:id',
     element: <FaturaDetailPage />,
     handle: {
-      title: 'Detalhe de fatura'
+      title: 'Detalhe da fatura'
     }
   },
   {

@@ -12,7 +12,7 @@ const TOM_ORIGEM: Record<OrigemItem['origem'], StatusTone> = { memoria: 'success
 /** Selo discreto de onde veio o preenchimento automático (memória, histórico, cadastro ou IA) e a confiança. */
 export function SeloOrigem({ origem }: { origem: OrigemItem }) {
   return (
-    <span title={origem.descricao}>
+    <span title={origem.descricao} className="inline-flex">
       <StatusBadge tone={origem.baixaConfianca ? 'warning' : TOM_ORIGEM[origem.origem]} label={origem.rotulo} />
       <span className="sr-only">{origem.descricao}</span>
     </span>

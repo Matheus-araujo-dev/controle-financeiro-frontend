@@ -81,7 +81,7 @@ describe('situação dos itens', () => {
     session.itens[0].status = 'Conciliado';
     const analises = analisarSessao(session, linhas(session));
     expect(Object.values(analises).map((a) => a.situacao)).toEqual(['concluido', 'pronto', 'pronto', 'pronto', 'faltamDados']);
-    expect(analises.i5.motivo).toContain('Complete descrição');
+    expect(analises.i5.motivo).toBe('Complete recebedor.');
     const contadores = contarSituacoes(session, analises);
     expect(contadores).toEqual({ pronto: 3, faltamDados: 1, conferir: 0, concluido: 1, todos: 5 });
     expect(abaInicial(contadores)).toBe('faltamDados');

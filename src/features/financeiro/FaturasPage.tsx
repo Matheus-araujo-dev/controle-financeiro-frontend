@@ -30,6 +30,7 @@ import type { CartaoResumo } from '../../types/cadastros';
 import type { FaturaFilters, FaturaResumo, StatusFaturaCodigo } from '../../types/financeiro';
 import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 import { gerarCompetencias } from './faturas-competencias';
+import { conferenciaFatura, textoConferencia } from './fatura-conferencia';
 
 const defaultFilters: FaturaFilters = {
   page: 1,
@@ -451,15 +452,26 @@ export function FaturasPage() {
               align: 'right',
               sorter: true,
               mobileRole: 'value',
-              render: (value, record: FaturaResumo) => (
-                <span
-                  className={`text-sm font-headline font-bold ${
-                    record.statusCodigo === 'ABERTA' ? 'text-primary' : 'text-on-surface'
-                  }`}
-                >
-                  {formatCurrencyBRL(Number(value))}
-                </span>
-              )
+              render: (value, record: FaturaResumo) => {
+                // Com documento importado, o valor é o total do PDF; a soma lançada aparece como conferência.
+                const conferencia = conferenciaFatura(record);
+                return (
+                  <span className="inline-flex flex-col items-end gap-0.5">
+                    <span
+                      className={`text-sm font-headline font-bold ${
+                        record.statusCodigo === 'ABERTA' ? 'text-primary' : 'text-on-surface'
+                      }`}
+                    >
+                      {formatCurrencyBRL(Number(value))}
+                    </span>
+                    {conferencia ? (
+                      <span className="text-[11px] font-medium text-on-surface-variant" data-testid="fatura-conferencia">
+                        {textoConferencia(conferencia)}
+                      </span>
+                    ) : null}
+                  </span>
+                );
+              }
             },
             {
               title: 'Status',

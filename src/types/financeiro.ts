@@ -217,7 +217,9 @@ export type MovimentacaoFilters = ListQueryBase & {
   dataFinal?: string;
 };
 
-export type FaturaResumo = Omit<ApiContract<Api.FaturaResumoResponse, 'dataPagamento'>, 'statusCodigo'> & {
+// valorTotal é o valor da fatura (o total do documento importado, quando há); valorConferido é a soma dos
+// lançamentos. Os dois campos novos são opcionais para respostas antigas.
+export type FaturaResumo = Omit<ApiContract<Api.FaturaResumoResponse, 'dataPagamento' | 'valorDocumento', 'valorConferido' | 'valorDocumento'>, 'statusCodigo'> & {
   statusCodigo: StatusFaturaCodigo;
 };
 

@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { FaturaDetailPage } from './FaturaDetailPage';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { cadastrosApi } from '../../services/http/cadastros-api';
+import { conciliacaoFaturaApi } from '../../services/http/conciliacao-fatura-api';
 
 function createTestQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
@@ -26,6 +27,11 @@ vi.mock('../../services/http/financeiro-api', () => ({
     }
   }
 }));
+
+vi.mock('../../services/http/conciliacao-fatura-api', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../services/http/conciliacao-fatura-api')>();
+  return { ...original, conciliacaoFaturaApi: { ...original.conciliacaoFaturaApi, listar: vi.fn().mockResolvedValue([]) } };
+});
 
 vi.mock('../../services/http/cadastros-api', () => ({
   cadastrosApi: {
@@ -48,6 +54,7 @@ describe('FaturaDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     queryClient = createTestQueryClient();
+    vi.mocked(conciliacaoFaturaApi.listar).mockResolvedValue([]);
     vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValue({
       items: [],
       page: 1,
@@ -55,6 +62,54 @@ describe('FaturaDetailPage', () => {
       totalItems: 0,
       totalPages: 0
     } as never);
+  });
+
+  it('com documento importado mostra o total do PDF e o conferido', async () => {
+    vi.mocked(cadastrosApi.contasBancarias.listar).mockResolvedValue({ items: [] } as never);
+    vi.mocked(financeiroApi.faturas.obterPorId).mockResolvedValue({
+      id: 'f1', cartaoNome: 'Visa', competencia: '2026-04', dataFechamento: '2026-04-10',
+      dataVencimento: '2026-04-20', valorTotal: 4000, valorConferido: 0, valorDocumento: 4000, quantidadeItens: 0,
+      statusCodigo: 'ABERTA', statusNome: 'Aberta', itens: []
+    } as never);
+    vi.mocked(financeiroApi.faturas.listarItens).mockResolvedValue({ items: [], page: 1, pageSize: 50, totalItems: 0, totalPages: 0 });
+    render(
+      <MemoryRouter initialEntries={['/faturas/f1']}>
+        <Routes>
+          <Route path="/faturas/:id" element={<FaturaDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: TestWrapper }
+    );
+    expect(await screen.findByText('Total da fatura (PDF)')).toBeInTheDocument();
+    expect(screen.getByTestId('fatura-conferencia').textContent).toMatch(/^conferido R\$\s?0,00 de R\$\s?4\.000,00$/);
+  });
+
+  it('mostra os itens da importação e pede confirmação antes de fechar a fatura', async () => {
+    vi.mocked(cadastrosApi.contasBancarias.listar).mockResolvedValue({ items: [] } as never);
+    vi.mocked(conciliacaoFaturaApi.listar).mockResolvedValue([
+      { id: 's1', nomeArquivo: 'mp.pdf', status: 'EmRevisao', criadoEmUtc: '2026-04-06T12:00:00Z', totalItens: 16, itensConciliados: 0 }
+    ]);
+    vi.mocked(financeiroApi.faturas.obterPorId).mockResolvedValue({
+      id: 'f1', cartaoNome: 'Visa', competencia: '2026-04', dataFechamento: '2026-04-10',
+      dataVencimento: '2026-04-20', valorTotal: 0, quantidadeItens: 0, statusCodigo: 'ABERTA', statusNome: 'Aberta', itens: []
+    } as never);
+    vi.mocked(financeiroApi.faturas.listarItens).mockResolvedValue({ items: [], page: 1, pageSize: 50, totalItems: 0, totalPages: 0 });
+    vi.mocked(financeiroApi.faturas.fechar).mockResolvedValue({} as never);
+    render(
+      <MemoryRouter initialEntries={['/faturas/f1']}>
+        <Routes>
+          <Route path="/faturas/:id" element={<FaturaDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: TestWrapper }
+    );
+    expect(await screen.findByText('16 na importação · 0 confirmados')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voltar para faturas' })).toHaveAttribute('href', '/faturas');
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar fatura' }));
+    expect(financeiroApi.faturas.fechar).not.toHaveBeenCalled();
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Fechar fatura' }));
+    await waitFor(() => expect(financeiroApi.faturas.fechar).toHaveBeenCalled());
   });
 
   it('mostra a compra cancelada e o estorno como par que soma zero (PRD-01)', async () => {
