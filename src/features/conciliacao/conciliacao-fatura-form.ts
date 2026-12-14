@@ -5,6 +5,7 @@ export const camposMemoria = ['descricao', 'pagadorId', 'recebedorId', 'rateios'
 const rateioSchema = z.object({ contaGerencialId: z.string(), valor: z.number().finite() });
 const rascunhoSchema = z.object({
   vinculo: z.string().optional(), selecionado: z.boolean().optional(), usarValor: z.boolean().optional(),
+  aceitarParcela: z.boolean().optional(),
   descricao: z.string(), recebedorId: z.string(), pagadorId: z.string(), formaPagamentoId: z.string(),
   pagadoresAdicionaisIds: z.array(z.string()), pagadoresValores: z.array(z.number()),
   rateios: z.array(rateioSchema), observacao: z.string(), aprender: z.boolean(), camposParaAprender: z.array(z.string()),
@@ -14,6 +15,11 @@ const rascunhoSchema = z.object({
     formaPagamentoId: z.string(), dataVencimento: z.string(), descricao: z.string(), observacao: z.string(), rateios: z.array(rateioSchema) })
 });
 export type RascunhoLancamento = z.infer<typeof rascunhoSchema>;
+/** Rascunho no formato da tela, ou `null` quando o conteúdo não é um rascunho completo. */
+export function lerRascunho(dados: unknown): RascunhoLancamento | null {
+  const lido = rascunhoSchema.safeParse(dados);
+  return lido.success ? lido.data : null;
+}
 export const centavos = (value: number) => Math.round((value + Number.EPSILON * Math.sign(value)) * 100);
 
 export function normalizarEstabelecimento(descricao: string): string {
@@ -73,21 +79,34 @@ export function ratearValor(valor: number, parcelas: { contaGerencialId: string;
   return parcelas.map((p, i) => ({ contaGerencialId: p.contaGerencialId, valor: Math.sign(total) * valores[i] / 100 }));
 }
 
-export function criarRascunho(item: ItemFaturaConciliacao, vencimento: string, formaPagamentoId: string): RascunhoLancamento {
+/**
+ * Rascunho inicial de um item. Ordem de preenchimento (contrato da revisão): o que o usuário já
+ * salvou (`rascunho`) → memória/histórico (`preferencias`) → sugestão automática (`sugestao`,
+ * só nos campos ainda vazios) → pagador padrão do cartão para o pagador que continuar vazio.
+ */
+export function criarRascunho(
+  item: ItemFaturaConciliacao, vencimento: string, formaPagamentoId: string,
+  extras: { pagadorPadraoId?: string | null } = {}
+): RascunhoLancamento {
   const saved = rascunhoSchema.safeParse(item.rascunho);
   if (saved.success) return saved.data;
   const p = item.preferencias;
-  return {
+  const podeReembolsar = podeGerarReembolso(item.valor);
+  const valorReembolso = Math.abs(item.valor);
+  const base: RascunhoLancamento = {
     descricao: p?.descricao ?? item.descricaoOriginal, recebedorId: p?.recebedorId ?? '', pagadorId: p?.pagadorId ?? '',
     formaPagamentoId, pagadoresAdicionaisIds: p?.pagadoresAdicionaisIds ?? [], pagadoresValores: [],
     rateios: ratearValor(item.valor, p?.rateios ?? []), observacao: '', aprender: true, camposParaAprender: [...camposMemoria],
     ehRecorrente: !!p?.ehRecorrente && item.quantidadeParcelas === 1 && item.valor > 0, recorrenciaTipoDia: 'DiaFixo',
     recorrenciaDia: Number(item.data.slice(8, 10)), recorrenciaInicio: item.data, recorrenciaFim: '', permiteEdicao: true, recorrenciaObservacao: '',
-    gerarReembolso: !!p?.gerarReembolso && item.valor > 0,
-    reembolso: { parcelarIgual: false, valorTotal: Math.abs(item.valor), pagadoresIds: p?.reembolsoPagadoresIds ?? [],
-      formaPagamentoId: '', dataVencimento: vencimento, descricao: `Reembolso: ${p?.descricao ?? item.descricaoOriginal}`,
-      observacao: '', rateios: [{ contaGerencialId: '', valor: Math.abs(item.valor) }] }
+    gerarReembolso: !!p?.gerarReembolso && podeReembolsar,
+    reembolso: { parcelarIgual: false, valorTotal: valorReembolso, pagadoresIds: p?.reembolsoPagadoresIds ?? [],
+      formaPagamentoId: p?.reembolsoFormaPagamentoId ?? '', dataVencimento: vencimento, descricao: `Reembolso: ${p?.descricao ?? item.descricaoOriginal}`,
+      observacao: '',
+      rateios: p?.reembolsoRateios?.length ? ratearValor(valorReembolso, p.reembolsoRateios) : [{ contaGerencialId: '', valor: valorReembolso }] }
   };
+  const sugerido = item.sugestao ? aplicarSugestaoIA(base, item.sugestao, item.valor, item.descricaoOriginal) : base;
+  return !sugerido.pagadorId && extras.pagadorPadraoId ? { ...sugerido, pagadorId: extras.pagadorPadraoId } : sugerido;
 }
 
 function validarRateios(rateios: RascunhoLancamento['rateios'], valor: number) {
@@ -125,8 +144,8 @@ export function montarCriacao(item: ItemFaturaConciliacao, draft: RascunhoLancam
     reembolso: montarReembolso(draft) };
 }
 
-/** Aplica a sugestão da IA apenas nos campos ainda vazios, sem desfazer decisões do usuário (UX-W-20). */
-export function aplicarSugestaoIA(row: RascunhoLancamento, s: SugestaoItemConciliacao, valor: number, descricaoOriginal?: string): RascunhoLancamento {
+/** Aplica a sugestão automática apenas nos campos ainda vazios, sem desfazer decisões do usuário (UX-W-20). */
+export function aplicarSugestaoIA(row: RascunhoLancamento, s: Pick<SugestaoItemConciliacao, 'descricao' | 'recebedorId' | 'pagadorId' | 'contaGerencialId'>, valor: number, descricaoOriginal?: string): RascunhoLancamento {
   const next = { ...row };
   const descricaoVazia = !row.descricao.trim() || (descricaoOriginal != null && row.descricao === descricaoOriginal);
   if (s.descricao && descricaoVazia) next.descricao = s.descricao;

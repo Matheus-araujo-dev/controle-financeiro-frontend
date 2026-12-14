@@ -14,6 +14,7 @@ import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
+import { ImportarFaturaDropzone } from './ImportarFaturaDropzone';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR, formatMonthYearBR } from '../../shared/date';
 import { downloadRichExport, type RichColumn } from '../../shared/export/richExport';
@@ -348,7 +349,7 @@ export function FaturaDetailPage() {
               Reabrir fatura
             </Button>
           )}
-          <Button to={`/faturas/${id}/conciliar`} variant="secondary" size="sm">Conciliar PDF</Button>
+          <Button to={`/faturas/${id}/conciliar`} variant="secondary" size="sm">Revisar importação</Button>
           <Button to="/faturas" variant="secondary" size="sm" icon={<span aria-hidden="true" className="material-symbols-outlined text-base">arrow_back</span>}>
             Voltar
           </Button>
@@ -369,6 +370,9 @@ export function FaturaDetailPage() {
           </div>
         ))}
       </div>
+
+      {/* Importar o arquivo do banco direto nesta fatura (a fatura já é enviada como destino). */}
+      <ImportarFaturaDropzone faturaId={id} variant="compacta" />
 
       {/* Error */}
       {errorMessage ? (

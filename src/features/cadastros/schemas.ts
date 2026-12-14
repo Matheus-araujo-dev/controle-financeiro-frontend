@@ -100,7 +100,8 @@ export const cartaoSchema = z.object({
   icone: z.string().nullable().optional(),
   cor: z.string().nullable().optional(),
   recebedorPadraoFaturaId: z.string().trim().optional(),
-  formaPagamentoPadraoFaturaId: z.string().trim().optional()
+  formaPagamentoPadraoFaturaId: z.string().trim().optional(),
+  pagadorPadraoId: z.string().trim().optional()
 });
 
 export const contaGerencialSchema = z.object({

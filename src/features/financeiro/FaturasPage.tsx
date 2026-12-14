@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import { useSearchParams } from 'react-router-dom';
 import { AppDataTable } from '../../components/data/AppDataTable';
-import { Button } from '../../components/ui/Button';
 import { StatusBadge } from '../../components/data/StatusBadge';
 import { ExportButton } from '../../components/data/ExportButton';
-import { ImportarFaturaModal } from './ImportarFaturaModal';
+import { ImportarFaturaDropzone } from './ImportarFaturaDropzone';
 import { IconActionButton } from '../../components/data/IconActionButton';
 import { DateInput } from '../../components/forms/DateInput';
 import {
@@ -92,8 +91,7 @@ function FaturaStatusBadge({ codigo, nome }: { codigo: StatusFaturaCodigo; nome:
 
 export function FaturasPage() {
   const queryClient = useQueryClient();
-  const [searchParams] = useSearchParams();
-  const [importarModalOpen, setImportarModalOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
   const origemContaCartao = searchParams.get('origem') === 'conta-cartao';
 
   const urlOverrides = useMemo(() => {
@@ -156,13 +154,16 @@ export function FaturasPage() {
     };
   }, [cartoes, data]);
 
-  // Cartão selecionado no filtro (para pré-selecionar no modal de importação)
-  const cartaoIdFiltrado = useMemo((): string | undefined => {
-    const rawId = filters.cartaoId;
-    const rawIds = filters.cartaoIds;
-    const ids: string[] = Array.isArray(rawIds) ? rawIds : Array.isArray(rawId) ? rawId : rawId ? [rawId] : [];
-    return ids.length === 1 ? ids[0] : undefined;
-  }, [filters.cartaoId, filters.cartaoIds]);
+  // Aberta pelo "Compartilhar" do sistema (share_target) ou pelo atalho "Importar fatura" do PWA.
+  const veioCompartilhado = searchParams.has('compartilhado');
+  const focarImportacao = searchParams.get('importar') === '1';
+  const limparParametroCompartilhado = useCallback(() => {
+    setSearchParams((atual) => {
+      const next = new URLSearchParams(atual);
+      next.delete('compartilhado');
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
 
   const groupByCompetencia = useCallback((item: FaturaResumo) => formatMonthYearBR(item.competencia), []);
 
@@ -246,24 +247,9 @@ export function FaturasPage() {
 
   return (
     <>
-    <ImportarFaturaModal
-      open={importarModalOpen}
-      onClose={() => setImportarModalOpen(false)}
-      onSuccess={() => { void queryClient.invalidateQueries({ queryKey: ['faturas', 'list'] }); }}
-      initialCartaoId={cartaoIdFiltrado}
-    />
     <ListPageShell
       actions={
         <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            icon={<span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>upload_file</span>}
-            onClick={() => setImportarModalOpen(true)}
-          >
-            Importar PDF
-          </Button>
           <ExportButton fetchPage={fetchPageTyped} filters={filters} columns={[]} filename="faturas" label="XLSX" onExport={handleXlsxExport} />
           <ExportButton fetchPage={fetchPageTyped} filters={filters} columns={[]} filename="faturas" label="PDF" onExport={(rows) => prefersCompactReport() ? handleMobileExport(rows) : handlePdfExport(rows)} />
         </div>
@@ -271,6 +257,13 @@ export function FaturasPage() {
       summaryColumns={4}
       summary={
         <>
+          <div className="col-span-full">
+            <ImportarFaturaDropzone
+              receberCompartilhados={veioCompartilhado}
+              onCompartilhadosLidos={limparParametroCompartilhado}
+              focarAoAbrir={focarImportacao}
+            />
+          </div>
           <SummaryCard
             label="Total consolidado"
             value={formatCurrencyBRL(resumoGeral.valorTotal)}

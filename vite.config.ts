@@ -36,7 +36,7 @@ export default defineConfig(({ command, mode }) => {
         registerType: 'prompt',
         devOptions: { enabled: false },
         workbox: {
-          importScripts: ['/clear-api-cache.js', '/push-handler.js'],
+          importScripts: ['/clear-api-cache.js', '/push-handler.js', '/share-target.js'],
           globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
           // PERF-07: chunks pesados de rotas pouco usadas ficam fora do precache (o primeiro
           // acesso não paga por eles); entram no cache quando a rota é aberta (runtime abaixo).

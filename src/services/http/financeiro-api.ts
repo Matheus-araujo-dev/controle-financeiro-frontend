@@ -39,27 +39,6 @@ import type {
   HistoricoEntrada
 } from '../../types/financeiro';
 
-// ── Tipos de importação de fatura ────────────────────────────────────────────
-
-// API-08: derivados do contrato gerado. Campos com valor padrão no record C# são opcionais no envio.
-export type ImportacaoFaturaItemPreview = ApiContract<Api.ImportacaoFaturaItemPreview, 'dataVencimentoFatura',
-  'dataVencimentoFatura' | 'numeroParcela' | 'quantidadeParcelas' | 'possivelDuplicata' | 'faturaFechada'>;
-
-export type ImportacaoFaturaPreview = Omit<ApiContract<Api.ImportacaoFaturaPreviewResponse, 'avisoFormato'>, 'itens'> & {
-  itens: ImportacaoFaturaItemPreview[];
-};
-
-type ImportacaoFaturaItemConfirmar = ApiContract<Api.ImportacaoFaturaItemConfirmar, 'dataVencimentoFatura',
-  'contaGerencialId' | 'dataVencimentoFatura' | 'numeroParcela' | 'quantidadeParcelas' | 'importarMesmoSeDuplicata'>;
-
-export type ConfirmarImportacaoPayload = Omit<ApiContract<Api.ConfirmarImportacaoFaturaRequest, never, 'formaPagamentoId' | 'contaGerencialPadraoId'>, 'itens'> & {
-  itens: ImportacaoFaturaItemConfirmar[];
-};
-
-export type ConfirmarImportacaoResponse = ApiContract<Api.ConfirmarImportacaoFaturaResponse, never, 'contasPossivelmenteDuplicadas' | 'itensEmFaturaFechada'>;
-
-// ─────────────────────────────────────────────────────────────────────────────
-
 function normalizeFaturaFilters(params: FaturaFilters): Record<string, unknown> {
   const { competencia, competencias, ...rest } = params;
   const result: Record<string, unknown> = { ...rest };
@@ -139,19 +118,6 @@ export const financeiroApi = {
     fechar: (id: string) => post<FaturaDetalhe>(`/faturas/${id}/fechar`),
     estornar: (id: string) => post<FaturaDetalhe>(`/faturas/${id}/estornar`),
     reabrir: (id: string) => post<FaturaDetalhe>(`/faturas/${id}/reabrir`),
-    importar: {
-      preview: async (cartaoId: string, arquivo: File): Promise<ImportacaoFaturaPreview> => {
-        const form = new FormData();
-        form.append('arquivo', arquivo);
-        const { data } = await apiClient.post<ImportacaoFaturaPreview>(
-          `/faturas/importar/preview?cartaoId=${cartaoId}`,
-          form,
-          { headers: { 'Content-Type': 'multipart/form-data' } });
-        return data;
-      },
-      confirmar: (payload: ConfirmarImportacaoPayload): Promise<ConfirmarImportacaoResponse> =>
-        post<ConfirmarImportacaoResponse>('/faturas/importar/confirmar', payload),
-    },
   },
   reembolsos: {
     criar: (payload: CriarReembolsoPayload) => post<CriarReembolsoResponse>('/reembolsos/contas-pagar', payload),

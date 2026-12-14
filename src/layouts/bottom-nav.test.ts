@@ -15,7 +15,7 @@ describe('bottom nav (PROD-08)', () => {
   });
 
   it('considera sub-rotas e ignora barra final', () => {
-    expect(isBottomNavItemActive('/faturas/importar', item('/faturas'))).toBe(true);
+    expect(isBottomNavItemActive('/faturas/abc/conciliar', item('/faturas'))).toBe(true);
     expect(isBottomNavItemActive('/dashboard/', item('/dashboard'))).toBe(true);
   });
 

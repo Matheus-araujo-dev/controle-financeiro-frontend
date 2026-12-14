@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { RouteObject } from 'react-router-dom';
+import { Navigate, type RouteObject } from 'react-router-dom';
 import { lazyWithRetry as lazy } from './lazy-with-retry';
 import { lazyWithAntd } from './lazy-with-antd';
 
@@ -73,7 +73,6 @@ const RecurrenceListPage = lazy(() => import('../features/financeiro/RecurrenceL
 const RecurrenceDetailPage = lazy(() => import('../features/financeiro/RecurrenceDetailPage'));
 const MovimentacaoDetailPage = lazy(() => import('../features/financeiro/MovimentacaoDetailPage'));
 const AgendaPage = lazy(() => import('../features/agenda/AgendaPage'));
-const ImportarFaturaPage = lazyWithAntd(() => import('../features/financeiro/ImportarFaturaPage').then((m) => ({ default: m.ImportarFaturaPage })));
 const PessoaResumoFinanceiroPage = lazy(() => import('../features/cadastros/PessoaResumoFinanceiroPage').then((m) => ({ default: m.PessoaResumoFinanceiroPage })));
 const ConciliacaoListPage = lazyWithAntd(() => import('../features/conciliacao/ConciliacaoListPage'));
 const ConciliacaoDetailPage = lazyWithAntd(() => import('../features/conciliacao/ConciliacaoDetailPage'));
@@ -298,14 +297,14 @@ export const financialRouteObjects: RouteObject[] = [
   {
     path: 'faturas/:id/conciliar',
     element: <ConciliacaoFaturaPage />,
-    handle: { title: 'Conciliar fatura' }
+    handle: { title: 'Revisar fatura' }
   },
   {
-    path: 'faturas/importar',
-    element: <ImportarFaturaPage />,
-    handle: {
-      title: 'Importar fatura'
-    }
+    // Destino do "Compartilhar" do sistema (share_target). O service worker intercepta o POST e
+    // redireciona; quem chega aqui por GET (sem o worker ativo) cai na lista com o aviso.
+    path: 'faturas/compartilhar',
+    element: <Navigate to="/faturas?compartilhado=0" replace />,
+    handle: { title: 'Importar fatura' }
   },
   {
     path: 'importacoes-whatsapp',
