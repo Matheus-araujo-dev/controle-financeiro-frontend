@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
-import { useSearchParams } from 'react-router-dom';
+import { SearchOutlined } from '@ant-design/icons';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AppDataTable } from '../../components/data/AppDataTable';
 import { StatusBadge } from '../../components/data/StatusBadge';
 import { ExportButton } from '../../components/data/ExportButton';
 import { ImportarFaturaDropzone } from './ImportarFaturaDropzone';
-import { IconActionButton } from '../../components/data/IconActionButton';
 import { DateInput } from '../../components/forms/DateInput';
 import {
   FilterCard,
@@ -90,6 +89,7 @@ function FaturaStatusBadge({ codigo, nome }: { codigo: StatusFaturaCodigo; nome:
 }
 
 export function FaturasPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const origemContaCartao = searchParams.get('origem') === 'conta-cartao';
@@ -470,17 +470,9 @@ export function FaturasPage() {
               render: (_value, record: FaturaResumo) => (
                 <FaturaStatusBadge codigo={record.statusCodigo} nome={record.statusNome} />
               )
-            },
-            {
-              title: 'Ações',
-              key: 'acoes',
-              width: 116,
-              align: 'right',
-              render: (_value, record: FaturaResumo) => (
-                <IconActionButton label="Detalhar" icon={<EyeOutlined />} href={`/faturas/${record.id}`} />
-              )
             }
           ]}
+          onRowClick={(record) => navigate(`/faturas/${record.id}`)}
           onTableChange={(pagination, _f, sorter) => {
             const s = Array.isArray(sorter) ? sorter[0] : sorter;
             const sortKey =
