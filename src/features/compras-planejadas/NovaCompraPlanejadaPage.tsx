@@ -119,9 +119,10 @@ export function NovaCompraPlanejadaPage() {
       tipo: 'Despesa',
       ativo: true
     });
-    setContaGerencialOptions(mapContaGerencialHierarchyData(response.items).map(({ value, main, chain }) => ({
+    setContaGerencialOptions(mapContaGerencialHierarchyData(response.items).map(({ value, main, chain, nome, codigo }) => ({
       value,
-      displayText: main,
+      displayText: nome,
+      displayHint: codigo,
       label: chain ? (
         <>
           {main}{' '}
@@ -160,9 +161,10 @@ export function NovaCompraPlanejadaPage() {
           editId ? comprasPlanejadasApi.obterPorId(editId) : Promise.resolve(null)
         ]);
 
-        setContaGerencialOptions(mapContaGerencialHierarchyData(contasGerenciais.items).map(({ value, main, chain }) => ({
+        setContaGerencialOptions(mapContaGerencialHierarchyData(contasGerenciais.items).map(({ value, main, chain, nome, codigo }) => ({
           value,
-          displayText: main,
+          displayText: nome,
+      displayHint: codigo,
           label: chain ? (
             <>
               {main}{' '}

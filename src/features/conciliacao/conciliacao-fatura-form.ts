@@ -82,11 +82,12 @@ export function ratearValor(valor: number, parcelas: { contaGerencialId: string;
 /**
  * Rascunho inicial de um item. Ordem de preenchimento (contrato da revisão): o que o usuário já
  * salvou (`rascunho`) → memória/histórico (`preferencias`) → sugestão automática (`sugestao`,
- * só nos campos ainda vazios) → pagador padrão do cartão para o pagador que continuar vazio.
+ * só nos campos ainda vazios) → pagador padrão do cartão (ou, sem ele, membro padrão da conta
+ * gerencial preenchida) para o pagador que continuar vazio.
  */
 export function criarRascunho(
   item: ItemFaturaConciliacao, vencimento: string, formaPagamentoId: string,
-  extras: { pagadorPadraoId?: string | null } = {}
+  extras: { pagadorPadraoId?: string | null; despesas?: Array<{ value: string; responsavelPadraoId?: string | null }> } = {}
 ): RascunhoLancamento {
   const saved = rascunhoSchema.safeParse(item.rascunho);
   if (saved.success) return saved.data;
@@ -106,7 +107,14 @@ export function criarRascunho(
       rateios: p?.reembolsoRateios?.length ? ratearValor(valorReembolso, p.reembolsoRateios) : [{ contaGerencialId: '', valor: valorReembolso }] }
   };
   const sugerido = item.sugestao ? aplicarSugestaoIA(base, item.sugestao, item.valor, item.descricaoOriginal) : base;
-  return !sugerido.pagadorId && extras.pagadorPadraoId ? { ...sugerido, pagadorId: extras.pagadorPadraoId } : sugerido;
+  if (sugerido.pagadorId) return sugerido;
+  // Sem pagador: o padrão do cartão; sem ele, o membro padrão da conta gerencial já escolhida
+  // (a mesma regra de quando a pessoa escolhe a conta na tela).
+  const membro = sugerido.rateios.length === 1
+    ? extras.despesas?.find(d => d.value === sugerido.rateios[0].contaGerencialId)?.responsavelPadraoId
+    : null;
+  const pagadorId = extras.pagadorPadraoId || membro;
+  return pagadorId ? { ...sugerido, pagadorId } : sugerido;
 }
 
 function validarRateios(rateios: RascunhoLancamento['rateios'], valor: number) {

@@ -12,6 +12,10 @@ export const formCompactFieldClass =
 
 export const formTextAreaClass = `${formFieldClass} resize-none`;
 
+/** Campo de texto com a mesma altura e aparência do `ComboBox compact` (h-control), para linhas mistas. */
+export const formInlineFieldClass =
+  'cf-form-control h-control w-full min-w-0 rounded-xl bg-surface-container px-4 text-sm font-medium text-on-surface ring-1 ring-on-surface/5 outline-none transition-all placeholder:text-outline/50 focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60';
+
 export function FieldError({ message }: { message?: ReactNode }) {
   if (!message) return null;
   return <p className="ml-1 text-xs font-bold text-error">{message}</p>;

@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { usePopoverPosition } from '../../hooks/usePopoverPosition';
 import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+import { useVisualViewport } from '../../hooks/useVisualViewport';
 import { normalizeSearchText } from '../../shared/format';
 
 export type ComboBoxOption = {
@@ -20,6 +21,11 @@ export type ComboBoxOption = {
   disabled?: boolean;
   /** Text shown in the input after selection; defaults to getTextFromNode(label). */
   displayText?: string;
+  /**
+   * Complemento curto exibido à direita do valor escolhido, em tom secundário e sem cortar (ex.: o
+   * código da conta gerencial). O nome em `displayText` é que ganha reticências quando falta espaço.
+   */
+  displayHint?: string;
 };
 
 type LegacyOptionProps = {
@@ -130,6 +136,9 @@ export function ComboBox({
   const optionIdPrefix = useId();
   // PROD-10: no celular a lista abre num sheet (sem teclado cobrindo as opções).
   const sheetMode = useMediaQuery(COMPACT_VIEWPORT_QUERY);
+  // Com o teclado aberto (Android Chrome não redimensiona o layout), o sheet acompanha a área
+  // realmente visível: a busca e os resultados ficam logo acima do teclado, nunca atrás dele.
+  const viewportBox = useVisualViewport(open && sheetMode);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -141,6 +150,7 @@ export function ComboBox({
   const resolvedPlaceholder = placeholder ?? parsed.placeholder ?? 'Selecione...';
   const selectedOption = normalizedOptions.find((option) => option.value === value);
   const selectedLabel = selectedOption?.displayText ?? getTextFromNode(selectedOption?.label);
+  const selectedHint = selectedOption?.displayHint;
   const hasAddNewAction = Boolean(onAddNew);
 
   const filteredOptions = useMemo(() => {
@@ -367,9 +377,16 @@ export function ComboBox({
   ) : null;
 
   const sheet = open && !disabled && sheetMode ? createPortal(
-    <div ref={dropdownRef} className="fixed inset-0 z-[9999]" role="dialog" aria-modal="true" aria-label={ariaLabel ?? resolvedPlaceholder}>
+    <div
+      ref={dropdownRef}
+      className="fixed inset-x-0 top-0 z-[9999] h-dvh"
+      style={viewportBox ? { top: viewportBox.top, height: viewportBox.height } : undefined}
+      role="dialog"
+      aria-modal="true"
+      aria-label={ariaLabel ?? resolvedPlaceholder}
+    >
       <div aria-hidden="true" className="absolute inset-0 bg-black/60" onClick={close} />
-      <div className="absolute inset-x-0 bottom-0 flex max-h-[80dvh] flex-col rounded-t-3xl border-t border-on-surface/10 bg-surface-container-high pb-safe-2 shadow-2xl">
+      <div className="absolute inset-x-0 bottom-0 flex max-h-[85%] flex-col rounded-t-3xl border-t border-on-surface/10 bg-surface-container-high pb-safe-2 shadow-2xl">
         <div className="flex shrink-0 items-center gap-2 border-b border-on-surface/6 px-4 py-2">
           <p className="m-0 min-w-0 flex-1 truncate text-sm font-bold text-on-surface">{ariaLabel ?? resolvedPlaceholder}</p>
           <button
@@ -404,6 +421,8 @@ export function ComboBox({
   ) : null;
 
   const showClear = clearable && !disabled && Boolean(value);
+  // No celular o campo nunca vira busca (é só leitura): o complemento fica sempre visível.
+  const showHint = Boolean(selectedHint) && (!open || sheetMode);
 
   return (
     <div ref={rootRef} className={`relative w-full ${className ?? ''}`}>
@@ -441,28 +460,27 @@ export function ComboBox({
             setOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          className={`min-w-0 flex-1 bg-transparent px-4 text-left font-medium text-on-surface outline-none placeholder:text-outline/50 disabled:cursor-not-allowed ${
+          className={`min-w-0 flex-1 text-ellipsis bg-transparent pl-4 pr-1 text-left font-medium text-on-surface outline-none placeholder:text-outline/50 disabled:cursor-not-allowed ${
             compact ? 'text-sm' : ''
-          } ${hasAddNewAction ? (showClear ? 'pr-32' : 'pr-24') : showClear ? 'pr-20' : 'pr-10'}`}
+          }`}
         />
+        {showHint ? (
+          <span className="flex shrink-0 items-center pl-1 text-xs font-medium tabular-nums text-on-surface-variant">{selectedHint}</span>
+        ) : null}
         {showClear ? (
           <button
             type="button"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => { onChange?.(''); setQuery(''); typedRef.current = false; setOpen(false); }}
             aria-label={`Limpar ${ariaLabel ?? 'seleção'}`}
-            className={`absolute top-1/2 z-[1] flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-on-surface-variant hover:bg-on-surface/8 hover:text-on-surface ${
-              hasAddNewAction ? 'right-[5.25rem]' : 'right-10'
-            }`}
+            className="z-[1] flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-full text-on-surface-variant hover:bg-on-surface/8 hover:text-on-surface"
           >
             <span aria-hidden="true" className="material-symbols-outlined text-base">close</span>
           </button>
         ) : null}
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute top-1/2 -translate-y-1/2 material-symbols-outlined text-base text-on-surface-variant ${
-            hasAddNewAction ? 'right-14' : 'right-4'
-          }`}
+          className={`material-symbols-outlined pointer-events-none flex shrink-0 items-center pl-1 text-base text-on-surface-variant ${hasAddNewAction ? 'pr-2' : 'pr-4'}`}
         >
           expand_more
         </span>
