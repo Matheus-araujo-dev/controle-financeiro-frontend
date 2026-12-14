@@ -111,7 +111,8 @@ export function criarRascunho(
   extras: { pagadorPadraoId?: string | null; despesas?: Array<{ value: string; responsavelPadraoId?: string | null }> } = {}
 ): RascunhoLancamento {
   const saved = rascunhoSchema.safeParse(item.rascunho);
-  if (saved.success) return saved.data;
+  // Rascunho gravado antes de a forma do cartão ser conhecida: completa com a forma atual.
+  if (saved.success) return saved.data.formaPagamentoId || !formaPagamentoId ? saved.data : { ...saved.data, formaPagamentoId };
   const p = item.preferencias;
   const podeReembolsar = podeGerarReembolso(item.valor);
   const valorReembolso = Math.abs(item.valor);
@@ -157,9 +158,22 @@ export function montarReembolso(draft: RascunhoLancamento): ReembolsoFatura | nu
   validarRateios(r.rateios, r.valorTotal);
   return { ...r, pagadoresIds: [...new Set(r.pagadoresIds)], observacao: r.observacao || null };
 }
+/** Campos obrigatórios ainda vazios, na ordem em que aparecem no item. */
+export function camposFaltando(draft: Pick<RascunhoLancamento, 'descricao' | 'recebedorId' | 'pagadorId' | 'formaPagamentoId'>): string[] {
+  return [
+    !draft.descricao.trim() && 'descrição',
+    !draft.recebedorId && 'recebedor',
+    !draft.pagadorId && 'pagador',
+    !draft.formaPagamentoId && 'forma de pagamento'
+  ].filter((x): x is string => !!x);
+}
+function juntarLista(itens: string[]) {
+  return itens.length === 1 ? itens[0] : `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
+}
 export function montarCriacao(item: ItemFaturaConciliacao, draft: RascunhoLancamento): CriarItemFatura {
-  if (!draft.descricao.trim() || draft.descricao.length > 200 || !draft.recebedorId || !draft.pagadorId || !draft.formaPagamentoId)
-    throw new Error('Complete descrição, recebedor, pagador e forma de pagamento.');
+  if (draft.descricao.length > 200) throw new Error('A descrição pode ter até 200 caracteres.');
+  const faltando = camposFaltando(draft);
+  if (faltando.length) throw new Error(`Complete ${juntarLista(faltando)}.`);
   validarRateios(draft.rateios, item.valor);
   if (draft.ehRecorrente && (item.quantidadeParcelas !== 1 || item.valor <= 0)) throw new Error('Recorrência não pode ser combinada com parcelamento ou estorno.');
   if (draft.gerarReembolso && !podeGerarReembolso(item.valor)) throw new Error('Estorno não gera reembolso: desmarque "Gerar reembolso" nesta linha.');

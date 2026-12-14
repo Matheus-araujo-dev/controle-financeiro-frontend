@@ -134,7 +134,7 @@ describe('revisão já preenchida', () => {
     expect(filtro(/^Conferir vínculo\s*0$/)).toBeInTheDocument();
     expect(filtro(/^Concluídos\s*0$/)).toBeInTheDocument();
     expect(linhas()).toEqual(['i5']);
-    expect(screen.getByText('Complete descrição, recebedor, pagador e forma de pagamento.')).toBeInTheDocument();
+    expect(screen.getByText('Complete recebedor.')).toBeInTheDocument();
 
     await userEvent.click(filtro(/^Prontos/));
     expect(linhas()).toEqual(['i1', 'i2', 'i3', 'i4']);

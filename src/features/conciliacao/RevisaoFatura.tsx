@@ -32,10 +32,11 @@ const BLOCO_ITENS = 60;
 const PREFERENCIA_AGRUPAR = 'conciliacao-fatura:agrupar';
 const SEM_LINHAS: Linhas = {};
 
-const ABAS: { aba: AbaRevisao; rotulo: string }[] = [
+// `curto` é o rótulo visível em telas estreitas; o nome acessível continua o completo.
+const ABAS: { aba: AbaRevisao; rotulo: string; curto?: string }[] = [
   { aba: 'pronto', rotulo: 'Prontos' },
-  { aba: 'faltamDados', rotulo: 'Faltam dados' },
-  { aba: 'conferir', rotulo: 'Conferir vínculo' },
+  { aba: 'faltamDados', rotulo: 'Faltam dados', curto: 'Faltam' },
+  { aba: 'conferir', rotulo: 'Conferir vínculo', curto: 'Conferir' },
   { aba: 'concluido', rotulo: 'Concluídos' },
   { aba: 'todos', rotulo: 'Todos' }
 ];
@@ -78,6 +79,18 @@ type Props = {
 export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes, debounceMs }: Props) {
   const formaPagamentoId = sessaoInicial.contasSistema[0]?.formaPagamentoId ?? options.formas.find((f) => f.ehCartao)?.value ?? '';
   const sairRef = useRef<() => void>(() => undefined);
+  // Cabeçalho fixo em cima e rodapé de confirmação embaixo: o que ganha foco ou é rolado até a vista
+  // para fora dos dois (campos do item aberto não ficam escondidos atrás do rodapé).
+  useEffect(() => {
+    const raiz = document.documentElement;
+    const anterior = { topo: raiz.style.scrollPaddingTop, base: raiz.style.scrollPaddingBottom };
+    raiz.style.scrollPaddingTop = '6rem';
+    raiz.style.scrollPaddingBottom = 'calc(env(safe-area-inset-bottom) + 10rem)';
+    return () => {
+      raiz.style.scrollPaddingTop = anterior.topo;
+      raiz.style.scrollPaddingBottom = anterior.base;
+    };
+  }, []);
   const motivoBloqueioId = useId();
   const revisao = useRevisaoFatura({
     faturaId,
@@ -284,8 +297,9 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
       )}
 
       <div className="space-y-3">
-        <div role="group" aria-label="Filtrar por situação" className="flex gap-2 overflow-x-auto pb-1">
-          {ABAS.map(({ aba: valor, rotulo }) => {
+        {/* Os filtros quebram linha em vez de rolar para fora da tela (360–390 px). */}
+        <div role="group" aria-label="Filtrar por situação" className="flex flex-wrap gap-2">
+          {ABAS.map(({ aba: valor, rotulo, curto }) => {
             const quantidade = valor === 'todos' ? contadores.todos : contadores[valor];
             const ativa = aba === valor;
             return (
@@ -293,13 +307,21 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
                 key={valor}
                 type="button"
                 aria-pressed={ativa}
+                aria-label={`${rotulo} ${quantidade}`}
                 onClick={() => mudarFiltro(() => setAba(valor))}
-                className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
+                className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-2.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
                   ativa ? 'border-primary/50 bg-primary/15 text-primary' : 'border-on-surface/10 bg-surface-container text-on-surface-variant hover:text-on-surface'
                 }`}
               >
-                {rotulo}
-                <span className={`rounded-md px-1.5 py-0.5 text-xs ${ativa ? 'bg-primary/20' : 'bg-on-surface/8'}`}>{quantidade}</span>
+                {curto ? (
+                  <>
+                    <span aria-hidden="true" className="sm:hidden">{curto}</span>
+                    <span aria-hidden="true" className="hidden sm:inline">{rotulo}</span>
+                  </>
+                ) : (
+                  <span aria-hidden="true">{rotulo}</span>
+                )}
+                <span aria-hidden="true" className={`rounded-md px-1.5 py-0.5 text-xs ${ativa ? 'bg-primary/20' : 'bg-on-surface/8'}`}>{quantidade}</span>
               </button>
             );
           })}
@@ -327,6 +349,7 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
             size="sm"
             variant="secondary"
             aria-pressed={agrupar}
+            icon={<span aria-hidden="true" className="material-symbols-outlined text-base">workspaces</span>}
             onClick={() => {
               const novo = !agrupar;
               setAgrupar(novo);
@@ -339,11 +362,24 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
           >
             {agrupar ? 'Agrupado por estabelecimento' : 'Agrupar por estabelecimento'}
           </Button>
-          <Button size="sm" variant="secondary" aria-expanded={loteAberto} onClick={() => setLoteAberto((v) => !v)}>
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-expanded={loteAberto}
+            onClick={() => setLoteAberto((v) => !v)}
+            icon={<span aria-hidden="true" className="material-symbols-outlined text-base">edit_note</span>}
+          >
             Preencher em lote
           </Button>
           {semSugestao && (
-            <Button size="sm" variant="ghost" loading={revisao.sugerindo} disabled={revisao.sugerindo || confirmando} onClick={() => void revisao.sugerir()}>
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={revisao.sugerindo}
+              disabled={revisao.sugerindo || confirmando}
+              onClick={() => void revisao.sugerir()}
+              icon={<span aria-hidden="true" className="material-symbols-outlined text-base">auto_awesome</span>}
+            >
               {revisao.sugerindo ? 'Buscando sugestões…' : 'Pedir sugestões'}
             </Button>
           )}
@@ -455,7 +491,7 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
             <p className="m-0 truncate text-sm font-semibold leading-5 text-on-surface">
               {pluralize(paraConfirmar.length, 'pronto', 'prontos')} · {formatCurrencyBRL(totalConfirmar)}
             </p>
-            <p className="m-0 truncate text-xs leading-4 text-on-surface-variant">
+            <p className="m-0 line-clamp-2 text-xs leading-4 text-on-surface-variant">
               {precisaAceite && salvamento.estado !== 'erro' && (
                 <span id={motivoBloqueioId} className="text-warning">
                   Aceite a leitura parcial.

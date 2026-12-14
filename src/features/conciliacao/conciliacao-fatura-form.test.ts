@@ -428,3 +428,16 @@ describe('preenchimento automático da revisão', () => {
     expect(lerRascunho(null)).toBeNull();
   });
 });
+
+describe('campos que faltam', () => {
+  it('lista só os campos realmente vazios', async () => {
+    const { camposFaltando } = await import('./conciliacao-fatura-form');
+    expect(camposFaltando({ descricao: 'CAMPNEUS', recebedorId: 'r', pagadorId: '', formaPagamentoId: '' })).toEqual(['pagador', 'forma de pagamento']);
+    expect(camposFaltando({ descricao: ' ', recebedorId: '', pagadorId: 'p', formaPagamentoId: 'f' })).toEqual(['descrição', 'recebedor']);
+  });
+  it('rascunho salvo sem forma de pagamento recebe a forma do cartão', () => {
+    const salvo = { ...criarRascunho(item, '2026-09-20', ''), formaPagamentoId: '' };
+    expect(criarRascunho({ ...item, rascunho: salvo }, '2026-09-20', 'cartao').formaPagamentoId).toBe('cartao');
+    expect(() => montarCriacao(item, { ...salvo, rateios: [{ contaGerencialId: 'a', valor: 33.33 }] })).toThrow('Complete forma de pagamento.');
+  });
+});

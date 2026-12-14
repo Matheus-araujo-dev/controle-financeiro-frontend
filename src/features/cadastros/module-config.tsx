@@ -282,9 +282,12 @@ async function loadFormaPagamentoOptions() {
     search: ''
   }));
 
+  // ehCartao/baixarAutomaticamente acompanham a opção: a revisão de fatura escolhe a forma do cartão por eles.
   return items.map((item) => ({
     label: item.nome,
-    value: item.id
+    value: item.id,
+    ehCartao: item.ehCartao,
+    baixarAutomaticamente: item.baixarAutomaticamente
   }));
 }
 

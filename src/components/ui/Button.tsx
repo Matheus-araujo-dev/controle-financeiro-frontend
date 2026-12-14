@@ -5,7 +5,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const baseClass =
-  'inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap min-w-0 max-w-full transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 no-underline';
+  // Ícones de fonte (material-symbols) com line-height 1 ficam centrados com o rótulo.
+  'inline-flex items-center justify-center gap-2 rounded-xl [&_.material-symbols-outlined]:leading-none font-semibold whitespace-nowrap min-w-0 max-w-full transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 no-underline';
 
 // O `!` vem de quando o reset de âncora do antd ficava fora de layer; hoje o antd está em
 // `@layer antd` (UX-W-04) e o `!` só garante prioridade sobre `className` de quem usa o Button.

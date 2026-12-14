@@ -3229,6 +3229,10 @@ export interface RevisaoFaturaResumoResponse {
   status?: string | null;
   /** @format date-time */
   criadoEmUtc?: string;
+  /** @format int32 */
+  totalItens?: number;
+  /** @format int32 */
+  itensConciliados?: number;
 }
 
 export interface RevisarItemImportadoWhatsappRequest {

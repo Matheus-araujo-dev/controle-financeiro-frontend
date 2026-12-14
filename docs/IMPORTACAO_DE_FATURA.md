@@ -54,6 +54,13 @@ Cada item mostra um selo discreto com a origem (Memória, Histórico, Cadastro o
 - Os pagadores aparecem como linhas de 44 px com o botão de remover de tamanho de toque.
 - A lista em sheet do `ComboBox` acompanha a área visível (`visualViewport`): com o teclado aberto no Android, busca e resultados ficam logo acima do teclado.
 
+### Celular: barra de ferramentas e rodapé
+
+- Os filtros de situação quebram linha em vez de rolar para fora da tela; abaixo de `sm` mostram rótulos curtos ("Faltam", "Conferir"), com o nome completo e a contagem no nome acessível.
+- "Agrupar", "Preencher em lote" e "Pedir sugestões" são botões secundários do mesmo tamanho, com ícone.
+- Com a revisão aberta, a página define `scroll-padding` em cima e embaixo: o campo focado não fica escondido atrás do cabeçalho nem do rodapé de confirmação. A linha de progresso do rodapé usa até duas linhas.
+- O aviso "Complete …" lista só os campos realmente vazios. A forma de pagamento padrão é a do cartão (a lista de formas traz `ehCartao`), e rascunhos gravados sem forma recebem a do cartão ao reabrir.
+
 ### Situações e filtros
 
 Cada item cai em uma situação, com contador no filtro: **Prontos**, **Faltam dados**, **Conferir vínculo**, **Concluídos** (e **Todos**). A tela abre no que precisa de atenção. Há busca, ordenação por valor e agrupamento por estabelecimento (preferência guardada no navegador).
@@ -93,6 +100,8 @@ O rodapé fixo é compacto (até 72 px, uma linha com "N prontos · total", barr
 ## 3. Valor da fatura nas telas de faturas
 
 Assim que o arquivo é processado, o valor da fatura (`valorTotal`) é o total impresso no documento (`valorDocumento`), mesmo antes da revisão; a soma dos lançamentos vem em `valorConferido`. Na lista (`/faturas`) e no detalhe (`/faturas/:id`, card "Total da fatura (PDF)") aparece abaixo do valor "conferido R$ X de R$ Y" quando os dois diferem (`fatura-conferencia.ts`). Sem documento importado nada muda: o valor é a soma dos lançamentos.
+
+O detalhe da fatura tem o voltar ao lado do título, o status na linha de contexto e as ações ("Revisar importação", "Fechar/Reabrir fatura") com a mesma altura, empilhadas no celular; fechar pede confirmação. Valores usam cor neutra (cores só no status). O card "Lançamentos" mostra "N na importação · M confirmados" da revisão mais recente (`totalItens`/`itensConciliados` em `GET /faturas/{id}/conciliacoes`).
 
 ## 4. Celular e PWA
 

@@ -26502,6 +26502,14 @@
           "criadoEmUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "totalItens": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "itensConciliados": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
