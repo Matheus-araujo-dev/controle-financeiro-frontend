@@ -1582,3 +1582,60 @@ JavaScript inicial (scripts e modulepreloads de `index.html`): de **827,7 kB (26
 ### 7.7 Defeito encontrado durante a rodada
 
 O aviso de alterações não salvas (R2-FE-10) re-renderizava a página no primeiro evento de digitação e, no navegador, o campo controlado perdia a primeira entrada. O e2e de compra planejada pegou o problema; o estado passou para refs.
+
+## 8. Rodada 2 — Importação de fatura
+
+Redesenho do envio e da revisão de fatura de cartão sobre o contrato novo da API (envio assíncrono com consulta de estado, confirmação e rascunho em lote, sugestão por item, pagador padrão do cartão). O fluxo está descrito em `docs/IMPORTACAO_DE_FATURA.md`. Esta seção registra só o lado do frontend; os itens resolvidos inteiramente na API aparecem como "API".
+
+### 8.1 Resultado das verificações locais
+
+| Verificação | Resultado |
+|---|---|
+| `npm run lint` | sem erros |
+| `npm run contracts:check` | tipos em dia com `contracts/openapi.json` |
+| `npm run typecheck` | sem erros |
+| `npm run security:audit` | aprovado |
+| `npm run coverage` | 236 arquivos, 2.233 testes; 88,7% instruções, 83,8% ramos, 86,0% funções, 90,9% linhas |
+| `npm run build`, `pwa:check` | aprovados |
+| `npm run bundle:check` | JS inicial 411,4 kB (limite 480) e 133,5 kB gzip (limite 160); a importação continua em rotas carregadas sob demanda |
+| `npm run test:e2e` com `E2E_PREVIEW=1` | 18 testes aprovados (desktop, celular e build de produção) |
+
+### 8.2 Achados R2-IMP
+
+| Item | Assunto | Status no frontend | Observação |
+|---|---|---|---|
+| R2-IMP-01 | Sugestão automática descartada | implementado | `sugestao` é aplicada nos campos vazios ao abrir a revisão, com selo de origem e confiança; IA abaixo de 50% entra desmarcada. |
+| R2-IMP-02 | OFX anunciado e recusado | implementado | Mesma lista de extensões e limites do servidor em `validarArquivoFatura`. |
+| R2-IMP-03 | Conta gerencial arbitrária | implementado | O fluxo antigo de confirmação direta foi removido; item sem conta gerencial fica em "Faltam dados" e não é enviado. |
+| R2-IMP-04 | Dois fluxos divergentes | implementado | Uma entrada só (`ImportarFaturaDropzone`); modal, página e hook antigos removidos. |
+| R2-IMP-05 | Cartão e fatura não inferidos | implementado | Nenhum campo antes do envio; a tela trata `aguardandoCartao` com os candidatos devolvidos. |
+| R2-IMP-06 | Um pedido por item | implementado | Confirmação por `itens/lote` e rascunho por `rascunhos`, em blocos de 100, com resultado por item. |
+| R2-IMP-07 | Memória só por cartão | API | A tela mostra a origem (memória ou histórico) que a API devolve. |
+| R2-IMP-08 | Pagador sem padrão | implementado | Pagador padrão do cartão preenche o campo vazio; cadastro de cartão ganhou o campo "Pagador padrão das compras". |
+| R2-IMP-09 | Reembolso escondido | implementado | Campos aparecem quando a linha gera reembolso; forma e conta de receita lembradas (da API e da última linha editada). |
+| R2-IMP-10 | Sufixo de parcela na descrição | API | A descrição sugerida vem do servidor; a tela não altera o texto. |
+| R2-IMP-11 | Lote de um campo, sem filtro | implementado | Lote com vários campos, filtros por situação com contadores, busca, ordenação e agrupamento por estabelecimento. |
+| R2-IMP-12 | Teclado e mobile | implementado | J/K, setas, Enter, X e Ctrl+Enter, registrados no diálogo de atalhos; cartões compactos e rodapé fixo no celular; sem controles interativos aninhados. |
+| R2-IMP-13 | Trabalho perdido | implementado | Rascunho automático com espera de 1,5 s, cópia local por revisão, recuperação ao reabrir e retomada automática com uma revisão em andamento. |
+| R2-IMP-14 | Envio sem arrastar, colar ou progresso | implementado | Arrastar, clicar, colar, vários arquivos em fila e etapas reais do processamento. |
+| R2-IMP-15 | Erros genéricos | implementado | Mensagem do servidor em envio, consulta, retomada, rascunho, confirmação e sugestões; nenhum `catch` silencioso em chamadas de API. |
+| R2-IMP-16 | Leitura tudo-ou-nada | implementado | Faixa de leitura parcial com a diferença e aceite explícito antes de confirmar. |
+| R2-IMP-17 | CSV e PDF genérico fracos | API | — |
+| R2-IMP-18 | Duplicata por parcela | implementado | Candidato com parcelamento diferente fica em "Conferir vínculo" e exige aceite (`aceitarParcelaDivergente`). |
+| R2-IMP-19 | Qualidade do casamento | parcial | A tela só pré-escolhe correspondência clara e única e mostra motivo e pontos; a regra de pontuação é da API. |
+| R2-IMP-20 | "Importar PDF" e página órfã | implementado | Botão, modal e rota `/faturas/importar` removidos. |
+| R2-IMP-21 | Sete GETs ao abrir | parcial | Cadastros carregados uma vez e mantidos por 5 minutos; não são refeitos depois do envio. Continuam sendo listas completas. |
+
+Também entregue: `share_target` no manifesto do PWA com tratador no service worker (limitações em `docs/IMPORTACAO_DE_FATURA.md`, seção 3) e atalho "Importar fatura" no app instalado.
+
+### 8.3 Defeitos encontrados durante o trabalho
+
+1. O atalho Ctrl+Enter confirmava mesmo com a leitura parcial sem aceite; passou a respeitar os mesmos bloqueios do botão.
+2. A recuperação da cópia local contava como "alteração não salva" uma linha idêntica à do servidor, por diferença na ordem das chaves; a comparação passou a normalizar a linha.
+3. A linha de rateio (conta gerencial + valor) estourava a largura no celular; a largura mínima fixa foi removida de `RateiosCell`.
+
+### 8.4 Pendências
+
+- Lista de itens é progressiva, não virtualizada: com milhares de linhas o DOM cresce conforme a rolagem.
+- `share_target` não existe no iOS e depende do service worker ativo.
+- Os testes de componente não cobrem todos os campos de "Mais opções" (recorrência, memória) nem os campos de reembolso do preenchimento em lote.
