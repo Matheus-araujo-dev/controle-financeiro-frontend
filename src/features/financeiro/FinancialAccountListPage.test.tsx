@@ -133,7 +133,7 @@ describe('FinancialAccountListPage', () => {
     expect((await screen.findAllByText('Aluguel')).length).toBeGreaterThan(0);
     expect(screen.getByText('Pendente')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Nova conta a pagar/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Detalhes/Editar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Detalhes/Editar' })).not.toBeInTheDocument();
     await waitFor(() =>
       expect(list).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -304,8 +304,8 @@ describe('FinancialAccountListPage', () => {
 
     expect(await screen.findByText('Plano funerário')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Liquidar' })).not.toBeInTheDocument();
-    // UX-W-07: conta liquidada mantém o acesso ao detalhe ao lado do estorno.
-    expect(screen.getByRole('button', { name: 'Ver detalhes' })).toBeInTheDocument();
+    // A linha inteira abre o detalhe: não há mais botão de olho.
+    expect(screen.queryByRole('button', { name: 'Ver detalhes' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Estornar' }));
 
@@ -545,7 +545,7 @@ describe('FinancialAccountListPage', () => {
     void list;
   }, 30000);
 
-  it('renders CANCELADA status: no Liquidar, shows Detalhes/Editar', async () => {
+  it('renders CANCELADA status: no Liquidar, opens via row click', async () => {
     const list = vi.fn().mockResolvedValue({
       items: [{ id: 'c1', descricao: 'Conta cancelada', statusCodigo: 'CANCELADA', dataVencimento: '2026-05-01', valorLiquido: 80 }],
       page: 1, pageSize: 10, totalItems: 1, totalPages: 1,
@@ -556,7 +556,7 @@ describe('FinancialAccountListPage', () => {
 
     expect(await screen.findByText('Conta cancelada')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Liquidar' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Detalhes/Editar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Detalhes/Editar' })).not.toBeInTheDocument();
   }, 15000);
 
   it('renders EM_FATURA and FUTURO statuses without Liquidar button', async () => {
@@ -573,8 +573,7 @@ describe('FinancialAccountListPage', () => {
 
     expect(await screen.findByText('Em fatura item')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Liquidar' })).not.toBeInTheDocument();
-    const editButtons = screen.getAllByRole('button', { name: 'Detalhes/Editar' });
-    expect(editButtons.length).toBe(2);
+    expect(screen.queryByRole('button', { name: 'Detalhes/Editar' })).not.toBeInTheDocument();
   }, 15000);
 
   it('renders PARCIAL item with Liquidar restante and Estornar action buttons', async () => {
