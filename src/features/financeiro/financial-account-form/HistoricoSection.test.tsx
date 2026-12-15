@@ -4,17 +4,33 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { HistoricoSection } from './HistoricoSection';
 
-vi.mock('../../../services/http/financeiro-api', () => ({
-  financeiroApi: {
-    contasPagar: { historico: vi.fn() },
-    contasReceber: { historico: vi.fn() }
-  }
+vi.mock('../../../services/http/auditoria-api', () => ({
+  auditoriaApi: { historico: vi.fn(), listar: vi.fn(), opcoes: vi.fn() }
 }));
 
-import { financeiroApi } from '../../../services/http/financeiro-api';
+import { auditoriaApi } from '../../../services/http/auditoria-api';
 
 function createQC() {
   return new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+}
+
+function entrada(over: Record<string, unknown>) {
+  return {
+    id: 'e',
+    tipoEntidade: 'contas-pagar',
+    tipoEntidadeRotulo: 'Conta a pagar',
+    entidadeId: 'id-123',
+    entidadeDescricao: 'Aluguel',
+    entidadeExcluida: false,
+    acao: 'Edição',
+    realizadoPor: 'Ana',
+    origem: 'Tela',
+    origemRotulo: 'Tela',
+    ocorreuEmUtc: '2026-07-01T10:00:00Z',
+    alteracoes: [],
+    regraRecorrenciaId: null,
+    ...over
+  };
 }
 
 function renderSection(tipoConta: 'contasPagar' | 'contasReceber' = 'contasPagar') {
@@ -27,62 +43,54 @@ function renderSection(tipoConta: 'contasPagar' | 'contasReceber' = 'contasPagar
   );
 }
 
-const mockEntradas = [
-  {
-    id: 'e1',
-    acao: 'Criação',
-    realizadoPor: 'admin@empresa.com',
-    ocorreuEmUtc: '2026-07-01T10:00:00Z',
-    alteracoes: []
-  },
-  {
-    id: 'e2',
-    acao: 'Liquidação',
-    realizadoPor: 'admin@empresa.com',
-    ocorreuEmUtc: '2026-07-10T15:30:00Z',
-    alteracoes: [
-      { campo: 'Vencimento', antes: '01/07/2026', depois: '10/07/2026' }
-    ]
-  }
-];
+describe('HistoricoSection (conta)', () => {
+  beforeEach(() => vi.mocked(auditoriaApi.historico).mockReset());
 
-describe('HistoricoSection', () => {
-  beforeEach(() => {
-    vi.mocked(financeiroApi.contasPagar.historico).mockReset();
-    vi.mocked(financeiroApi.contasReceber.historico).mockReset();
-  });
-
-  it('exibe entradas do historico quando dados carregam', async () => {
-    vi.mocked(financeiroApi.contasPagar.historico).mockResolvedValue(mockEntradas);
-
+  it('usa o histórico genérico com o tipo da conta e mostra ação, autor e origem', async () => {
+    vi.mocked(auditoriaApi.historico).mockResolvedValue([
+      entrada({ id: 'e1', acao: 'Criação', origem: 'Mcp', origemRotulo: 'MCP', realizadoPor: 'Ana via Agente (API key)' }),
+      entrada({ id: 'e2', acao: 'Liquidação', ocorreuEmUtc: '2026-07-10T15:30:00Z', alteracoes: [{ campo: 'Vencimento', antes: '01/07/2026', depois: '10/07/2026' }] })
+    ]);
     renderSection('contasPagar');
 
-    await waitFor(() => {
-      expect(screen.getByText('Criação')).toBeInTheDocument();
-      expect(screen.getByText('Liquidação')).toBeInTheDocument();
-    });
-
-    expect(screen.getAllByText('admin@empresa.com').length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByText('Criação')).toBeInTheDocument();
+    expect(auditoriaApi.historico).toHaveBeenCalledWith('contas-pagar', 'id-123');
+    expect(screen.getByText('Liquidação')).toBeInTheDocument();
+    expect(screen.getByText('MCP')).toBeInTheDocument();
+    expect(screen.getByText('Ana via Agente (API key)')).toBeInTheDocument();
     expect(screen.getByText('2 eventos')).toBeInTheDocument();
-  });
-
-  it('exibe alteracoes de campos dentro de cada entrada', async () => {
-    vi.mocked(financeiroApi.contasPagar.historico).mockResolvedValue(mockEntradas);
-
-    renderSection('contasPagar');
-
-    await waitFor(() => {
-      expect(screen.getByText('Vencimento')).toBeInTheDocument();
-    });
-
-    expect(screen.getByText('10/07/2026')).toBeInTheDocument();
-    // BUG-16: "Campos alterados" mostra também o valor anterior
     expect(screen.getByText('01/07/2026')).toBeInTheDocument();
+    expect(screen.getByText('10/07/2026')).toBeInTheDocument();
   });
 
-  it('link da recorrência leva à rota de detalhe existente /recorrencias/:id', async () => {
-    vi.mocked(financeiroApi.contasPagar.historico).mockResolvedValue([
-      { id: 'e3', acao: 'Edição', realizadoPor: 'Recorrência mensal', ocorreuEmUtc: '2026-07-01T10:00:00Z', regraRecorrenciaId: 'rec-9', alteracoes: [] }
+  it('conta a receber usa o tipo contas-receber', async () => {
+    vi.mocked(auditoriaApi.historico).mockResolvedValue([entrada({ id: 'e1' })]);
+    renderSection('contasReceber');
+    await waitFor(() => expect(auditoriaApi.historico).toHaveBeenCalledWith('contas-receber', 'id-123'));
+    expect(await screen.findByText('1 evento')).toBeInTheDocument();
+  });
+
+  it('não renderiza nada com histórico vazio', async () => {
+    vi.mocked(auditoriaApi.historico).mockResolvedValue([]);
+    const { container } = renderSection();
+    await waitFor(() => {
+      expect(auditoriaApi.historico).toHaveBeenCalled();
+      expect(container.firstChild).toBeNull();
+    });
+  });
+
+  it('resposta inesperada (não lista) não quebra a tela', async () => {
+    vi.mocked(auditoriaApi.historico).mockResolvedValue({} as never);
+    const { container } = renderSection();
+    await waitFor(() => {
+      expect(auditoriaApi.historico).toHaveBeenCalled();
+      expect(container.firstChild).toBeNull();
+    });
+  });
+
+  it('autor de recorrência leva ao detalhe da regra', async () => {
+    vi.mocked(auditoriaApi.historico).mockResolvedValue([
+      entrada({ id: 'e3', acao: 'Criação', realizadoPor: 'Recorrência automática', origem: 'Recorrencia', origemRotulo: 'Recorrência automática', regraRecorrenciaId: 'rec-9' })
     ]);
     render(
       <MemoryRouter initialEntries={['/contas-pagar/id-123']}>
@@ -94,130 +102,21 @@ describe('HistoricoSection', () => {
         </QueryClientProvider>
       </MemoryRouter>
     );
-    await userEvent.click(await screen.findByRole('button', { name: /Recorrência mensal/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Recorrência automática/ }));
     expect(await screen.findByText('Detalhe da recorrência')).toBeInTheDocument();
   });
 
-  it('nao renderiza nada quando historico e vazio', async () => {
-    vi.mocked(financeiroApi.contasPagar.historico).mockResolvedValue([]);
-
-    const { container } = renderSection('contasPagar');
-
-    await waitFor(() => {
-      expect(financeiroApi.contasPagar.historico).toHaveBeenCalledWith('id-123');
-      expect(container.firstChild).toBeNull();
-    });
-  });
-
-  it('chama o endpoint correto para contasReceber', async () => {
-    vi.mocked(financeiroApi.contasReceber.historico).mockResolvedValue(mockEntradas);
-
-    renderSection('contasReceber');
-
-    await waitFor(() => {
-      expect(financeiroApi.contasReceber.historico).toHaveBeenCalledWith('id-123');
-    });
-
-    expect(screen.getByText('Histórico')).toBeInTheDocument();
-  });
-
-  it('exibe evento singular quando ha apenas 1 entrada', async () => {
-    vi.mocked(financeiroApi.contasPagar.historico).mockResolvedValue([mockEntradas[0]]);
-
-    renderSection('contasPagar');
-
-    await waitFor(() => {
-      expect(screen.getByText('1 evento')).toBeInTheDocument();
-    });
-  });
-
-  it('renderiza corretamente acoes Estorno e Exclusao com cores e icones distintos', async () => {
-    const entradas = [
-      {
-        id: 'e3',
-        acao: 'Estorno',
-        realizadoPor: 'user@test.com',
-        ocorreuEmUtc: '2026-07-15T09:00:00Z',
-        alteracoes: []
-      },
-      {
-        id: 'e4',
-        acao: 'Exclusão',
-        realizadoPor: 'admin@test.com',
-        ocorreuEmUtc: '2026-07-20T11:00:00Z',
-        alteracoes: []
-      }
-    ];
-    vi.mocked(financeiroApi.contasPagar.historico).mockResolvedValue(entradas);
-
-    renderSection('contasPagar');
-
-    await waitFor(() => {
-      expect(screen.getByText('Estorno')).toBeInTheDocument();
-      expect(screen.getByText('Exclusão')).toBeInTheDocument();
-    });
-  });
-
-  it('exibe link clicavel para recorrencia quando regraRecorrenciaId presente', async () => {
-    const recorrenciaId = 'rec-id-999';
-    vi.mocked(financeiroApi.contasPagar.historico).mockResolvedValue([
-      {
-        id: 'e7',
-        acao: 'Criação',
-        realizadoPor: 'Recorrência automática',
-        ocorreuEmUtc: '2026-07-01T10:00:00Z',
-        alteracoes: [],
-        regraRecorrenciaId: recorrenciaId
-      }
+  it('ações de exclusão, estorno e inativação são exibidas', async () => {
+    vi.mocked(auditoriaApi.historico).mockResolvedValue([
+      entrada({ id: 'a', acao: 'Estorno' }),
+      entrada({ id: 'b', acao: 'Exclusão', alteracoes: [{ campo: 'Descrição', antes: 'X', depois: null }] }),
+      entrada({ id: 'c', acao: 'Inativação' }),
+      entrada({ id: 'd', acao: 'Reativação' })
     ]);
-
-    renderSection('contasPagar');
-
-    await waitFor(() => {
-      expect(screen.getByText('Recorrência automática')).toBeInTheDocument();
-    });
-
-    const link = screen.getByRole('button', { name: /Recorrência automática/i });
-    expect(link).toBeInTheDocument();
-  });
-
-  it('renderiza acao desconhecida com cor e icone padrao', async () => {
-    const entradas = [
-      {
-        id: 'e5',
-        acao: 'Edição',
-        realizadoPor: 'user@test.com',
-        ocorreuEmUtc: '2026-07-22T08:00:00Z',
-        alteracoes: []
-      }
-    ];
-    vi.mocked(financeiroApi.contasPagar.historico).mockResolvedValue(entradas);
-
-    renderSection('contasPagar');
-
-    await waitFor(() => {
-      expect(screen.getByText('Edição')).toBeInTheDocument();
-    });
-  });
-
-  it('exibe travessao quando depois e null em AlteracaoRow', async () => {
-    const entradas = [
-      {
-        id: 'e6',
-        acao: 'Edição',
-        realizadoPor: 'user@test.com',
-        ocorreuEmUtc: '2026-07-23T08:00:00Z',
-        alteracoes: [{ campo: 'Observação', antes: 'Valor antigo', depois: null }]
-      }
-    ];
-    vi.mocked(financeiroApi.contasPagar.historico).mockResolvedValue(entradas);
-
-    renderSection('contasPagar');
-
-    await waitFor(() => {
-      expect(screen.getByText('Observação')).toBeInTheDocument();
-    });
-
-    expect(screen.getByText('—')).toBeInTheDocument();
+    renderSection();
+    expect(await screen.findByText('Estorno')).toBeInTheDocument();
+    expect(screen.getByText('Exclusão')).toBeInTheDocument();
+    expect(screen.getByText('Inativação')).toBeInTheDocument();
+    expect(screen.getByText('Dados no momento da exclusão')).toBeInTheDocument();
   });
 });

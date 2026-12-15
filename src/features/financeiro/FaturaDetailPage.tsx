@@ -7,6 +7,7 @@ import { loteApi, type LoteResponse } from '../../services/http/lote-api';
 import { avisarComDesfazer } from '../../shared/desfazer';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { HistoricoAuditoria } from '../auditoria/HistoricoAuditoria';
 import { AppDataTable, type AppTableChange } from '../../components/data/AppDataTable';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
@@ -685,6 +686,7 @@ export function FaturaDetailPage() {
           ]}
         />
       </div>
+      {id ? <HistoricoAuditoria tipo="faturas" id={id} /> : null}
       <EscolherCategoriaDialog
         open={escolhendoCategoria}
         quantidade={itensSelecionados.length}

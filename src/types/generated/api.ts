@@ -472,6 +472,16 @@ export interface BootstrapStatusResponse {
   generatedAtUtc?: string;
 }
 
+export interface CampoManual {
+  nome?: string | null;
+  tipo?: string | null;
+  obrigatorio?: boolean;
+  valores?: string[] | null;
+  descricao?: string | null;
+  padrao?: string | null;
+  itens?: CampoManual[] | null;
+}
+
 export interface CancelarContaPagarRequest {
   cancelarPlanejamentoRelacionado?: boolean | null;
   pausarRecorrenciaRelacionada?: boolean | null;
@@ -2023,6 +2033,13 @@ export interface EncerrarRecorrenciaRequest {
   dataFim?: string;
 }
 
+export interface EntradaIndiceManual {
+  ferramenta?: string | null;
+  resumo?: string | null;
+  somenteLeitura?: boolean;
+  aceitaLote?: boolean;
+}
+
 export interface ErroImportacaoFaturaResponse {
   codigo?: string | null;
   mensagem?: string | null;
@@ -2291,6 +2308,12 @@ export interface GoogleLoginRequest {
   nonce?: string | null;
 }
 
+export interface GrupoIndiceManual {
+  chave?: string | null;
+  titulo?: string | null;
+  ferramentas?: EntradaIndiceManual[] | null;
+}
+
 export interface GrupoPagadoresInfo {
   /** @format uuid */
   grupoPagadoresId?: string;
@@ -2418,6 +2441,12 @@ export interface IndicadoresBcbResponse {
   ipcaAcumulado12m?: number | null;
   /** @format date-time */
   atualizadoEm?: string | null;
+}
+
+export interface IndiceManual {
+  instrucoes?: string | null;
+  visaoGeral?: SecaoIndiceManual[] | null;
+  grupos?: GrupoIndiceManual[] | null;
 }
 
 export interface InvestimentoListResponse {
@@ -2689,6 +2718,18 @@ export interface LoteResponse {
   /** @format int32 */
   erros?: number;
   itens?: ItemLoteResponse[] | null;
+}
+
+export interface ManualFerramenta {
+  ferramenta?: string | null;
+  grupo?: string | null;
+  grupoTitulo?: string | null;
+  resumo?: string | null;
+  somenteLeitura?: boolean;
+  aceitaLote?: boolean;
+  secoes?: SecaoManual[] | null;
+  campos?: CampoManual[] | null;
+  receitas?: ReceitaManual[] | null;
 }
 
 export interface MeioPagamentoLiquidacaoRequest {
@@ -3270,6 +3311,12 @@ export interface ReceberImportacaoWhatsappWebhookRequest {
   arquivoBase64?: string | null;
 }
 
+export interface ReceitaManual {
+  titulo?: string | null;
+  ferramenta?: string | null;
+  json?: string | null;
+}
+
 export interface RecorrenciaConfigRequest {
   tipoPeriodicidade?: TipoPeriodicidadeRecorrencia;
   tipoDia?: TipoDiaRecorrencia;
@@ -3491,6 +3538,17 @@ export interface SalvarRascunhosFaturaRequest {
 
 export interface SalvarRascunhosFaturaResponse {
   resultados?: ResultadoRascunhoLoteResponse[] | null;
+}
+
+export interface SecaoIndiceManual {
+  chave?: string | null;
+  titulo?: string | null;
+}
+
+export interface SecaoManual {
+  chave?: string | null;
+  titulo?: string | null;
+  markdown?: string | null;
 }
 
 export interface SeedPlanoInicialResponse {
@@ -3715,4 +3773,55 @@ export interface RecorrenciaAvisoResponse {
 
 export interface DefinirAvisoRecorrenciaRequest {
   avisar?: boolean;
+}
+
+export interface AuditoriaAutorResponse {
+  /** @format uuid */
+  id?: string;
+  nome?: string | null;
+  tipo?: string | null;
+}
+
+export interface AuditoriaEntradaResponse {
+  /** @format uuid */
+  id?: string;
+  tipoEntidade?: string | null;
+  tipoEntidadeRotulo?: string | null;
+  /** @format uuid */
+  entidadeId?: string;
+  entidadeDescricao?: string | null;
+  entidadeExcluida?: boolean;
+  acao?: string | null;
+  realizadoPor?: string | null;
+  origem?: string | null;
+  origemRotulo?: string | null;
+  /** @format date-time */
+  ocorreuEmUtc?: string;
+  alteracoes?: AlteracaoCampoResponse[] | null;
+  /** @format uuid */
+  regraRecorrenciaId?: string | null;
+}
+
+export interface AuditoriaListResponse {
+  items?: AuditoriaEntradaResponse[] | null;
+  /** @format int32 */
+  page?: number;
+  /** @format int32 */
+  pageSize?: number;
+  /** @format int32 */
+  totalItems?: number;
+  /** @format int32 */
+  totalPages?: number;
+}
+
+export interface AuditoriaOpcaoResponse {
+  codigo?: string | null;
+  rotulo?: string | null;
+}
+
+export interface AuditoriaOpcoesResponse {
+  tiposEntidade?: AuditoriaOpcaoResponse[] | null;
+  origens?: AuditoriaOpcaoResponse[] | null;
+  acoes?: AuditoriaOpcaoResponse[] | null;
+  autores?: AuditoriaAutorResponse[] | null;
 }
