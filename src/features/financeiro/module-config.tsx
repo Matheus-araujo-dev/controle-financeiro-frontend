@@ -45,6 +45,8 @@ export type SelectOption = {
   value: string;
   contaGerencialDespesaId?: string | null;
   contaGerencialReceitaId?: string | null;
+  /** Pessoa avulsa: só aparece na busca do combo, marcada como avulsa. */
+  avulsa?: boolean;
 };
 
 export type FormaPagamentoOption = SelectOption & {
@@ -354,6 +356,7 @@ async function loadRecebedorOptions() {
   return response.items.map((item) => ({
     label: item.nome,
     value: item.id,
+    avulsa: item.status === 'Avulsa',
     contaGerencialDespesaId: item.contaGerencialDespesaId,
     contaGerencialReceitaId: item.contaGerencialReceitaId
   }));
@@ -368,7 +371,7 @@ async function loadResponsavelOptions() {
     ehPagador: true
   });
 
-  return response.items.map((item) => ({ label: item.nome, value: item.id }));
+  return response.items.map((item) => ({ label: item.nome, value: item.id, avulsa: item.status === 'Avulsa' }));
 }
 
 async function loadFormaPagamentoOptions() {

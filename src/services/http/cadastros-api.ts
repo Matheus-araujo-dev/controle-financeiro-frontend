@@ -18,10 +18,14 @@ import type {
   FormaPagamentoPayload,
   FormaPagamentoResumo,
   PagedCadastro,
+  MesclagemPessoa,
+  PessoaAvulsa,
   PessoaDetalhe,
   PessoaFilters,
+  PessoaInativaCandidata,
   PessoaPayload,
-  PessoaResumo
+  PessoaResumo,
+  SugestaoPromocaoPessoa
 } from '../../types/cadastros';
 
 async function getPaged<T>(url: string, params: Record<string, unknown>) {
@@ -64,7 +68,19 @@ export const cadastrosApi = {
     ativar: (id: string) => patch<PessoaDetalhe>(`/pessoas/${id}/ativar`),
     inativar: (id: string) => patch<PessoaDetalhe>(`/pessoas/${id}/inativar`),
     // Vai para a lixeira (30 dias). Com vínculo financeiro o backend recusa (400) orientando inativar.
-    excluir: (id: string) => remove(`/pessoas/${id}`)
+    excluir: (id: string) => remove(`/pessoas/${id}`),
+    /** Usa um nome como pessoa: reaproveita a de mesmo nome (sem diferença de maiúsculas/acentos) ou cria uma avulsa. */
+    usarAvulsa: (nome: string, papel: 'recebedor' | 'pagador') =>
+      post<PessoaAvulsa>('/pessoas/avulsas', { nome, comoPagador: papel === 'pagador', comoRecebedor: papel === 'recebedor' }),
+    promover: (id: string) => post<PessoaDetalhe>(`/pessoas/${id}/promover`, null),
+    /** Com `simular`, só conta o que seria movido. */
+    mesclar: (id: string, destinoId: string, simular: boolean) =>
+      apiClient
+        .post<MesclagemPessoa>(`/pessoas/${id}/mesclar`, { destinoId }, { params: simular ? { simular: true } : undefined })
+        .then((r) => r.data),
+    sugestoesPromocao: () => getById<SugestaoPromocaoPessoa[]>('/pessoas/sugestoes-promocao'),
+    dispensarSugestao: (id: string) => post<void>(`/pessoas/${id}/sugestao-promocao/dispensar`, null),
+    candidatasArquivamento: () => getById<PessoaInativaCandidata[]>('/pessoas/candidatas-arquivamento')
   },
   formasPagamento: {
     listar: (params: FormaPagamentoFilters) => getPaged<FormaPagamentoResumo>('/formas-pagamento', params),

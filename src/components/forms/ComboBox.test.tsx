@@ -360,4 +360,37 @@ describe('ComboBox', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
   });
+
+  describe('pessoa avulsa', () => {
+    const PESSOAS = [
+      { label: 'Ana', value: 'ana' },
+      { label: 'Padaria · avulsa', value: 'pad', displayText: 'Padaria', searchOnly: true }
+    ];
+
+    it('esconde opção searchOnly sem busca e mostra ao digitar', async () => {
+      const user = userEvent.setup();
+      render(<ComboBox options={PESSOAS} onChange={vi.fn()} />);
+      const input = screen.getByRole('combobox');
+      await user.click(input);
+      expect(screen.queryByRole('option', { name: 'Padaria · avulsa' })).not.toBeInTheDocument();
+      await user.type(input, 'pad');
+      expect(screen.getByRole('option', { name: 'Padaria · avulsa' })).toBeInTheDocument();
+    });
+
+    it('oferece usar o texto digitado como avulsa quando não há nome igual', async () => {
+      const user = userEvent.setup();
+      const onCreate = vi.fn();
+      render(
+        <ComboBox
+          options={PESSOAS}
+          onChange={vi.fn()}
+          onCreateFromSearch={onCreate}
+          createFromSearchLabel={(t) => `Usar "${t}" como pessoa avulsa`}
+        />
+      );
+      await user.type(screen.getByRole('combobox'), 'Mercadinho');
+      await user.click(screen.getByText('Usar "Mercadinho" como pessoa avulsa'));
+      expect(onCreate).toHaveBeenCalledWith('Mercadinho');
+    });
+  });
 });
