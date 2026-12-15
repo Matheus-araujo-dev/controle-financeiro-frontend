@@ -4,13 +4,15 @@ import type { ApiContract } from './api-contract';
 import type { ListQueryBase, PagedResult } from './api';
 
 export type PessoaTipo = Api.PessoaTipo;
+/** Cadastrada (permanente), Avulsa (nome usado num lançamento; fora das opções, aparece na busca) ou Arquivada. */
+export type PessoaStatus = Api.PessoaStatus;
 export type PessoaChavePixTipo = Api.PessoaChavePixTipo;
 export type FormaPagamentoTipo = Api.FormaPagamentoTipo;
 export type ContaGerencialTipo = Api.ContaGerencialTipo;
 
 export type { ListQueryBase };
 
-export type PessoaResumo = Omit<ApiContract<Api.PessoaResumoResponse, 'cpfCnpj' | 'email' | 'telefone' | 'contaGerencialDespesaId' | 'contaGerencialReceitaId'>, 'tipoPessoa'> & {
+export type PessoaResumo = Omit<ApiContract<Api.PessoaResumoResponse, 'cpfCnpj' | 'email' | 'telefone' | 'contaGerencialDespesaId' | 'contaGerencialReceitaId', 'status'>, 'tipoPessoa'> & {
   tipoPessoa: PessoaTipo;
 };
 
@@ -32,6 +34,9 @@ export type PessoaFilters = ListQueryBase & {
   tipoPessoa?: PessoaTipo;
   tiposPessoa?: PessoaTipo[];
   ativo?: boolean;
+  status?: PessoaStatus[];
+  /** false esconde as avulsas (lista do cadastro); omitido traz todas (combos marcam e escondem sem busca). */
+  incluirAvulsas?: boolean;
   ehPagador?: boolean;
   ehRecebedor?: boolean;
   documento?: string;
@@ -39,7 +44,12 @@ export type PessoaFilters = ListQueryBase & {
   telefone?: string;
 };
 
-export type PessoaListSummary = ApiContract<Api.PessoaListSummaryResponse>;
+export type PessoaListSummary = ApiContract<Api.PessoaListSummaryResponse, never, 'avulsas'>;
+
+export type PessoaAvulsa = ApiContract<Api.PessoaAvulsaResponse>;
+export type MesclagemPessoa = ApiContract<Api.MesclagemPessoaResponse>;
+export type SugestaoPromocaoPessoa = ApiContract<Api.SugestaoPromocaoPessoaResponse>;
+export type PessoaInativaCandidata = ApiContract<Api.PessoaInativaCandidataResponse, 'ultimaContaEm'>;
 
 export type FormaPagamentoResumo = Omit<ApiContract<Api.FormaPagamentoResumoResponse>, 'tipo'> & {
   tipo: FormaPagamentoTipo;

@@ -16,6 +16,7 @@ import { getApiErrorMessage, isFaturaIndisponivelError } from '../../services/ht
 import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL, redistributeCurrency, roundCurrency, splitCurrencyEvenly, sumCurrency, toCentavos } from '../../shared/currency';
 import { FormField, formFieldClass, formLabelClass } from '../forms/FormPrimitives';
+import { toPessoaComboOption } from '../../features/cadastros/pessoas-avulsas/pessoa-combo';
 import { QuickAddPessoaModal } from '../../features/cadastros/quick-add/QuickAddPessoaModal';
 import { QuickAddFormaPagamentoModal } from '../../features/cadastros/quick-add/QuickAddFormaPagamentoModal';
 import { QuickAddContaGerencialModal } from '../../features/cadastros/quick-add/QuickAddContaGerencialModal';
@@ -51,7 +52,7 @@ function QLValorInput({ value, onChange }: { value: number; onChange: (v: number
   );
 }
 
-type Option = { label: string; value: string };
+type Option = ComboBoxOption;
 type ContaGerencialOption = ComboBoxOption & { responsavelPadraoId?: string | null };
 type QuickLaunchTipo = 'pagar' | 'receber' | 'transferencia';
 type QuickAddTarget = 'pessoaId' | 'membroId' | null;
@@ -299,8 +300,20 @@ export function QuickLaunchModal({
   });
 
   const pessoasItems = pessoasResult.data?.items;
+
+  async function usarAvulsa(texto: string) {
+    try {
+      const avulsa = await cadastrosApi.pessoas.usarAvulsa(texto, 'recebedor');
+      setExtraPessoas((atual) => [...atual.filter((p) => p.value !== avulsa.id), { value: avulsa.id, label: avulsa.nome }]);
+      setPessoaId(avulsa.id);
+      if (avulsa.criada) notify('info', `"${avulsa.nome}" registrado como pessoa avulsa.`);
+    } catch (erro) {
+      notify('error', 'Não foi possível usar a pessoa avulsa.', getApiErrorMessage(erro));
+    }
+  }
   const withExtras = (items: Option[]) => [...extraPessoas, ...items.filter((p) => !extraPessoas.some((e) => e.value === p.value))];
-  const toOption = (p: { nome: string; id: string }): Option => ({ label: p.nome, value: p.id });
+  const toOption = (p: { nome: string; id: string; status?: string }): Option =>
+    toPessoaComboOption({ label: p.nome, value: p.id, avulsa: p.status === 'Avulsa' });
 
   const pessoas = useMemo<Option[]>(
     () => withExtras((pessoasItems ?? []).map(toOption)),
@@ -403,7 +416,7 @@ export function QuickLaunchModal({
     const map = new Map<string, string>();
     for (const arr of [extraPessoas, pessoas, recebedores, membros, pagadores]) {
       for (const p of arr) {
-        if (!map.has(p.value)) map.set(p.value, p.label);
+        if (!map.has(p.value)) map.set(p.value, p.displayText ?? String(p.label));
       }
     }
     return map;
@@ -1036,6 +1049,8 @@ export function QuickLaunchModal({
                             placeholder="Selecionar pessoa..."
                             onAddNew={() => setQuickAddPessoaTarget('pessoaId')}
                             addNewLabel="Nova pessoa"
+                            onCreateFromSearch={tipo === 'pagar' ? (texto) => void usarAvulsa(texto) : undefined}
+                            createFromSearchLabel={(texto) => `Usar "${texto}" como pessoa avulsa`}
                           />
                         </div>
 
