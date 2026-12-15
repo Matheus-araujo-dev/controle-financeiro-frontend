@@ -6,7 +6,8 @@ vi.mock('./api-client', () => ({
     get: vi.fn(),
     post: vi.fn(),
     put: vi.fn(),
-    patch: vi.fn()
+    patch: vi.fn(),
+    delete: vi.fn()
   }
 }));
 
@@ -20,6 +21,7 @@ describe('cadastrosApi', () => {
     vi.mocked(apiClient.post).mockResolvedValue({ data: { id: '1' } } as never);
     vi.mocked(apiClient.put).mockResolvedValue({ data: { id: '1' } } as never);
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { id: '1' } } as never);
+    vi.mocked(apiClient.delete).mockResolvedValue({ data: undefined } as never);
 
     await cadastrosApi.pessoas.listar({ page: 1, pageSize: 10, search: '' });
     await cadastrosApi.pessoas.obterPorId('1');
@@ -51,6 +53,7 @@ describe('cadastrosApi', () => {
     });
     await cadastrosApi.pessoas.ativar('1');
     await cadastrosApi.pessoas.inativar('1');
+    await cadastrosApi.pessoas.excluir('1');
 
     expect(apiClient.get).toHaveBeenCalledWith('/pessoas', { params: { page: 1, pageSize: 10, search: '' } });
     expect(apiClient.get).toHaveBeenCalledWith('/pessoas/1');
@@ -58,6 +61,7 @@ describe('cadastrosApi', () => {
     expect(apiClient.put).toHaveBeenCalledWith('/pessoas/1', expect.any(Object));
     expect(apiClient.patch).toHaveBeenCalledWith('/pessoas/1/ativar');
     expect(apiClient.patch).toHaveBeenCalledWith('/pessoas/1/inativar');
+    expect(apiClient.delete).toHaveBeenCalledWith('/pessoas/1');
   });
 
   it('calls the expected endpoints for the support registries', async () => {

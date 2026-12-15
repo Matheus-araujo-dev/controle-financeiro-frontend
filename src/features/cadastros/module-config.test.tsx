@@ -16,7 +16,8 @@ vi.mock('../../services/http/cadastros-api', () => ({
       criar: vi.fn(),
       atualizar: vi.fn(),
       ativar: vi.fn(),
-      inativar: vi.fn()
+      inativar: vi.fn(),
+      excluir: vi.fn()
     },
     formasPagamento: {
       listar: vi.fn(),
@@ -65,6 +66,7 @@ describe('cadastros module config', () => {
     vi.clearAllMocks();
     vi.mocked(cadastrosApi.pessoas.ativar).mockResolvedValue({} as never);
     vi.mocked(cadastrosApi.pessoas.inativar).mockResolvedValue({} as never);
+    vi.mocked(cadastrosApi.pessoas.excluir).mockResolvedValue(undefined as never);
     vi.mocked(cadastrosApi.formasPagamento.ativar).mockResolvedValue({} as never);
     vi.mocked(cadastrosApi.formasPagamento.inativar).mockResolvedValue({} as never);
     vi.mocked(cadastrosApi.contasBancarias.ativar).mockResolvedValue({} as never);
@@ -126,7 +128,7 @@ describe('cadastros module config', () => {
       'Ativo'
     ]);
 
-    const [editAction, resumoAction, toggleAction] = pessoasModuleConfig.rowActions ?? [];
+    const [editAction, resumoAction, toggleAction, excluirAction] = pessoasModuleConfig.rowActions ?? [];
     expect(editAction.href?.({ id: 'p1' } as never)).toBe('/pessoas/p1');
     expect(resumoAction.label).toBe('Resumo financeiro');
     expect(resumoAction.href?.({ id: 'p1' } as never)).toBe('/pessoas/p1/resumo-financeiro');
@@ -138,6 +140,11 @@ describe('cadastros module config', () => {
     await toggleAction.onClick?.({ id: 'p1', ativo: false } as never);
     expect(cadastrosApi.pessoas.inativar).toHaveBeenCalledWith('p1');
     expect(cadastrosApi.pessoas.ativar).toHaveBeenCalledWith('p1');
+    expect(excluirAction.label).toBe('Excluir');
+    expect(excluirAction.danger).toBe(true);
+    expect(excluirAction.confirm?.({ id: 'p1', nome: 'Pet love' } as never)?.body).toContain('nenhum vínculo');
+    await excluirAction.onClick?.({ id: 'p1' } as never);
+    expect(cadastrosApi.pessoas.excluir).toHaveBeenCalledWith('p1');
   });
 
   it('renders cadastro table columns with fallback formatting', () => {
