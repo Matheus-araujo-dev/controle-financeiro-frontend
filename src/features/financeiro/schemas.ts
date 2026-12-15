@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { calculateValorLiquido } from './module-config';
 import { sumCurrency, toCentavos } from '../../shared/currency';
+import { MENSAGEM_MODO_DIVISAO_OBRIGATORIO, modoDivisaoPendente } from '../../shared/modo-divisao';
 
 const rateioSchema = z.object({
   contaGerencialId: z.string().min(1, 'Conta gerencial obrigatória'),
@@ -41,7 +42,8 @@ export const financialAccountFormSchema = z
     recorrenciaPermiteEdicaoOcorrenciaIndividual: z.boolean(),
     recorrenciaObservacao: z.string(),
     responsaveisAdicionaisIds: z.array(z.string()),
-    responsaveisValores: z.array(z.number())
+    responsaveisValores: z.array(z.number()),
+    modoDivisao: z.enum(['', 'ContaPorPessoa', 'ContaUnica']).optional()
   })
   .superRefine((values, context) => {
     const valorLiquido = calculateValorLiquido(values);
@@ -66,6 +68,15 @@ export const financialAccountFormSchema = z
         code: z.ZodIssueCode.custom,
         path: ['responsaveisValores'],
         message: 'A divisão entre os membros deve somar exatamente o valor líquido.'
+      });
+    }
+
+    // Com 2+ responsáveis não há padrão: o usuário escolhe uma conta por pessoa ou conta única.
+    if (modoDivisaoPendente(membrosSelecionados, values.modoDivisao)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['modoDivisao'],
+        message: MENSAGEM_MODO_DIVISAO_OBRIGATORIO
       });
     }
 

@@ -34,6 +34,15 @@ export type CancelarReembolsoResponse = ApiContract<Api.CancelarReembolsoRespons
 export type CriarReembolsoResponse = Omit<ApiContract<Api.CriarReembolsoContaPagarResponse>, 'contasReceber'> & {
   contasReceber: ReembolsoContaResumo[];
 };
+/** Com 2+ responsáveis: uma conta por pessoa ou uma conta única com cota por participante. */
+export type ModoDivisaoConta = Api.ModoDivisaoConta;
+
+/** Cota de um participante de conta única (resposta de detalhe/listagem). */
+export type ParticipanteConta = Omit<ApiContract<Api.ParticipanteContaResponse, 'nome'>, never>;
+
+/** Cota de um participante enviada na atualização de conta única. */
+export type ParticipanteContaPayload = ApiContract<Api.ParticipanteContaRequest>;
+
 export type StatusContaCodigo = 'PENDENTE' | 'LIQUIDADA' | 'VENCIDA' | 'CANCELADA' | 'PARCIAL' | 'EM_FATURA' | 'FUTURO';
 export type StatusFaturaCodigo = 'ABERTA' | 'PAGA' | 'FECHADA';
 export type TipoMovimentacao = Api.TipoMovimentacaoResponse;
@@ -78,12 +87,13 @@ export type RecorrenciaPayload = Omit<ApiContract<Api.RecorrenciaConfigRequest, 
   tipoDia: TipoDiaRecorrencia;
 };
 
-export type ContaPagarResumo = Omit<ApiContract<Api.ContaPagarResumoResponse, 'numeroDocumento' | 'pagadorNome' | 'dataLiquidacao' | 'valorPago' | 'grupoParcelamentoId' | 'cartaoId' | 'faturaCartaoId' | 'planoId'>, 'statusCodigo' | 'contaVinculadaId'> & {
+export type ContaPagarResumo = Omit<ApiContract<Api.ContaPagarResumoResponse, 'numeroDocumento' | 'pagadorNome' | 'dataLiquidacao' | 'valorPago' | 'grupoParcelamentoId' | 'cartaoId' | 'faturaCartaoId' | 'planoId'>, 'statusCodigo' | 'contaVinculadaId' | 'participantes'> & {
   statusCodigo: StatusContaCodigo;
   contaVinculadaId?: string | null;
+  participantes?: ParticipanteConta[] | null;
 };
 
-export type ContaPagarDetalhe = Omit<ApiContract<Api.ContaPagarDetalheResponse, 'numeroDocumento' | 'pagadorId' | 'pagadorNome' | 'dataLiquidacao' | 'dataCompra' | 'cartaoId' | 'cartaoNome' | 'contaBancariaId' | 'contaBancariaNome' | 'valorPago' | 'grupoParcelamentoId' | 'origemCompraPlanejadaId' | 'observacao' | 'competenciaFaturaCartao' | 'dataFechamentoFaturaCartao' | 'dataVencimentoFaturaCartao' | 'grupoReembolsoId' | 'grupoPagadoresId', 'grupoReembolsoId' | 'grupoPagadoresId'>, 'statusCodigo' | 'origem' | 'recorrencia' | 'statusFaturaCartao' | 'rateios' | 'contaVinculada' | 'grupoReembolso' | 'grupoPagadores'> & {
+export type ContaPagarDetalhe = Omit<ApiContract<Api.ContaPagarDetalheResponse, 'numeroDocumento' | 'pagadorId' | 'pagadorNome' | 'dataLiquidacao' | 'dataCompra' | 'cartaoId' | 'cartaoNome' | 'contaBancariaId' | 'contaBancariaNome' | 'valorPago' | 'grupoParcelamentoId' | 'origemCompraPlanejadaId' | 'observacao' | 'competenciaFaturaCartao' | 'dataFechamentoFaturaCartao' | 'dataVencimentoFaturaCartao' | 'grupoReembolsoId' | 'grupoPagadoresId', 'grupoReembolsoId' | 'grupoPagadoresId'>, 'statusCodigo' | 'origem' | 'recorrencia' | 'statusFaturaCartao' | 'rateios' | 'contaVinculada' | 'grupoReembolso' | 'grupoPagadores' | 'participantes'> & {
   statusCodigo: StatusContaCodigo;
   origem: LancamentoOrigem;
   recorrencia: RecorrenciaDetalhe | null;
@@ -92,12 +102,19 @@ export type ContaPagarDetalhe = Omit<ApiContract<Api.ContaPagarDetalheResponse, 
   contaVinculada: ContaVinculadaResumo | null;
   grupoReembolso?: GrupoReembolsoInfo | null;
   grupoPagadores?: GrupoPagadoresInfo | null;
+  /** Conta única: cotas de cada participante (vazio quando não é conta única). */
+  participantes?: ParticipanteConta[] | null;
 };
 
 export type ContaPagarPayload = Omit<ApiContract<Pick<Api.CriarContaPagarRequest, 'origemCompraPlanejadaId' | 'numeroDocumento' | 'dataEmissao' | 'pagadorId' | 'recebedorId' | 'dataVencimento' | 'formaPagamentoId' | 'cartaoId' | 'contaBancariaId' | 'dataLiquidacao' | 'dataCompra' | 'valorOriginal' | 'valorDesconto' | 'valorJuros' | 'valorMulta' | 'quantidadeParcelas' | 'descricao' | 'observacao' | 'rateios' | 'recorrencia' | 'forcarProximaFatura' | 'contaVinculadaOrigemId' | 'pagadoresAdicionaisIds'>, 'origemCompraPlanejadaId' | 'numeroDocumento' | 'cartaoId' | 'contaBancariaId' | 'dataLiquidacao' | 'dataCompra' | 'observacao' | 'contaVinculadaOrigemId', 'forcarProximaFatura' | 'contaVinculadaOrigemId'>, 'rateios' | 'recorrencia' | 'pagadoresAdicionaisIds'> & {
   rateios: RateioPayload[];
   recorrencia: RecorrenciaPayload | null;
   pagadoresAdicionaisIds?: string[];
+  valoresPorPagador?: number[];
+  /** Enviado sempre que há 2+ responsáveis. */
+  modoDivisao?: ModoDivisaoConta;
+  /** Só na atualização: substitui as cotas de uma conta única (lista vazia remove a divisão). */
+  participantes?: ParticipanteContaPayload[];
   /** Só na atualização (`AtualizarContaPagarRequest`): aplica a edição também à conta vinculada, na mesma transação (ARQ-02). */
   propagarParaVinculada?: boolean;
 };
@@ -121,12 +138,13 @@ export type ContaPagarFilters = ListQueryBase & {
   ehRecorrente?: boolean;
 };
 
-export type ContaReceberResumo = Omit<ApiContract<Api.ContaReceberResumoResponse, 'numeroDocumento' | 'pagadorNome' | 'dataLiquidacao' | 'valorPago' | 'grupoParcelamentoId'>, 'statusCodigo' | 'contaVinculadaId'> & {
+export type ContaReceberResumo = Omit<ApiContract<Api.ContaReceberResumoResponse, 'numeroDocumento' | 'pagadorNome' | 'dataLiquidacao' | 'valorPago' | 'grupoParcelamentoId'>, 'statusCodigo' | 'contaVinculadaId' | 'participantes'> & {
   statusCodigo: StatusContaCodigo;
   contaVinculadaId?: string | null;
+  participantes?: ParticipanteConta[] | null;
 };
 
-export type ContaReceberDetalhe = Omit<ApiContract<Api.ContaReceberDetalheResponse, 'numeroDocumento' | 'pagadorId' | 'pagadorNome' | 'dataLiquidacao' | 'cartaoId' | 'cartaoNome' | 'contaBancariaId' | 'contaBancariaNome' | 'valorPago' | 'grupoParcelamentoId' | 'observacao' | 'grupoReembolsoId' | 'grupoRecebedoresId', 'grupoReembolsoId' | 'grupoRecebedoresId'>, 'statusCodigo' | 'origem' | 'recorrencia' | 'rateios' | 'contaVinculada' | 'grupoReembolso' | 'grupoRecebedores'> & {
+export type ContaReceberDetalhe = Omit<ApiContract<Api.ContaReceberDetalheResponse, 'numeroDocumento' | 'pagadorId' | 'pagadorNome' | 'dataLiquidacao' | 'cartaoId' | 'cartaoNome' | 'contaBancariaId' | 'contaBancariaNome' | 'valorPago' | 'grupoParcelamentoId' | 'observacao' | 'grupoReembolsoId' | 'grupoRecebedoresId', 'grupoReembolsoId' | 'grupoRecebedoresId'>, 'statusCodigo' | 'origem' | 'recorrencia' | 'rateios' | 'contaVinculada' | 'grupoReembolso' | 'grupoRecebedores' | 'participantes'> & {
   statusCodigo: StatusContaCodigo;
   origem: LancamentoOrigem;
   recorrencia: RecorrenciaDetalhe | null;
@@ -134,6 +152,8 @@ export type ContaReceberDetalhe = Omit<ApiContract<Api.ContaReceberDetalheRespon
   contaVinculada: ContaVinculadaResumo | null;
   grupoReembolso?: GrupoReembolsoInfo | null;
   grupoRecebedores?: GrupoPagadoresInfo | null;
+  /** Conta única: cotas de cada participante (vazio quando não é conta única). */
+  participantes?: ParticipanteConta[] | null;
 };
 
 export type ContaReceberPayload = Omit<ApiContract<Pick<Api.CriarContaReceberRequest, 'numeroDocumento' | 'dataEmissao' | 'pagadorId' | 'dataVencimento' | 'formaPagamentoId' | 'cartaoId' | 'contaBancariaId' | 'dataLiquidacao' | 'valorOriginal' | 'valorDesconto' | 'valorJuros' | 'valorMulta' | 'quantidadeParcelas' | 'descricao' | 'observacao' | 'rateios' | 'recorrencia' | 'contaVinculadaOrigemId' | 'pagadoresAdicionaisIds'>, 'numeroDocumento' | 'cartaoId' | 'contaBancariaId' | 'dataLiquidacao' | 'observacao' | 'contaVinculadaOrigemId', 'contaVinculadaOrigemId'>, 'rateios' | 'recorrencia' | 'pagadoresAdicionaisIds'> & {
@@ -142,6 +162,11 @@ export type ContaReceberPayload = Omit<ApiContract<Pick<Api.CriarContaReceberReq
   rateios: RateioPayload[];
   recorrencia: RecorrenciaPayload | null;
   pagadoresAdicionaisIds?: string[];
+  valoresPorPagador?: number[];
+  /** Enviado sempre que há 2+ responsáveis. */
+  modoDivisao?: ModoDivisaoConta;
+  /** Só na atualização: substitui as cotas de uma conta única (lista vazia remove a divisão). */
+  participantes?: ParticipanteContaPayload[];
   /** Só na atualização (`AtualizarContaReceberRequest`): aplica a edição também à conta vinculada (ARQ-02). */
   propagarParaVinculada?: boolean;
 };

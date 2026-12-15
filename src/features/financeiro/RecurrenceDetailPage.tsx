@@ -11,7 +11,8 @@ import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import { notify } from '../../store/notification-store';
-import type { RecorrenciaListItem } from '../../types/financeiro';
+import type { ParticipanteConta, RecorrenciaListItem } from '../../types/financeiro';
+import { ParticipantesContaUnicaCard } from './ParticipantesContaUnica';
 
 function TipoBadge({ tipo }: { tipo: RecorrenciaListItem['contaOrigemTipo'] }) {
   const isDespesa = tipo === 'ContaPagar';
@@ -40,6 +41,21 @@ export function RecurrenceDetailPage() {
     enabled: !!id,
     staleTime: 30_000
   });
+
+  // Conta única: as ocorrências futuras copiam as cotas da conta de origem (conta-modelo).
+  const contaOrigemTipo = recorrencia?.contaOrigemTipo;
+  const contaOrigemId = recorrencia?.contaOrigemId;
+  const { data: contaOrigem } = useQuery({
+    queryKey: ['recorrencias', 'conta-origem', contaOrigemTipo, contaOrigemId],
+    queryFn: (): Promise<{ pagadorId?: string | null; participantes?: ParticipanteConta[] | null }> =>
+      contaOrigemTipo === 'ContaPagar'
+        ? financeiroApi.contasPagar.obterPorId(contaOrigemId!)
+        : financeiroApi.contasReceber.obterPorId(contaOrigemId!),
+    enabled: !!contaOrigemId,
+    staleTime: 30_000,
+    retry: false
+  });
+  const participantes = contaOrigem?.participantes ?? [];
 
   async function handlePausar() {
     if (!id || !recorrencia) return;
@@ -206,6 +222,22 @@ export function RecurrenceDetailPage() {
             <h3 className="font-headline font-bold text-on-surface uppercase tracking-tight">Observação</h3>
           </div>
           <p className="text-sm text-on-surface-variant leading-relaxed">{recorrencia.observacao}</p>
+        </div>
+      )}
+
+      {/* Conta única: participantes e cotas, editáveis no lançamento de origem (valem para as futuras) */}
+      {participantes.length >= 2 && (
+        <div className="space-y-2">
+          <ParticipantesContaUnicaCard participantes={participantes} principalId={contaOrigem?.pagadorId} />
+          <Button
+            variant="secondary"
+            onClick={() => navigate(`/${isDespesa ? 'contas-pagar' : 'contas-receber'}/${recorrencia.contaOrigemId}`)}
+          >
+            Editar cotas no lançamento de origem
+          </Button>
+          <p className="text-[11px] text-on-surface-variant">
+            Ao salvar, escolha “Esta e as futuras” para que as próximas ocorrências usem as novas cotas.
+          </p>
         </div>
       )}
 

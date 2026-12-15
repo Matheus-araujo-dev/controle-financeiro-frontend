@@ -99,10 +99,18 @@ describe('validações da revisão financeira', () => {
     expect(() => montarReembolso(row)).toThrow('Complete');
   });
   it('inclui pagadoresAdicionaisIds e valoresPorPagador quando preenchidos', () => {
-    const d = { ...draft(), pagadoresAdicionaisIds: ['x', 'y'], pagadoresValores: [10, 23.33] };
+    const d = { ...draft(), pagadoresAdicionaisIds: ['x', 'y'], pagadoresValores: [10, 23.33], modoDivisao: 'ContaUnica' as const };
     const result = montarCriacao(item, d);
     expect(result.pagadoresAdicionaisIds).toEqual(['x', 'y']);
     expect(result.valoresPorPagador).toEqual([10, 23.33]);
+    expect(result.modoDivisao).toBe('ContaUnica');
+  });
+  it('com 2+ pagadores exige escolher conta por pessoa ou conta única', () => {
+    const d = { ...draft(), pagadoresAdicionaisIds: ['x'] };
+    expect(() => montarCriacao(item, d)).toThrow(/1 conta para cada pessoa ou 1 conta com todos/);
+    expect(montarCriacao(item, { ...d, modoDivisao: 'ContaPorPessoa' }).modoDivisao).toBe('ContaPorPessoa');
+    // Uma pessoa só: sem escolha e sem modoDivisao no payload.
+    expect(montarCriacao(item, { ...draft(), modoDivisao: 'ContaUnica' }).modoDivisao).toBeUndefined();
   });
   it('omite pagadoresAdicionaisIds e valoresPorPagador quando vazios', () => {
     const result = montarCriacao(item, draft());

@@ -1,3 +1,5 @@
+import { ModoDivisaoChoice } from '../forms/ModoDivisaoChoice';
+import { buildDivisaoPayload, definirPrincipal, modoDivisaoPendente, precisaEscolherModoDivisao, type ModoDivisaoEscolha } from '../../shared/modo-divisao';
 import { createPortal } from 'react-dom';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -197,6 +199,8 @@ export function QuickLaunchModal({
   const [membroId, setMembroId] = useState(() => initialValues?.membroId ?? '');
   const [pagadoresAdicionaisIds, setPagadoresAdicionaisIds] = useState<string[]>(() => initialValues?.pagadoresAdicionaisIds ?? []);
   const [membrosValores, setMembrosValores] = useState<number[]>([]);
+  // Com 2+ pagadores: uma conta por pessoa ou conta única. Sem padrão — o usuário precisa escolher.
+  const [modoDivisao, setModoDivisao] = useState<ModoDivisaoEscolha>('');
   // Pagadores com valor já digitado: ficam travados na redistribuição (R2-FE-45).
   const [membrosTravados, setMembrosTravados] = useState<string[]>([]);
   const [addingMembroId, setAddingMembroId] = useState('');
@@ -571,6 +575,7 @@ export function QuickLaunchModal({
     if (exigeCartao && !cartaoId) faltando.push('Cartão de crédito');
     if (jaLiquidada && !contaBancariaLiquidacaoId) faltando.push('Conta para liquidação');
     if (!divisaoFecha) faltando.push('divisão entre pagadores igual ao valor');
+    if (modoDivisaoPendente(pagadoresSelecionadosIds.length, modoDivisao)) faltando.push('1 conta para cada pessoa ou 1 conta com todos');
   }
   // Sem conexão o envio falharia depois de tudo digitado: bloqueia e explica (S12).
   const online = useOnlineStatus();
@@ -679,8 +684,8 @@ export function QuickLaunchModal({
 
     function buildLaunchFn(forcarProximaFatura: boolean): () => Promise<string> {
       const allRespIds = [membroId, ...pagadoresAdicionaisIds].filter(Boolean);
-      const temMultiplos = allRespIds.length >= 2;
-      const valoresOk = membrosValores.length === allRespIds.length;
+      // Conta única: o principal é o primeiro (membroId → pagadorId).
+      const divisao = buildDivisaoPayload(allRespIds, membrosValores, modoDivisao);
 
       if (tipo === 'pagar') {
         return async () => {
@@ -692,8 +697,7 @@ export function QuickLaunchModal({
             dataCompra: exigeCartao ? dataVencimento : null,
             forcarProximaFatura,
             contaVinculadaOrigemId,
-            ...(temMultiplos && { pagadoresAdicionaisIds: allRespIds }),
-            ...(temMultiplos && valoresOk && { valoresPorPagador: membrosValores })
+            ...divisao
           });
           notify('success', 'Lançamento criado', base.descricao);
           return result.id;
@@ -705,8 +709,7 @@ export function QuickLaunchModal({
           recebedorId: pessoaId,
           pagadorId: membroId,
           contaVinculadaOrigemId,
-          ...(temMultiplos && { pagadoresAdicionaisIds: allRespIds }),
-          ...(temMultiplos && valoresOk && { valoresPorPagador: membrosValores })
+          ...divisao
         });
         notify('success', 'Lançamento criado', base.descricao);
         return result.id;
@@ -797,6 +800,7 @@ export function QuickLaunchModal({
     setPagadoresAdicionaisIds([]);
     setAddingMembroId('');
     setMembrosValores([]);
+    setModoDivisao('');
     setContaGerencialId('');
     setCartaoId('');
     setContaOrigemId('');
@@ -1010,6 +1014,14 @@ export function QuickLaunchModal({
                     setMembrosValores([]);
                   }
 
+                  function definirPrincipalQL(principalId: string) {
+                    const resultado = definirPrincipal(allRespIds, membrosValores.length === count ? membrosValores : [], principalId);
+                    const [principal, ...demais] = resultado.ids;
+                    setMembroId(principal ?? '');
+                    setPagadoresAdicionaisIds(demais);
+                    if (resultado.valores.length === count) setMembrosValores(resultado.valores);
+                  }
+
                   return (
                     <>
                       {/* UX-W-01: Recebedor | Categoria lado a lado e Pagador em linha própria (3 colunas truncavam). */}
@@ -1072,12 +1084,26 @@ export function QuickLaunchModal({
                           <span className={formLabelClass}>
                             {`Pagador${count > 1 ? 'es' : ''} selecionado${count > 1 ? 's' : ''}`}
                           </span>
-                          <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+                          {precisaEscolherModoDivisao(count) && (
+                            <ModoDivisaoChoice
+                              idPrefix="ql-modo-divisao"
+                              modo={modoDivisao}
+                              onModoChange={setModoDivisao}
+                              pessoas={allRespIds.map((rid) => ({ id: rid, label: pessoaLabelMap.get(rid) ?? rid }))}
+                              onPrincipalChange={definirPrincipalQL}
+                            />
+                          )}
+                          <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(220px, 100%), 1fr))' }}>
                             {allRespIds.map((rid, i) => {
                               const label = pessoaLabelMap.get(rid) ?? rid;
                               return (
                                 <div key={rid} className="flex items-center gap-2 rounded-xl border border-on-surface/8 bg-surface-container px-3 py-2">
-                                  <span className="flex-1 truncate text-xs font-medium text-on-surface">{label}</span>
+                                  <span className="min-w-0 flex-1 truncate text-xs font-medium text-on-surface">
+                                    {label}
+                                    {count > 1 && modoDivisao === 'ContaUnica' && i === 0 ? (
+                                      <span className="ml-1 text-[10px] font-semibold text-primary">(principal)</span>
+                                    ) : null}
+                                  </span>
                                   {count > 1 && (
                                     <QLValorInput value={getValorForIndex(i)} onChange={(v) => handleValorChange(i, v)} />
                                   )}
