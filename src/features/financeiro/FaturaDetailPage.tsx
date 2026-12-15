@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
-import { EyeOutlined } from '@ant-design/icons';
-import { IconActionButton } from '../../components/data/IconActionButton';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AppDataTable, type AppTableChange } from '../../components/data/AppDataTable';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
@@ -75,6 +73,7 @@ function accountStatusBadgeTone(statusCodigo: string): StatusTone {
 }
 
 export function FaturaDetailPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { id } = useParams();
   const [paymentValues, setPaymentValues] = useState<PaymentValues>({
@@ -555,6 +554,7 @@ export function FaturaDetailPage() {
 
         <AppDataTable<FaturaItem>
           rowKey={(record) => record.ehEstorno ? `${record.contaPagarId}_estorno` : record.contaPagarId}
+          onRowClick={(record) => navigate(`/contas-pagar/${record.contaPagarId}`)}
           loading={loadingItens}
           dataSource={itensData?.items ?? []}
           pagination={{
@@ -629,21 +629,6 @@ export function FaturaDetailPage() {
                 </span>
               )
             },
-            {
-              title: 'Ações',
-              key: 'acoes',
-              width: 80,
-              align: 'right',
-              render: (_value, record) => (
-                <div className="flex justify-end gap-1">
-                  <IconActionButton
-                    label="Detalhar"
-                    icon={<EyeOutlined />}
-                    href={`/contas-pagar/${record.contaPagarId}`}
-                  />
-                </div>
-              )
-            }
           ]}
           emptyMessage="Nenhum item encontrado para esta fatura."
         />

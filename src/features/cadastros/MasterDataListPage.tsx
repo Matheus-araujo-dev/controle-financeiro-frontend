@@ -114,6 +114,7 @@ function buildColumns<TSummary extends { id: string }>(
       title: 'Ações',
       key: 'acoes',
       fixed: 'right' as const,
+      align: 'right' as const,
       width: actionsColumnWidth ?? estimateActionsColumnWidth(rowActions),
       render: (_value: unknown, record: TSummary) => (
         <div className="flex flex-wrap items-center justify-end gap-1">
@@ -207,7 +208,7 @@ export function MasterDataListPage({
     config.columns,
     config.rowActions?.filter((action) => action !== acaoAbrir),
     handleAction,
-    config.actionsColumnWidth
+    acaoAbrir ? undefined : config.actionsColumnWidth
   );
 
   return (
