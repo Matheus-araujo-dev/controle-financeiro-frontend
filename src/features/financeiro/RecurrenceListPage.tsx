@@ -1,9 +1,10 @@
+import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { useMemo, useState } from 'react';
 import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircleFilled, EyeOutlined, PauseCircleOutlined, PlayCircleOutlined, SearchOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, PauseCircleOutlined, PlayCircleOutlined, SearchOutlined } from '@ant-design/icons';
 import { AppDataTable } from '../../components/data/AppDataTable';
 import { ExportButton } from '../../components/data/ExportButton';
 import { IconActionButton } from '../../components/data/IconActionButton';
@@ -75,6 +76,7 @@ type RecorrenciaDisplayItem = RecorrenciaListItem & {
 };
 
 export function RecurrenceListPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { filters, setFilters, clearFilters, isModified, activeCount } = usePersistedFilters('filters:recorrencias', defaultFilters);
   // PERF-02: texto espera a digitação parar; página e selects aplicam na hora.
@@ -286,6 +288,7 @@ export function RecurrenceListPage() {
     >
       <AppDataTable
         rowKey="id"
+        onRowClick={(record: RecorrenciaDisplayItem) => navigate(`/recorrencias/${record.id}`)}
         loading={isFetching}
         errorMessage={errorMessage}
         emptyMessage="Nenhuma recorrência encontrada."
@@ -378,11 +381,6 @@ export function RecurrenceListPage() {
                   disabled={actionLoadingId === record.id || record.encerrada}
                   onClick={() => void handleToggleAtiva(record)}
                 />}
-                <IconActionButton
-                  label="Detalhar"
-                  icon={<EyeOutlined />}
-                  href={`/recorrencias/${record.id}`}
-                />
               </div>
             )
           }

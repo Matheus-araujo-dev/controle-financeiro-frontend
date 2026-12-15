@@ -569,11 +569,6 @@ export function FinancialAccountListPage({
                 onClick={() => duplicar(record)}
               />
             ) : null}
-            <IconActionButton
-              label={isLiquidated ? 'Ver detalhes' : 'Detalhes/Editar'}
-              icon={<span className="material-symbols-outlined text-[18px]">{isLiquidated ? 'visibility' : 'edit'}</span>}
-              onClick={() => onEdit(record.id)}
-            />
           </div>
         );
       }

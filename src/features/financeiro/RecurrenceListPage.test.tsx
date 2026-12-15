@@ -197,7 +197,7 @@ describe('RecurrenceListPage', () => {
     );
   });
 
-  it('renders the status badge and the detail action for each recurrence', async () => {
+  it('renders the status badge without a separate detail action', async () => {
     mockListar([recorrenciaReceber]);
 
     renderPage();
@@ -205,7 +205,7 @@ describe('RecurrenceListPage', () => {
     await screen.findByText('Contrato de consultoria');
 
     expect(screen.getByText('Ativa')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Detalhar' })).toHaveAttribute('href', '/recorrencias/rec-2');
+    expect(screen.queryByRole('link', { name: 'Detalhar' })).not.toBeInTheDocument();
   });
 
   it('pauses an active recurrence and notifies success', async () => {
