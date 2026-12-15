@@ -112,6 +112,20 @@ describe('RecurrenceListPage', () => {
     expect(screen.getAllByText('R$450,00').length).toBeGreaterThan(0);
   });
 
+  it('agrupa em Receitas e Despesas e pede ordenação por valor decrescente por padrão', async () => {
+    mockListar([recorrenciaPagar, recorrenciaReceber]);
+
+    renderPage();
+
+    const receitas = await screen.findByText('Receitas');
+    const despesas = screen.getByText('Despesas');
+    // Receitas vêm antes de Despesas, mesmo que a API devolva a despesa primeiro.
+    expect(receitas.compareDocumentPosition(despesas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(financeiroApi.recorrencias.listar).toHaveBeenCalledWith(
+      expect.objectContaining({ sortBy: 'valorLiquido', sortDirection: 'Desc' })
+    );
+  });
+
   it('valor mensal ignora pausadas e soma todas as páginas do filtro (BUG-20)', async () => {
     const pausada = { ...recorrenciaReceber, id: 'rec-3', ativa: false, valorLiquido: 999 };
     const outraReceita = { ...recorrenciaReceber, id: 'rec-4', valorLiquido: 300 };

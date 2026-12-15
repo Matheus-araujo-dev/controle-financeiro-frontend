@@ -39,6 +39,37 @@ const defaultFilters: RecorrenciaFilters = {
   dataReferenciaFinal: undefined
 };
 
+const DEFAULT_SORT_BY = 'valorLiquido';
+const DEFAULT_SORT_DIRECTION = 'Desc' as const;
+
+const GRUPO_RECEITA = 'Receitas';
+const GRUPO_DESPESA = 'Despesas';
+
+function grupoDaRecorrencia(item: RecorrenciaDisplayItem): string {
+  return item.tipoFormatted === 'receita' ? GRUPO_RECEITA : GRUPO_DESPESA;
+}
+
+function RecorrenciaGrupoHeader({ grupo, items }: { grupo: string; items: RecorrenciaDisplayItem[] }) {
+  const receita = grupo === GRUPO_RECEITA;
+  const total = items.reduce((soma, item) => soma + item.valorLiquido, 0);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true" className={`material-symbols-outlined text-lg ${receita ? 'text-primary' : 'text-error'}`}>
+          {receita ? 'trending_up' : 'trending_down'}
+        </span>
+        <span className="text-sm font-bold text-on-surface">{grupo}</span>
+        <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+          {items.length} {items.length === 1 ? 'recorrência' : 'recorrências'}
+        </span>
+      </div>
+      <span className={`text-xs font-bold ${receita ? 'text-primary' : 'text-error'}`}>
+        {receita ? '+' : '-'}{formatCurrencyBRL(total)}
+      </span>
+    </div>
+  );
+}
+
 type RecorrenciaDisplayItem = RecorrenciaListItem & {
   tipoFormatted: 'receita' | 'despesa';
 };
@@ -47,7 +78,15 @@ export function RecurrenceListPage() {
   const queryClient = useQueryClient();
   const { filters, setFilters, clearFilters, isModified, activeCount } = usePersistedFilters('filters:recorrencias', defaultFilters);
   // PERF-02: texto espera a digitação parar; página e selects aplicam na hora.
-  const deferredFilters = useDebouncedFilters(filters);
+  const debouncedFilters = useDebouncedFilters(filters);
+  // Sem ordenação escolhida, a lista vem pelo valor (maior primeiro) dentro de cada grupo.
+  const deferredFilters = useMemo<RecorrenciaFilters>(
+    () =>
+      debouncedFilters.sortBy
+        ? debouncedFilters
+        : { ...debouncedFilters, sortBy: DEFAULT_SORT_BY, sortDirection: DEFAULT_SORT_DIRECTION },
+    [debouncedFilters]
+  );
   const [actionLoadingId, setActionLoadingId] = useState<string>();
 
   const { data, isFetching, error, refetch } = useQuery({
@@ -93,7 +132,15 @@ export function RecurrenceListPage() {
       (data?.items ?? []).map((item) => ({
         ...item,
         tipoFormatted: item.contaOrigemTipo === 'ContaReceber' ? 'receita' : ('despesa' as 'receita' | 'despesa')
-      })) satisfies RecorrenciaDisplayItem[],
+      }))
+        // Agrupa Receitas antes de Despesas mantendo, em cada grupo, a ordem vinda da API.
+        .map((item, index) => ({ item, index }))
+        .sort((a, b) =>
+          a.item.tipoFormatted === b.item.tipoFormatted
+            ? a.index - b.index
+            : a.item.tipoFormatted === 'receita' ? -1 : 1
+        )
+        .map(({ item }) => item) satisfies RecorrenciaDisplayItem[],
     [data]
   );
 
@@ -244,6 +291,8 @@ export function RecurrenceListPage() {
         emptyMessage="Nenhuma recorrência encontrada."
         onRetry={() => void refetch()}
         dataSource={recorrencias}
+        groupBy={grupoDaRecorrencia}
+        renderGroupHeader={(grupo, items) => <RecorrenciaGrupoHeader grupo={grupo} items={items} />}
         columns={[
           {
             title: 'Descrição',
@@ -338,7 +387,7 @@ export function RecurrenceListPage() {
             )
           }
         ]}
-        sort={toTableSort(filters.sortBy, filters.sortDirection)}
+        sort={toTableSort(deferredFilters.sortBy, deferredFilters.sortDirection)}
         onTableChange={(pagination, _f, sorter) => {
           const s = Array.isArray(sorter) ? sorter[0] : sorter;
           const sortKey =
