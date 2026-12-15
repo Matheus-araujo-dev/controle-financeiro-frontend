@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BarraLote } from '../../components/data/BarraLote';
+import { useSelecaoLote } from '../../components/data/useSelecaoLote';
+import { LoteDialog } from '../../components/feedback/LoteDialog';
+import { EscolherCategoriaDialog } from '../../components/feedback/EscolherCategoriaDialog';
+import { loteApi, type LoteResponse } from '../../services/http/lote-api';
+import { avisarComDesfazer } from '../../shared/desfazer';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
-import { EyeOutlined } from '@ant-design/icons';
-import { IconActionButton } from '../../components/data/IconActionButton';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AppDataTable, type AppTableChange } from '../../components/data/AppDataTable';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
@@ -75,6 +79,7 @@ function accountStatusBadgeTone(statusCodigo: string): StatusTone {
 }
 
 export function FaturaDetailPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { id } = useParams();
   const [paymentValues, setPaymentValues] = useState<PaymentValues>({
@@ -128,6 +133,39 @@ export function FaturaDetailPage() {
     for (const key of ['contas-pagar', 'movimentacoes', 'dashboard']) {
       void queryClient.invalidateQueries({ queryKey: [key], refetchType: 'none' });
     }
+  }
+
+  // Ações em lote nos itens: excluir (lixeira), alterar categoria e remover da fatura.
+  const rotuloItem = useCallback((item: FaturaItem) => item.descricao ?? 'item', []);
+  const itemSelecionavel = useCallback((item: FaturaItem) => !item.ehEstorno && item.statusCodigo !== 'CANCELADA', []);
+  const chaveItem = useCallback((item: FaturaItem) => item.contaPagarId, []);
+  const { selection: selecaoItens, itens: itensSelecionados, limpar: limparItens } = useSelecaoLote<FaturaItem>({
+    getLabel: rotuloItem,
+    isSelectable: itemSelecionavel,
+    getKey: chaveItem
+  });
+  const [loteItens, setLoteItens] = useState<{ acao: 'excluir' | 'alterar_categoria' | 'remover_da_fatura'; alvos: FaturaItem[]; contaGerencialId?: string } | null>(null);
+  const [escolhendoCategoria, setEscolhendoCategoria] = useState(false);
+  const carregarCategorias = useCallback(async () => {
+    const resposta = await cadastrosApi.contasGerenciais.listar({ page: 1, pageSize: 500, search: '', tipo: 'Despesa', ativo: true });
+    return resposta.items.filter((item) => item.aceitaLancamentos).map((item) => ({ label: item.descricao, value: item.id }));
+  }, []);
+
+  function loteItensConcluido(resultado: LoteResponse) {
+    if (!loteItens) return;
+    limparItens();
+    const recarregar = () => {
+      void queryClient.invalidateQueries({ queryKey: ['faturas'] });
+      invalidateRelated();
+    };
+    recarregar();
+    if (resultado.ok === 0) return;
+    const titulo = {
+      excluir: `${pluralize(resultado.ok, 'item movido', 'itens movidos')} para a lixeira.`,
+      alterar_categoria: `Categoria alterada em ${pluralize(resultado.ok, 'item', 'itens')}.`,
+      remover_da_fatura: `${pluralize(resultado.ok, 'item removido', 'itens removidos')} da fatura.`
+    }[loteItens.acao];
+    avisarComDesfazer(titulo, resultado.operacaoId, recarregar);
   }
 
   const pagarMutation = useMutation({
@@ -197,8 +235,10 @@ export function FaturaDetailPage() {
     onError: (err) => setActionError(err instanceof Error ? err.message : 'Falha ao reabrir a fatura.')
   });
 
-  const handleItensTableChange: AppTableChange<FaturaItem> = (_pagination, _filters, sorter) => {
-    setItemsPage(1);
+  const handleItensTableChange: AppTableChange<FaturaItem> = (pagination, _filters, sorter) => {
+    // A troca de página também passa por aqui: preserva a página pedida (ordenação já manda current: 1).
+    setItemsPage(pagination.current ?? 1);
+    if (pagination.pageSize) setItemsPageSize(pagination.pageSize);
     setItemsSortBy(sorter.columnKey ?? undefined);
     setItemsSortDirection(sorter.order === 'descend' ? 'Desc' : 'Asc');
   };
@@ -555,7 +595,9 @@ export function FaturaDetailPage() {
 
         <AppDataTable<FaturaItem>
           rowKey={(record) => record.ehEstorno ? `${record.contaPagarId}_estorno` : record.contaPagarId}
+          onRowClick={(record) => navigate(`/contas-pagar/${record.contaPagarId}`)}
           loading={loadingItens}
+          selection={selecaoItens}
           dataSource={itensData?.items ?? []}
           pagination={{
             current: itemsPage,
@@ -629,25 +671,48 @@ export function FaturaDetailPage() {
                 </span>
               )
             },
-            {
-              title: 'Ações',
-              key: 'acoes',
-              width: 80,
-              align: 'right',
-              render: (_value, record) => (
-                <div className="flex justify-end gap-1">
-                  <IconActionButton
-                    label="Detalhar"
-                    icon={<EyeOutlined />}
-                    href={`/contas-pagar/${record.contaPagarId}`}
-                  />
-                </div>
-              )
-            }
           ]}
           emptyMessage="Nenhum item encontrado para esta fatura."
         />
+        <BarraLote
+          quantidade={itensSelecionados.length}
+          rotulo="itens da fatura"
+          onLimpar={limparItens}
+          acoes={[
+            { key: 'alterar_categoria', label: 'Alterar categoria', icon: 'label', onClick: () => setEscolhendoCategoria(true) },
+            { key: 'remover_da_fatura', label: 'Remover da fatura', icon: 'link_off', onClick: () => setLoteItens({ acao: 'remover_da_fatura', alvos: itensSelecionados }) },
+            { key: 'excluir', label: 'Excluir itens', icon: 'delete', variant: 'danger', onClick: () => setLoteItens({ acao: 'excluir', alvos: itensSelecionados }) }
+          ]}
+        />
       </div>
+      <EscolherCategoriaDialog
+        open={escolhendoCategoria}
+        quantidade={itensSelecionados.length}
+        carregarOpcoes={carregarCategorias}
+        onClose={() => setEscolhendoCategoria(false)}
+        onEscolher={(contaGerencialId) => {
+          setEscolhendoCategoria(false);
+          setLoteItens({ acao: 'alterar_categoria', alvos: itensSelecionados, contaGerencialId });
+        }}
+      />
+      <LoteDialog
+        open={loteItens !== null && loteItens.alvos.length > 0}
+        titulo={{ excluir: 'Excluir itens da fatura', alterar_categoria: 'Alterar categoria', remover_da_fatura: 'Remover da fatura' }[loteItens?.acao ?? 'excluir']}
+        acao={{ excluir: 'Excluir', alterar_categoria: 'Alterar', remover_da_fatura: 'Remover' }[loteItens?.acao ?? 'excluir']}
+        confirmVariant={loteItens?.acao === 'alterar_categoria' ? 'primary' : 'danger'}
+        rotulos={(loteItens?.alvos ?? []).map(rotuloItem)}
+        executar={(simular) => loteApi.executar(
+          'contas-pagar',
+          (loteItens?.alvos ?? []).map((alvo) => ({
+            acao: loteItens!.acao,
+            id: alvo.contaPagarId,
+            dados: loteItens!.contaGerencialId ? { contaGerencialId: loteItens!.contaGerencialId } : undefined
+          })),
+          { simular }
+        )}
+        onClose={() => setLoteItens(null)}
+        onConcluido={loteItensConcluido}
+      />
       <ConfirmDialog
         open={confirmEstorno}
         title="Estornar pagamento da fatura?"

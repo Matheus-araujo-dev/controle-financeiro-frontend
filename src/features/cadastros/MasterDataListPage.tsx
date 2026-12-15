@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery } from '@tanstack/react-query';
@@ -31,6 +31,12 @@ import type { MasterDataModuleConfig, RowAction, SelectOption } from './module-c
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { getApiErrorMessage } from '../../services/http/api-error';
 import { notify } from '../../store/notification-store';
+import { BarraLote } from '../../components/data/BarraLote';
+import { useSelecaoLote } from '../../components/data/useSelecaoLote';
+import { LoteDialog } from '../../components/feedback/LoteDialog';
+import { loteApi, type LoteResponse } from '../../services/http/lote-api';
+import { avisarComDesfazer } from '../../shared/desfazer';
+import type { AcaoLoteConfig } from './module-config';
 import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 
 function asMultiValue(value: unknown) {
@@ -114,6 +120,7 @@ function buildColumns<TSummary extends { id: string }>(
       title: 'Ações',
       key: 'acoes',
       fixed: 'right' as const,
+      align: 'right' as const,
       width: actionsColumnWidth ?? estimateActionsColumnWidth(rowActions),
       render: (_value: unknown, record: TSummary) => (
         <div className="flex flex-wrap items-center justify-end gap-1">
@@ -179,8 +186,9 @@ export function MasterDataListPage({
     const label = typeof action.label === 'function' ? action.label(record) : action.label;
     setRunningAction(true);
     try {
-      await action.onClick?.(record);
+      const operacaoId = await action.onClick?.(record);
       await reload();
+      if (action.successMessage) avisarComDesfazer(action.successMessage, operacaoId || null, () => void reload());
     } catch (err) {
       // Ex.: inativar conta bancária em uso → 4xx com o motivo; antes virava rejeição não tratada.
       notify('error', `Não foi possível concluir "${label}"`, getApiErrorMessage(err));
@@ -199,6 +207,24 @@ export function MasterDataListPage({
     void runAction(action, record);
   }
 
+  const lote = config.lote;
+  const rotuloDaLinha = useCallback((record: { id: string; nome?: string | null; descricao?: string | null }) => record.nome ?? record.descricao ?? 'registro', []);
+  const { selection, itens: selecionadas, limpar } = useSelecaoLote<{ id: string; nome?: string | null; descricao?: string | null }>({ getLabel: rotuloDaLinha });
+  const [acaoLote, setAcaoLote] = useState<AcaoLoteConfig | null>(null);
+  const [alvosLote, setAlvosLote] = useState<Array<{ id: string; nome?: string | null; descricao?: string | null }>>([]);
+
+  function abrirLote(acao: AcaoLoteConfig) {
+    setAlvosLote(selecionadas);
+    setAcaoLote(acao);
+  }
+
+  function loteConcluido(resultado: LoteResponse) {
+    if (!acaoLote) return;
+    limpar();
+    void reload();
+    if (resultado.ok > 0) avisarComDesfazer(`${resultado.ok} ${acaoLote.sucesso}.`, resultado.operacaoId, () => void reload());
+  }
+
   const pendingConfirm = pendingAction ? pendingAction.action.confirm?.(pendingAction.record) ?? null : null;
 
   // A linha clicável abre a edição: a ação "editar" sai da coluna de ações.
@@ -207,7 +233,7 @@ export function MasterDataListPage({
     config.columns,
     config.rowActions?.filter((action) => action !== acaoAbrir),
     handleAction,
-    config.actionsColumnWidth
+    acaoAbrir ? undefined : config.actionsColumnWidth
   );
 
   return (
@@ -271,6 +297,7 @@ export function MasterDataListPage({
         <AppDataTable
           columns={columns}
           onRowClick={acaoAbrir?.href ? (record) => navigate(acaoAbrir.href!(record)) : undefined}
+          selection={lote ? selection : undefined}
           dataSource={data?.items ?? []}
           rowKey="id"
           loading={isFetching}
@@ -298,6 +325,32 @@ export function MasterDataListPage({
           }}
         />
       </div>
+      {lote ? (
+        <>
+          <BarraLote
+            quantidade={selecionadas.length}
+            rotulo={config.title}
+            onLimpar={limpar}
+            acoes={lote.acoes.map((acao) => ({
+              key: acao.acao,
+              label: acao.label,
+              icon: acao.icon,
+              variant: acao.danger ? 'danger' : 'secondary',
+              onClick: () => abrirLote(acao)
+            }))}
+          />
+          <LoteDialog
+            open={acaoLote !== null && alvosLote.length > 0}
+            titulo={acaoLote ? `${acaoLote.label}: ${alvosLote.length} ${alvosLote.length === 1 ? 'item' : 'itens'}` : ''}
+            acao={acaoLote?.label ?? ''}
+            confirmVariant={acaoLote?.danger ? 'danger' : 'primary'}
+            rotulos={alvosLote.map(rotuloDaLinha)}
+            executar={(simular) => loteApi.executar(lote.recurso, alvosLote.map((alvo) => ({ acao: acaoLote!.acao, id: alvo.id })), { simular })}
+            onClose={() => setAcaoLote(null)}
+            onConcluido={loteConcluido}
+          />
+        </>
+      ) : null}
       <ConfirmDialog
         open={pendingConfirm !== null}
         title={pendingConfirm?.title ?? ''}

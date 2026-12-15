@@ -166,10 +166,10 @@ describe('FaturaDetailPage', () => {
       </MemoryRouter>,
       { wrapper: TestWrapper }
     );
-    const link = await screen.findByRole('link', { name: 'Detalhar' });
-    expect(screen.getByText(item.descricao).closest('a')).toBeNull();
-    expect(link).toHaveAttribute('href', '/contas-pagar/conta-original');
-    await userEvent.click(link);
+    // A linha inteira abre a conta a pagar: não há mais botão "Detalhar".
+    const descricao = (await screen.findAllByText(item.descricao))[0];
+    expect(screen.queryByRole('link', { name: 'Detalhar' })).toBeNull();
+    await userEvent.click(descricao);
     expect(await screen.findByText('Detalhe da conta a pagar')).toBeInTheDocument();
   });
 
