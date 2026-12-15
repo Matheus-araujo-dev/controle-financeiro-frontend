@@ -1,3 +1,4 @@
+import { PagamentoBloco, type CodigoPagamentoInfo } from '../../components/pagamento/PagamentoBloco';
 import { useEffect, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { CurrencyInput } from '../../shared/CurrencyInput';
@@ -23,6 +24,8 @@ type Props = {
   error?: string;
   onClose: () => void;
   onConfirmar: (values: FinanceiroLiquidacaoFormValues) => void;
+  /** Só conta a pagar: código de pagamento (Pix/boleto) para copiar antes de pagar. */
+  pagamento?: CodigoPagamentoInfo | null;
 };
 
 type Step = 'form' | 'opcoes';
@@ -40,7 +43,8 @@ export function LiquidarModal({
   loading,
   error,
   onClose,
-  onConfirmar
+  onConfirmar,
+  pagamento
 }: Props) {
   const valorRestante = roundCurrency(valorPago != null ? valorLiquido - valorPago : valorLiquido);
 
@@ -166,6 +170,7 @@ export function LiquidarModal({
 
         {step === 'form' ? (
           <div className="space-y-4">
+            {pagamento?.codigoEfetivo ? <PagamentoBloco pagamento={pagamento} /> : null}
             {/* Date — single for all rows */}
             <div>
               <label className={fieldLabel}>Data do pagamento</label>

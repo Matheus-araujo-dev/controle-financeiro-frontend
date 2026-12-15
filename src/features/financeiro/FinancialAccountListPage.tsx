@@ -1,3 +1,4 @@
+import { CopiarCodigoButton } from '../../components/pagamento/CopiarCodigoButton';
 import { useMemo, useState } from 'react';
 import { ParticipantesContaUnicaResumo } from './ParticipantesContaUnica';
 import { toTableSort } from '../../components/data/table-sort';
@@ -449,8 +450,6 @@ export function FinancialAccountListPage({
       dataIndex: isPagar ? 'pagadorNome' : 'recebedorNome',
       key: 'membro',
       mobileRole: 'subtitle',
-      // Em desktops até ~1366 px (menu aberto) a coluna sai para Ações caber sem rolagem horizontal.
-      hideBelow: 1060,
       render: (_value, record) => (
         <span className="text-sm text-on-surface-variant">{(isPagar ? record.pagadorNome : record.recebedorNome) ?? '—'}</span>
       )
@@ -538,6 +537,9 @@ export function FinancialAccountListPage({
 
         return (
           <div className="flex items-center justify-center gap-1">
+            {isPagar && record.pagamento?.codigoEfetivo && !isLiquidated ? (
+              <CopiarCodigoButton codigo={record.pagamento.codigoEfetivo} compact className="!h-8 !w-8" />
+            ) : null}
             {canLiquidate ? (
               <IconActionButton
                 label={isParcial ? 'Liquidar restante' : 'Liquidar'}
@@ -1130,6 +1132,7 @@ export function FinancialAccountListPage({
         loading={actionLoading}
         error={actionError}
         onClose={() => { if (!actionLoading) { setPendingLiquidacao(null); setActionError(undefined); } }}
+        pagamento={isPagar ? pendingLiquidacao?.pagamento : null}
         onConfirmar={(values) => {
           if (!pendingLiquidacao) return;
           liquidarMutation.mutate({ id: pendingLiquidacao.id, values });

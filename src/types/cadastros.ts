@@ -14,8 +14,9 @@ export type PessoaResumo = Omit<ApiContract<Api.PessoaResumoResponse, 'cpfCnpj' 
   tipoPessoa: PessoaTipo;
 };
 
-export type PessoaChavePix = Omit<ApiContract<Api.PessoaChavePixResponse>, 'tipo'> & {
+export type PessoaChavePix = Omit<ApiContract<Api.PessoaChavePixResponse>, 'tipo' | 'padrao'> & {
   tipo: PessoaChavePixTipo;
+  padrao?: boolean;
 };
 
 export type PessoaDetalhe = PessoaResumo & ApiContract<Pick<Api.PessoaDetalheResponse, 'observacao' | 'createdAtUtc' | 'updatedAtUtc'>, 'observacao'> & {

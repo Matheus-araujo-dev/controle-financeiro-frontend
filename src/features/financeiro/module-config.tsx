@@ -91,6 +91,8 @@ export type FinanceiroFormValues = {
   responsaveisValores: number[];
   /** Obrigatório com 2+ responsáveis: uma conta por pessoa ou conta única. */
   modoDivisao?: ModoDivisaoEscolha;
+  /** Só conta a pagar: Pix copia e cola, chave Pix ou linha digitável. */
+  codigoPagamento?: string;
 };
 
 export type MeioPagamento = {
@@ -194,7 +196,8 @@ const defaultValues: FinanceiroFormValues = {
   recorrenciaObservacao: '',
   responsaveisAdicionaisIds: [],
   responsaveisValores: [],
-  modoDivisao: ''
+  modoDivisao: '',
+  codigoPagamento: ''
 };
 
 /**
@@ -464,8 +467,17 @@ function buildContaPagarPayload(values: FinanceiroFormValues, opts?: PayloadOpts
     recorrencia: buildRecorrenciaPayload(values),
     forcarProximaFatura: opts?.forcarProximaFatura,
     ...(opts?.propagarParaVinculada ? { propagarParaVinculada: true } : {}),
-    ...buildPagadoresPayload(values, opts)
+    ...buildPagadoresPayload(values, opts),
+    ...buildCodigoPagamentoPayload(values.codigoPagamento, opts?.atualizacao)
   };
+}
+
+/** Criação: vazio não envia. Atualização: vazio envia "" (remove o código); campo ausente mantém. */
+function buildCodigoPagamentoPayload(codigo: string | undefined, atualizacao?: boolean) {
+  if (codigo === undefined) return {};
+  const texto = codigo.trim();
+  if (texto) return { codigoPagamento: texto };
+  return atualizacao ? { codigoPagamento: '' } : {};
 }
 
 type PayloadOpts = { propagarParaVinculada?: boolean; atualizacao?: boolean };
@@ -652,7 +664,8 @@ export const contasPagarModuleConfig: FinanceiroModuleConfig<ContaPagarResumo, C
       recorrencia: detail.recorrencia
     }),
     origemCompraPlanejadaId: detail.origemCompraPlanejadaId ?? '',
-    formaPagamentoId: detail.formaPagamentoId
+    formaPagamentoId: detail.formaPagamentoId,
+    codigoPagamento: detail.pagamento?.codigo ?? ''
   }),
   loadPessoaOptions: loadRecebedorOptions,
   loadResponsavelOptions,

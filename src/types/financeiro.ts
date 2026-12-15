@@ -87,13 +87,17 @@ export type RecorrenciaPayload = Omit<ApiContract<Api.RecorrenciaConfigRequest, 
   tipoDia: TipoDiaRecorrencia;
 };
 
-export type ContaPagarResumo = Omit<ApiContract<Api.ContaPagarResumoResponse, 'numeroDocumento' | 'pagadorNome' | 'dataLiquidacao' | 'valorPago' | 'grupoParcelamentoId' | 'cartaoId' | 'faturaCartaoId' | 'planoId'>, 'statusCodigo' | 'contaVinculadaId' | 'participantes'> & {
+export type ContaPagarResumo = Omit<ApiContract<Api.ContaPagarResumoResponse, 'numeroDocumento' | 'pagadorNome' | 'dataLiquidacao' | 'valorPago' | 'grupoParcelamentoId' | 'cartaoId' | 'faturaCartaoId' | 'planoId'>, 'statusCodigo' | 'contaVinculadaId' | 'participantes' | 'pagamento'> & {
   statusCodigo: StatusContaCodigo;
   contaVinculadaId?: string | null;
   participantes?: ParticipanteConta[] | null;
+  /** Código de pagamento da conta e o efetivo (da conta ou a chave Pix padrão do recebedor). */
+  pagamento?: Api.CodigoPagamentoResponse | null;
 };
 
-export type ContaPagarDetalhe = Omit<ApiContract<Api.ContaPagarDetalheResponse, 'numeroDocumento' | 'pagadorId' | 'pagadorNome' | 'dataLiquidacao' | 'dataCompra' | 'cartaoId' | 'cartaoNome' | 'contaBancariaId' | 'contaBancariaNome' | 'valorPago' | 'grupoParcelamentoId' | 'origemCompraPlanejadaId' | 'observacao' | 'competenciaFaturaCartao' | 'dataFechamentoFaturaCartao' | 'dataVencimentoFaturaCartao' | 'grupoReembolsoId' | 'grupoPagadoresId', 'grupoReembolsoId' | 'grupoPagadoresId'>, 'statusCodigo' | 'origem' | 'recorrencia' | 'statusFaturaCartao' | 'rateios' | 'contaVinculada' | 'grupoReembolso' | 'grupoPagadores' | 'participantes'> & {
+export type ContaPagarDetalhe = Omit<ApiContract<Api.ContaPagarDetalheResponse, 'numeroDocumento' | 'pagadorId' | 'pagadorNome' | 'dataLiquidacao' | 'dataCompra' | 'cartaoId' | 'cartaoNome' | 'contaBancariaId' | 'contaBancariaNome' | 'valorPago' | 'grupoParcelamentoId' | 'origemCompraPlanejadaId' | 'observacao' | 'competenciaFaturaCartao' | 'dataFechamentoFaturaCartao' | 'dataVencimentoFaturaCartao' | 'grupoReembolsoId' | 'grupoPagadoresId', 'grupoReembolsoId' | 'grupoPagadoresId'>, 'statusCodigo' | 'origem' | 'recorrencia' | 'statusFaturaCartao' | 'rateios' | 'contaVinculada' | 'grupoReembolso' | 'grupoPagadores' | 'participantes' | 'pagamento'> & {
+  /** Código de pagamento da conta e o efetivo (da conta ou a chave Pix padrão do recebedor). */
+  pagamento?: Api.CodigoPagamentoResponse | null;
   statusCodigo: StatusContaCodigo;
   origem: LancamentoOrigem;
   recorrencia: RecorrenciaDetalhe | null;
@@ -117,6 +121,8 @@ export type ContaPagarPayload = Omit<ApiContract<Pick<Api.CriarContaPagarRequest
   participantes?: ParticipanteContaPayload[];
   /** Só na atualização (`AtualizarContaPagarRequest`): aplica a edição também à conta vinculada, na mesma transação (ARQ-02). */
   propagarParaVinculada?: boolean;
+  /** Pix/boleto. Na criação, nulo = sem código; na atualização, "" remove e nulo mantém. */
+  codigoPagamento?: string | null;
 };
 
 export type ContaPagarFilters = ListQueryBase & {

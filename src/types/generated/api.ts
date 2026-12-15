@@ -321,6 +321,7 @@ export interface AtualizarContaPagarRequest {
   forcarProximaFatura?: boolean;
   propagarParaVinculada?: boolean;
   participantes?: ParticipanteContaRequest[] | null;
+  codigoPagamento?: string | null;
 }
 
 export interface AtualizarContaReceberRequest {
@@ -1036,6 +1037,7 @@ export interface ContaPagarDetalheResponse {
   grupoReembolso?: GrupoReembolsoInfo;
   grupoPagadores?: GrupoPagadoresInfo;
   participantes?: ParticipanteContaResponse[] | null;
+  pagamento?: CodigoPagamentoResponse;
 }
 
 export interface ContaPagarListResponse {
@@ -1105,6 +1107,7 @@ export interface ContaPagarResumoResponse {
   /** @format uuid */
   planoId?: string | null;
   participantes?: ParticipanteContaResponse[] | null;
+  pagamento?: CodigoPagamentoResponse;
 }
 
 export interface ContaPagarResumoResponseCursorPagedResult {
@@ -1450,6 +1453,7 @@ export interface CriarContaPagarRequest {
   pagadoresAdicionaisIds?: string[] | null;
   valoresPorPagador?: number[] | null;
   modoDivisao?: ModoDivisaoConta;
+  codigoPagamento?: string | null;
 }
 
 export interface CriarContaReceberRequest {
@@ -2748,11 +2752,13 @@ export interface ParticipacaoFamiliaResponse {
 export interface PessoaChavePixRequest {
   tipo?: PessoaChavePixTipo;
   chave?: string | null;
+  padrao?: boolean;
 }
 
 export interface PessoaChavePixResponse {
   tipo?: PessoaChavePixTipo;
   chave?: string | null;
+  padrao?: boolean;
 }
 
 export interface PessoaContaResumoResponse {
@@ -3481,4 +3487,81 @@ export interface ParticipanteContaResponse {
   valor?: number;
   /** @format double */
   percentual?: number;
+}
+
+export interface AnalisarCodigoPagamentoRequest {
+  codigo?: string | null;
+}
+
+export interface CodigoPagamentoAnaliseResponse {
+  valido?: boolean;
+  codigo?: string | null;
+  tipo?: string | null;
+  tipoDescricao?: string | null;
+  /** @format double */
+  valor?: number | null;
+  /** @format date */
+  vencimento?: string | null;
+  nomeRecebedor?: string | null;
+  erro?: string | null;
+}
+
+export interface CodigoPagamentoCandidatoResponse {
+  codigo?: string | null;
+  tipo?: string | null;
+  tipoDescricao?: string | null;
+  /** @format double */
+  valor?: number | null;
+  /** @format date */
+  vencimento?: string | null;
+  nomeRecebedor?: string | null;
+  fonte?: string | null;
+  /** @format int32 */
+  pagina?: number | null;
+}
+
+export interface CodigoPagamentoCompetenciaRequest {
+  competencia?: string | null;
+  codigo?: string | null;
+}
+
+export interface CodigoPagamentoCompetenciaResponse {
+  competencia?: string | null;
+  codigo?: string | null;
+  tipo?: string | null;
+  /** @format uuid */
+  contaId?: string | null;
+  /** @format date */
+  dataVencimento?: string | null;
+  /** @format double */
+  valor?: number | null;
+  statusCodigo?: string | null;
+  codigoConta?: string | null;
+}
+
+export interface CodigoPagamentoResponse {
+  codigo?: string | null;
+  tipo?: string | null;
+  tipoDescricao?: string | null;
+  codigoEfetivo?: string | null;
+  tipoEfetivo?: string | null;
+  tipoEfetivoDescricao?: string | null;
+  origemEfetivo?: string | null;
+}
+
+export interface CodigosPagamentoRecorrenciaResponse {
+  /** @format uuid */
+  recorrenciaId?: string;
+  itens?: CodigoPagamentoCompetenciaResponse[] | null;
+  /** @format int32 */
+  ocorrenciasAtualizadas?: number;
+}
+
+export interface DefinirCodigosPagamentoRecorrenciaRequest {
+  itens?: CodigoPagamentoCompetenciaRequest[] | null;
+}
+
+export interface ExtrairCodigosPagamentoResponse {
+  candidatos?: CodigoPagamentoCandidatoResponse[] | null;
+  avisos?: string[] | null;
 }
