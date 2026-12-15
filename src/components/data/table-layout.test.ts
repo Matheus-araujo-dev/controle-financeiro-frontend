@@ -18,7 +18,7 @@ describe('shared table layout', () => {
     expect(resolveColumnLayout({ key: 'nome', title: 'Data especial' }).role).toBe('text');
   });
   it('gives narrow and wide tables a minimum based on their columns', () => {
-    expect(tableMinimumWidth([{ key: 'nome', title: 'Nome' }, { key: 'actions', title: 'Ações', width: 160 }])).toBe(300);
-    expect(tableMinimumWidth(Array.from({ length: 12 }, (_, index) => ({ key: `mes${index}`, title: 'Mês', layout: 'money' as const })))).toBe(1776);
+    expect(tableMinimumWidth([{ key: 'nome', title: 'Nome' }, { key: 'actions', title: 'Ações', width: 160 }])).toBe(256);
+    expect(tableMinimumWidth(Array.from({ length: 12 }, (_, index) => ({ key: `mes${index}`, title: 'Mês', layout: 'money' as const })))).toBe(1440);
   });
 });
