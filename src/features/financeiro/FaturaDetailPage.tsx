@@ -196,8 +196,10 @@ export function FaturaDetailPage() {
     onError: (err) => setActionError(err instanceof Error ? err.message : 'Falha ao reabrir a fatura.')
   });
 
-  const handleItensTableChange: AppTableChange<FaturaItem> = (_pagination, _filters, sorter) => {
-    setItemsPage(1);
+  const handleItensTableChange: AppTableChange<FaturaItem> = (pagination, _filters, sorter) => {
+    // A troca de página também passa por aqui: preserva a página pedida (ordenação já manda current: 1).
+    setItemsPage(pagination.current ?? 1);
+    if (pagination.pageSize) setItemsPageSize(pagination.pageSize);
     setItemsSortBy(sorter.columnKey ?? undefined);
     setItemsSortDirection(sorter.order === 'descend' ? 'Desc' : 'Asc');
   };
