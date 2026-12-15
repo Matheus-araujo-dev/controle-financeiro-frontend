@@ -113,6 +113,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const [grupoReembolso, setGrupoReembolso] = useState<GrupoReembolsoInfo | null>(null);
   const [grupoResponsaveisId, setGrupoResponsaveisId] = useState<string | null>(null);
   const [grupoResponsaveis, setGrupoResponsaveis] = useState<GrupoPagadoresInfo | null>(null);
+  const [pagamento, setPagamento] = useState<ContaPagarDetalhe['pagamento'] | null>(null);
   // Conta única: cotas gravadas de cada participante (o formulário também as carrega para edição).
   const [participantes, setParticipantes] = useState<ParticipanteConta[]>([]);
   const [participantePrincipalId, setParticipantePrincipalId] = useState<string | null>(null);
@@ -285,6 +286,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
           const pagar = detail as ContaPagarDetalhe;
           setGrupoResponsaveisId(pagar.grupoPagadoresId ?? null);
           setGrupoResponsaveis(pagar.grupoPagadores ?? null);
+          setPagamento(pagar.pagamento ?? null);
         } else {
           const receber = detail as ContaReceberDetalhe;
           setGrupoResponsaveisId(receber.grupoRecebedoresId ?? null);
@@ -737,6 +739,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     participantes,
     participantePrincipalId,
     isPagar: config.tipo === 'pagar',
+    pagamento,
     pendingPropagation,
     propagationError,
     propagarParaVinculada,

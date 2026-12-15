@@ -17,7 +17,8 @@ export const pessoaSchema = z.object({
     .array(
       z.object({
         tipo: z.enum(['CpfCnpj', 'Email', 'Telefone', 'Aleatoria']),
-        chave: requiredText('Chave Pix')
+        chave: requiredText('Chave Pix'),
+        padrao: z.boolean().optional()
       })
     )
     .superRefine((items, context) => {

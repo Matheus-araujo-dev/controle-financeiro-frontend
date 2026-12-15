@@ -188,8 +188,8 @@ function PessoaPixKeysSection({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   errors: FieldErrors<any>;
 }) {
-  const { fields, append, remove } = useFieldArray({ control, name: 'chavesPix' });
-  const chavesPix = (useWatch({ control, name: 'chavesPix' }) as Array<{ tipo?: string; chave?: string }> | undefined) ?? [];
+  const { fields, append, remove, update } = useFieldArray({ control, name: 'chavesPix' });
+  const chavesPix = (useWatch({ control, name: 'chavesPix' }) as Array<{ tipo?: string; chave?: string; padrao?: boolean }> | undefined) ?? [];
   const pixErrors = (errors.chavesPix as Array<{ tipo?: { message?: string }; chave?: { message?: string } }> | undefined) ?? [];
 
   return (
@@ -233,6 +233,28 @@ function PessoaPixKeysSection({
                         className={formFieldClass}
                         placeholder={getPixPlaceholder(tipo)}
                       />
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name={`chavesPix.${index}.padrao`}
+                    render={({ field }) => (
+                      <label className="mt-1 flex items-center gap-2 text-xs text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(field.value)}
+                          aria-label={`Chave Pix ${index + 1} é a padrão para pagamento`}
+                          onChange={(event) => {
+                            if (event.target.checked) {
+                              chavesPix.forEach((outra, outro) => {
+                                if (outro !== index && outra?.padrao) update(outro, { ...outra, padrao: false });
+                              });
+                            }
+                            field.onChange(event.target.checked);
+                          }}
+                        />
+                        Padrão para pagamento
+                      </label>
                     )}
                   />
                 </div>

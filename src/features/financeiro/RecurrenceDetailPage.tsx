@@ -13,6 +13,7 @@ import { formatDateBR } from '../../shared/date';
 import { notify } from '../../store/notification-store';
 import type { ParticipanteConta, RecorrenciaListItem } from '../../types/financeiro';
 import { ParticipantesContaUnicaCard } from './ParticipantesContaUnica';
+import { RecorrenciaCodigosPagamentoCard } from './RecorrenciaCodigosPagamentoCard';
 
 function TipoBadge({ tipo }: { tipo: RecorrenciaListItem['contaOrigemTipo'] }) {
   const isDespesa = tipo === 'ContaPagar';
@@ -224,6 +225,8 @@ export function RecurrenceDetailPage() {
           <p className="text-sm text-on-surface-variant leading-relaxed">{recorrencia.observacao}</p>
         </div>
       )}
+
+      {isDespesa && id ? <RecorrenciaCodigosPagamentoCard recorrenciaId={id} /> : null}
 
       {/* Conta única: participantes e cotas, editáveis no lançamento de origem (valem para as futuras) */}
       {participantes.length >= 2 && (
