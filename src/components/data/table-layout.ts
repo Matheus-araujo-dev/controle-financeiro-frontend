@@ -1,7 +1,10 @@
 export type ColumnLayout = 'text' | 'date' | 'money' | 'number' | 'compact' | 'status' | 'actions';
 type Column = { key?: string; dataIndex?: string | number | readonly (string | number)[]; title?: unknown; width?: number | string; layout?: ColumnLayout; mobileRole?: string };
-const minimums: Record<ColumnLayout, number> = { text: 140, compact: 140, date: 132, money: 148, number: 104, status: 128, actions: 104 };
-const widths: Partial<Record<ColumnLayout, string>> = { compact: 'clamp(140px, 10cqi, 200px)', date: 'clamp(132px, 8cqi, 156px)', money: 'clamp(148px, 10cqi, 184px)', number: '104px', status: '128px', actions: '104px' };
+// Mínimos calibrados para Contas a pagar/receber (9 colunas + seleção) caberem sem rolagem
+// horizontal num desktop de 1280 px com o menu lateral aberto. A coluna de ações comporta três
+// botões de 28 px; com mais que isso a coluna precisa de `width` próprio.
+const minimums: Record<ColumnLayout, number> = { text: 96, compact: 104, date: 124, money: 120, number: 88, status: 108, actions: 120 };
+const widths: Partial<Record<ColumnLayout, string>> = { compact: 'clamp(104px, 10cqi, 200px)', date: 'clamp(124px, 8cqi, 156px)', money: 'clamp(120px, 10cqi, 184px)', number: 'clamp(88px, 6cqi, 104px)', status: 'clamp(108px, 8cqi, 128px)', actions: '120px' };
 export function resolveColumnLayout(column: Column) {
   const key = String(column.key ?? column.dataIndex ?? '').toLowerCase();
   const role: ColumnLayout = column.layout ?? (

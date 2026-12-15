@@ -393,7 +393,7 @@ export function FaturasPage() {
         </div>
       ) : null}
 
-      <div className="bg-surface-container-low rounded-3xl overflow-hidden border border-on-surface/5">
+      <div className="bg-surface-container-low rounded-3xl overflow-clip border border-on-surface/5">
         <AppDataTable
           rowKey="id"
           loading={isFetching}
