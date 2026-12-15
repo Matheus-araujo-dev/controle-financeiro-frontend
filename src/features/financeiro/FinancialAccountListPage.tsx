@@ -50,6 +50,10 @@ import type { AnyFinanceiroModuleConfig, FinanceiroLiquidacaoFormValues, Finance
 import { resolveStatusTone } from './module-config';
 import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 import { resolveRowActions, type FinancialRecord } from './account-row-actions';
+import { LoteDialog } from '../../components/feedback/LoteDialog';
+import { EscolherCategoriaDialog } from '../../components/feedback/EscolherCategoriaDialog';
+import { loteApi, type LoteResponse, type RecursoLote } from '../../services/http/lote-api';
+import { avisarComDesfazer } from '../../shared/desfazer';
 
 
 type ListFilters = {
@@ -291,6 +295,25 @@ export function FinancialAccountListPage({
   });
 
   const itensSelecionados = useMemo(() => [...selecionadas.values()], [selecionadas]);
+
+  // Excluir e alterar categoria em lote: prévia, uma confirmação e relatório por item (API de lote).
+  const recursoLote: RecursoLote = isPagar ? 'contas-pagar' : 'contas-receber';
+  const [loteGenerico, setLoteGenerico] = useState<{ acao: 'excluir' | 'alterar_categoria'; alvos: FinancialRecord[]; contaGerencialId?: string } | null>(null);
+  const [escolhendoCategoria, setEscolhendoCategoria] = useState(false);
+  const carregarCategorias = config.loadRateioOptions;
+
+  function loteGenericoConcluido(resultado: LoteResponse) {
+    if (!loteGenerico) return;
+    const ids = loteGenerico.alvos.map((alvo) => alvo.id);
+    const okIds = new Set(resultado.itens.filter((item) => item.status === 'ok').map((item) => ids[item.indice]));
+    removerDaSelecao([...okIds]);
+    invalidateFinanceiro(queryClient);
+    if (resultado.ok === 0) return;
+    const titulo = loteGenerico.acao === 'excluir'
+      ? `${pluralize(resultado.ok, 'lançamento movido', 'lançamentos movidos')} para a lixeira.`
+      : `Categoria alterada em ${pluralize(resultado.ok, 'lançamento', 'lançamentos')}.`;
+    avisarComDesfazer(titulo, resultado.operacaoId, () => invalidateFinanceiro(queryClient));
+  }
   const totalSelecionado = itensSelecionados.reduce((soma, item) => soma + toCentavos(saldoEmAberto(item)), 0) / 100;
 
   const estornarMutation = useMutation({
@@ -1082,6 +1105,24 @@ export function FinancialAccountListPage({
             <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={limparSelecao}>Limpar</Button>
             <Button
               size="sm"
+              variant="secondary"
+              className="max-sm:h-11"
+              icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">label</span>}
+              onClick={() => setEscolhendoCategoria(true)}
+            >
+              Alterar categoria
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              className="max-sm:h-11"
+              icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">delete</span>}
+              onClick={() => setLoteGenerico({ acao: 'excluir', alvos: itensSelecionados })}
+            >
+              Excluir
+            </Button>
+            <Button
+              size="sm"
               className="max-sm:h-11 max-sm:flex-1"
               icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">checklist</span>}
               onClick={() => { setLoteErro(undefined); loteMutation.reset(); setLoteAberto(true); }}
@@ -1091,6 +1132,36 @@ export function FinancialAccountListPage({
           </div>
         </div>
       ) : null}
+
+      <EscolherCategoriaDialog
+        open={escolhendoCategoria}
+        quantidade={selecionadas.size}
+        carregarOpcoes={carregarCategorias}
+        onClose={() => setEscolhendoCategoria(false)}
+        onEscolher={(contaGerencialId) => {
+          setEscolhendoCategoria(false);
+          setLoteGenerico({ acao: 'alterar_categoria', alvos: itensSelecionados, contaGerencialId });
+        }}
+      />
+
+      <LoteDialog
+        open={loteGenerico !== null && loteGenerico.alvos.length > 0}
+        titulo={loteGenerico?.acao === 'excluir' ? 'Excluir lançamentos' : 'Alterar categoria'}
+        acao={loteGenerico?.acao === 'excluir' ? 'Excluir' : 'Alterar'}
+        confirmVariant={loteGenerico?.acao === 'excluir' ? 'danger' : 'primary'}
+        rotulos={(loteGenerico?.alvos ?? []).map((alvo) => alvo.descricao ?? 'lançamento')}
+        executar={(simular) => loteApi.executar(
+          recursoLote,
+          (loteGenerico?.alvos ?? []).map((alvo) => ({
+            acao: loteGenerico!.acao,
+            id: alvo.id,
+            dados: loteGenerico!.contaGerencialId ? { contaGerencialId: loteGenerico!.contaGerencialId } : undefined
+          })),
+          { simular }
+        )}
+        onClose={() => setLoteGenerico(null)}
+        onConcluido={loteGenericoConcluido}
+      />
 
       <LiquidarLoteModal
         open={loteAberto && selecionadas.size > 0}

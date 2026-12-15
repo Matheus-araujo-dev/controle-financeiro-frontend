@@ -5,7 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { MasterDataListPage } from './MasterDataListPage';
 import { estimateActionsColumnWidth } from './master-data-list-helpers';
-import { notify } from '../../store/notification-store';
+import { notify, useNotificationStore } from '../../store/notification-store';
+import { loteApi } from '../../services/http/lote-api';
 
 vi.mock('../../store/notification-store', async () => {
   const actual = await vi.importActual<typeof import('../../store/notification-store')>('../../store/notification-store');
@@ -442,5 +443,58 @@ describe('MasterDataListPage', () => {
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ ativo: true }))
     );
+  }, 20000);
+
+  it('exclui pessoas em lote: prévia com memória removida, uma confirmação e aviso com Desfazer', async () => {
+    useNotificationStore.getState().clear();
+    const list = vi.fn().mockResolvedValue({
+      items: [{ id: 'p1', nome: 'Leroy merlin', ativo: true }, { id: 'p2', nome: 'UOL', ativo: true }],
+      page: 1, pageSize: 10, totalItems: 2, totalPages: 1
+    });
+    const executar = vi.spyOn(loteApi, 'executar').mockImplementation(async (_recurso, itens, opcoes) => ({
+      operacaoId: opcoes.simular ? null : 'op-7',
+      simulado: opcoes.simular,
+      atomico: false,
+      total: itens.length,
+      ok: itens.length,
+      recusados: 0,
+      erros: 0,
+      itens: itens.map((item, indice) => ({ indice, status: 'ok' as const, id: item.id, detalhe: 'memória de estabelecimento removida (1)' }))
+    }));
+    renderWithProviders(
+      <MemoryRouter>
+        <MasterDataListPage config={{
+          key: 'pessoas-lote',
+          title: 'Pessoas',
+          singularTitle: 'Pessoa',
+          routeBase: '/pessoas',
+          emptyMessage: 'Vazio',
+          columns: [{ title: 'Nome', dataIndex: 'nome', key: 'nome' }],
+          filters: [],
+          fields: [],
+          schema: {} as never,
+          defaultFilters: { page: 1, pageSize: 10 },
+          defaultValues: {},
+          list,
+          detail: vi.fn(),
+          create: vi.fn(),
+          update: vi.fn(),
+          toFormValues: vi.fn(),
+          lote: { recurso: 'pessoas', acoes: [{ acao: 'excluir', label: 'Excluir', icon: 'delete', danger: true, sucesso: 'movida(s) para a lixeira' }] }
+        }} />
+      </MemoryRouter>
+    );
+
+    await userEvent.click((await screen.findAllByRole('checkbox', { name: 'Selecionar Leroy merlin' }))[0]);
+    await userEvent.click(screen.getAllByRole('checkbox', { name: 'Selecionar UOL' })[0]);
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }));
+
+    expect(await screen.findByText('2 de 2 podem ser processados')).toBeInTheDocument();
+    expect(screen.getAllByText('memória de estabelecimento removida (1)')).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir 2' }));
+
+    await waitFor(() => expect(executar).toHaveBeenLastCalledWith('pessoas', [{ acao: 'excluir', id: 'p1' }, { acao: 'excluir', id: 'p2' }], { simular: false }));
+    await waitFor(() => expect(useNotificationStore.getState().queue.some((n) => n.title === '2 movida(s) para a lixeira.' && n.action?.label === 'Desfazer')).toBe(true));
+    executar.mockRestore();
   }, 20000);
 });

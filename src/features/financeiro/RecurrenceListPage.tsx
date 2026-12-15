@@ -1,6 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { BarraLote } from '../../components/data/BarraLote';
+import { useSelecaoLote } from '../../components/data/useSelecaoLote';
+import { LoteDialog } from '../../components/feedback/LoteDialog';
+import { loteApi, type LoteResponse } from '../../services/http/lote-api';
+import { avisarComDesfazer } from '../../shared/desfazer';
 import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -127,6 +132,22 @@ export function RecurrenceListPage() {
     } finally {
       setActionLoadingId(undefined);
     }
+  }
+
+  const rotuloRecorrencia = useCallback((record: RecorrenciaDisplayItem) => record.descricao ?? 'recorrência', []);
+  const { selection, itens: selecionadas, limpar } = useSelecaoLote<RecorrenciaDisplayItem>({ getLabel: rotuloRecorrencia });
+  const [loteRecorrencia, setLoteRecorrencia] = useState<{ acao: 'pausar' | 'excluir'; alvos: RecorrenciaDisplayItem[] } | null>(null);
+
+  function loteRecorrenciaConcluido(resultado: LoteResponse) {
+    if (!loteRecorrencia) return;
+    limpar();
+    const recarregar = () => void queryClient.invalidateQueries();
+    recarregar();
+    if (resultado.ok === 0) return;
+    const titulo = loteRecorrencia.acao === 'excluir'
+      ? `${resultado.ok} recorrência(s) movida(s) para a lixeira, com as contas futuras em aberto.`
+      : `${resultado.ok} recorrência(s) pausada(s).`;
+    avisarComDesfazer(titulo, resultado.operacaoId, recarregar);
   }
 
   const recorrencias = useMemo(
@@ -294,6 +315,7 @@ export function RecurrenceListPage() {
         emptyMessage="Nenhuma recorrência encontrada."
         onRetry={() => void refetch()}
         dataSource={recorrencias}
+        selection={selection}
         groupBy={grupoDaRecorrencia}
         renderGroupHeader={(grupo, items) => <RecorrenciaGrupoHeader grupo={grupo} items={items} />}
         columns={[
@@ -404,6 +426,25 @@ export function RecurrenceListPage() {
           total: data?.totalItems ?? 0,
           showTotal: (total, range) => `${range[0]}–${range[1]} de ${total} recorrências`
         }}
+      />
+      <BarraLote
+        quantidade={selecionadas.length}
+        rotulo="recorrências"
+        onLimpar={limpar}
+        acoes={[
+          { key: 'pausar', label: 'Pausar', icon: 'stop', onClick: () => setLoteRecorrencia({ acao: 'pausar', alvos: selecionadas }) },
+          { key: 'excluir', label: 'Excluir', icon: 'delete', variant: 'danger', onClick: () => setLoteRecorrencia({ acao: 'excluir', alvos: selecionadas }) }
+        ]}
+      />
+      <LoteDialog
+        open={loteRecorrencia !== null && loteRecorrencia.alvos.length > 0}
+        titulo={loteRecorrencia?.acao === 'excluir' ? 'Excluir recorrências' : 'Pausar recorrências'}
+        acao={loteRecorrencia?.acao === 'excluir' ? 'Excluir' : 'Pausar'}
+        confirmVariant={loteRecorrencia?.acao === 'excluir' ? 'danger' : 'primary'}
+        rotulos={(loteRecorrencia?.alvos ?? []).map(rotuloRecorrencia)}
+        executar={(simular) => loteApi.executar('recorrencias', (loteRecorrencia?.alvos ?? []).map((alvo) => ({ acao: loteRecorrencia!.acao, id: alvo.id })), { simular })}
+        onClose={() => setLoteRecorrencia(null)}
+        onConcluido={loteRecorrenciaConcluido}
       />
     </ListPageShell>
   );

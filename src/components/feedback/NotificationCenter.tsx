@@ -18,9 +18,9 @@ function Toast({ item, onDismiss }: { item: AppNotification; onDismiss: (id: str
 
   useEffect(() => {
     if (paused) return undefined;
-    const timer = setTimeout(() => onDismiss(item.id), DURATION_MS[item.level]);
+    const timer = setTimeout(() => onDismiss(item.id), item.durationMs ?? DURATION_MS[item.level]);
     return () => clearTimeout(timer);
-  }, [item.id, item.level, onDismiss, paused]);
+  }, [item.id, item.level, item.durationMs, onDismiss, paused]);
 
   const style = levelStyle[item.level];
   return (
@@ -39,6 +39,19 @@ function Toast({ item, onDismiss }: { item: AppNotification; onDismiss: (id: str
       <div className="min-w-0 flex-1">
         <p className="break-words text-sm font-bold text-on-surface">{item.title}</p>
         {item.description ? <p className="mt-0.5 break-words text-sm text-on-surface-variant">{item.description}</p> : null}
+        {item.action ? (
+          <button
+            type="button"
+            data-testid="toast-action"
+            onClick={() => {
+              item.action?.onClick();
+              onDismiss(item.id);
+            }}
+            className="mt-2 rounded-full px-3 py-1 text-sm font-bold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            {item.action.label}
+          </button>
+        ) : null}
       </div>
       <button
         type="button"

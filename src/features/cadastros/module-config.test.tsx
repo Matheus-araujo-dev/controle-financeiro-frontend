@@ -142,7 +142,7 @@ describe('cadastros module config', () => {
     expect(cadastrosApi.pessoas.ativar).toHaveBeenCalledWith('p1');
     expect(excluirAction.label).toBe('Excluir');
     expect(excluirAction.danger).toBe(true);
-    expect(excluirAction.confirm?.({ id: 'p1', nome: 'Pet love' } as never)?.body).toContain('nenhum vínculo');
+    expect(excluirAction.confirm?.({ id: 'p1', nome: 'Pet love' } as never)?.body).toContain('lixeira');
     await excluirAction.onClick?.({ id: 'p1' } as never);
     expect(cadastrosApi.pessoas.excluir).toHaveBeenCalledWith('p1');
   });

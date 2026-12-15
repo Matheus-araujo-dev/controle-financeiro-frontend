@@ -1,5 +1,3 @@
-export type ModoDivisaoConta = "ContaPorPessoa" | "ContaUnica";
-
 export type TipoPeriodicidadeRecorrencia = "Mensal";
 
 export type TipoOrigemImportacaoWhatsappRequest =
@@ -31,6 +29,8 @@ export type NaturezaMovimentacaoResponse =
   | "Prevista"
   | "Realizada"
   | "Economica";
+
+export type ModoDivisaoConta = "ContaPorPessoa" | "ContaUnica";
 
 export type LiquidezInvestimento = "Diaria" | "Vencimento" | "Iliquido";
 
@@ -137,6 +137,10 @@ export interface AmbiguidadeImportacaoResponse {
   mensagem?: string | null;
   finaisNoArquivo?: string[] | null;
   cartoes?: CartaoImportacaoResponse[] | null;
+}
+
+export interface AnalisarCodigoPagamentoRequest {
+  codigo?: string | null;
 }
 
 export interface AnexoResponse {
@@ -590,6 +594,70 @@ export interface CartaoResumoResponsePagedResult {
   totalItems?: number;
   /** @format int32 */
   totalPages?: number;
+}
+
+export interface CodigoPagamentoAnaliseResponse {
+  valido?: boolean;
+  codigo?: string | null;
+  tipo?: string | null;
+  tipoDescricao?: string | null;
+  /** @format double */
+  valor?: number | null;
+  /** @format date */
+  vencimento?: string | null;
+  nomeRecebedor?: string | null;
+  erro?: string | null;
+}
+
+export interface CodigoPagamentoCandidatoResponse {
+  codigo?: string | null;
+  tipo?: string | null;
+  tipoDescricao?: string | null;
+  /** @format double */
+  valor?: number | null;
+  /** @format date */
+  vencimento?: string | null;
+  nomeRecebedor?: string | null;
+  fonte?: string | null;
+  /** @format int32 */
+  pagina?: number | null;
+}
+
+export interface CodigoPagamentoCompetenciaRequest {
+  competencia?: string | null;
+  codigo?: string | null;
+}
+
+export interface CodigoPagamentoCompetenciaResponse {
+  competencia?: string | null;
+  codigo?: string | null;
+  tipo?: string | null;
+  /** @format uuid */
+  contaId?: string | null;
+  /** @format date */
+  dataVencimento?: string | null;
+  /** @format double */
+  valor?: number | null;
+  statusCodigo?: string | null;
+  codigoConta?: string | null;
+}
+
+export interface CodigoPagamentoResponse {
+  codigo?: string | null;
+  tipo?: string | null;
+  tipoDescricao?: string | null;
+  codigoEfetivo?: string | null;
+  tipoEfetivo?: string | null;
+  tipoEfetivoDescricao?: string | null;
+  origemEfetivo?: string | null;
+}
+
+export interface CodigosPagamentoRecorrenciaResponse {
+  /** @format uuid */
+  recorrenciaId?: string;
+  itens?: CodigoPagamentoCompetenciaResponse[] | null;
+  /** @format int32 */
+  ocorrenciasAtualizadas?: number;
 }
 
 export interface CompraPlanejadaDetalheResponse {
@@ -1933,6 +2001,18 @@ export interface DashboardResumoResponse {
   quantidadeAVencer?: number;
 }
 
+export interface DefinirCodigosPagamentoRecorrenciaRequest {
+  itens?: CodigoPagamentoCompetenciaRequest[] | null;
+}
+
+export interface DesfazerOperacaoResponse {
+  /** @format uuid */
+  operacaoId?: string;
+  /** @format int32 */
+  revertidos?: number;
+  mensagem?: string | null;
+}
+
 export interface EncerrarInvestimentoRequest {
   /** @format double */
   valorResgate?: number;
@@ -1964,6 +2044,11 @@ export interface ExclusaoDadosResponse {
   familiasExpurgadas?: number;
   /** @format int32 */
   familiasComExpurgoPendente?: number;
+}
+
+export interface ExtrairCodigosPagamentoResponse {
+  candidatos?: CodigoPagamentoCandidatoResponse[] | null;
+  avisos?: string[] | null;
 }
 
 export interface FamiliaDetalheResponse {
@@ -2456,12 +2541,52 @@ export interface ItemImportadoWhatsappResponse {
   predicao?: PredicaoClassificacaoImportacaoWhatsappResponse;
 }
 
+export interface ItemLixeiraResponse {
+  tipo?: string | null;
+  /** @format uuid */
+  id?: string;
+  descricao?: string | null;
+  /** @format double */
+  valor?: number | null;
+  /** @format date-time */
+  excluidoEmUtc?: string;
+  /** @format date-time */
+  expiraEmUtc?: string;
+  /** @format int32 */
+  diasRestantes?: number;
+  /** @format int32 */
+  dependentes?: number;
+}
+
 export interface ItemLoteFaturaRequest {
   /** @format uuid */
   itemId?: string;
   acao?: string | null;
   vincular?: VincularItemFaturaRequest;
   criar?: CriarItemFaturaRequest;
+}
+
+export interface ItemLoteRequest {
+  acao?: string | null;
+  /** @format uuid */
+  id?: string | null;
+  dados?: any;
+}
+
+export interface ItemLoteResponse {
+  /** @format int32 */
+  indice?: number;
+  status?: string | null;
+  /** @format uuid */
+  id?: string | null;
+  motivo?: string | null;
+  detalhe?: string | null;
+}
+
+export interface ItemRestaurarRequest {
+  tipo?: string | null;
+  /** @format uuid */
+  id?: string;
 }
 
 export interface LancamentoItemExtratoResponse {
@@ -2533,6 +2658,37 @@ export interface LiquidarContasLoteRequest {
   contaBancariaId?: string;
   /** @format uuid */
   formaPagamentoId?: string | null;
+}
+
+export interface LixeiraListResponse {
+  itens?: ItemLixeiraResponse[] | null;
+  /** @format int32 */
+  total?: number;
+  /** @format int32 */
+  pagina?: number;
+  /** @format int32 */
+  tamanhoPagina?: number;
+}
+
+export interface LoteRequest {
+  itens?: ItemLoteRequest[] | null;
+  atomico?: boolean | null;
+}
+
+export interface LoteResponse {
+  /** @format uuid */
+  operacaoId?: string | null;
+  simulado?: boolean;
+  atomico?: boolean;
+  /** @format int32 */
+  total?: number;
+  /** @format int32 */
+  ok?: number;
+  /** @format int32 */
+  recusados?: number;
+  /** @format int32 */
+  erros?: number;
+  itens?: ItemLoteResponse[] | null;
 }
 
 export interface MeioPagamentoLiquidacaoRequest {
@@ -2747,6 +2903,23 @@ export interface ParticipacaoFamiliaResponse {
   nome?: string | null;
   meuPapel?: string | null;
   ativa?: boolean;
+}
+
+export interface ParticipanteContaRequest {
+  /** @format uuid */
+  pessoaId?: string;
+  /** @format double */
+  valor?: number;
+}
+
+export interface ParticipanteContaResponse {
+  /** @format uuid */
+  pessoaId?: string;
+  nome?: string | null;
+  /** @format double */
+  valor?: number;
+  /** @format double */
+  percentual?: number;
 }
 
 export interface PessoaChavePixRequest {
@@ -3227,6 +3400,11 @@ export interface ResponderMuseSolicitacaoRequest {
   completionJson?: string | null;
 }
 
+export interface RestaurarLixeiraRequest {
+  itens?: ItemRestaurarRequest[] | null;
+  atomico?: boolean | null;
+}
+
 export interface ResultadoItemLoteFaturaResponse {
   /** @format uuid */
   itemId?: string;
@@ -3470,100 +3648,6 @@ export interface WorkspaceResumoResponse {
   id?: string;
   nome?: string | null;
   papel?: string | null;
-}
-
-export interface ParticipanteContaRequest {
-  /** @format uuid */
-  pessoaId?: string;
-  /** @format double */
-  valor?: number;
-}
-
-export interface ParticipanteContaResponse {
-  /** @format uuid */
-  pessoaId?: string;
-  nome?: string | null;
-  /** @format double */
-  valor?: number;
-  /** @format double */
-  percentual?: number;
-}
-
-export interface AnalisarCodigoPagamentoRequest {
-  codigo?: string | null;
-}
-
-export interface CodigoPagamentoAnaliseResponse {
-  valido?: boolean;
-  codigo?: string | null;
-  tipo?: string | null;
-  tipoDescricao?: string | null;
-  /** @format double */
-  valor?: number | null;
-  /** @format date */
-  vencimento?: string | null;
-  nomeRecebedor?: string | null;
-  erro?: string | null;
-}
-
-export interface CodigoPagamentoCandidatoResponse {
-  codigo?: string | null;
-  tipo?: string | null;
-  tipoDescricao?: string | null;
-  /** @format double */
-  valor?: number | null;
-  /** @format date */
-  vencimento?: string | null;
-  nomeRecebedor?: string | null;
-  fonte?: string | null;
-  /** @format int32 */
-  pagina?: number | null;
-}
-
-export interface CodigoPagamentoCompetenciaRequest {
-  competencia?: string | null;
-  codigo?: string | null;
-}
-
-export interface CodigoPagamentoCompetenciaResponse {
-  competencia?: string | null;
-  codigo?: string | null;
-  tipo?: string | null;
-  /** @format uuid */
-  contaId?: string | null;
-  /** @format date */
-  dataVencimento?: string | null;
-  /** @format double */
-  valor?: number | null;
-  statusCodigo?: string | null;
-  codigoConta?: string | null;
-}
-
-export interface CodigoPagamentoResponse {
-  codigo?: string | null;
-  tipo?: string | null;
-  tipoDescricao?: string | null;
-  codigoEfetivo?: string | null;
-  tipoEfetivo?: string | null;
-  tipoEfetivoDescricao?: string | null;
-  origemEfetivo?: string | null;
-}
-
-export interface CodigosPagamentoRecorrenciaResponse {
-  /** @format uuid */
-  recorrenciaId?: string;
-  itens?: CodigoPagamentoCompetenciaResponse[] | null;
-  /** @format int32 */
-  ocorrenciasAtualizadas?: number;
-}
-
-export interface DefinirCodigosPagamentoRecorrenciaRequest {
-  itens?: CodigoPagamentoCompetenciaRequest[] | null;
-}
-
-export interface ExtrairCodigosPagamentoResponse {
-  candidatos?: CodigoPagamentoCandidatoResponse[] | null;
-  avisos?: string[] | null;
 }
 
 export interface AuditoriaAutorResponse {
