@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { analisarCodigoPagamento } from '../../shared/codigo-pagamento';
 import { calculateValorLiquido } from './module-config';
 import { sumCurrency, toCentavos } from '../../shared/currency';
 import { MENSAGEM_MODO_DIVISAO_OBRIGATORIO, modoDivisaoPendente } from '../../shared/modo-divisao';
@@ -43,9 +44,18 @@ export const financialAccountFormSchema = z
     recorrenciaObservacao: z.string(),
     responsaveisAdicionaisIds: z.array(z.string()),
     responsaveisValores: z.array(z.number()),
-    modoDivisao: z.enum(['', 'ContaPorPessoa', 'ContaUnica']).optional()
+    modoDivisao: z.enum(['', 'ContaPorPessoa', 'ContaUnica']).optional(),
+    codigoPagamento: z.string().optional()
   })
   .superRefine((values, context) => {
+    const codigoPagamento = values.codigoPagamento?.trim();
+    if (codigoPagamento) {
+      const analise = analisarCodigoPagamento(codigoPagamento);
+      if (!analise.ok) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: ['codigoPagamento'], message: analise.erro });
+      }
+    }
+
     const valorLiquido = calculateValorLiquido(values);
     const totalRateios = values.rateios.reduce((total, item) => total + item.valor, 0);
 

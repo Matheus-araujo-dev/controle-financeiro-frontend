@@ -1,3 +1,4 @@
+import { CopiarCodigoButton } from '../../components/pagamento/CopiarCodigoButton';
 import { useMemo, useState } from 'react';
 import { ParticipantesContaUnicaResumo } from './ParticipantesContaUnica';
 import { toTableSort } from '../../components/data/table-sort';
@@ -538,6 +539,9 @@ export function FinancialAccountListPage({
 
         return (
           <div className="flex items-center justify-center gap-1">
+            {isPagar && record.pagamento?.codigoEfetivo && !isLiquidated ? (
+              <CopiarCodigoButton codigo={record.pagamento.codigoEfetivo} compact className="!h-8 !w-8" />
+            ) : null}
             {canLiquidate ? (
               <IconActionButton
                 label={isParcial ? 'Liquidar restante' : 'Liquidar'}
@@ -1130,6 +1134,7 @@ export function FinancialAccountListPage({
         loading={actionLoading}
         error={actionError}
         onClose={() => { if (!actionLoading) { setPendingLiquidacao(null); setActionError(undefined); } }}
+        pagamento={isPagar ? pendingLiquidacao?.pagamento : null}
         onConfirmar={(values) => {
           if (!pendingLiquidacao) return;
           liquidarMutation.mutate({ id: pendingLiquidacao.id, values });

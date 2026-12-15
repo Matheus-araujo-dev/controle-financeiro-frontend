@@ -1,3 +1,5 @@
+import { CodigoPagamentoField } from '../pagamento/CodigoPagamentoField';
+import { analisarCodigoPagamento } from '../../shared/codigo-pagamento';
 import { ModoDivisaoChoice } from '../forms/ModoDivisaoChoice';
 import { buildDivisaoPayload, definirPrincipal, modoDivisaoPendente, precisaEscolherModoDivisao, type ModoDivisaoEscolha } from '../../shared/modo-divisao';
 import { createPortal } from 'react-dom';
@@ -209,6 +211,7 @@ export function QuickLaunchModal({
   const [contaGerencialId, setContaGerencialId] = useState(() => initialValues?.contaGerencialId ?? '');
   const [gerarReembolso, setGerarReembolso] = useState(false);
   // transferência
+  const [codigoPagamento, setCodigoPagamento] = useState('');
   const [contaOrigemId, setContaOrigemId] = useState('');
   const [contaDestinoId, setContaDestinoId] = useState('');
   const [saving, setSaving] = useState(false);
@@ -568,6 +571,7 @@ export function QuickLaunchModal({
     if (!formaPagamentoId) faltando.push('Forma de pagamento');
     if (exigeCartao && !cartaoId) faltando.push('Cartão de crédito');
     if (jaLiquidada && !contaBancariaLiquidacaoId) faltando.push('Conta para liquidação');
+    if (tipo === 'pagar' && codigoPagamento.trim() && !analisarCodigoPagamento(codigoPagamento).ok) faltando.push('código de pagamento válido');
     if (!divisaoFecha) faltando.push('divisão entre pagadores igual ao valor');
     if (modoDivisaoPendente(pagadoresSelecionadosIds.length, modoDivisao)) faltando.push('1 conta para cada pessoa ou 1 conta com todos');
   }
@@ -691,6 +695,7 @@ export function QuickLaunchModal({
             dataCompra: exigeCartao ? dataVencimento : null,
             forcarProximaFatura,
             contaVinculadaOrigemId,
+            codigoPagamento: codigoPagamento.trim() || null,
             ...divisao
           });
           notify('success', 'Lançamento criado', base.descricao);
@@ -764,6 +769,7 @@ export function QuickLaunchModal({
     // Keep stable fields: tipo, pessoaId, membroId, formaPagamentoId, contaGerencialId, cartaoId
     // Reset transient fields: descricao, valor, dataVencimento, parcelas, liquidação
     setDescricao('');
+    setCodigoPagamento('');
     setValor(0);
     setQuantidadeParcelas(1);
     setParcelasRaw('1');
@@ -1301,6 +1307,18 @@ export function QuickLaunchModal({
                       onChange={(v) => setContaBancariaLiquidacaoId(v as string)}
                       options={contasBancarias}
                       placeholder="Selecionar conta..."
+                    />
+                  </div>
+                ) : null}
+
+                {tipo === 'pagar' ? (
+                  <div className="col-span-2">
+                    <CodigoPagamentoField
+                      value={codigoPagamento}
+                      onChange={setCodigoPagamento}
+                      referencia={{ valor, vencimento: dataVencimento }}
+                      inputClassName="h-10 rounded-xl border border-on-surface/12 bg-surface-container-lowest px-3 text-sm"
+                      labelClassName={formLabelClass}
                     />
                   </div>
                 ) : null}

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Controller } from 'react-hook-form';
 
+import { CodigoPagamentoField } from '../../../components/pagamento/CodigoPagamentoField';
+import { PagamentoBloco } from '../../../components/pagamento/PagamentoBloco';
 import { DateInput } from '../../../components/forms/DateInput';
 import { ComboBox } from '../../../components/forms/ComboBox';
 import { FormSection } from '../../../components/layout';
@@ -25,7 +27,9 @@ export function PaymentSection({ form }: { form: FinancialAccountFormApi }) {
     setValue,
     reloadFormaPagamentoOptions,
     reloadCartaoOptions,
-    reloadContaBancariaOptions
+    reloadContaBancariaOptions,
+    isPagar,
+    pagamento
   } = form;
 
   const [quickAdd, setQuickAdd] = useState<QuickAddTarget>(null);
@@ -156,6 +160,27 @@ export function PaymentSection({ form }: { form: FinancialAccountFormApi }) {
           </div>
         ) : null}
       </div>
+
+      {isPagar ? (
+        <div className="mt-6 space-y-3">
+          <Controller
+            control={control}
+            name="codigoPagamento"
+            render={({ field }) => (
+              <CodigoPagamentoField
+                value={String(field.value ?? '')}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                error={errors.codigoPagamento?.message}
+                referencia={{ valor: watchedValues.valorOriginal, vencimento: watchedValues.dataVencimento }}
+                inputClassName="h-10 rounded-xl border border-on-surface/12 bg-surface-container-lowest px-3 text-sm"
+                labelClassName={fieldLabelClass}
+              />
+            )}
+          />
+          {pagamento?.codigoEfetivo ? <PagamentoBloco pagamento={pagamento} /> : null}
+        </div>
+      ) : null}
 
       </div>
 

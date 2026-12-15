@@ -1,3 +1,4 @@
+import type { CodigoPagamentoInfo } from '../../components/pagamento/PagamentoBloco';
 import type { ParticipanteConta, StatusContaCodigo } from '../../types/financeiro';
 
 /** Linha da lista de contas a pagar ou a receber (campos comuns aos dois resumos). */
@@ -13,6 +14,8 @@ export type FinancialRecord = {
   participantes?: ParticipanteConta[] | null;
 
   dataVencimento?: string | null;
+  /** Só conta a pagar: código próprio e efetivo (com fallback da chave Pix do recebedor). */
+  pagamento?: CodigoPagamentoInfo | null;
   statusCodigo?: StatusContaCodigo;
   statusNome?: string | null;
   valorLiquido?: number;
