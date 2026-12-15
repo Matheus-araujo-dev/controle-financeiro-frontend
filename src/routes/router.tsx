@@ -24,6 +24,7 @@ const ConfiguracaoLlmPage = lazy(() => import('../features/seguranca/Configuraca
 const PlanosPage = lazy(() => import('../features/planos/PlanosPage').then(m => ({ default: m.PlanosPage })));
 const InvestimentosPage = lazy(() => import('../features/investimentos/InvestimentosPage').then(m => ({ default: m.InvestimentosPage })));
 const AlertasConfigPage = lazy(() => import('../features/alertas/AlertasConfigPage').then(m => ({ default: m.AlertasConfigPage })));
+const AuditoriaPage = lazy(() => import('../features/auditoria/AuditoriaPage').then(m => ({ default: m.AuditoriaPage })));
 const PrivacidadePage = lazy(() => import('../features/privacidade/PrivacidadePage').then(m => ({ default: m.PrivacidadePage })));
 const ManualMcpPage = lazy(() => import('../features/seguranca/ManualMcpPage').then(m => ({ default: m.ManualMcpPage })));
 const ApiKeysPage = lazy(() => import('../features/seguranca/ApiKeysPage').then(m => ({ default: m.ApiKeysPage })));
@@ -125,6 +126,11 @@ export const appRoutes: RouteObject[] = [
         path: 'privacidade',
         element: <PrivacidadePage />,
         handle: { title: 'Privacidade e dados' }
+      },
+      {
+        path: 'auditoria',
+        element: <RequirePapel minimo="Administrador"><AuditoriaPage /></RequirePapel>,
+        handle: { title: 'Auditoria' }
       },
       {
         path: 'seguranca/api-keys',

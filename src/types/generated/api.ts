@@ -3774,3 +3774,54 @@ export interface RecorrenciaAvisoResponse {
 export interface DefinirAvisoRecorrenciaRequest {
   avisar?: boolean;
 }
+
+export interface AuditoriaAutorResponse {
+  /** @format uuid */
+  id?: string;
+  nome?: string | null;
+  tipo?: string | null;
+}
+
+export interface AuditoriaEntradaResponse {
+  /** @format uuid */
+  id?: string;
+  tipoEntidade?: string | null;
+  tipoEntidadeRotulo?: string | null;
+  /** @format uuid */
+  entidadeId?: string;
+  entidadeDescricao?: string | null;
+  entidadeExcluida?: boolean;
+  acao?: string | null;
+  realizadoPor?: string | null;
+  origem?: string | null;
+  origemRotulo?: string | null;
+  /** @format date-time */
+  ocorreuEmUtc?: string;
+  alteracoes?: AlteracaoCampoResponse[] | null;
+  /** @format uuid */
+  regraRecorrenciaId?: string | null;
+}
+
+export interface AuditoriaListResponse {
+  items?: AuditoriaEntradaResponse[] | null;
+  /** @format int32 */
+  page?: number;
+  /** @format int32 */
+  pageSize?: number;
+  /** @format int32 */
+  totalItems?: number;
+  /** @format int32 */
+  totalPages?: number;
+}
+
+export interface AuditoriaOpcaoResponse {
+  codigo?: string | null;
+  rotulo?: string | null;
+}
+
+export interface AuditoriaOpcoesResponse {
+  tiposEntidade?: AuditoriaOpcaoResponse[] | null;
+  origens?: AuditoriaOpcaoResponse[] | null;
+  acoes?: AuditoriaOpcaoResponse[] | null;
+  autores?: AuditoriaAutorResponse[] | null;
+}

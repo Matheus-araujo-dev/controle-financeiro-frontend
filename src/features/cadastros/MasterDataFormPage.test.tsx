@@ -21,6 +21,11 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+// O histórico (auditoria) tem teste próprio; aqui só confirma que aparece na edição.
+vi.mock('../auditoria/HistoricoAuditoria', () => ({
+  HistoricoAuditoria: ({ tipo, id }: { tipo: string; id: string }) => <div data-testid="historico-auditoria">{`${tipo}:${id}`}</div>
+}));
+
 describe('MasterDataFormPage', () => {
   beforeEach(() => {
     navigateMock.mockReset();
@@ -974,6 +979,7 @@ describe('MasterDataFormPage', () => {
     );
 
     expect(await screen.findByDisplayValue('Pessoa existente')).toBeInTheDocument();
+    expect(screen.getByTestId('historico-auditoria')).toHaveTextContent('pessoas:1');
 
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Pessoa atualizada' } });
     await submitUpdate();
