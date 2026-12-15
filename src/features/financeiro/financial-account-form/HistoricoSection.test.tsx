@@ -82,8 +82,10 @@ describe('HistoricoSection (conta)', () => {
   it('resposta inesperada (não lista) não quebra a tela', async () => {
     vi.mocked(auditoriaApi.historico).mockResolvedValue({} as never);
     const { container } = renderSection();
-    await waitFor(() => expect(auditoriaApi.historico).toHaveBeenCalled());
-    expect(container.firstChild).toBeNull();
+    await waitFor(() => {
+      expect(auditoriaApi.historico).toHaveBeenCalled();
+      expect(container.firstChild).toBeNull();
+    });
   });
 
   it('autor de recorrência leva ao detalhe da regra', async () => {
