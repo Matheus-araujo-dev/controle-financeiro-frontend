@@ -26,6 +26,21 @@ function backendData(error: unknown): ApiErrorResponse | undefined {
   return data && typeof data === 'object' && !(typeof Blob !== 'undefined' && data instanceof Blob) ? data : undefined;
 }
 
+/** Títulos genéricos de ProblemDetails do ASP.NET que não dizem nada ao usuário. */
+const GENERIC_PROBLEM_TITLES = /^(one or more validation errors occurred\.?|bad request|internal server error|forbidden|conflict|not found|unauthorized)$/i;
+
+/** `message` do contrato da API ou, em ProblemDetails (RFC 7807), `detail` e depois `title`. */
+function problemMessage(data: ApiErrorResponse | undefined): string | undefined {
+  const raw = data as (Record<string, unknown> | undefined);
+  for (const key of ['message', 'detail', 'title'] as const) {
+    const value = raw?.[key];
+    if (typeof value !== 'string' || !value.trim()) continue;
+    if (key === 'title' && GENERIC_PROBLEM_TITLES.test(value.trim())) continue;
+    return value.trim();
+  }
+  return undefined;
+}
+
 /** Mensagens por campo devolvidas pelo backend (400 VALIDATION_ERROR), na ordem recebida. */
 export function getApiFieldErrors(error: unknown): Record<string, string[]> {
   const errors = backendData(error)?.errors;
@@ -67,7 +82,7 @@ export function getApiErrorMessage(error: unknown): string {
   }
 
   const data = backendData(error);
-  const message = typeof data?.message === 'string' && data.message.trim() ? data.message.trim() : undefined;
+  const message = problemMessage(data);
   const status = error.response?.status;
   // Limite de requisições (rate limit): sempre uma frase amigável, com o tempo de espera quando houver.
   if (status === 429) return `${message ?? RATE_LIMIT_MESSAGE}${retryAfterSuffix(error)}`;
@@ -78,6 +93,12 @@ export function getApiErrorMessage(error: unknown): string {
       .slice(0, MAX_FIELD_MESSAGES);
     return details.length > 0 ? `${message} ${details.join(' ')}` : message;
   }
+
+  // Só erros por campo (sem `message`/`detail`): mostra os próprios textos em vez da frase genérica.
+  const fieldMessages = [...new Set(Object.values(getApiFieldErrors(error)).flat())]
+    .filter((detail) => typeof detail === 'string' && detail.trim())
+    .slice(0, MAX_FIELD_MESSAGES);
+  if (fieldMessages.length > 0) return fieldMessages.join(' ');
 
   if (error.response) {
     // Resposta sem o contrato padrão (proxy, HTML, corpo vazio): a mensagem já normalizada

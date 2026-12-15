@@ -6,7 +6,6 @@ import { useUnsavedChangesGuard } from '../../../hooks/useUnsavedChangesGuard';
 
 import { applyApiErrorToForm } from '../../../services/forms/applyServerValidationErrors';
 
-const FIELD_ERRORS_ONLY_MESSAGE = 'Revise os campos destacados.';
 import { isFaturaIndisponivelError, getApiErrorMessage } from '../../../services/http/api-error';
 import type {
   AnyFinanceiroModuleConfig,
@@ -23,6 +22,8 @@ import type { CancelarContaPagarPayload, ContaPagarDetalhe, ContaReceberDetalhe,
 import type { DuplicateItemSummary } from '../financial-rules';
 import { financeiroApi } from '../../../services/http/financeiro-api';
 import { notify } from '../../../store/notification-store';
+
+export const MENSAGEM_CONTA_LIQUIDACAO_OBRIGATORIA = 'Informe a conta bancária da liquidação: a conta já está paga.';
 import { useInvalidateFinanceiro } from '../../../shared/invalidate-financeiro';
 import { pluralize } from '../../../shared/format';
 import { formatCurrencyBRL } from '../../../shared/currency';
@@ -337,7 +338,8 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const applySubmitError = useCallback(
     (error: unknown) => {
       const result = applyApiErrorToForm(error, setError as never, { fields: Object.keys(config.defaultValues) });
-      if (!result.fieldErrorsApplied || result.message !== FIELD_ERRORS_ONLY_MESSAGE) setErrorMessage(result.message);
+      // Sempre há um resumo perto do botão de salvar: o erro nunca fica só num campo fora da tela.
+      setErrorMessage(result.message);
     },
     [config.defaultValues, setError]
   );
@@ -386,7 +388,18 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   }, [navigate, config.routeBase]);
 
   const onSubmit = useCallback(
-    (values: FinanceiroFormValues) => runSaving(async () => {
+    (values: FinanceiroFormValues) => {
+      // Conta já paga (data de liquidação) ou forma com baixa automática: a conta bancária é
+      // obrigatória. Barrar aqui evita mandar para a API um envio que ela recusaria.
+      const exigeContaLiquidacao =
+        !formaPagamentoBehavior.ehCartao && (formaPagamentoBehavior.baixarAutomaticamente || Boolean(values.dataLiquidacao?.trim()));
+      if (exigeContaLiquidacao && !values.contaBancariaId?.trim()) {
+        setError('contaBancariaId', { type: 'manual', message: MENSAGEM_CONTA_LIQUIDACAO_OBRIGATORIA }, { shouldFocus: true });
+        setErrorMessage(`Revise os campos destacados. ${MENSAGEM_CONTA_LIQUIDACAO_OBRIGATORIA}`);
+        return Promise.resolve();
+      }
+      return runSaving(async () => {
+      setErrorMessage(undefined);
       if (id && canAlterarFuturas) {
         setPendingValues(values);
         return;
@@ -429,8 +442,9 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
         }
         applySubmitError(error);
       }
-    }),
-    [id, canAlterarFuturas, config, navigate, applySubmitError, doCreate, runSaving, contaVinculada]
+    });
+    },
+    [id, canAlterarFuturas, config, navigate, applySubmitError, doCreate, runSaving, contaVinculada, formaPagamentoBehavior, setError]
   );
 
   const createDespiteDuplicate = useCallback(async () => {

@@ -54,6 +54,18 @@ describe('getApiErrorMessage', () => {
     }
   });
 
+  it('reads ProblemDetails: detail, then a meaningful title, then the field messages', () => {
+    const config = { headers: {}, method: 'post' } as InternalAxiosRequestConfig;
+    const make = (status: number, data: unknown) =>
+      new AxiosError(`Request failed with status code ${status}`, 'ERR_BAD_REQUEST', config, undefined, { data, status, statusText: '', headers: {}, config });
+    expect(getApiErrorMessage(make(403, { title: 'Forbidden', detail: 'Sem permissão para esta família.' }))).toBe('Sem permissão para esta família.');
+    expect(getApiErrorMessage(make(409, { title: 'Conta já liquidada.' }))).toBe('Conta já liquidada.');
+    expect(getApiErrorMessage(make(400, { title: 'One or more validation errors occurred.', errors: { ContaBancariaId: ['A conta é obrigatória.'] } }))).toBe(
+      'A conta é obrigatória.'
+    );
+    expect(getApiErrorMessage(make(500, { title: 'Internal Server Error' }))).not.toMatch(/Request failed|Internal Server Error/);
+  });
+
   it('never returns the technical Axios text when the response has no contract body', () => {
     const config = { headers: {}, method: 'get' } as InternalAxiosRequestConfig;
     const error = new AxiosError('Request failed with status code 404', 'ERR_BAD_REQUEST', config, undefined, {
