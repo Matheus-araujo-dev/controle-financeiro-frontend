@@ -964,7 +964,7 @@ describe('QuickLaunchButton — rodada 2', () => {
     expect(client.getQueryCache().findAll({ queryKey: ['contas-bancarias'] }).length).toBeGreaterThan(0);
   });
 
-  it('S1: reabre com pagador e forma de pagamento do último lançamento', async () => {
+  it('S1: reabre com a forma de pagamento do último lançamento e sem pagador', async () => {
     const first = await openR2();
     await fillPagar(first.user, first.dialog);
     await first.user.click(within(first.dialog).getByRole('button', { name: /^Lan.ar$/ }));
@@ -973,7 +973,7 @@ describe('QuickLaunchButton — rodada 2', () => {
     await first.user.click(screen.getByRole('button', { name: /lan.amento r.pido/i }));
     const dialog = await screen.findByRole('dialog', { name: /lan.amento r.pido/i });
     await waitFor(() => expect(within(dialog).getByLabelText('Forma de pagamento')).toHaveValue('f-pix'));
-    expect(within(dialog).getByRole('button', { name: 'Remover Responsavel' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Remover Responsavel' })).not.toBeInTheDocument();
     // Valores lembrados não contam como "dados não salvos".
     await first.user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByText(/Descartar dados/i)).not.toBeInTheDocument();
