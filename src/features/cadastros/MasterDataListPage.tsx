@@ -240,6 +240,7 @@ export function MasterDataListPage({
     <ListPageShell
       actions={
         <>
+          {config.headerExtra}
           {config.exportColumns && config.exportColumns.length > 0 && (
             <ExportButton
               fetchPage={config.list}

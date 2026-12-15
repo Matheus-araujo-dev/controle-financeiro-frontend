@@ -74,6 +74,8 @@ const RecurrenceDetailPage = lazy(() => import('../features/financeiro/Recurrenc
 const MovimentacaoDetailPage = lazy(() => import('../features/financeiro/MovimentacaoDetailPage'));
 const AgendaPage = lazy(() => import('../features/agenda/AgendaPage'));
 const LixeiraPage = lazy(() => import('../features/lixeira/LixeiraPage'));
+const MesclarPessoaPage = lazy(() => import('../features/cadastros/pessoas-avulsas/MesclarPessoaPage').then((m) => ({ default: m.MesclarPessoaPage })));
+const RevisaoPessoasPage = lazy(() => import('../features/cadastros/pessoas-avulsas/RevisaoPessoasPage').then((m) => ({ default: m.RevisaoPessoasPage })));
 const PessoaResumoFinanceiroPage = lazy(() => import('../features/cadastros/PessoaResumoFinanceiroPage').then((m) => ({ default: m.PessoaResumoFinanceiroPage })));
 const ConciliacaoListPage = lazyWithAntd(() => import('../features/conciliacao/ConciliacaoListPage'));
 const ConciliacaoDetailPage = lazyWithAntd(() => import('../features/conciliacao/ConciliacaoDetailPage'));
@@ -85,6 +87,20 @@ export const supportRegistryRouteObjects: RouteObject[] = [
     element: <PessoasListPage />,
     handle: {
       title: 'Pessoas'
+    }
+  },
+  {
+    path: 'pessoas/revisao',
+    element: <RevisaoPessoasPage />,
+    handle: {
+      title: 'Revisar pessoas'
+    }
+  },
+  {
+    path: 'pessoas/:id/mesclar',
+    element: <MesclarPessoaPage />,
+    handle: {
+      title: 'Mesclar pessoa'
     }
   },
   {

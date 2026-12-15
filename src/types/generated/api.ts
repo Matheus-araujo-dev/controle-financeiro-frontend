@@ -1,3 +1,5 @@
+export type PessoaStatus = "Cadastrada" | "Avulsa" | "Arquivada";
+
 export type TipoPeriodicidadeRecorrencia = "Mensal";
 
 export type TipoOrigemImportacaoWhatsappRequest =
@@ -3009,6 +3011,7 @@ export interface PessoaDetalheResponse {
   contaGerencialDespesaId?: string | null;
   /** @format uuid */
   contaGerencialReceitaId?: string | null;
+  status?: PessoaStatus;
 }
 
 export interface PessoaListResponse {
@@ -3035,6 +3038,8 @@ export interface PessoaListSummaryResponse {
   fisicas?: number;
   /** @format int32 */
   juridicas?: number;
+  /** @format int32 */
+  avulsas?: number;
 }
 
 export interface PessoaResumoDirecaoResponse {
@@ -3090,6 +3095,7 @@ export interface PessoaResumoResponse {
   contaGerencialDespesaId?: string | null;
   /** @format uuid */
   contaGerencialReceitaId?: string | null;
+  status?: PessoaStatus;
 }
 
 export interface PlanoListResponse {
@@ -3824,4 +3830,81 @@ export interface AuditoriaOpcoesResponse {
   origens?: AuditoriaOpcaoResponse[] | null;
   acoes?: AuditoriaOpcaoResponse[] | null;
   autores?: AuditoriaAutorResponse[] | null;
+}
+
+export interface MesclagemPessoaResponse {
+  /** @format uuid */
+  origemId?: string;
+  origemNome?: string | null;
+  /** @format uuid */
+  destinoId?: string;
+  destinoNome?: string | null;
+  simulado?: boolean;
+  /** @format int32 */
+  contasPagar?: number;
+  /** @format int32 */
+  contasReceber?: number;
+  /** @format int32 */
+  participacoes?: number;
+  /** @format int32 */
+  recorrencias?: number;
+  /** @format int32 */
+  planos?: number;
+  /** @format int32 */
+  comprasPlanejadas?: number;
+  /** @format int32 */
+  itensWhatsapp?: number;
+  /** @format int32 */
+  categoriasMembroPadrao?: number;
+  /** @format int32 */
+  cartoesPadrao?: number;
+  /** @format int32 */
+  itensConciliacao?: number;
+  /** @format int32 */
+  memoriasEstabelecimento?: number;
+  /** @format int32 */
+  chavesPix?: number;
+  /** @format int32 */
+  total?: number;
+}
+
+export interface MesclarPessoaRequest {
+  /** @format uuid */
+  destinoId?: string;
+}
+
+export interface PessoaAvulsaResponse {
+  /** @format uuid */
+  id?: string;
+  nome?: string | null;
+  status?: PessoaStatus;
+  criada?: boolean;
+}
+
+export interface PessoaInativaCandidataResponse {
+  /** @format uuid */
+  id?: string;
+  nome?: string | null;
+  status?: PessoaStatus;
+  /** @format date */
+  ultimaContaEm?: string | null;
+  /** @format int32 */
+  totalContas?: number;
+}
+
+export interface SugestaoPromocaoPessoaResponse {
+  /** @format uuid */
+  id?: string;
+  nome?: string | null;
+  /** @format int32 */
+  contasUltimos90Dias?: number;
+  /** @format int32 */
+  totalContas?: number;
+}
+
+export interface UsarPessoaAvulsaRequest {
+  nome?: string | null;
+  comoPagador?: boolean;
+  comoRecebedor?: boolean;
+  tipoPessoa?: PessoaTipo;
 }

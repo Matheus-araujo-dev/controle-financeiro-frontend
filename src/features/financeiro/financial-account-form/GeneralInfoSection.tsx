@@ -3,7 +3,11 @@ import { Controller, useFormState, useWatch } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { agenteApi } from '../../../services/http/agente-api';
 
+import { cadastrosApi } from '../../../services/http/cadastros-api';
+import { getApiErrorMessage } from '../../../services/http/api-error';
+import { notify } from '../../../store/notification-store';
 import { formatDateBR, formatMonthYearBR } from '../../../shared/date';
+import { toPessoaComboOption } from '../../cadastros/pessoas-avulsas/pessoa-combo';
 import { buildCardInvoiceLink } from './card-invoice';
 import { errorTextClass, fieldLabelClass, nativeFieldWithPaddingClass } from './field-classes';
 import type { FinancialAccountFormApi } from './useFinancialAccountForm';
@@ -42,6 +46,7 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
   const descricaoWatched = useWatch({ control, name: 'descricao' });
   const categoriaAtual = useWatch({ control, name: 'rateios.0.contaGerencialId' });
   const pessoaWatched = useWatch({ control, name: 'pessoaId' });
+  const recorrenciaHabilitada = useWatch({ control, name: 'ehRecorrente' });
   const membroAtual = useWatch({ control, name: 'responsavelId' });
   const responsaveisAdicionaisAtual = useWatch({ control, name: 'responsaveisAdicionaisIds' }) ?? [];
   const lastAutoFilledContaRef = useRef<string | null>(null);
@@ -120,6 +125,19 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
       controller.abort();
     };
   }, [descricaoWatched, descricaoEditada, temCategoria, canEdit]);
+
+  const pessoaSelecionada = pessoaOptions.find((o) => o.value === pessoaWatched);
+
+  async function usarAvulsa(texto: string) {
+    try {
+      const avulsa = await cadastrosApi.pessoas.usarAvulsa(texto, personRole === 'pagador' ? 'pagador' : 'recebedor');
+      await reloadPessoaOptions();
+      setValue('pessoaId', avulsa.id, { shouldValidate: true, shouldDirty: true });
+      if (avulsa.criada) notify('info', `"${avulsa.nome}" registrado como pessoa avulsa.`);
+    } catch (erro) {
+      notify('error', 'Não foi possível usar a pessoa avulsa.', getApiErrorMessage(erro));
+    }
+  }
 
   function handlePessoaSuccess(newId: string) {
     void reloadPessoaOptions().then(() => {
@@ -227,16 +245,19 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
                     aria-label={personLabel}
                     disabled={!canEdit}
                     onAddNew={canEdit ? () => setPessoaModalTarget('pessoaId') : undefined}
-                  >
-                    <option value="">Selecionar...</option>
-                    {pessoaOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </ComboBox>
+                    options={[{ label: 'Selecionar...', value: '' }, ...pessoaOptions.map(toPessoaComboOption)]}
+                    onCreateFromSearch={canEdit ? (texto) => void usarAvulsa(texto) : undefined}
+                    createFromSearchLabel={(texto) => `Usar "${texto}" como pessoa avulsa`}
+                  />
                 </div>
                 {errors.pessoaId ? <span className={errorTextClass}>{errors.pessoaId.message}</span> : null}
+                {pessoaSelecionada?.avulsa ? (
+                  <p className="text-xs text-on-surface-variant">
+                    {recorrenciaHabilitada
+                      ? 'Pessoa avulsa: ao salvar com recorrência ela será promovida a cadastrada, porque recorrência precisa de cadastro fixo.'
+                      : 'Pessoa avulsa: usada só em lançamentos, fora da lista de cadastro.'}
+                  </p>
+                ) : null}
               </div>
             )}
           />

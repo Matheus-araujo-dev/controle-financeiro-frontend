@@ -128,7 +128,10 @@ describe('cadastros module config', () => {
       'Ativo'
     ]);
 
-    const [editAction, resumoAction, toggleAction, excluirAction] = pessoasModuleConfig.rowActions ?? [];
+    const [editAction, resumoAction, promoverAction, mesclarAction, toggleAction, excluirAction] = pessoasModuleConfig.rowActions ?? [];
+    expect(promoverAction.isVisible?.({ status: 'Avulsa' } as never)).toBe(true);
+    expect(promoverAction.isVisible?.({ status: 'Cadastrada' } as never)).toBe(false);
+    expect(mesclarAction.href?.({ id: 'p1' } as never)).toBe('/pessoas/p1/mesclar');
     expect(editAction.href?.({ id: 'p1' } as never)).toBe('/pessoas/p1');
     expect(resumoAction.label).toBe('Resumo financeiro');
     expect(resumoAction.href?.({ id: 'p1' } as never)).toBe('/pessoas/p1/resumo-financeiro');

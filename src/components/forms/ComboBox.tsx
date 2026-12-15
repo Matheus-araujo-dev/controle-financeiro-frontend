@@ -26,6 +26,8 @@ export type ComboBoxOption = {
    * código da conta gerencial). O nome em `displayText` é que ganha reticências quando falta espaço.
    */
   displayHint?: string;
+  /** Só aparece quando há texto na busca (ex.: pessoa avulsa) — sem busca fica fora da lista, salvo se selecionada. */
+  searchOnly?: boolean;
 };
 
 type LegacyOptionProps = {
@@ -54,6 +56,12 @@ export type ComboBoxProps = {
   maxVisible?: number;
   /** Campo opcional: botão × e "apagar o texto" voltam para nenhum valor (`onChange('')`) — UX-W-12. */
   clearable?: boolean;
+  /**
+   * Com texto digitado sem opção de mesmo nome, oferece usar o texto como valor novo (ex.: "Usar
+   * 'Padaria' como pessoa avulsa"). O chamador cria/reaproveita o registro e seleciona o id.
+   */
+  onCreateFromSearch?: (text: string) => void;
+  createFromSearchLabel?: (text: string) => string;
 };
 
 function getTextFromNode(node: ReactNode): string {
@@ -125,7 +133,9 @@ export function ComboBox({
   className,
   compact = false,
   maxVisible,
-  clearable = false
+  clearable = false,
+  onCreateFromSearch,
+  createFromSearchLabel = (text) => `Usar "${text}"`
 }: ComboBoxProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -156,9 +166,18 @@ export function ComboBox({
   const filteredOptions = useMemo(() => {
     const search = normalizeSearchText(query.trim());
     if (!open) return normalizedOptions;
-    if (search === '') return maxVisible ? normalizedOptions.slice(0, maxVisible) : normalizedOptions;
+    if (search === '') {
+      const visiveis = normalizedOptions.filter((option) => !option.searchOnly || option.value === value);
+      return maxVisible ? visiveis.slice(0, maxVisible) : visiveis;
+    }
     return normalizedOptions.filter((option) => normalizeSearchText(getTextFromNode(option.label)).includes(search));
-  }, [normalizedOptions, open, query, maxVisible]);
+  }, [normalizedOptions, open, query, maxVisible, value]);
+
+  const typedText = query.trim();
+  const canCreateFromSearch = Boolean(onCreateFromSearch) && open && typedText !== '' && typedText !== selectedLabel &&
+    !normalizedOptions.some(
+      (option) => normalizeSearchText(option.displayText ?? getTextFromNode(option.label)) === normalizeSearchText(typedText)
+    );
 
   const hiddenCount = open && !query.trim() && maxVisible && normalizedOptions.length > maxVisible
     ? normalizedOptions.length - maxVisible
@@ -299,7 +318,7 @@ export function ComboBox({
 
   const activeDescendant = open && highlightedIndex >= 0 ? `${optionIdPrefix}-${highlightedIndex}` : undefined;
 
-  const optionList = filteredOptions.length === 0 && !onAddNew ? (
+  const optionList = filteredOptions.length === 0 && !onAddNew && !canCreateFromSearch ? (
     <div className="px-4 py-3 text-sm font-medium text-on-surface-variant">Nenhuma opção disponível</div>
   ) : (
     <div
@@ -349,6 +368,17 @@ export function ComboBox({
         <p className="px-4 py-2 text-[11px] text-on-surface-variant/60">
           + {hiddenCount} itens — digite para filtrar
         </p>
+      ) : null}
+      {canCreateFromSearch ? (
+        <button
+          type="button"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => { onCreateFromSearch?.(typedText); typedRef.current = false; setOpen(false); }}
+          className="flex min-h-11 w-full shrink-0 items-center gap-2 border-t border-on-surface/6 px-4 py-2.5 text-left text-sm font-bold text-primary transition-colors hover:bg-primary/10"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-base">person_add</span>
+          {createFromSearchLabel(typedText)}
+        </button>
       ) : null}
       {onAddNew ? (
         <button

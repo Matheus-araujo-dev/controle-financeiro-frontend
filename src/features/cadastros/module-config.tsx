@@ -1,5 +1,6 @@
 import { todayIso } from '../../shared/date';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { enumLabel, enumOptions, TIPO_FORMA_PAGAMENTO_LABELS, TIPO_PESSOA_LABELS } from '../../shared/enum-labels';
 import type { TableColumnsType } from '../../components/data/AppDataTable';
 import type { ZodType } from 'zod';
@@ -7,7 +8,9 @@ import {
   BarChartOutlined,
   DeleteOutlined,
   EditOutlined,
+  MergeCellsOutlined,
   PauseCircleOutlined,
+  StarOutlined,
   PlayCircleOutlined
 } from '@ant-design/icons';
 import type { SummaryCardItem } from '../../components/data/ListSummaryCards';
@@ -162,6 +165,8 @@ export type MasterDataModuleConfig<
   checkDuplicate?: (nome: string, excludeId?: string) => Promise<Array<{ id: string; nome: string }> | null>;
   /** Seleção múltipla com ações em lote (uma confirmação, prévia e relatório por item). */
   lote?: ConfigLote;
+  /** Ações extras no cabeçalho da lista (ex.: atalho para a revisão de pessoas). */
+  headerExtra?: ReactNode;
 };
 
 export type AcaoLoteConfig = { acao: string; label: string; icon: string; danger?: boolean; sucesso: string };
@@ -179,6 +184,18 @@ const yesNoOptions: SelectOption[] = [
 ];
 
 const pessoaTipoOptions: SelectOption[] = enumOptions(TIPO_PESSOA_LABELS);
+
+/** Situação da pessoa: avulsas só aparecem aqui quando filtradas (ficam fora da lista do cadastro). */
+const pessoaStatusOptions: SelectOption[] = [
+  { label: 'Cadastradas', value: 'Cadastrada' },
+  { label: 'Avulsas', value: 'Avulsa' },
+  { label: 'Arquivadas', value: 'Arquivada' }
+];
+
+function renderPessoaStatus(record: PessoaResumo) {
+  if (record.status === 'Avulsa') return <StatusBadge label="Avulsa" tone="warning" />;
+  return renderStatusTag(record.ativo);
+}
 
 const formaPagamentoTipoOptions: SelectOption[] = enumOptions(TIPO_FORMA_PAGAMENTO_LABELS);
 
@@ -318,12 +335,12 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
     { title: 'Tipo', dataIndex: 'tipoPessoa', key: 'tipoPessoa', mobileRole: 'subtitle', render: (value: string) => enumLabel(TIPO_PESSOA_LABELS, value) },
     { title: 'Documento', dataIndex: 'cpfCnpj', key: 'cpfCnpj', render: (value) => (value ? applyCpfCnpjMask(String(value)) : '-') },
     { title: 'Contato', dataIndex: 'email', key: 'email', render: (value) => value ?? '-' },
-    { title: 'Status', dataIndex: 'ativo', key: 'ativo', mobileRole: 'status', render: (_, record) => renderStatusTag(record.ativo) }
+    { title: 'Status', dataIndex: 'ativo', key: 'ativo', mobileRole: 'status', render: (_, record) => renderPessoaStatus(record) }
   ],
   filters: [
     { name: 'search', label: 'Busca', kind: 'text', placeholder: 'Nome, documento ou email' },
     { name: 'tiposPessoa', label: 'Tipo', kind: 'multiselect', options: pessoaTipoOptions },
-    { name: 'ativo', label: 'Status', kind: 'multiselect', options: statusOptions },
+    { name: 'status', label: 'Situação', kind: 'multiselect', options: pessoaStatusOptions },
     { name: 'documento', label: 'Documento', kind: 'text', placeholder: 'CPF ou CNPJ' },
     { name: 'email', label: 'E-mail', kind: 'text', placeholder: 'E-mail' },
     { name: 'telefone', label: 'Telefone', kind: 'text', placeholder: 'Telefone' }
@@ -334,7 +351,7 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
     { header: 'Documento', value: (p: PessoaResumo) => (p.cpfCnpj ? applyCpfCnpjMask(p.cpfCnpj) : '') },
     { header: 'E-mail', value: (p: PessoaResumo) => p.email ?? '' },
     { header: 'Telefone', value: (p: PessoaResumo) => p.telefone ?? '' },
-    { header: 'Status', value: (p: PessoaResumo) => (p.ativo ? 'Ativo' : 'Inativo') }
+    { header: 'Status', value: (p: PessoaResumo) => (p.status === 'Avulsa' ? 'Avulsa' : p.ativo ? 'Ativo' : 'Inativo') }
   ],
   fields: [
     { name: 'nome', label: 'Nome', kind: 'text', placeholder: 'Nome completo ou razão social' },
@@ -361,7 +378,14 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
     }
   ],
   schema: pessoaSchema,
-  defaultFilters: { page: 1, pageSize: 20, search: '' },
+  // Avulsas ficam fora da lista do cadastro (aparecem com o filtro de situação e na revisão).
+  defaultFilters: { page: 1, pageSize: 20, search: '', incluirAvulsas: false },
+  headerExtra: (
+    <Link to="/pessoas/revisao" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-bold text-primary hover:bg-primary/10">
+      <span aria-hidden="true" className="material-symbols-outlined text-base">fact_check</span>
+      Revisar avulsas e sem uso
+    </Link>
+  ),
   defaultValues: {
     nome: '',
     tipoPessoa: 'Fisica',
@@ -423,6 +447,28 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
       icon: <BarChartOutlined />,
       href: (record) => `/pessoas/${record.id}/resumo-financeiro`
     },
+    {
+      key: 'promover',
+      label: 'Promover a cadastrada',
+      icon: <StarOutlined />,
+      isVisible: (record) => record.status === 'Avulsa',
+      confirm: (record) => ({
+        title: 'Promover pessoa avulsa',
+        body: `"${record.nome}" passa a ser uma pessoa cadastrada e volta a aparecer nas opções. Todos os lançamentos continuam ligados a ela.`,
+        confirmLabel: 'Promover'
+      }),
+      successMessage: 'Pessoa promovida a cadastrada.',
+      onClick: async (record) => {
+        await cadastrosApi.pessoas.promover(record.id);
+      }
+    },
+    {
+      key: 'mesclar',
+      label: 'Mesclar em outra pessoa',
+      icon: <MergeCellsOutlined />,
+      isVisible: (record) => record.status === 'Avulsa',
+      href: (record) => `/pessoas/${record.id}/mesclar`
+    },
     makeToggleStatusAction(cadastrosApi.pessoas),
     {
       key: 'excluir',
@@ -442,6 +488,7 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
     recurso: 'pessoas',
     acoes: [
       { acao: 'arquivar', label: 'Arquivar', icon: 'toggle_off', sucesso: 'arquivada(s)' },
+      { acao: 'promover', label: 'Promover avulsas', icon: 'star', sucesso: 'promovida(s) a cadastrada' },
       { acao: 'excluir', label: 'Excluir', icon: 'delete', danger: true, sucesso: 'movida(s) para a lixeira' }
     ]
   }
