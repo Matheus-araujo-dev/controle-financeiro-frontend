@@ -103,10 +103,11 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
         color="secondary"
       />
       <KpiCard
-        label="Projetado (Fim de Mês)"
+        label="Projetado"
         value={saldoProjetado}
         icon="insights"
         color="neutral"
+        supportText="no fim do mês"
       />
     </div>
   );

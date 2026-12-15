@@ -243,6 +243,13 @@ describe('PROD-10: data nativa em tela de toque', () => {
     expect(screen.getByLabelText('Mês')).toHaveAttribute('type', 'text');
   });
 
+  it('vazio mostra o placeholder (o nativo fica em branco no Android) e some com valor', () => {
+    const { rerender } = render(<DateInput aria-label="Fim" placeholder="Sem data final" value="" onChange={vi.fn()} />);
+    expect(screen.getByText('Sem data final')).toBeInTheDocument();
+    rerender(<DateInput aria-label="Fim" placeholder="Sem data final" value="2027-01-10" onChange={vi.fn()} />);
+    expect(screen.queryByText('Sem data final')).not.toBeInTheDocument();
+  });
+
 });
 
 describe('R2-FE-49', () => {

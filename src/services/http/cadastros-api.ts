@@ -48,6 +48,10 @@ async function patch<T>(url: string) {
   return response.data;
 }
 
+async function remove(url: string) {
+  await apiClient.delete(url);
+}
+
 export const cadastrosApi = {
   pessoas: {
     listar: (params: PessoaFilters) => getPaged<PessoaResumo>('/pessoas', params),
@@ -55,7 +59,9 @@ export const cadastrosApi = {
     criar: (payload: PessoaPayload) => post<PessoaDetalhe>('/pessoas', payload),
     atualizar: (id: string, payload: PessoaPayload) => put<PessoaDetalhe>(`/pessoas/${id}`, payload),
     ativar: (id: string) => patch<PessoaDetalhe>(`/pessoas/${id}/ativar`),
-    inativar: (id: string) => patch<PessoaDetalhe>(`/pessoas/${id}/inativar`)
+    inativar: (id: string) => patch<PessoaDetalhe>(`/pessoas/${id}/inativar`),
+    // Só sem nenhum vínculo; com vínculo o backend recusa (400) orientando inativar.
+    excluir: (id: string) => remove(`/pessoas/${id}`)
   },
   formasPagamento: {
     listar: (params: FormaPagamentoFilters) => getPaged<FormaPagamentoResumo>('/formas-pagamento', params),

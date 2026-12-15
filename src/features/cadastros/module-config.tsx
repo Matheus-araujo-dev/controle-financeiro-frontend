@@ -5,6 +5,7 @@ import type { TableColumnsType } from '../../components/data/AppDataTable';
 import type { ZodType } from 'zod';
 import {
   BarChartOutlined,
+  DeleteOutlined,
   EditOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined
@@ -213,6 +214,8 @@ async function loadContaGerencialOptions(filters?: Partial<ContaGerencialFilters
     page,
     pageSize: OPTIONS_PAGE_SIZE,
     search: '',
+    // Categoria inativa não aparece nas opções, igual ao lançamento.
+    ativo: true,
     ...filters
   }));
 
@@ -224,7 +227,8 @@ async function loadContaGerencialLancavelOptions(tipo: 'Despesa' | 'Receita') {
     page,
     pageSize: OPTIONS_PAGE_SIZE,
     search: '',
-    tipo
+    tipo,
+    ativo: true
   }));
 
   const allById = new Map(items.map((item) => [item.id, item]));
@@ -409,7 +413,21 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
       icon: <BarChartOutlined />,
       href: (record) => `/pessoas/${record.id}/resumo-financeiro`
     },
-    makeToggleStatusAction(cadastrosApi.pessoas)
+    makeToggleStatusAction(cadastrosApi.pessoas),
+    {
+      key: 'excluir',
+      label: 'Excluir',
+      icon: <DeleteOutlined />,
+      danger: true,
+      confirm: (record) => ({
+        title: 'Excluir pessoa',
+        body: `Excluir "${record.nome}" de verdade? Só funciona se ela não tiver nenhum vínculo (lançamentos, reembolsos etc.). Com vínculo, o sistema recusa e o caminho é inativar.`,
+        confirmLabel: 'Sim, excluir'
+      }),
+      onClick: async (record) => {
+        await cadastrosApi.pessoas.excluir(record.id);
+      }
+    }
   ]
 };
 

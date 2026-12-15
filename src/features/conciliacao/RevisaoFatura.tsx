@@ -469,11 +469,13 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
         </details>
       )}
 
+      {/* Faixa opaca do rodapé até a barra de navegação: o conteúdo rolado não aparece entre os dois. */}
+      <div className="sticky bottom-0 z-30 -mx-1 bg-surface px-1 pb-[calc(var(--safe-bottom)+4.5rem)] pt-2 lg:pb-3">
       <div
         role="region"
         aria-label="Confirmação"
         data-revisao-rodape
-        className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-30 overflow-hidden rounded-2xl border border-on-surface/12 bg-surface-container/95 shadow-[0_-8px_30px_rgba(0,0,0,0.25)] backdrop-blur-md lg:bottom-3"
+        className="overflow-hidden rounded-2xl border border-on-surface/12 bg-surface-container shadow-[0_-8px_30px_rgba(0,0,0,0.25)]"
       >
         <div
           role="progressbar"
@@ -523,6 +525,7 @@ export function RevisaoFatura({ faturaId, sessaoInicial, fatura, options, acoes,
               : `Confirmar ${pluralize(paraConfirmar.length, 'item', 'itens')}`}
           </Button>
         </div>
+      </div>
       </div>
       {guard.dialog}
     </div>

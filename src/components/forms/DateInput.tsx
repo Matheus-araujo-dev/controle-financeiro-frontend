@@ -524,9 +524,10 @@ export function DateInput({
 
   if (nativePicker) {
     return (
-      <div className={`${className} flex w-full items-stretch overflow-hidden rounded-xl bg-surface-container ring-1 ring-on-surface/5 focus-within:ring-2 focus-within:ring-primary/40 ${compact ? 'h-control' : 'min-h-control-lg'} ${disabled ? 'opacity-60' : ''}`}>
+      <div className={`${className} relative flex w-full items-stretch overflow-hidden rounded-xl bg-surface-container ring-1 ring-on-surface/5 focus-within:ring-2 focus-within:ring-primary/40 ${compact ? 'h-control' : 'min-h-control-lg'} ${disabled ? 'opacity-60' : ''}`}>
         <input
           type="date"
+          placeholder={placeholder}
           id={id}
           name={name}
           min={min}
@@ -536,8 +537,14 @@ export function DateInput({
           value={value ?? ''}
           onChange={(event) => onChange?.(event.target.value)}
           onBlur={onBlur}
-          className="min-w-0 flex-1 bg-transparent px-4 text-base font-medium text-on-surface outline-none disabled:cursor-not-allowed"
+          className={`min-w-0 flex-1 bg-transparent px-4 text-base font-medium text-on-surface outline-none disabled:cursor-not-allowed ${value ? '' : 'peer text-transparent focus:text-on-surface'}`}
         />
+        {/* O seletor nativo vazio não mostra placeholder (no Android fica em branco). */}
+        {!value && placeholder ? (
+          <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base font-medium text-outline/60 peer-focus:hidden">
+            {placeholder}
+          </span>
+        ) : null}
       </div>
     );
   }

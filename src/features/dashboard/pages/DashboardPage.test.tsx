@@ -182,7 +182,8 @@ describe('DashboardPage', () => {
     expect(await screen.findByText('Saldo Atual')).toBeInTheDocument();
     expect(screen.getByText('A Pagar')).toBeInTheDocument();
     expect(screen.getByText('A Receber')).toBeInTheDocument();
-    expect(screen.getByText('Projetado (Fim de Mês)')).toBeInTheDocument();
+    expect(screen.getByText('Projetado')).toBeInTheDocument();
+    expect(screen.getByText('no fim do mês')).toBeInTheDocument();
     expect((await screen.findAllByText('R$1.500,00')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('R$200,00').length).toBeGreaterThan(0);
     // A contagem vem do backend (quantidadeAPagar), a mesma base do total.

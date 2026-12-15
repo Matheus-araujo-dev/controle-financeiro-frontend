@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { FamiliaPage } from './FamiliaPage';
-import { criarConvite, listarMinhasParticipacoes, obterMinhaFamilia, regenerarLinkConvite, selecionarWorkspace } from './familia-api';
+import { alterarPapelMembro, criarConvite, listarMinhasParticipacoes, obterMinhaFamilia, regenerarLinkConvite, selecionarWorkspace } from './familia-api';
 
 const authMocks = vi.hoisted(() => ({ applyTokenResponse: vi.fn() }));
 
@@ -172,5 +172,30 @@ describe('FamiliaPage', () => {
     await waitFor(() => expect(selecionarWorkspace).toHaveBeenCalledWith('w2'));
     expect(authMocks.applyTokenResponse).toHaveBeenCalledWith({ accessToken: 'novo' });
     expect(reload).toHaveBeenCalled();
+  });
+
+  it('mostra "1 disponível" no singular e permite trocar o papel de um membro e o do convite', async () => {
+    vi.mocked(obterMinhaFamilia).mockResolvedValue(familia('Administrador') as never);
+    vi.mocked(criarConvite).mockResolvedValue({ token: 'tok-9' } as never);
+    renderPage();
+
+    expect(await screen.findByText('1 disponível')).toBeInTheDocument();
+    await screen.findByText('Outra Pessoa');
+    expect(screen.getByText('outra@exemplo.com')).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Papel de Outra Pessoa' }), 'Visualizador');
+    await waitFor(() => expect(alterarPapelMembro).toHaveBeenCalledWith('m-outro', 'Visualizador'));
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'E-mail do convidado' }), 'ver@exemplo.com');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Papel do convidado' }), 'Visualizador');
+    await userEvent.click(screen.getByRole('button', { name: /Gerar convite/ }));
+    await waitFor(() => expect(criarConvite).toHaveBeenCalledWith('ver@exemplo.com', 'Visualizador'));
+  });
+
+  it('com um espaço só, mostra "2 disponíveis"', async () => {
+    vi.mocked(listarMinhasParticipacoes).mockResolvedValue([{ id: 'w1', nome: 'Casa', meuPapel: 'Administrador', ativa: true }] as never);
+    vi.mocked(obterMinhaFamilia).mockResolvedValue(familia('Administrador') as never);
+    renderPage();
+    expect(await screen.findByText('2 disponíveis')).toBeInTheDocument();
   });
 });
