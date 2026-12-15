@@ -109,6 +109,17 @@ type AppDataTableProps<T extends object> = {
   groupBy?: (record: T) => string;
   renderGroupHeader?: (groupKey: string, items: T[]) => ReactNode;
   selection?: AppTableSelection<T>;
+  /**
+   * Lista plana (estilo extrato) no lugar dos cards no celular: grupos com cabeçalho fixo e
+   * linhas separadas por divisórias. Sem ela o layout compacto usa os cards por `mobileRole`.
+   */
+  mobileList?: AppMobileList<T>;
+};
+
+export type AppMobileList<T> = {
+  groupBy?: (record: T) => string;
+  renderGroupHeader?: (groupKey: string, items: T[]) => ReactNode;
+  renderItem: (record: T) => ReactNode;
 };
 
 const alignClass = {
@@ -493,6 +504,7 @@ export function AppDataTable<T extends object>({
   groupBy,
   renderGroupHeader,
   selection,
+  mobileList,
   size = 'middle',
 }: AppDataTableProps<T>) {
   const cellPadding = size === 'small' ? 'px-3 py-2' : 'px-4 py-4';
@@ -584,6 +596,18 @@ export function AppDataTable<T extends object>({
     }
     return Array.from(map.entries()).map(([key, items]) => ({ key, items }));
   }, [groupBy, dataSource]);
+
+  const mobileGroupBy = mobileList?.groupBy;
+  const mobileGroups = useMemo(() => {
+    if (!mobileGroupBy) return null;
+    const map = new Map<string, T[]>();
+    for (const item of dataSource) {
+      const key = mobileGroupBy(item);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key)!.push(item);
+    }
+    return Array.from(map.entries()).map(([key, items]) => ({ key, items }));
+  }, [mobileGroupBy, dataSource]);
 
   // Primeira carga: skeleton. Nas seguintes a tabela fica, com aria-busy (UX-W-11).
   if (loading && dataSource.length === 0) {
@@ -803,7 +827,33 @@ export function AppDataTable<T extends object>({
           <span>Selecionar todas ({selectableRecords.length})</span>
         </label>
       ) : null}
-      {compactLayout ? (() => {
+      {compactLayout && mobileList ? (() => {
+        const renderRows = (items: T[]) => (
+          <ul className="m-0 list-none divide-y divide-on-surface/5 p-0">
+            {items.map((record) => (
+              <li
+                key={getRowKey(rowKey, record)}
+                {...rowInteraction(record)}
+                className={`flex min-h-14 items-center gap-3 px-4 py-2.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${onRowClick ? 'cursor-pointer active:bg-on-surface/5 hover:bg-on-surface/3' : ''} ${rowClassName?.(record) ?? ''}`}
+              >
+                {mobileList.renderItem(record)}
+              </li>
+            ))}
+          </ul>
+        );
+        return mobileGroups ? (
+          <div>
+            {mobileGroups.map((group) => (
+              <section key={group.key} aria-label={group.key}>
+                <div className="sticky top-(--shell-header-h) z-10 border-y border-on-surface/5 bg-surface-container px-4 py-1.5 first:border-t-0">
+                  {mobileList.renderGroupHeader ? mobileList.renderGroupHeader(group.key, group.items) : group.key}
+                </div>
+                {renderRows(group.items)}
+              </section>
+            ))}
+          </div>
+        ) : renderRows(dataSource);
+      })() : compactLayout ? (() => {
         const actionCols = flatColumns.filter((col) => isActionColumn(col) && col.mobileRole !== 'hidden');
         const dateCol = flatColumns.find((col) => col.mobileRole === 'date');
         const titleCol = flatColumns.find((col) => col.mobileRole === 'title');
