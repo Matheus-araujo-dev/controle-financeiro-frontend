@@ -201,9 +201,11 @@ export function MasterDataListPage({
 
   const pendingConfirm = pendingAction ? pendingAction.action.confirm?.(pendingAction.record) ?? null : null;
 
+  // A linha clicável abre a edição: a ação "editar" sai da coluna de ações.
+  const acaoAbrir = config.rowActions?.find((action) => action.key === 'editar' && action.href);
   const columns = buildColumns(
     config.columns,
-    config.rowActions,
+    config.rowActions?.filter((action) => action !== acaoAbrir),
     handleAction,
     config.actionsColumnWidth
   );
@@ -268,6 +270,7 @@ export function MasterDataListPage({
       <div className="bg-surface-container-low rounded-3xl overflow-clip border border-on-surface/5">
         <AppDataTable
           columns={columns}
+          onRowClick={acaoAbrir?.href ? (record) => navigate(acaoAbrir.href!(record)) : undefined}
           dataSource={data?.items ?? []}
           rowKey="id"
           loading={isFetching}

@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useDeferredValue, useState } from 'react';
 import { usePessoasOptions } from '../../hooks/useCadastroOptions';
 import { toTableSort } from '../../components/data/table-sort';
@@ -11,7 +12,7 @@ import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { STYLE } from '../../shared/export/workbook';
 import { IconActionButton } from '../../components/data/IconActionButton';
 import { StatusBadge } from '../../components/data/StatusBadge';
-import { EyeOutlined, EditOutlined, ShoppingOutlined } from '@ant-design/icons';
+import { EyeOutlined, ShoppingOutlined } from '@ant-design/icons';
 import { DateInput } from '../../components/forms/DateInput';
 import {
   FilterCard,
@@ -84,6 +85,7 @@ function prioridadeLabel(prioridade: CompraPlanejadaPrioridade) {
 }
 
 export function ComprasPlanejadasListPage() {
+  const navigate = useNavigate();
   const [filters, setFilters] = useState<CompraPlanejadaFilters>({
     page: 1,
     pageSize: 20,
@@ -218,13 +220,7 @@ export function ComprasPlanejadasListPage() {
               icon={<EyeOutlined />}
               href={`/contas-pagar/${record.contaPagarGeradaId}`}
             />
-          ) : (
-            <IconActionButton
-              label="Editar"
-              icon={<EditOutlined />}
-              href={`/compras-planejadas/${record.id}`}
-            />
-          )}
+          ) : null}
         </div>
       )
     }
@@ -470,6 +466,7 @@ export function ComprasPlanejadasListPage() {
     >
       <AppDataTable
         rowKey="id"
+        onRowClick={(record) => navigate(`/compras-planejadas/${record.id}`)}
         loading={isFetching}
         errorMessage={error}
         emptyMessage="Nenhuma compra planejada encontrada."
