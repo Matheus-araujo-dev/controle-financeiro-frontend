@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
-import { Checkbox, Select } from 'antd';
+import { useState, type ReactNode } from 'react';
+import { Select } from 'antd';
+import { Checkbox } from '../../components/forms/Checkbox';
 import { ComboBox, type ComboBoxOption } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
 import { formInlineFieldClass } from '../../components/forms/FormPrimitives';
@@ -39,6 +40,51 @@ function Campo({ titulo, children, className = '' }: { titulo: string; children:
     <div className={`min-w-0 ${className}`}>
       <p className="mb-1 text-eyebrow font-bold uppercase tracking-wider text-on-surface-variant">{titulo}</p>
       {children}
+    </div>
+  );
+}
+
+/**
+ * Campos que a memória guarda, como chips alternáveis (com espaço e área de toque própria).
+ * No celular começa recolhido num resumo ("8 campos lembrados · Editar").
+ */
+export function MemoriaCampos({ value, disabled, onChange }: { value: string[]; disabled: boolean; onChange: (v: string[]) => void }) {
+  const [editando, setEditando] = useState(false);
+  const opcoes = camposMemoria.map((campo, i) => ({ value: campo, label: ROTULOS_MEMORIA[i] }));
+  const resumo = value.length === 1 ? '1 campo lembrado' : `${value.length} campos lembrados`;
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2 md:hidden">
+        <span className="text-xs text-on-surface-variant">{resumo}</span>
+        <button
+          type="button"
+          aria-expanded={editando}
+          className="tap-44 text-xs font-semibold text-primary"
+          onClick={() => setEditando((v) => !v)}
+        >
+          {editando ? 'Concluir' : 'Editar'}
+        </button>
+      </div>
+      <div role="group" aria-label="Campos para lembrar" className={`flex-wrap gap-2 ${editando ? 'flex' : 'max-md:hidden md:flex'}`}>
+        {opcoes.map((o) => {
+          const ativo = value.includes(o.value);
+          return (
+            <button
+              key={o.value}
+              type="button"
+              aria-pressed={ativo}
+              disabled={disabled}
+              onClick={() => onChange(ativo ? value.filter((v) => v !== o.value) : [...value, o.value])}
+              className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                ativo ? 'border-primary/40 bg-primary/12 text-primary' : 'border-on-surface/12 text-on-surface-variant hover:border-on-surface/25'
+              }`}
+            >
+              <span aria-hidden="true" className="material-symbols-outlined text-sm leading-none">{ativo ? 'check' : 'add'}</span>
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -231,8 +277,8 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
       )}
 
       {(novo || conta) && (
-        <details className="group rounded-xl border border-on-surface/8 bg-surface-container/40" open={row.gerarReembolso || row.ehRecorrente || !!row.observacao || undefined}>
-          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+        <details className="group max-md:-mx-1 max-md:border-y max-md:border-on-surface/8 md:rounded-xl md:border md:border-on-surface/8 md:bg-surface-container/40" open={row.gerarReembolso || row.ehRecorrente || !!row.observacao || undefined}>
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-1 py-2 md:px-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold leading-5 text-on-surface">Mais opções</span>
               <span className="block text-xs leading-4 text-on-surface-variant">
@@ -243,7 +289,7 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
               expand_more
             </span>
           </summary>
-          <div className="grid grid-cols-1 gap-x-4 gap-y-5 border-t border-on-surface/8 px-3 pb-4 pt-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-4 gap-y-5 border-t border-on-surface/8 px-1 pb-4 pt-4 md:grid-cols-2 md:px-3">
             <Campo titulo="Reembolso" className="md:col-span-2">
               {reembolsoGerado ? (
                 <p className="text-sm text-on-surface-variant">Este lançamento já tem reembolso gerado.</p>
@@ -305,7 +351,7 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
                           onChange={(dataVencimento) => refund({ dataVencimento })}
                         />
                         <Checkbox
-                          className="!mt-2"
+                          className="mt-2"
                           checked={row.reembolso.parcelarIgual}
                           disabled={bloqueado || item.quantidadeParcelas === 1}
                           onChange={(e) => refund({ parcelarIgual: e.target.checked })}
@@ -412,20 +458,22 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
                         </Campo>
                       </div>
                       <Campo titulo="Termina em (opcional)">
-                        <DateInput compact ariaLabel="Fim da recorrência" value={row.recorrenciaFim} disabled={bloqueado} onChange={(v) => update({ recorrenciaFim: v })} />
+                        <DateInput compact ariaLabel="Fim da recorrência" placeholder="Sem data final" value={row.recorrenciaFim} disabled={bloqueado} onChange={(v) => update({ recorrenciaFim: v })} />
                       </Campo>
                       <Checkbox checked={row.permiteEdicao} disabled={bloqueado} onChange={(e) => update({ permiteEdicao: e.target.checked })}>
                         Permitir edição individual
                       </Checkbox>
-                      <input
-                        type="text"
-                        className={formInlineFieldClass}
-                        aria-label="Observação da recorrência"
-                        placeholder="Observação da recorrência (opcional)"
-                        value={row.recorrenciaObservacao}
-                        disabled={bloqueado}
-                        onChange={(e) => update({ recorrenciaObservacao: e.target.value })}
-                      />
+                      <Campo titulo="Observação da recorrência (opcional)">
+                        <input
+                          type="text"
+                          className={formInlineFieldClass}
+                          aria-label="Observação da recorrência"
+                          placeholder="Vale para todas as contas geradas"
+                          value={row.recorrenciaObservacao}
+                          disabled={bloqueado}
+                          onChange={(e) => update({ recorrenciaObservacao: e.target.value })}
+                        />
+                      </Campo>
                     </>
                   )}
                 </div>
@@ -433,7 +481,7 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
             )}
 
             {novo && (
-              <Campo titulo="Observação">
+              <Campo titulo="Observação deste lançamento">
                 <textarea
                   className={TEXTAREA}
                   aria-label={`Observação de ${item.descricaoOriginal}`}
@@ -452,15 +500,7 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
                   Lembrar desta decisão nas próximas faturas
                 </Checkbox>
                 {row.aprender ? (
-                  <Select
-                    mode="multiple"
-                    aria-label="Campos para lembrar"
-                    className="w-full"
-                    disabled={bloqueado}
-                    value={row.camposParaAprender}
-                    options={camposMemoria.map((value, i) => ({ value, label: ROTULOS_MEMORIA[i] }))}
-                    onChange={(camposParaAprender) => update({ camposParaAprender })}
-                  />
+                  <MemoriaCampos value={row.camposParaAprender} disabled={bloqueado} onChange={(camposParaAprender) => update({ camposParaAprender })} />
                 ) : (
                   <p className="text-xs text-on-surface-variant">Somente desta vez.</p>
                 )}

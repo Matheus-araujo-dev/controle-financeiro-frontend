@@ -1,4 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render as rtlRender, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { DashboardCollapsibleSection } from './DashboardCollapsibleSection';
+
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 import { DashboardRealizadoVsPlanejado } from './DashboardRealizadoVsPlanejado';
 import type { DashboardContaGerencialResumoItem } from '../../../types/dashboard';
 import type { OrcamentoCompetencia } from '../../../types/orcamento';
@@ -90,11 +95,29 @@ describe('DashboardRealizadoVsPlanejado', () => {
     expect(container.querySelector('.text-error')).toBeInTheDocument();
   });
 
-  it('renders fallback bar (no meta) for item without meta', () => {
-    const contas = [makeContaGerencial({ contaGerencialId: 'cg-1' })];
+  it('without budget, shows share of spend relative to the largest category', () => {
+    const contas = [
+      makeContaGerencial({ contaGerencialId: 'cg-1', descricao: 'Carro', valorTotal: 300 }),
+      makeContaGerencial({ contaGerencialId: 'cg-2', descricao: 'Luz', valorTotal: 100 })
+    ];
     render(<DashboardRealizadoVsPlanejado contasGerenciais={contas} orcamento={undefined} />);
-    expect(screen.getByText('Despesa Operacional')).toBeInTheDocument();
-    expect(screen.queryByText(/\d+%$/)).not.toBeInTheDocument();
+    expect(screen.getByText('75%')).toBeInTheDocument();
+    expect(screen.getByText('25%')).toBeInTheDocument();
+    const carro = screen.getByRole('meter', { name: /Carro: 75%/ });
+    const luz = screen.getByRole('meter', { name: /Luz: 25%/ });
+    expect((carro.firstElementChild as HTMLElement).style.width).toBe('100%');
+    expect(parseFloat((luz.firstElementChild as HTMLElement).style.width)).toBeCloseTo(33.33, 1);
+    expect(screen.getByRole('link', { name: 'Orçamento' })).toHaveAttribute('href', '/orcamento');
+  });
+
+  it('hides its own header when rendered inside a collapsible section', () => {
+    const contas = [makeContaGerencial()];
+    render(
+      <DashboardCollapsibleSection title="Despesas por categoria" icon="savings">
+        <DashboardRealizadoVsPlanejado contasGerenciais={contas} orcamento={undefined} />
+      </DashboardCollapsibleSection>
+    );
+    expect(screen.getByText('Realizado vs Planejado').closest('.max-md\\:hidden')).not.toBeNull();
   });
 
   it('shows meta value next to realized amount', () => {

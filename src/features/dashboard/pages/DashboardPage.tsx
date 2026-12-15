@@ -30,6 +30,7 @@ import { formatMonthYearBR, todayIso } from '../../../shared/date';
 import { InlineError } from '../../../components/states/InlineError';
 import { anomaliesSummary, cashPulseSummary } from '../dashboard-summaries';
 import { DashboardPrimeirosPassos } from '../components/DashboardPrimeirosPassos';
+import { useFaturasDoMes } from '../hooks/useFaturasDoMes';
 import { DashboardFreshness } from '../components/DashboardFreshness';
 import { invalidateFinanceiro } from '../../../shared/invalidate-financeiro';
 
@@ -114,6 +115,11 @@ export function DashboardPage() {
     placeholderData: (prev) => prev
   });
 
+  const { data: faturasDoMes } = useFaturasDoMes(referenceMonth);
+  const faturasAbertas = (faturasDoMes?.items ?? []).filter((fatura) => fatura.statusCodigo === 'ABERTA');
+  const faturasAbertasSummary = faturasAbertas.length
+    ? formatCurrencyBRL(faturasAbertas.reduce((soma, fatura) => soma + fatura.valorTotal, 0))
+    : undefined;
   const contaBancariaOptions = (contasBancariasData?.items ?? []).map((c) => ({ label: c.nome, value: c.id }));
   const categoriasEstouradas = (orcamentoData?.itens ?? []).filter((item) => item.estourado);
   // UX-W-05: mensagem fixa em português (o detalhe técnico do Axios não ajuda o usuário).
@@ -291,9 +297,15 @@ export function DashboardPage() {
         </div>
 
         <div className={`${mobileGridClass} md:grid-cols-2 lg:grid-cols-3`}>
-          <div className="max-md:order-5 md:contents">
+          {/* No celular as faturas já aparecem em Pendências (com a urgência): aqui ficam recolhidas. */}
+          <DashboardCollapsibleSection
+            title="Faturas em aberto"
+            icon="credit_card"
+            summary={faturasAbertasSummary}
+            className="max-md:order-5"
+          >
             <DashboardFaturasCartao competencia={referenceMonth} />
-          </div>
+          </DashboardCollapsibleSection>
           <div className="max-md:order-6 md:contents">
             <DashboardSaldoPorConta
               contas={(contasBancariasData?.items ?? []).filter(

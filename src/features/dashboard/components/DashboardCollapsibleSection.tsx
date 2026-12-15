@@ -1,4 +1,16 @@
-import { useId, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useState, type ReactNode } from 'react';
+
+const InCollapsibleContext = createContext(false);
+
+/**
+ * `true` quando o cartão está dentro de uma seção recolhível. No celular o botão da seção já
+ * mostra o título, então o cartão deve esconder o próprio cabeçalho e a moldura (`max-md:`),
+ * evitando cartão dentro de cartão e título duplicado.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useInCollapsibleSection() {
+  return useContext(InCollapsibleContext);
+}
 
 interface DashboardCollapsibleSectionProps {
   title: string;
@@ -44,7 +56,7 @@ export function DashboardCollapsibleSection({ title, icon, summary, className = 
         </span>
       </button>
       <div id={regionId} className={open ? 'max-md:mt-2 md:contents' : 'max-md:hidden md:contents'}>
-        {children}
+        <InCollapsibleContext.Provider value={true}>{children}</InCollapsibleContext.Provider>
       </div>
     </div>
   );

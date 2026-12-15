@@ -128,7 +128,7 @@ describe('DashboardFaturasCartao', () => {
     await screen.findByText('Cartao 0');
     expect(screen.getByText('Cartao 3')).toBeInTheDocument();
     expect(screen.queryByText('Cartao 4')).not.toBeInTheDocument();
-    expect(screen.getByText(/\+2 fatura\(s\)/)).toBeInTheDocument();
+    expect(screen.getByText(/\+2 faturas na/)).toBeInTheDocument();
   });
 
   it('does not show "+" text when exactly 4 faturas', async () => {
@@ -179,6 +179,18 @@ describe('DashboardFaturasCartao', () => {
       page: 1, pageSize: 50, totalItems: 1, totalPages: 1
     });
     renderComponent();
-    await screen.findByText(/7 item\(ns\)/);
+    await screen.findByText(/7 itens/);
+  });
+
+  it('singular "1 item" and payable amount in neutral color (not income green)', async () => {
+    financeiroApiMock.faturas.listar.mockResolvedValue({
+      items: [makeFatura({ quantidadeItens: 1, valorTotal: 99 })],
+      page: 1, pageSize: 50, totalItems: 1, totalPages: 1
+    });
+    renderComponent();
+    await screen.findByText(/1 item$/);
+    const valor = screen.getByText(/99,00/);
+    expect(valor.className).toContain('text-on-surface');
+    expect(valor.className).not.toContain('text-primary');
   });
 });
