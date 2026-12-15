@@ -86,7 +86,7 @@ describe('applyApiErrorToForm', () => {
       setError
     );
     expect(setError).toHaveBeenCalledWith('nome', { type: 'server', message: 'Nome obrigatório.' });
-    expect(result).toEqual({ fieldErrorsApplied: true, message: 'Revise os campos destacados.' });
+    expect(result).toEqual({ fieldErrorsApplied: true, message: 'Revise os campos destacados. Nome obrigatório.' });
   });
 
   it('mostra no resumo os erros de campos que o formulário não exibe', () => {
@@ -97,7 +97,7 @@ describe('applyApiErrorToForm', () => {
       { fields: ['nome'] }
     );
     expect(setError).toHaveBeenCalledOnce();
-    expect(result.message).toBe('Revise os campos destacados. Espaço inválido.');
+    expect(result.message).toBe('Revise os campos destacados. Nome obrigatório. Espaço inválido.');
   });
 
   it('devolve a mensagem do backend para 409/422 sem tocar nos campos', () => {

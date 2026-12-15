@@ -1084,15 +1084,6 @@ export function QuickLaunchModal({
                           <span className={formLabelClass}>
                             {`Pagador${count > 1 ? 'es' : ''} selecionado${count > 1 ? 's' : ''}`}
                           </span>
-                          {precisaEscolherModoDivisao(count) && (
-                            <ModoDivisaoChoice
-                              idPrefix="ql-modo-divisao"
-                              modo={modoDivisao}
-                              onModoChange={setModoDivisao}
-                              pessoas={allRespIds.map((rid) => ({ id: rid, label: pessoaLabelMap.get(rid) ?? rid }))}
-                              onPrincipalChange={definirPrincipalQL}
-                            />
-                          )}
                           <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(220px, 100%), 1fr))' }}>
                             {allRespIds.map((rid, i) => {
                               const label = pessoaLabelMap.get(rid) ?? rid;
@@ -1121,6 +1112,15 @@ export function QuickLaunchModal({
                               );
                             })}
                           </div>
+                          {precisaEscolherModoDivisao(count) && (
+                            <ModoDivisaoChoice
+                              idPrefix="ql-modo-divisao"
+                              modo={modoDivisao}
+                              onModoChange={setModoDivisao}
+                              pessoas={allRespIds.map((rid) => ({ id: rid, label: pessoaLabelMap.get(rid) ?? rid }))}
+                              onPrincipalChange={definirPrincipalQL}
+                            />
+                          )}
                           {count > 1 && (
                             <div className="flex items-center justify-between px-1 text-[11px]">
                               <span className="text-on-surface-variant/60">Total distribuído</span>

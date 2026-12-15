@@ -27,7 +27,8 @@ describe('PagadoresCell — conta única', () => {
       <PagadoresCell pagadorId="a" adicionaisIds={['b']} valores={[70, 30]} total={100} options={options} disabled={false} onChange={onChange} modoDivisao="ContaUnica" />
     );
     expect(screen.getByText('(principal)')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText(/Quem paga a conta única/i), { target: { value: 'b' } });
+    fireEvent.focus(screen.getByRole('combobox', { name: /Quem paga a conta única/i }));
+    fireEvent.click(screen.getByRole('option', { name: 'Bia' }));
     expect(onChange).toHaveBeenCalledWith({ pagadorId: 'b', pagadoresAdicionaisIds: ['a'], pagadoresValores: [30, 70] });
   });
 });

@@ -110,20 +110,25 @@ export function PaymentSection({ form }: { form: FinancialAccountFormApi }) {
               control={control}
               name="contaBancariaId"
               render={({ field }) => (
-                <ComboBox
-                  {...field}
-                  aria-label="Conta bancária"
-                  disabled={!canEdit}
-                  clearable
-                  onAddNew={canEdit ? () => setQuickAdd('conta') : undefined}
-                >
-                  <option value="">Selecionar conta...</option>
-                  {contaBancariaOptions.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </ComboBox>
+                <div className="space-y-1">
+                  <div className={errors.contaBancariaId ? 'rounded-xl ring-1 ring-error' : ''}>
+                    <ComboBox
+                      {...field}
+                      aria-label="Conta bancária"
+                      disabled={!canEdit}
+                      clearable
+                      onAddNew={canEdit ? () => setQuickAdd('conta') : undefined}
+                    >
+                      <option value="">Selecionar conta...</option>
+                      {contaBancariaOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </ComboBox>
+                  </div>
+                  {errors.contaBancariaId ? <span className={errorTextClass}>{errors.contaBancariaId.message}</span> : null}
+                </div>
               )}
             />
           </div>
