@@ -3,11 +3,23 @@ import { useNavigate } from 'react-router-dom';
 import { StatusBadge } from '../../../components/data/StatusBadge';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR, addDaysIso, todayIso } from '../../../shared/date';
-import type { DashboardContaResumo } from '../../../types/dashboard';
+import { ehPendenciaAPagar, rotaPendencia, type DashboardContaResumo } from '../../../types/dashboard';
 
 interface DashboardPendingActionsProps {
+  /** Amostras (o backend manda até 5 vencidas e 10 a vencer); os totais vêm em `totais`. */
   vencidas: DashboardContaResumo[];
   aVencer: DashboardContaResumo[];
+  /**
+   * Totais do resumo — os mesmos dos cards "A pagar"/"A receber". Não são somados das listas, que são
+   * truncadas: assim card e pendências nunca divergem.
+   */
+  totais: {
+    totalAPagar: number;
+    totalAReceber: number;
+    totalAPagarVencido: number;
+    totalAReceberVencido: number;
+    quantidadeVencidas: number;
+  };
 }
 
 type PendingGroup = 'vencidas' | 'hoje' | 'semana' | 'mes';
@@ -34,21 +46,16 @@ const groupConfig: Record<PendingGroup, { label: string; icon: string; tone: 'da
 
 export const DashboardPendingActions: React.FC<DashboardPendingActionsProps> = ({
   vencidas,
-  aVencer
+  aVencer,
+  totais
 }) => {
   const navigate = useNavigate();
   const groups = groupByUrgency(vencidas, aVencer);
   // Pagar e receber nunca são somados entre si: um total misturado não tem significado (BUG-44).
-  const soma = (items: DashboardContaResumo[], tipo: DashboardContaResumo['tipoLancamento']) =>
-    items.filter((i) => i.tipoLancamento === tipo).reduce((acc, i) => acc + i.valor, 0);
-  const totalAPagar = soma([...vencidas, ...aVencer], 'ContaPagar');
-  const totalAReceber = soma([...vencidas, ...aVencer], 'ContaReceber');
-  const atrasoAPagar = soma(vencidas, 'ContaPagar');
-  const atrasoAReceber = soma(vencidas, 'ContaReceber');
+  const { totalAPagar, totalAReceber, totalAPagarVencido: atrasoAPagar, totalAReceberVencido: atrasoAReceber, quantidadeVencidas } = totais;
 
   function handleClick(item: DashboardContaResumo) {
-    const base = item.tipoLancamento === 'ContaPagar' ? '/contas-pagar' : '/contas-receber';
-    navigate(`${base}/${item.id}`);
+    navigate(rotaPendencia(item));
   }
 
   return (
@@ -59,10 +66,10 @@ export const DashboardPendingActions: React.FC<DashboardPendingActionsProps> = (
             <span className="material-symbols-outlined text-primary">checklist</span>
             Pendências
           </h3>
-          {vencidas.length > 0 && (
+          {quantidadeVencidas > 0 && (
             <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error/15 text-error text-xs font-bold">
               <span className="material-symbols-outlined text-xs">warning</span>
-              {vencidas.length} vencida{vencidas.length !== 1 ? 's' : ''}
+              {quantidadeVencidas} vencida{quantidadeVencidas !== 1 ? 's' : ''}
             </span>
           )}
         </div>
@@ -123,8 +130,8 @@ export const DashboardPendingActions: React.FC<DashboardPendingActionsProps> = (
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-bold text-on-surface truncate">{item.descricao}</span>
                         <StatusBadge
-                          label={key === 'vencidas' ? 'Vencida' : item.tipoLancamento === 'ContaPagar' ? 'A pagar' : 'A receber'}
-                          tone={key === 'vencidas' ? 'danger' : item.tipoLancamento === 'ContaPagar' ? 'warning' : 'success'}
+                          label={key === 'vencidas' ? 'Vencida' : item.tipoLancamento === 'FaturaCartao' ? 'Fatura' : ehPendenciaAPagar(item) ? 'A pagar' : 'A receber'}
+                          tone={key === 'vencidas' ? 'danger' : ehPendenciaAPagar(item) ? 'warning' : 'success'}
                         />
                       </div>
                       <div className="flex items-center gap-3 mt-0.5">
@@ -139,7 +146,7 @@ export const DashboardPendingActions: React.FC<DashboardPendingActionsProps> = (
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`text-sm font-bold ${item.tipoLancamento === 'ContaPagar' ? 'text-error' : 'text-primary'}`}>
+                      <span className={`text-sm font-bold ${ehPendenciaAPagar(item) ? 'text-error' : 'text-primary'}`}>
                         {formatCurrencyBRL(item.valor)}
                       </span>
                     </div>

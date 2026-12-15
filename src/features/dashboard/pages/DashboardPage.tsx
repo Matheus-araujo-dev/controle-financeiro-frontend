@@ -165,13 +165,12 @@ export function DashboardPage() {
     return <PageState state="loading" title="Carregando dashboard" />;
   }
 
-  // Vencidas a pagar e a receber ficam separadas: cada faixa leva à lista certa (BUG-44).
-  const vencidasPorTipo = (['ContaPagar', 'ContaReceber'] as const).map((tipo) => {
-    const itens = summary?.contasVencidas.filter((item) => item.tipoLancamento === tipo) ?? [];
-    return { tipo, quantidade: itens.length, total: itens.reduce((acc, item) => acc + item.valor, 0) };
-  });
-  const totalContasPagarVencidas = vencidasPorTipo[0].quantidade;
-  const totalContasAPagarAVencer = summary?.contasAVencer.filter((item) => item.tipoLancamento === 'ContaPagar').length ?? 0;
+  // Vencidas a pagar e a receber ficam separadas: cada faixa leva à lista certa (BUG-44). Quantidade e total
+  // vêm do backend: as listas do resumo são amostras e somá-las subestimava o atraso.
+  const vencidasPorTipo = [
+    { tipo: 'ContaPagar' as const, quantidade: summary?.quantidadeAPagarVencidas ?? 0, total: summary?.totalAPagarVencido ?? 0 },
+    { tipo: 'ContaReceber' as const, quantidade: summary?.quantidadeAReceberVencidas ?? 0, total: summary?.totalAReceberVencido ?? 0 },
+  ];
 
   const resultadoMes = contasGerenciaisData?.saldo;
   const diasCriticos = (cashFlow?.itens ?? []).filter((item) => item.riscoSaldoNegativo).length;
@@ -286,7 +285,7 @@ export function DashboardPage() {
             totalAPagar={summaryUnavailable ? null : summary?.totalAPagar ?? 0}
             totalAReceber={summaryUnavailable ? null : summary?.totalAReceber ?? 0}
             saldoProjetado={summaryUnavailable ? null : summary?.saldoProjetado ?? 0}
-            numContasPendentes={totalContasPagarVencidas + totalContasAPagarAVencer}
+            numContasPendentes={summary?.quantidadeAPagar ?? 0}
             updating={summaryIsPlaceholder}
           />
         </div>
@@ -360,6 +359,13 @@ export function DashboardPage() {
             <DashboardPendingActions
               vencidas={summary?.contasVencidas ?? []}
               aVencer={summary?.contasAVencer ?? []}
+              totais={{
+                totalAPagar: summary?.totalAPagar ?? 0,
+                totalAReceber: summary?.totalAReceber ?? 0,
+                totalAPagarVencido: summary?.totalAPagarVencido ?? 0,
+                totalAReceberVencido: summary?.totalAReceberVencido ?? 0,
+                quantidadeVencidas: summary?.quantidadeVencidas ?? 0,
+              }}
             />
           </div>
         </div>

@@ -59,6 +59,14 @@ const resumoMock = {
   totalAReceber: 200,
   saldoProjetado: -150,
   riscoSaldoNegativo: true,
+  quantidadeAPagar: 2,
+  quantidadeAReceber: 1,
+  totalAPagarVencido: 800,
+  totalAReceberVencido: 0,
+  quantidadeAPagarVencidas: 1,
+  quantidadeAReceberVencidas: 0,
+  quantidadeVencidas: 1,
+  quantidadeAVencer: 2,
   contasVencidas: [
     {
       id: 'cp1',
@@ -177,8 +185,8 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Projetado (Fim de Mês)')).toBeInTheDocument();
     expect((await screen.findAllByText('R$1.500,00')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('R$200,00').length).toBeGreaterThan(0);
-    // 1 vencida + 1 conta a pagar a vencer
-    expect(screen.getByText('2 contas pendentes')).toBeInTheDocument();
+    // A contagem vem do backend (quantidadeAPagar), a mesma base do total.
+    expect(screen.getByText('2 contas em aberto')).toBeInTheDocument();
   });
 
   it('calcula o mês atual a cada montagem, não no carregamento do módulo (BUG-50)', async () => {
