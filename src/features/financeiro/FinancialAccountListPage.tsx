@@ -831,27 +831,26 @@ export function FinancialAccountListPage({
 
       <ListSummaryCards items={summaryItems} columns={3} />
 
-      <div className="flex items-center justify-end">
-        <SavedViewsDropdown
-          moduleKey={config.key}
-          currentFilters={viewFilters}
-          // A visão substitui os filtros (R2-FE-17): o que ela não tinha volta ao padrão. Ordenação
-          // e tamanho de página não fazem parte da visão e ficam como estão.
-          onLoadView={(saved) => setFilters((current) => ({
-            ...defaultListFilters,
-            pageSize: current.pageSize,
-            sortBy: current.sortBy,
-            sortDirection: current.sortDirection,
-            ...saved,
-            page: 1
-          }))}
-        />
-      </div>
-
       <FilterCard
         onClear={isModified ? clearFilters : undefined}
         activeCount={activeCount}
         chips={filterChips}
+        toolbar={
+          <SavedViewsDropdown
+            moduleKey={config.key}
+            currentFilters={viewFilters}
+            // A visão substitui os filtros (R2-FE-17): o que ela não tinha volta ao padrão. Ordenação
+            // e tamanho de página não fazem parte da visão e ficam como estão.
+            onLoadView={(saved) => setFilters((current) => ({
+              ...defaultListFilters,
+              pageSize: current.pageSize,
+              sortBy: current.sortBy,
+              sortDirection: current.sortDirection,
+              ...saved,
+              page: 1
+            }))}
+          />
+        }
         primary={
           <FilterInputWrapper icon={<SearchOutlined aria-hidden />}>
             <input

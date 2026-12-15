@@ -64,6 +64,7 @@ interface DashboardKpiGridProps {
   totalAPagar: number | null;
   totalAReceber: number | null;
   saldoProjetado: number | null;
+  /** Quantas obrigações compõem o "A pagar" (contas em aberto e faturas sem conta), vinda do backend. */
   numContasPendentes: number;
   /** Mostrando dados do mês anterior enquanto o novo carrega (UX-W-06). */
   updating?: boolean;
@@ -93,7 +94,7 @@ export const DashboardKpiGrid: React.FC<DashboardKpiGridProps> = ({
         value={totalAPagar}
         icon="payments"
         color="error"
-        supportText={totalAPagar === null ? undefined : `${pluralize(numContasPendentes, 'conta pendente', 'contas pendentes')}`}
+        supportText={totalAPagar === null ? undefined : numContasPendentes === 0 ? 'Nada em aberto' : pluralize(numContasPendentes, 'conta em aberto', 'contas em aberto')}
       />
       <KpiCard
         label="A Receber"

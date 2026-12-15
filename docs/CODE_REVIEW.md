@@ -1723,3 +1723,13 @@ Cada arquivo em processamento, ou esperando cartão ou senha, tem "Cancelar envi
 | Reautenticação por popup | Não foi feita (ver 9.3). O custo é a página recarregar na volta do Google; a intenção digitada é preservada. |
 | `Gerar ocorrências até` | Continua sem tela; o horizonte por espaço cobre o caso de uso. |
 
+
+## Dashboard: card "A pagar" e pendências (dez/2026)
+
+- O card "A pagar" mostrava valor com "0 contas pendentes" e o bloco "Pendências" ficava vazio: o backend
+  somava as compras no cartão ("Em fatura") que as listas excluíam. A regra agora é do backend (ver
+  `docs/DASHBOARD_E_FATURAS.md` do backend): saldo em aberto até o fim do mês, vencidas inclusive, cada fatura
+  uma vez. O frontend não soma mais as listas (amostras de 5/10): card, contagem ("N contas em aberto"),
+  "Pendências", faixa de vencidas e projetado usam `totalAPagar`, `quantidadeAPagar`, `totalAPagarVencido`,
+  `quantidadeAPagarVencidas` e equivalentes do resumo. Item `FaturaCartao` (fatura sem conta) abre `/faturas/:id`.
+- Listas de contas: "Visões" saiu da linha própria e foi para a linha dos filtros (`FilterCard.toolbar`).

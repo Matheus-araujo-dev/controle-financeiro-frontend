@@ -719,4 +719,41 @@ describe('AppDataTable — carregamento, vazio, teclado e mobile (UX-W-11/UX-W-1
     );
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(1, 1));
   });
+
+  it('renders the flat mobile list (with and without groups) when mobileList is given', async () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+    });
+    const onRowClick = vi.fn();
+    const data = [{ id: '1', name: 'Alpha' }, { id: '2', name: 'Beta' }];
+    const { unmount } = render(
+      <AppDataTable<Row>
+        columns={columns}
+        dataSource={data}
+        rowKey="id"
+        onRowClick={onRowClick}
+        mobileList={{ renderItem: (r) => <span>item {r.name}</span> }}
+      />
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    await userEvent.click(screen.getByText('item Beta'));
+    expect(onRowClick).toHaveBeenCalledWith(data[1]);
+    unmount();
+
+    render(
+      <AppDataTable<Row>
+        columns={columns}
+        dataSource={data}
+        rowKey="id"
+        mobileList={{ groupBy: (r) => r.name[0], renderItem: (r) => <span>{r.name}</span> }}
+      />
+    );
+    expect(screen.getByRole('region', { name: 'A' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'B' })).toBeInTheDocument();
+
+    Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: originalMatchMedia });
+  });
 });

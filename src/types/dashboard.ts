@@ -11,6 +11,12 @@ export type DashboardAnomalias = Omit<ApiContract<Api.DashboardAnomaliasResponse
 
 import type { NaturezaMovimentacao, TipoMovimentacao } from './financeiro';
 export type DashboardTipoLancamento = 'ContaPagar' | 'ContaReceber';
+
+/**
+ * Tipo de um item de pendência do resumo: além das contas, a fatura de cartão ainda sem conta consolidada
+ * (`id` é o da fatura). Tudo que não é `ContaReceber` é a pagar.
+ */
+export type DashboardPendenciaTipo = DashboardTipoLancamento | 'FaturaCartao';
 export type DashboardContaGerencialTipo = Api.ContaGerencialTipo;
 export type DashboardCentralPrevisaoOrigem = Api.DashboardCentralPrevisaoOrigem;
 export type DashboardCentralPrevisaoStatus = Api.DashboardCentralPrevisaoStatus;
@@ -66,8 +72,16 @@ export type DashboardCentralPrevisaoItensFilters = DashboardCentralPrevisaoResum
 };
 
 export type DashboardContaResumo = Omit<ApiContract<Api.DashboardContaResumoResponse>, 'tipoLancamento'> & {
-  tipoLancamento: DashboardTipoLancamento;
+  tipoLancamento: DashboardPendenciaTipo;
 };
+
+export const ehPendenciaAPagar = (item: Pick<DashboardContaResumo, 'tipoLancamento'>) => item.tipoLancamento !== 'ContaReceber';
+
+/** Rota de detalhe de um item de pendência (conta a pagar, conta a receber ou fatura). */
+export const rotaPendencia = (item: Pick<DashboardContaResumo, 'id' | 'tipoLancamento'>) =>
+  item.tipoLancamento === 'FaturaCartao'
+    ? `/faturas/${item.id}`
+    : item.tipoLancamento === 'ContaPagar' ? `/contas-pagar/${item.id}` : `/contas-receber/${item.id}`;
 
 export type DashboardMovimentacaoResumo = Omit<ApiContract<Api.DashboardMovimentacaoResumoResponse, 'observacaoResumida' | 'contaPagarId' | 'contaReceberId' | 'faturaCartaoId'>, 'tipo' | 'natureza'> & {
   tipo: TipoMovimentacao;
