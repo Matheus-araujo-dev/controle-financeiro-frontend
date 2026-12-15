@@ -58,6 +58,12 @@ export type AppDataColumn<T extends object> = {
    * faixa de detalhes secundários. Use 'hidden' para ocultar completamente.
    */
   mobileRole?: 'date' | 'title' | 'subtitle' | 'value' | 'status' | 'hidden';
+  /**
+   * Some da tabela de desktop quando a área da tabela tem menos que esta largura (px). Serve para
+   * colunas secundárias darem espaço às demais (e às ações) sem rolagem horizontal; o layout
+   * compacto (cards) continua mostrando a coluna.
+   */
+  hideBelow?: number;
   // O valor é tipado dinamicamente conforme o `dataIndex` da coluna (contrato igual ao
   // ColumnType do Ant Design); `unknown` quebraria todos os callbacks `render` existentes.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -78,7 +84,7 @@ export type AppTableSelection<T extends object> = {
   getLabel?: (record: T) => string;
 };
 
-const SELECTION_COLUMN_WIDTH = 52;
+const SELECTION_COLUMN_WIDTH = 40;
 
 type AppDataTableProps<T extends object> = {
   columns: TableColumnsType<T>;
@@ -203,6 +209,21 @@ function useTableContainerWidth(element: HTMLDivElement | null) {
   }, [element]);
 
   return width;
+}
+
+/**
+ * O cabeçalho só pode grudar no topo da página quando nenhum ancestral rola ou recorta com
+ * `overflow: hidden/auto/scroll`: esse ancestral vira a referência do `sticky` e o `top` (a altura
+ * do header do shell) empurrava o cabeçalho para baixo, por cima da primeira linha.
+ * `overflow: clip` não cria contêiner de rolagem e não atrapalha.
+ */
+function hasScrollingAncestor(element: HTMLElement | null) {
+  if (typeof window === 'undefined') return false;
+  for (let node = element?.parentElement ?? null; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+    const style = window.getComputedStyle(node);
+    if (/(hidden|auto|scroll)/.test(`${style.overflowX} ${style.overflowY}`)) return true;
+  }
+  return false;
 }
 
 function rowKeyHandler(action: () => void) {
@@ -507,17 +528,24 @@ export function AppDataTable<T extends object>({
   mobileList,
   size = 'middle',
 }: AppDataTableProps<T>) {
-  const cellPadding = size === 'small' ? 'px-3 py-2' : 'px-4 py-4';
-  const headerPadding = size === 'small' ? 'px-3 py-2' : 'px-4 py-3';
+  // Respiro lateral encolhe com a largura da tabela (cqi de `.listing-table`): em ~960 px as colunas
+  // de Contas a pagar/receber cabem sem rolagem e sem quebrar títulos no meio da palavra.
+  const cellPadding = size === 'small' ? 'px-[clamp(8px,0.75cqi,12px)] py-2' : 'px-[clamp(8px,1cqi,16px)] py-4';
+  const headerPadding = size === 'small' ? 'px-[clamp(8px,0.75cqi,12px)] py-2' : 'px-[clamp(8px,1cqi,16px)] py-3';
   const flatColumns = useMemo(() => getFlatColumns(columns), [columns]);
   const [tableElement, setTableElement] = useState<HTMLDivElement | null>(null);
   const compactViewport = useMediaQuery(COMPACT_VIEWPORT_QUERY);
   const containerWidth = useTableContainerWidth(tableElement);
   const compactLayout = compactViewport || (containerWidth > 0 && containerWidth < 768);
-  const minimumWidth = tableMinimumWidth(flatColumns) + (selection ? SELECTION_COLUMN_WIDTH : 0);
+  const tableColumns = useMemo(
+    () => flatColumns.filter((column) => !(column.hideBelow && containerWidth > 0 && containerWidth < column.hideBelow)),
+    [flatColumns, containerWidth]
+  );
+  const minimumWidth = tableMinimumWidth(tableColumns) + (selection ? SELECTION_COLUMN_WIDTH : 0);
   // Sem rolagem horizontal o cabeçalho pode grudar no topo da página (PROD-05); com ela, o
   // contêiner de rolagem impede o sticky, então ele só vale quando a tabela cabe.
   const fitsWithoutScroll = containerWidth > 0 && containerWidth >= minimumWidth;
+  const stickyHeader = fitsWithoutScroll && !hasScrollingAncestor(tableElement);
   const [internalSort, setSortState] = useState<{ columnKey?: string; order?: SortOrder }>({});
   const sortState = useMemo(() => {
     if (!sort) return internalSort;
@@ -718,18 +746,21 @@ export function AppDataTable<T extends object>({
         disabled={selectableRecords.length === 0}
         ref={(element) => { if (element) element.indeterminate = someSelected; }}
         onChange={(event) => toggleAll(event.target.checked)}
-        className="h-5 w-5 cursor-pointer accent-primary disabled:cursor-not-allowed"
+        className="h-4 w-4 cursor-pointer accent-primary disabled:cursor-not-allowed"
       />
     );
   }
 
-  /** Caixa da linha num alvo de 44 px; o clique não vale como clique na linha. */
+  /**
+   * Caixa da linha num alvo de 44 px (no desktop, com ponteiro fino, 32 px para a coluna ficar
+   * compacta); o clique não vale como clique na linha.
+   */
   function renderRowCheckbox(record: T) {
     if (!selection || !(selection.isSelectable?.(record) ?? true)) return null;
     const label = selection.getLabel?.(record);
     return (
       <label
-        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl hover:bg-on-surface/5"
+        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl hover:bg-on-surface/5 lg:h-8 lg:w-8 lg:rounded-lg"
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => event.stopPropagation()}
       >
@@ -738,7 +769,7 @@ export function AppDataTable<T extends object>({
           aria-label={label ? `Selecionar ${label}` : 'Selecionar linha'}
           checked={selection.selectedKeys.has(getRowKey(rowKey, record))}
           onChange={(event) => toggleRecord(record, event.target.checked)}
-          className="h-5 w-5 cursor-pointer accent-primary"
+          className="h-4 w-4 cursor-pointer accent-primary"
         />
       </label>
     );
@@ -765,11 +796,11 @@ export function AppDataTable<T extends object>({
         className={`group border-b border-on-surface/5 last:border-b-0 transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${onRowClick ? 'cursor-pointer' : ''} ${isSelected(record) ? 'bg-primary/8' : ''} ${rowClassName?.(record) ?? ''}`}
       >
         {selection ? (
-          <td className="px-1 py-1 align-middle" onClick={(event) => event.stopPropagation()}>
+          <td className="px-0 py-1 align-middle [&>label]:mx-auto" onClick={(event) => event.stopPropagation()}>
             {renderRowCheckbox(record)}
           </td>
         ) : null}
-        {flatColumns.map((column) => (
+        {tableColumns.map((column) => (
           <td
             key={getColumnKey(column)}
             data-layout={resolveColumnLayout(column).role}
@@ -1001,15 +1032,15 @@ export function AppDataTable<T extends object>({
       })() : (
         <div className={fitsWithoutScroll ? '' : 'overflow-x-auto'}>
           <table aria-label={ariaLabel} className="w-full border-collapse" style={{ tableLayout: 'fixed', minWidth: minimumWidth }}>
-            <colgroup>{selection ? <col style={{ width: SELECTION_COLUMN_WIDTH }} /> : null}{flatColumns.map(column => <col key={getColumnKey(column)} style={{ width: resolveColumnLayout(column).width }} />)}</colgroup>
-            <thead className={`bg-surface-container ${fitsWithoutScroll ? 'sticky top-(--shell-header-h) z-20' : ''}`}>
+            <colgroup>{selection ? <col style={{ width: SELECTION_COLUMN_WIDTH }} /> : null}{tableColumns.map(column => <col key={getColumnKey(column)} style={{ width: resolveColumnLayout(column).width }} />)}</colgroup>
+            <thead className={`bg-surface-container ${stickyHeader ? 'sticky top-(--shell-header-h) z-20' : ''}`}>
               <tr>
                 {selection ? (
-                  <th scope="col" className={`border-b border-on-surface/5 px-1 text-center ${fitsWithoutScroll ? 'bg-surface-container' : ''}`}>
-                    <span className="flex h-11 w-11 items-center justify-center">{renderSelectAll()}</span>
+                  <th scope="col" className="border-b border-on-surface/5 bg-surface-container px-0 text-center">
+                    <span className="flex h-8 w-full items-center justify-center">{renderSelectAll()}</span>
                   </th>
                 ) : null}
-                {flatColumns.map((column) => {
+                {tableColumns.map((column) => {
                   const columnKey = getColumnKey(column);
                   const sortable = isSortableColumn(column, serverSideSort);
                   const active = sortState.columnKey === columnKey;
@@ -1041,7 +1072,7 @@ export function AppDataTable<T extends object>({
                             event.stopPropagation();
                             handleSort(column);
                           }}
-                          className={`inline-flex w-full items-center gap-2 ${
+                          className={`inline-flex w-full items-center gap-1 ${
                             isActionColumn(column)
                               ? 'justify-center'
                               : column.align === 'right'
@@ -1066,7 +1097,7 @@ export function AppDataTable<T extends object>({
               {groups
                 ? groups.flatMap((group) => [
                     <tr key={`__group__${group.key}`} className="border-b border-on-surface/5 bg-surface-container/40">
-                      <td colSpan={flatColumns.length + (selection ? 1 : 0)} className="px-4 py-2">
+                      <td colSpan={tableColumns.length + (selection ? 1 : 0)} className="px-4 py-2">
                         {renderGroupHeader
                           ? renderGroupHeader(group.key, group.items)
                           : <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{group.key}</span>}

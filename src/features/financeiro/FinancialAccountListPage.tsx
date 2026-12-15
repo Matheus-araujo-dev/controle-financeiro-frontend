@@ -447,6 +447,8 @@ export function FinancialAccountListPage({
       dataIndex: isPagar ? 'pagadorNome' : 'recebedorNome',
       key: 'membro',
       mobileRole: 'subtitle',
+      // Em desktops até ~1366 px (menu aberto) a coluna sai para Ações caber sem rolagem horizontal.
+      hideBelow: 1060,
       render: (_value, record) => (
         <span className="text-sm text-on-surface-variant">{(isPagar ? record.pagadorNome : record.recebedorNome) ?? '—'}</span>
       )
