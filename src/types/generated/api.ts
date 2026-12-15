@@ -3707,3 +3707,70 @@ export interface WorkspaceResumoResponse {
   nome?: string | null;
   papel?: string | null;
 }
+
+export interface PreferenciaTipoAlertaResponse {
+  tipo?: string | null;
+  nome?: string | null;
+  descricao?: string | null;
+  usaAntecedencia?: boolean;
+  ativo?: boolean;
+  push?: boolean;
+  email?: boolean;
+  tela?: boolean;
+  antecedenciasDias?: number[] | null;
+}
+
+export interface PreferenciasAlertaResponse {
+  emailDestinatario?: string | null;
+  horariosEnvio?: string[] | null;
+  fusoHorario?: string | null;
+  personalizado?: boolean;
+  tipos?: PreferenciaTipoAlertaResponse[] | null;
+}
+
+export interface SalvarPreferenciaTipoAlertaRequest {
+  tipo?: string | null;
+  ativo?: boolean;
+  push?: boolean;
+  email?: boolean;
+  tela?: boolean;
+  antecedenciasDias?: number[] | null;
+}
+
+export interface SalvarPreferenciasAlertaRequest {
+  emailDestinatario?: string | null;
+  horariosEnvio?: string[] | null;
+  fusoHorario?: string | null;
+  tipos?: SalvarPreferenciaTipoAlertaRequest[] | null;
+}
+
+export interface AlertaAtivoResponse {
+  tipo?: string | null;
+  chave?: string | null;
+  titulo?: string | null;
+  mensagem?: string | null;
+  /** @format date */
+  data?: string | null;
+  /** @format double */
+  valor?: number | null;
+  severidade?: string | null;
+  link?: string | null;
+}
+
+export interface DispensarAlertaRequest {
+  tipo?: string | null;
+  chave?: string | null;
+}
+
+export interface RecorrenciaAvisoResponse {
+  /** @format uuid */
+  id?: string;
+  descricao?: string | null;
+  tipoLancamento?: string | null;
+  ativa?: boolean;
+  avisar?: boolean;
+}
+
+export interface DefinirAvisoRecorrenciaRequest {
+  avisar?: boolean;
+}
