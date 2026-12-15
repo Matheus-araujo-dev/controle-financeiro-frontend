@@ -785,4 +785,41 @@ describe('MovimentacoesPage', () => {
     const exportFilters = call.filters as Array<[string, string]>;
     expect(exportFilters.some(([label]: [string, string]) => label === 'Período:')).toBe(true);
   }, 30000);
+
+  describe('extrato no celular', () => {
+    const originalMatchMedia = window.matchMedia;
+    beforeEach(() => {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })
+      });
+    });
+    afterEach(() => {
+      Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: originalMatchMedia });
+    });
+
+    it('agrupa por dia em lista plana, sem badge de tipo e com status só quando não efetivada', async () => {
+      vi.mocked(financeiroApi.movimentacoes.listar).mockResolvedValue({
+        items: [
+          makeMovimentacao({ id: 'a', dataMovimentacao: '2026-12-14', valor: 62.67, observacao: 'Conta de água', contaPagarId: 'cp1', contaBancariaNome: 'Picpay Michelle' }),
+          makeMovimentacao({ id: 'b', dataMovimentacao: '2026-12-14', valor: 35, observacao: 'Padaria', statusCodigo: 'PENDENTE', statusNome: 'Pendente' }),
+          makeMovimentacao({ id: 'c', dataMovimentacao: '2026-12-01', tipo: 'Entrada', valor: 4000, observacao: null, responsavelNome: null, faturaCartaoId: null })
+        ],
+        page: 1, pageSize: 50, totalItems: 3, totalPages: 1,
+        summary: { totalRegistros: 3, totalEntradas: 4000, totalSaidas: 97.67, saldoLiquido: 3902.33 }
+      } as never);
+      renderPage();
+      expect(await screen.findByText('Seg, 14 dez')).toBeInTheDocument();
+      expect(screen.getByText('Ter, 1 dez')).toBeInTheDocument();
+      expect(screen.getByText('Conta a pagar · Picpay Michelle · Michelle')).toBeInTheDocument();
+      expect(screen.getByLabelText(/saída de R\$\s?62,67/)).toBeInTheDocument();
+      expect(screen.getByLabelText(/entrada de R\$\s?4\.000,00/)).toBeInTheDocument();
+      expect(screen.getByText('Pendente')).toBeInTheDocument();
+      expect(screen.queryByText('Efetivada')).not.toBeInTheDocument();
+      expect(screen.getByText('Entrada avulsa')).toBeInTheDocument();
+      expect(screen.getByLabelText('Resumo do período')).toHaveTextContent('Saldo do período');
+      await userEvent.click(screen.getByText('Padaria'));
+    });
+  });
 });
