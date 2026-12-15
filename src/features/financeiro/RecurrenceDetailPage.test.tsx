@@ -7,6 +7,13 @@ import { notify } from '../../store/notification-store';
 import { RecurrenceDetailPage } from './RecurrenceDetailPage';
 
 vi.mock('../../store/notification-store', () => ({ notify: vi.fn() }));
+vi.mock('../../services/http/codigos-pagamento-api', () => ({
+  codigosPagamentoApi: {
+    obterDaRecorrencia: vi.fn(async (id: string) => ({ recorrenciaId: id, itens: [], ocorrenciasAtualizadas: 0 })),
+    salvarNaRecorrencia: vi.fn(),
+    extrair: vi.fn()
+  }
+}));
 
 vi.mock('../../services/http/financeiro-api', () => ({
   financeiroApi: {
