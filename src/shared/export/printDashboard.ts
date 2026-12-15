@@ -15,7 +15,7 @@ export interface DashboardPrintData {
     pessoaNome: string;
     dataVencimento: string;
     valor: number;
-    tipoLancamento: 'ContaPagar' | 'ContaReceber';
+    tipoLancamento: 'ContaPagar' | 'ContaReceber' | 'FaturaCartao';
   }>;
   movimentacoes: Array<{
     dataMovimentacao: string;
@@ -194,10 +194,10 @@ function buildCategorias(categorias: DashboardPrintData['despesasCategorias']): 
 function buildAgenda(agenda: DashboardPrintData['agenda']): string {
   if (agenda.length === 0) return '';
   const rows = agenda.map((a) => {
-    const badge = a.tipoLancamento === 'ContaPagar'
+    const badge = a.tipoLancamento !== 'ContaReceber'
       ? `<span class="tipo-badge tipo-pagar">Pagar</span>`
       : `<span class="tipo-badge tipo-receber">Receber</span>`;
-    const valClass = a.tipoLancamento === 'ContaPagar' ? 'neg' : 'pos';
+    const valClass = a.tipoLancamento !== 'ContaReceber' ? 'neg' : 'pos';
     return `<tr>
       <td>${esc(fmtDate(a.dataVencimento))}</td>
       <td>${esc(a.descricao)}</td>

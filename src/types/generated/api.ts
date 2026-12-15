@@ -1900,6 +1900,22 @@ export interface DashboardResumoResponse {
   contasVencidas?: DashboardContaResumoResponse[] | null;
   contasAVencer?: DashboardContaResumoResponse[] | null;
   movimentacoesRecentes?: DashboardMovimentacaoResumoResponse[] | null;
+  /** @format int32 */
+  quantidadeAPagar?: number;
+  /** @format int32 */
+  quantidadeAReceber?: number;
+  /** @format double */
+  totalAPagarVencido?: number;
+  /** @format double */
+  totalAReceberVencido?: number;
+  /** @format int32 */
+  quantidadeAPagarVencidas?: number;
+  /** @format int32 */
+  quantidadeAReceberVencidas?: number;
+  /** @format int32 */
+  quantidadeVencidas?: number;
+  /** @format int32 */
+  quantidadeAVencer?: number;
 }
 
 export interface EncerrarInvestimentoRequest {

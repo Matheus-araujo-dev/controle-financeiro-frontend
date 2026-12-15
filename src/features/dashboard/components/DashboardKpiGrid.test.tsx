@@ -13,7 +13,12 @@ describe('DashboardKpiGrid', () => {
       <DashboardKpiGrid saldoAtual={-10} totalAPagar={5} totalAReceber={0} saldoProjetado={0} numContasPendentes={1} updating />
     );
     expect(container.firstElementChild).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByText('1 conta pendente')).toBeInTheDocument();
+    expect(screen.getByText('1 conta em aberto')).toBeInTheDocument();
     expect(screen.getByText(/-R\$|R\$\s?-/).className).toContain('text-error');
+  });
+
+  it('mostra "Nada em aberto" quando não há obrigação', () => {
+    render(<DashboardKpiGrid saldoAtual={0} totalAPagar={0} totalAReceber={0} saldoProjetado={0} numContasPendentes={0} />);
+    expect(screen.getByText('Nada em aberto')).toBeInTheDocument();
   });
 });

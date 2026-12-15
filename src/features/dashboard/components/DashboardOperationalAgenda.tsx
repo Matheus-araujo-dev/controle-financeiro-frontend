@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR, todayIso } from '../../../shared/date';
-import { DashboardContaResumo } from '../../../types/dashboard';
+import { DashboardContaResumo, ehPendenciaAPagar } from '../../../types/dashboard';
 
 interface DashboardOperationalAgendaProps {
   items: DashboardContaResumo[];
@@ -39,7 +39,7 @@ export const DashboardOperationalAgenda: React.FC<DashboardOperationalAgendaProp
               <div className="flex-1 pb-2">
                 <div className={`
                   bg-surface-container-low p-3 rounded-xl border-l-4 transition-all duration-300 group-hover:bg-surface-container
-                  ${item.tipoLancamento === 'ContaPagar' ? 'border-error' : 'border-primary'}
+                  ${ehPendenciaAPagar(item) ? 'border-error' : 'border-primary'}
                 `}>
                   <p className="text-xs font-bold text-on-surface group-hover:text-on-surface transition-colors">
                     {item.descricao}
@@ -47,11 +47,11 @@ export const DashboardOperationalAgenda: React.FC<DashboardOperationalAgendaProp
                   <div className="flex justify-between items-center mt-2">
                     <p className="text-[10px] text-on-surface-variant flex items-center gap-1">
                       <span className="material-symbols-outlined text-[12px]">
-                        {item.tipoLancamento === 'ContaPagar' ? 'payments' : 'call_received'}
+                        {ehPendenciaAPagar(item) ? 'payments' : 'call_received'}
                       </span>
                       {item.pessoaNome}
                     </p>
-                    <p className={`text-[11px] font-bold ${item.tipoLancamento === 'ContaPagar' ? 'text-error' : 'text-primary'}`}>
+                    <p className={`text-[11px] font-bold ${ehPendenciaAPagar(item) ? 'text-error' : 'text-primary'}`}>
                       {formatCurrencyBRL(item.valor)}
                     </p>
                   </div>

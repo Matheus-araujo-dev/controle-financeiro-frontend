@@ -24,10 +24,25 @@ function makeItem(overrides: Partial<DashboardContaResumo> = {}): DashboardConta
   };
 }
 
+// Nos testes, os totais do backend são simulados a partir das listas, salvo quando o teste os informa.
+function totaisDasListas(vencidas: DashboardContaResumo[], aVencer: DashboardContaResumo[]) {
+  const soma = (items: DashboardContaResumo[], receber: boolean) =>
+    items.filter((i) => (i.tipoLancamento === 'ContaReceber') === receber).reduce((acc, i) => acc + i.valor, 0);
+  return {
+    totalAPagar: soma([...vencidas, ...aVencer], false),
+    totalAReceber: soma([...vencidas, ...aVencer], true),
+    totalAPagarVencido: soma(vencidas, false),
+    totalAReceberVencido: soma(vencidas, true),
+    quantidadeVencidas: vencidas.length,
+  };
+}
+
 function renderComponent(props: Partial<Parameters<typeof DashboardPendingActions>[0]> = {}) {
+  const vencidas = props.vencidas ?? [];
+  const aVencer = props.aVencer ?? [];
   return render(
     <MemoryRouter>
-      <DashboardPendingActions vencidas={[]} aVencer={[]} {...props} />
+      <DashboardPendingActions vencidas={vencidas} aVencer={aVencer} totais={props.totais ?? totaisDasListas(vencidas, aVencer)} />
     </MemoryRouter>
   );
 }
@@ -185,5 +200,24 @@ describe('DashboardPendingActions', () => {
     });
     const primaryAmount = container.querySelector('.text-primary.font-bold');
     expect(primaryAmount).toBeInTheDocument();
+  });
+
+  it('uses backend totals instead of summing the truncated lists', () => {
+    renderComponent({
+      vencidas: [makeItem({ id: 'v1', valor: 100 })],
+      totais: { totalAPagar: 4701.15, totalAReceber: 0, totalAPagarVencido: 900, totalAReceberVencido: 0, quantidadeVencidas: 7 },
+    });
+    expect(screen.getByText('7 vencidas')).toBeInTheDocument();
+    expect(screen.getByText(/4\.701,15/)).toBeInTheDocument();
+    expect(screen.getByText(/900,00/)).toBeInTheDocument();
+  });
+
+  it('shows a card invoice without account as payable and opens the invoice', () => {
+    renderComponent({
+      aVencer: [makeItem({ id: 'fatura-1', tipoLancamento: 'FaturaCartao', descricao: 'Fatura Mercado Pago 2026-12', dataVencimento: '2999-12-16', statusCodigo: 'FATURA_ABERTA', statusNome: 'Fatura aberta' })],
+    });
+    expect(screen.getByText('Fatura')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Fatura Mercado Pago 2026-12'));
+    expect(mockNavigate).toHaveBeenCalledWith('/faturas/fatura-1');
   });
 });

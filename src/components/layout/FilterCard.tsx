@@ -15,6 +15,8 @@ interface FilterCardProps {
    * Quando informado, os demais filtros ficam recolhidos em "Mais filtros" no desktop (PROD-05).
    */
   primary?: ReactNode;
+  /** Ação extra na linha dos filtros (ex.: "Visões"), em vez de uma linha só para ela. */
+  toolbar?: ReactNode;
   /** Filtros ativos em forma de chips removíveis (PROD-05/UX-W-14). */
   chips?: FilterChip[];
 }
@@ -64,7 +66,7 @@ function FilterChips({ chips }: { chips: FilterChip[] }) {
  * são montados uma única vez, no modo vigente (BUG-37): antes ficavam duplicados (card oculto
  * + sheet), com `id`s repetidos e listeners em dobro.
  */
-export function FilterCard({ children, className = '', onClear, activeCount = 0, primary, chips = [] }: FilterCardProps) {
+export function FilterCard({ children, className = '', onClear, activeCount = 0, primary, toolbar, chips = [] }: FilterCardProps) {
   const compact = useMediaQuery(COMPACT_VIEWPORT_QUERY);
   const [open, setOpen] = useState(false);
   const [expanded, setExpandedState] = useState(readExpandedPreference);
@@ -117,8 +119,9 @@ export function FilterCard({ children, className = '', onClear, activeCount = 0,
               ) : null}
               <span aria-hidden="true" className={`material-symbols-outlined transition-transform ${expanded ? 'rotate-180' : ''}`} style={{ fontSize: '18px', lineHeight: 1 }}>expand_more</span>
             </button>
+            {toolbar}
           </div>
-        ) : null}
+        ) : toolbar ? <div className="flex justify-end">{toolbar}</div> : null}
         {!collapsible || expanded ? <div id={collapsible ? moreId : undefined}>{children}</div> : null}
         <FilterChips chips={chips} />
         {onClear && (
@@ -167,6 +170,7 @@ export function FilterCard({ children, className = '', onClear, activeCount = 0,
           Limpar
         </button>
       )}
+      {toolbar ? <div className="ml-auto">{toolbar}</div> : null}
 
       {sheetOpen && createPortal(
         <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label="Filtros">
