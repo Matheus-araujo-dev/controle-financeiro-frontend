@@ -122,19 +122,6 @@ export interface AgentePerguntarResponse {
   arquivos?: AgentFileOutputDto[] | null;
 }
 
-export interface AlertaAtivoResponse {
-  tipo?: string | null;
-  chave?: string | null;
-  titulo?: string | null;
-  mensagem?: string | null;
-  /** @format date */
-  data?: string | null;
-  /** @format double */
-  valor?: number | null;
-  severidade?: string | null;
-  link?: string | null;
-}
-
 export interface AlteracaoCampoResponse {
   campo?: string | null;
   antes?: string | null;
@@ -2014,10 +2001,6 @@ export interface DashboardResumoResponse {
   quantidadeAVencer?: number;
 }
 
-export interface DefinirAvisoRecorrenciaRequest {
-  avisar?: boolean;
-}
-
 export interface DefinirCodigosPagamentoRecorrenciaRequest {
   itens?: CodigoPagamentoCompetenciaRequest[] | null;
 }
@@ -2028,11 +2011,6 @@ export interface DesfazerOperacaoResponse {
   /** @format int32 */
   revertidos?: number;
   mensagem?: string | null;
-}
-
-export interface DispensarAlertaRequest {
-  tipo?: string | null;
-  chave?: string | null;
 }
 
 export interface EncerrarInvestimentoRequest {
@@ -3133,26 +3111,6 @@ export interface PredicaoClassificacaoImportacaoWhatsappResponse {
   confiancaHistorico?: number;
 }
 
-export interface PreferenciaTipoAlertaResponse {
-  tipo?: string | null;
-  nome?: string | null;
-  descricao?: string | null;
-  usaAntecedencia?: boolean;
-  ativo?: boolean;
-  push?: boolean;
-  email?: boolean;
-  tela?: boolean;
-  antecedenciasDias?: number[] | null;
-}
-
-export interface PreferenciasAlertaResponse {
-  emailDestinatario?: string | null;
-  horariosEnvio?: string[] | null;
-  fusoHorario?: string | null;
-  personalizado?: boolean;
-  tipos?: PreferenciaTipoAlertaResponse[] | null;
-}
-
 export interface PreferenciasFaturaResponse {
   descricao?: string | null;
   /** @format uuid */
@@ -3310,15 +3268,6 @@ export interface ReceberImportacaoWhatsappWebhookRequest {
   nomeArquivo?: string | null;
   mimeType?: string | null;
   arquivoBase64?: string | null;
-}
-
-export interface RecorrenciaAvisoResponse {
-  /** @format uuid */
-  id?: string;
-  descricao?: string | null;
-  tipoLancamento?: string | null;
-  ativa?: boolean;
-  avisar?: boolean;
 }
 
 export interface RecorrenciaConfigRequest {
@@ -3536,22 +3485,6 @@ export interface SalvarConfiguracaoNotificacaoRequest {
   pushLimiteCategoria?: boolean;
 }
 
-export interface SalvarPreferenciaTipoAlertaRequest {
-  tipo?: string | null;
-  ativo?: boolean;
-  push?: boolean;
-  email?: boolean;
-  tela?: boolean;
-  antecedenciasDias?: number[] | null;
-}
-
-export interface SalvarPreferenciasAlertaRequest {
-  emailDestinatario?: string | null;
-  horariosEnvio?: string[] | null;
-  fusoHorario?: string | null;
-  tipos?: SalvarPreferenciaTipoAlertaRequest[] | null;
-}
-
 export interface SalvarRascunhosFaturaRequest {
   itens?: RascunhoLoteItemRequest[] | null;
 }
@@ -3715,4 +3648,71 @@ export interface WorkspaceResumoResponse {
   id?: string;
   nome?: string | null;
   papel?: string | null;
+}
+
+export interface PreferenciaTipoAlertaResponse {
+  tipo?: string | null;
+  nome?: string | null;
+  descricao?: string | null;
+  usaAntecedencia?: boolean;
+  ativo?: boolean;
+  push?: boolean;
+  email?: boolean;
+  tela?: boolean;
+  antecedenciasDias?: number[] | null;
+}
+
+export interface PreferenciasAlertaResponse {
+  emailDestinatario?: string | null;
+  horariosEnvio?: string[] | null;
+  fusoHorario?: string | null;
+  personalizado?: boolean;
+  tipos?: PreferenciaTipoAlertaResponse[] | null;
+}
+
+export interface SalvarPreferenciaTipoAlertaRequest {
+  tipo?: string | null;
+  ativo?: boolean;
+  push?: boolean;
+  email?: boolean;
+  tela?: boolean;
+  antecedenciasDias?: number[] | null;
+}
+
+export interface SalvarPreferenciasAlertaRequest {
+  emailDestinatario?: string | null;
+  horariosEnvio?: string[] | null;
+  fusoHorario?: string | null;
+  tipos?: SalvarPreferenciaTipoAlertaRequest[] | null;
+}
+
+export interface AlertaAtivoResponse {
+  tipo?: string | null;
+  chave?: string | null;
+  titulo?: string | null;
+  mensagem?: string | null;
+  /** @format date */
+  data?: string | null;
+  /** @format double */
+  valor?: number | null;
+  severidade?: string | null;
+  link?: string | null;
+}
+
+export interface DispensarAlertaRequest {
+  tipo?: string | null;
+  chave?: string | null;
+}
+
+export interface RecorrenciaAvisoResponse {
+  /** @format uuid */
+  id?: string;
+  descricao?: string | null;
+  tipoLancamento?: string | null;
+  ativa?: boolean;
+  avisar?: boolean;
+}
+
+export interface DefinirAvisoRecorrenciaRequest {
+  avisar?: boolean;
 }
