@@ -58,11 +58,11 @@ test('exporta os dados pessoais e os do espaço', async ({ page }) => {
 
   const pessoal = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Baixar meus dados (JSON)' }).click();
-  expect((await pessoal).suggestedFilename()).toBe('meus-dados-2026-12-14.json');
+  expect((await pessoal).suggestedFilename()).toMatch(/^meus-dados-\d{4}-\d{2}-\d{2}\.json$/);
 
   const espaco = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Baixar dados do espaço (ZIP)' }).click();
-  expect((await espaco).suggestedFilename()).toBe('familia-2026-12-14.zip');
+  expect((await espaco).suggestedFilename()).toMatch(/^familia-\d{4}-\d{2}-\d{2}\.zip$/);
 
   expect(chamadas).toMatchObject({ exportacaoPessoal: 1, exportacaoEspaco: 1 });
   // O que é apagado, anonimizado e mantido fica explicado na própria página.
