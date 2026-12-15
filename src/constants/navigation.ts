@@ -86,6 +86,7 @@ export const navigationStructure: NavGroup[] = [
       { key: '/alertas', label: 'Notificações', icon: 'notifications' },
       // Visualizador só lê: criar e revogar chaves é escrita (PapelEscritaFilter).
       { key: '/seguranca/api-keys', label: 'Chaves de API', icon: 'vpn_key', papelMinimo: 'Membro' },
+      { key: '/seguranca/manual-mcp', label: 'Manual do MCP', icon: 'help', papelMinimo: 'Membro' },
       // Exportar e excluir os próprios dados é direito de qualquer membro, inclusive visualizador.
       { key: '/privacidade', label: 'Privacidade e dados', icon: 'policy' }
     ]
