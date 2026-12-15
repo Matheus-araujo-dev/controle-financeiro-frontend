@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { DashboardTransactionList } from './DashboardTransactionList';
+import { agruparTransferencias } from '../dashboard-transferencias';
 
 function wrap(ui: React.ReactElement) {
   return render(<MemoryRouter>{ui}</MemoryRouter>);
@@ -15,7 +16,7 @@ describe('DashboardTransactionList', () => {
         ]}
       />
     );
-    expect(screen.getByText(/\+ R\$500,00/i)).toBeInTheDocument();
+    expect(screen.getByText(/\+R\$500,00/i)).toBeInTheDocument();
     expect(screen.getByText('Salário')).toBeInTheDocument();
   });
 
@@ -27,7 +28,7 @@ describe('DashboardTransactionList', () => {
         ]}
       />
     );
-    expect(screen.getByText(/- R\$200,00/i)).toBeInTheDocument();
+    expect(screen.getByText(/−R\$200,00/i)).toBeInTheDocument();
   });
 
   it('shows fallback text when observacaoResumida is null', () => {
@@ -76,5 +77,48 @@ describe('DashboardTransactionList', () => {
     expect(screen.getByText('Econômica')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ordenar/i })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Ordenar por')).not.toBeInTheDocument();
+  });
+
+  it('junta as duas pernas de uma transferência numa linha neutra', () => {
+    wrap(
+      <DashboardTransactionList
+        movimentacoes={[
+          { id: 't-out', dataMovimentacao: '2026-07-14', tipo: 'Saida', natureza: 'Realizada', valor: 860, observacaoResumida: 'Transferência p/ poupança', contaPagarId: null, contaReceberId: null, faturaCartaoId: null },
+          { id: 't-in', dataMovimentacao: '2026-07-14', tipo: 'Entrada', natureza: 'Realizada', valor: 860, observacaoResumida: 'Transferência p/ poupança', contaPagarId: null, contaReceberId: null, faturaCartaoId: null },
+          ...lista
+        ]}
+      />
+    );
+    expect(screen.getAllByText('Transferência p/ poupança')).toHaveLength(1);
+    expect(screen.getByLabelText(/transferência de R\$860,00/)).toBeInTheDocument();
+    const links = screen.getAllByRole('link', { name: 'Detalhar' });
+    expect(links[0]).toHaveAttribute('href', '/movimentacoes/t-out');
+  });
+
+  it('não junta movimentações com origem (conta a pagar/receber)', () => {
+    const linhas = agruparTransferencias([
+      { id: 'a', dataMovimentacao: '2026-07-14', tipo: 'Saida', natureza: 'Realizada', valor: 10, observacaoResumida: 'X', contaPagarId: 'cp', contaReceberId: null, faturaCartaoId: null },
+      { id: 'b', dataMovimentacao: '2026-07-14', tipo: 'Entrada', natureza: 'Realizada', valor: 10, observacaoResumida: 'X', contaPagarId: null, contaReceberId: null, faturaCartaoId: null }
+    ]);
+    expect(linhas).toHaveLength(2);
+    expect(linhas.some((l) => l.transferencia)).toBe(false);
+  });
+
+  it('no celular usa o extrato compacto: pill só quando não realizada', () => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: true, media: query, onchange: null, addListener: vi.fn(), removeListener: vi.fn(),
+      addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn()
+    }));
+    wrap(
+      <DashboardTransactionList
+        movimentacoes={[
+          ...lista,
+          { id: 'p1', dataMovimentacao: '2026-07-17', tipo: 'Saida', natureza: 'Prevista', valor: 50, observacaoResumida: 'Internet', contaPagarId: null, contaReceberId: null, faturaCartaoId: null }
+        ]}
+      />
+    );
+    expect(screen.queryByText('Realizada')).not.toBeInTheDocument();
+    expect(screen.getByText('Prevista')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Detalhar' })).not.toBeInTheDocument();
   });
 });

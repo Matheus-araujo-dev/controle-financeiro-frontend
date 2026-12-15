@@ -5,7 +5,6 @@ import {
   Input,
   Modal,
   Popconfirm,
-  Select,
   Space,
   Typography
 } from 'antd';
@@ -29,6 +28,7 @@ import { notify } from '../../store/notification-store';
 import { useAuthStore, useCurrentUser, useWorkspaceAtual } from '../../store/auth-store';
 import { getApiErrorMessage } from '../../services/http/api-error';
 import { Button } from '../../components/ui/Button';
+import { formInlineFieldClass } from '../../components/forms/FormPrimitives';
 import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
 import { RecorrenciaHorizonteCard } from '../financeiro/RecorrenciaHorizonteCard';
 
@@ -48,7 +48,7 @@ const papelClass: Record<string, string> = {
 
 function PapelBadge({ papel }: { papel: string }) {
   return (
-    <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${papelClass[papel] ?? papelClass['Visualizador']}`}>
+    <span className={`inline-flex items-center whitespace-nowrap text-xs font-semibold leading-5 px-2 rounded-full border ${papelClass[papel] ?? papelClass['Visualizador']}`}>
       {papel}
     </span>
   );
@@ -63,13 +63,32 @@ function ItemList({ empty, children }: { empty?: string; children: ReactNode }) 
 
 function ItemRow({ avatar, title, description, actions }: { avatar?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center gap-3 py-3">
+    <li className="flex items-center gap-3 py-3">
       {avatar ? <div className="shrink-0">{avatar}</div> : null}
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm text-on-surface">{title}</div>
-        {description ? <div className="truncate text-xs text-on-surface-variant">{description}</div> : null}
+        <div className="line-clamp-2 break-words text-sm leading-snug text-on-surface">{title}</div>
+        {description ? <div className="mt-1 flex min-w-0 text-xs text-on-surface-variant">{description}</div> : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div> : null}
+    </li>
+  );
+}
+
+/**
+ * Membro do espaço. No celular nome e e-mail ocupam a largura toda e o papel + "Remover" descem
+ * para a linha de baixo; a partir de `sm` tudo fica numa linha só.
+ */
+function MembroRow({ avatar, nome, email, controls }: { avatar: ReactNode; nome: string; email: string; controls: ReactNode }) {
+  return (
+    <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="shrink-0">{avatar}</div>
+        <div className="min-w-0 flex-1">
+          <div className="break-words text-sm font-semibold leading-snug text-on-surface">{nome}</div>
+          <div className="break-all text-xs leading-snug text-on-surface-variant">{email}</div>
+        </div>
+      </div>
+      <div className="flex items-center gap-2 pl-11 sm:shrink-0 sm:pl-0">{controls}</div>
     </li>
   );
 }
@@ -122,25 +141,22 @@ function MinhasParticipacoes() {
   };
 
   const podeCriar = participacoes.length < MAX_WORKSPACES;
+  const disponiveis = MAX_WORKSPACES - participacoes.length;
 
   return (
     <>
-      <Card
-        loading={loading}
-        title={`Meus espaços (${participacoes.length}/${MAX_WORKSPACES})`}
-        extra={
-          <Space>
-            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${podeCriar ? 'text-primary border-primary/40 bg-primary/10' : 'text-error border-error/40 bg-error/10'}`}>
-              {podeCriar ? `${MAX_WORKSPACES - participacoes.length} disponível(is)` : 'Limite atingido'}
-            </span>
-            {podeCriar && (
-              <Button size="sm" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
-                Criar espaço
-              </Button>
-            )}
-          </Space>
-        }
-      >
+      <Card loading={loading} title={`Meus espaços (${participacoes.length}/${MAX_WORKSPACES})`}>
+        {/* Selo e botão ficam no corpo: no cabeçalho do Card eles espremiam (e cortavam) o título no celular. */}
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+          <span className={`inline-flex items-center whitespace-nowrap text-xs font-semibold leading-5 px-2 rounded-full border ${podeCriar ? 'text-primary border-primary/40 bg-primary/10' : 'text-error border-error/40 bg-error/10'}`}>
+            {podeCriar ? (disponiveis === 1 ? '1 disponível' : `${disponiveis} disponíveis`) : 'Limite atingido'}
+          </span>
+          {podeCriar && (
+            <Button size="sm" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
+              Criar espaço
+            </Button>
+          )}
+        </div>
         <ItemList empty="Nenhum espaço encontrado.">
           {participacoes.map((p) => {
             const ativo = p.id === workspaceAtual?.id || p.ativa;
@@ -156,7 +172,7 @@ function MinhasParticipacoes() {
                 description={<PapelBadge papel={p.meuPapel} />}
                 actions={
                   ativo ? (
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full border text-primary border-primary/40 bg-primary/10">
+                    <span className="inline-flex items-center whitespace-nowrap text-xs font-semibold leading-5 px-2 rounded-full border text-primary border-primary/40 bg-primary/10">
                       Ativo
                     </span>
                   ) : (
@@ -221,7 +237,7 @@ function EspacoAtivoNome({ nome, isAdmin, onRenomear }: { nome: string; isAdmin:
         <input
           ref={inputRef}
           autoFocus
-          className="text-2xl font-bold bg-transparent border-b border-primary outline-none text-on-surface w-full"
+          className="font-headline text-lg font-bold bg-transparent border-b border-primary outline-none text-on-surface w-full"
           value={valor}
           onChange={(e) => setValor(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') confirmar(); if (e.key === 'Escape') { setEditando(false); setValor(nome); } }}
@@ -236,7 +252,7 @@ function EspacoAtivoNome({ nome, isAdmin, onRenomear }: { nome: string; isAdmin:
 
   return (
     <div className="flex items-center gap-2 group">
-      <h3 className="text-2xl font-bold text-on-surface m-0">{nome}</h3>
+      <h3 className="m-0 min-w-0 break-words font-headline text-lg font-bold leading-snug text-on-surface">{nome}</h3>
       {isAdmin && (
         <button
           type="button"
@@ -384,7 +400,7 @@ export function FamiliaPage() {
             {familia ? (
               <div className="flex flex-col gap-3">
                 <EspacoAtivoNome nome={familia.nome} isAdmin={isAdmin} onRenomear={(v) => void handleRenomear(v)} />
-                <p className="text-sm text-on-surface-variant">
+                <p className="m-0 flex items-center gap-2 text-sm text-on-surface-variant">
                   Seu papel: <PapelBadge papel={familia.meuPapel} />
                 </p>
               </div>
@@ -396,30 +412,30 @@ export function FamiliaPage() {
           <Card loading={loading} title="Membros">
             <ItemList empty="Nenhum membro.">
               {(familia?.membros ?? []).map((membro) => (
-                <ItemRow
+                <MembroRow
                   key={membro.id}
                   avatar={<Avatar src={membro.avatarUrl ?? undefined}>{membro.nome.charAt(0)}</Avatar>}
-                  title={membro.nome}
-                  description={membro.email}
-                  actions={
+                  nome={membro.nome}
+                  email={membro.email}
+                  controls={
                     isAdmin && membro.usuarioId !== currentUser?.userId ? (
                       <>
-                        <Select
-                          size="small"
+                        <select
                           aria-label={`Papel de ${membro.nome}`}
                           value={membro.papel}
-                          options={papelOptions}
-                          style={{ width: 150 }}
-                          onChange={(papel) => void handleAlterarPapel(membro.id, papel)}
-                        />
+                          onChange={(e) => void handleAlterarPapel(membro.id, e.target.value)}
+                          className={`${formInlineFieldClass} !h-9 !min-h-0 flex-1 !py-0 sm:w-40 sm:flex-none`}
+                        >
+                          {papelOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </select>
                         <Popconfirm title="Remover este membro do espaço?" onConfirm={() => void handleRemover(membro.id)}>
-                          <Button variant="danger" size="sm">
+                          <Button variant="danger" size="sm" className="shrink-0 !h-9 !px-3">
                             Remover
                           </Button>
                         </Popconfirm>
                       </>
                     ) : (
-                      <PapelBadge papel={membro.papel} />
+                      <span className="flex items-center sm:h-9"><PapelBadge papel={membro.papel} /></span>
                     )
                   }
                 />
@@ -436,7 +452,14 @@ export function FamiliaPage() {
                   <p className="text-xs text-on-surface-variant mt-0.5">O convidado só pode aceitar se ainda não estiver em 3 espaços.</p>
                 </div>
               </div>
-              <Form form={conviteForm} layout="inline" onFinish={(values) => void handleCriarConvite(values)}>
+              {/* Celular: campos empilhados em largura total; a partir de `sm`, numa linha. */}
+              <Form
+                form={conviteForm}
+                layout="vertical"
+                requiredMark={false}
+                onFinish={(values) => void handleCriarConvite(values)}
+                className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-start [&_.ant-form-item]:!mb-0"
+              >
                 <Form.Item
                   name="email"
                   rules={[
@@ -444,16 +467,16 @@ export function FamiliaPage() {
                     { type: 'email', message: 'E-mail inválido.' }
                   ]}
                 >
-                  <Input placeholder="email@exemplo.com" style={{ width: 260 }} />
+                  <input type="email" inputMode="email" autoComplete="off" aria-label="E-mail do convidado" placeholder="email@exemplo.com" className={formInlineFieldClass} />
                 </Form.Item>
                 <Form.Item name="papel" initialValue="Membro">
-                  <Select options={papelOptions} style={{ width: 160 }} />
+                  <select aria-label="Papel do convidado" className={formInlineFieldClass}>
+                    {papelOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
                 </Form.Item>
-                <Form.Item>
-                  <Button type="submit" icon={<PlusOutlined />}>
-                    Gerar convite
-                  </Button>
-                </Form.Item>
+                <Button type="submit" className="max-sm:w-full" icon={<PlusOutlined />}>
+                  Gerar convite
+                </Button>
               </Form>
 
               {(familia?.convitesPendentes.length ?? 0) > 0 ? (

@@ -4,6 +4,8 @@ import type { FaturaResumo } from '../../../types/financeiro';
 import { useFaturasDoMes } from '../hooks/useFaturasDoMes';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR, formatMonthYearBR } from '../../../shared/date';
+import { pluralize } from '../../../shared/format';
+import { useInCollapsibleSection } from './DashboardCollapsibleSection';
 import { InlineError } from '../../../components/states/InlineError';
 
 interface DashboardFaturasCartaoProps {
@@ -21,11 +23,12 @@ export function DashboardFaturasCartao({ competencia }: DashboardFaturasCartaoPr
   );
 
   const visiveis = faturas.slice(0, 4);
+  const inCollapsible = useInCollapsibleSection();
 
   return (
     <div className="bg-surface-container-low p-4 sm:p-6 rounded-3xl border border-on-surface/5 space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className={`flex items-center justify-between ${inCollapsible ? 'max-md:justify-end' : ''}`}>
+        <div className={`flex items-center gap-2 ${inCollapsible ? 'max-md:sr-only' : ''}`}>
           <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>credit_card</span>
           <h3 className="text-lg font-headline font-bold text-on-surface m-0">Faturas em aberto</h3>
         </div>
@@ -52,11 +55,11 @@ export function DashboardFaturasCartao({ competencia }: DashboardFaturasCartaoPr
                 <div className="text-sm font-bold text-on-surface truncate">{fatura.cartaoNome}</div>
                 <div className="text-[11px] text-on-surface-variant">
                   {formatMonthYearBR(`${fatura.competencia}-01`)} · vence {formatDateBR(fatura.dataVencimento)} ·{' '}
-                  {fatura.quantidadeItens} item(ns)
+                  {pluralize(fatura.quantidadeItens, 'item', 'itens')}
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <div className="text-base font-headline font-extrabold text-primary">
+                <div className="text-base font-headline font-extrabold tabular-nums text-on-surface">
                   {formatCurrencyBRL(fatura.valorTotal)}
                 </div>
               </div>
@@ -64,7 +67,7 @@ export function DashboardFaturasCartao({ competencia }: DashboardFaturasCartaoPr
           ))}
           {faturas.length > visiveis.length ? (
             <p className="text-[11px] text-on-surface-variant text-center m-0">
-              +{faturas.length - visiveis.length} fatura(s) na competência selecionada
+              +{pluralize(faturas.length - visiveis.length, 'fatura', 'faturas')} na competência selecionada
             </p>
           ) : null}
         </div>
