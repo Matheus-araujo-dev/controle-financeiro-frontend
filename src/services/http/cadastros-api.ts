@@ -1,4 +1,5 @@
 import { apiClient } from './api-client';
+import { lerOperacaoId } from './lote-api';
 import type {
   CartaoDetalhe,
   CartaoFilters,
@@ -48,8 +49,10 @@ async function patch<T>(url: string) {
   return response.data;
 }
 
+/** Exclui (para a lixeira) e devolve o id da operação desfazível, quando a API informa. */
 async function remove(url: string) {
-  await apiClient.delete(url);
+  const response = await apiClient.delete(url);
+  return lerOperacaoId(response?.headers);
 }
 
 export const cadastrosApi = {
@@ -60,7 +63,7 @@ export const cadastrosApi = {
     atualizar: (id: string, payload: PessoaPayload) => put<PessoaDetalhe>(`/pessoas/${id}`, payload),
     ativar: (id: string) => patch<PessoaDetalhe>(`/pessoas/${id}/ativar`),
     inativar: (id: string) => patch<PessoaDetalhe>(`/pessoas/${id}/inativar`),
-    // Só sem nenhum vínculo; com vínculo o backend recusa (400) orientando inativar.
+    // Vai para a lixeira (30 dias). Com vínculo financeiro o backend recusa (400) orientando inativar.
     excluir: (id: string) => remove(`/pessoas/${id}`)
   },
   formasPagamento: {
@@ -97,6 +100,7 @@ export const cadastrosApi = {
       put<ContaGerencialDetalhe>(`/contas-gerenciais/${id}`, payload),
     ativar: (id: string) => patch<ContaGerencialDetalhe>(`/contas-gerenciais/${id}/ativar`),
     inativar: (id: string) => patch<ContaGerencialDetalhe>(`/contas-gerenciais/${id}/inativar`),
+    excluir: (id: string) => remove(`/contas-gerenciais/${id}`),
     seedPlanoInicial: () => post<{ contasCriadas: number }>('/contas-gerenciais/seed-plano-inicial', {})
   }
 };

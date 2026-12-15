@@ -54,3 +54,13 @@ export function notify(level: AppNotificationLevel, title: string, description?:
 
   push({ level, title, description });
 }
+
+/** Aviso com ação (ex.: "Desfazer"), que fica na tela pela duração informada. */
+export function notifyWithAction(
+  level: AppNotificationLevel,
+  title: string,
+  action: { label: string; onClick: () => void },
+  options: { description?: string; durationMs?: number } = {}
+) {
+  useNotificationStore.getState().push({ level, title, description: options.description, action, durationMs: options.durationMs });
+}

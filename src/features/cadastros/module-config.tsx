@@ -14,6 +14,7 @@ import type { SummaryCardItem } from '../../components/data/ListSummaryCards';
 import { StatusBadge } from '../../components/data/StatusBadge';
 import type { ExportColumn } from '../../shared/export/exportListing';
 import { cadastrosApi } from '../../services/http/cadastros-api';
+import type { RecursoLote } from '../../services/http/lote-api';
 import type {
   CartaoDetalhe,
   CartaoFilters,
@@ -92,7 +93,10 @@ export type RowAction<TSummary> = {
   label: string | ((record: TSummary) => string);
   icon?: ReactNode | ((record: TSummary) => ReactNode);
   href?: (record: TSummary) => string;
-  onClick?: (record: TSummary) => Promise<void>;
+  /** Pode devolver o id da operação desfazível (aviso com "Desfazer"). */
+  onClick?: (record: TSummary) => Promise<void | string | null>;
+  /** Mensagem de sucesso exibida depois da ação (com "Desfazer" quando houver operação). */
+  successMessage?: string;
   danger?: boolean;
   isVisible?: (record: TSummary) => boolean;
   disabled?: (record: TSummary) => boolean;
@@ -156,7 +160,13 @@ export type MasterDataModuleConfig<
   buildSummaryItems?: (summary: unknown) => SummaryCardItem[];
   exportColumns?: ExportColumn<TSummary>[];
   checkDuplicate?: (nome: string, excludeId?: string) => Promise<Array<{ id: string; nome: string }> | null>;
+  /** Seleção múltipla com ações em lote (uma confirmação, prévia e relatório por item). */
+  lote?: ConfigLote;
 };
+
+export type AcaoLoteConfig = { acao: string; label: string; icon: string; danger?: boolean; sucesso: string };
+
+export type ConfigLote = { recurso: RecursoLote; acoes: AcaoLoteConfig[] };
 
 const statusOptions: SelectOption[] = [
   { label: 'Ativos', value: true },
@@ -421,14 +431,20 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
       danger: true,
       confirm: (record) => ({
         title: 'Excluir pessoa',
-        body: `Excluir "${record.nome}" de verdade? Só funciona se ela não tiver nenhum vínculo (lançamentos, reembolsos etc.). Com vínculo, o sistema recusa e o caminho é inativar.`,
+        body: `Mover "${record.nome}" para a lixeira? Dá para restaurar por 30 dias. Só funciona sem vínculo financeiro (lançamentos, reembolsos etc.); a memória de estabelecimento dela é removida junto. Com vínculo, o sistema recusa e o caminho é inativar.`,
         confirmLabel: 'Sim, excluir'
       }),
-      onClick: async (record) => {
-        await cadastrosApi.pessoas.excluir(record.id);
-      }
+      successMessage: 'Pessoa movida para a lixeira.',
+      onClick: (record) => cadastrosApi.pessoas.excluir(record.id)
     }
-  ]
+  ],
+  lote: {
+    recurso: 'pessoas',
+    acoes: [
+      { acao: 'arquivar', label: 'Arquivar', icon: 'toggle_off', sucesso: 'arquivada(s)' },
+      { acao: 'excluir', label: 'Excluir', icon: 'delete', danger: true, sucesso: 'movida(s) para a lixeira' }
+    ]
+  }
 };
 
 export const formasPagamentoModuleConfig: MasterDataModuleConfig<
@@ -895,6 +911,26 @@ export const contasGerenciaisModuleConfig: MasterDataModuleConfig<
       icon: <EditOutlined />,
       href: (record) => `/contas-gerenciais/${record.id}`
     },
-    makeToggleStatusAction(cadastrosApi.contasGerenciais)
-  ]
+    makeToggleStatusAction(cadastrosApi.contasGerenciais),
+    {
+      key: 'excluir',
+      label: 'Excluir',
+      icon: <DeleteOutlined />,
+      danger: true,
+      confirm: (record) => ({
+        title: 'Excluir categoria',
+        body: `Mover "${record.descricao}" para a lixeira? Dá para restaurar por 30 dias. Com subcategorias, lançamentos, metas ou regras usando a categoria, o sistema recusa e o caminho é arquivar (inativar).`,
+        confirmLabel: 'Sim, excluir'
+      }),
+      successMessage: 'Categoria movida para a lixeira.',
+      onClick: (record) => cadastrosApi.contasGerenciais.excluir(record.id)
+    }
+  ],
+  lote: {
+    recurso: 'contas-gerenciais',
+    acoes: [
+      { acao: 'excluir', label: 'Excluir', icon: 'delete', danger: true, sucesso: 'movida(s) para a lixeira' },
+      { acao: 'arquivar', label: 'Arquivar', icon: 'toggle_off', sucesso: 'arquivada(s)' }
+    ]
+  }
 };
