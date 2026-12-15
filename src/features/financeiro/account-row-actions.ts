@@ -1,4 +1,4 @@
-import type { StatusContaCodigo } from '../../types/financeiro';
+import type { ParticipanteConta, StatusContaCodigo } from '../../types/financeiro';
 
 /** Linha da lista de contas a pagar ou a receber (campos comuns aos dois resumos). */
 export type FinancialRecord = {
@@ -9,6 +9,8 @@ export type FinancialRecord = {
   pagadorNome?: string | null;
   recebedorId?: string | null;
   pagadorId?: string | null;
+  /** Conta única: cotas de cada participante. */
+  participantes?: ParticipanteConta[] | null;
 
   dataVencimento?: string | null;
   statusCodigo?: StatusContaCodigo;

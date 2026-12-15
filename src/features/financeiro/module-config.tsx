@@ -24,8 +24,10 @@ import type {
   LiquidacaoLoteResultado,
   RecorrenciaPayload,
   StatusContaCodigo,
-  CancelarContaPagarPayload
+  CancelarContaPagarPayload,
+  ParticipanteConta
 } from '../../types/financeiro';
+import { buildDivisaoPayload, buildParticipantesPayload, type ModoDivisaoEscolha } from '../../shared/modo-divisao';
 
 export type StatusCodigoConta = StatusContaCodigo;
 
@@ -87,6 +89,8 @@ export type FinanceiroFormValues = {
   recorrenciaObservacao: string;
   responsaveisAdicionaisIds: string[];
   responsaveisValores: number[];
+  /** Obrigatório com 2+ responsáveis: uma conta por pessoa ou conta única. */
+  modoDivisao?: ModoDivisaoEscolha;
 };
 
 export type MeioPagamento = {
@@ -189,7 +193,8 @@ const defaultValues: FinanceiroFormValues = {
   recorrenciaPermiteEdicaoOcorrenciaIndividual: true,
   recorrenciaObservacao: '',
   responsaveisAdicionaisIds: [],
-  responsaveisValores: []
+  responsaveisValores: [],
+  modoDivisao: ''
 };
 
 /**
@@ -432,7 +437,7 @@ async function loadRateioOptions(tipo: ContaGerencialTipo): Promise<RateioOption
   }));
 }
 
-function buildContaPagarPayload(values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean; propagarParaVinculada?: boolean }): ContaPagarPayload {
+function buildContaPagarPayload(values: FinanceiroFormValues, opts?: PayloadOpts & { forcarProximaFatura?: boolean }): ContaPagarPayload {
   return {
     origemCompraPlanejadaId: normalizeNullableId(values.origemCompraPlanejadaId),
     numeroDocumento: normalizeNullableText(values.numeroDocumento),
@@ -459,20 +464,22 @@ function buildContaPagarPayload(values: FinanceiroFormValues, opts?: { forcarPro
     recorrencia: buildRecorrenciaPayload(values),
     forcarProximaFatura: opts?.forcarProximaFatura,
     ...(opts?.propagarParaVinculada ? { propagarParaVinculada: true } : {}),
-    ...buildPagadoresPayload(values)
+    ...buildPagadoresPayload(values, opts)
   };
 }
 
-function buildPagadoresPayload(values: FinanceiroFormValues) {
+type PayloadOpts = { propagarParaVinculada?: boolean; atualizacao?: boolean };
+
+function buildPagadoresPayload(values: FinanceiroFormValues, opts?: PayloadOpts) {
   const allIds = [values.responsavelId, ...values.responsaveisAdicionaisIds].filter(Boolean);
-  if (allIds.length < 2) return {};
-  return {
-    pagadoresAdicionaisIds: allIds,
-    ...(values.responsaveisValores.length === allIds.length && { valoresPorPagador: values.responsaveisValores })
-  };
+  // Atualização de conta única: as cotas vão em `participantes` (lista vazia remove a divisão).
+  if (opts?.atualizacao && values.modoDivisao === 'ContaUnica') {
+    return { participantes: buildParticipantesPayload(allIds, values.responsaveisValores, calculateValorLiquido(values)) };
+  }
+  return buildDivisaoPayload(allIds, values.responsaveisValores, values.modoDivisao);
 }
 
-function buildContaReceberPayload(values: FinanceiroFormValues, opts?: { propagarParaVinculada?: boolean }): ContaReceberPayload {
+function buildContaReceberPayload(values: FinanceiroFormValues, opts?: PayloadOpts): ContaReceberPayload {
   return {
     numeroDocumento: normalizeNullableText(values.numeroDocumento),
     dataEmissao: values.dataEmissao || todayIso(),
@@ -497,7 +504,7 @@ function buildContaReceberPayload(values: FinanceiroFormValues, opts?: { propaga
     })),
     recorrencia: buildRecorrenciaPayload(values),
     ...(opts?.propagarParaVinculada ? { propagarParaVinculada: true } : {}),
-    ...buildPagadoresPayload(values)
+    ...buildPagadoresPayload(values, opts)
   };
 }
 
@@ -519,6 +526,7 @@ function buildToFormValues(detail: {
   rateios: Array<{ contaGerencialId: string; valor: number }>;
   pessoaId: string;
   responsavelId: string | null;
+  participantes?: ParticipanteConta[] | null;
   ehRecorrente: boolean;
   recorrencia: {
     tipoPeriodicidade: 'Mensal';
@@ -534,7 +542,6 @@ function buildToFormValues(detail: {
     origemCompraPlanejadaId: '',
     numeroDocumento: detail.numeroDocumento ?? '',
     pessoaId: detail.pessoaId,
-    responsavelId: detail.responsavelId ?? '',
     dataEmissao: detail.dataEmissao,
     dataVencimento: detail.dataVencimento,
     formaPagamentoId: '',
@@ -561,8 +568,29 @@ function buildToFormValues(detail: {
     recorrenciaDataFim: toMonthInputValue(detail.recorrencia?.dataFim),
     recorrenciaPermiteEdicaoOcorrenciaIndividual: detail.recorrencia?.permiteEdicaoOcorrenciaIndividual ?? true,
     recorrenciaObservacao: detail.recorrencia?.observacao ?? '',
-    responsaveisAdicionaisIds: [],
-    responsaveisValores: []
+    ...participantesToFormValues(detail.responsavelId, detail.participantes)
+  };
+}
+
+/**
+ * Conta única: o principal fica em `responsavelId` e os demais participantes nos chips, com as cotas
+ * gravadas como valores (editáveis). Outras contas: sem chips adicionais, como antes.
+ */
+export function participantesToFormValues(
+  principalId: string | null,
+  participantes: ParticipanteConta[] | null | undefined
+): Pick<FinanceiroFormValues, 'responsavelId' | 'responsaveisAdicionaisIds' | 'responsaveisValores' | 'modoDivisao'> {
+  const lista = participantes ?? [];
+  if (lista.length < 2) {
+    return { responsavelId: principalId ?? '', responsaveisAdicionaisIds: [], responsaveisValores: [], modoDivisao: '' };
+  }
+  const indexPrincipal = Math.max(0, lista.findIndex((p) => p.pessoaId === principalId));
+  const ordenados = [lista[indexPrincipal], ...lista.filter((_, i) => i !== indexPrincipal)];
+  return {
+    responsavelId: ordenados[0].pessoaId,
+    responsaveisAdicionaisIds: ordenados.slice(1).map((p) => p.pessoaId),
+    responsaveisValores: ordenados.map((p) => p.valor),
+    modoDivisao: 'ContaUnica'
   };
 }
 
@@ -593,8 +621,8 @@ export const contasPagarModuleConfig: FinanceiroModuleConfig<ContaPagarResumo, C
   list: financeiroApi.contasPagar.listar,
   detail: financeiroApi.contasPagar.obterPorId,
   create: (values, opts) => financeiroApi.contasPagar.criar(buildContaPagarPayload(values, opts)),
-  update: (id, values, opts) => financeiroApi.contasPagar.atualizar(id, buildContaPagarPayload(values, opts)),
-  alterarFuturas: (id, values, opts) => financeiroApi.contasPagar.alterarFuturas(id, buildContaPagarPayload(values, opts)),
+  update: (id, values, opts) => financeiroApi.contasPagar.atualizar(id, buildContaPagarPayload(values, { ...opts, atualizacao: true })),
+  alterarFuturas: (id, values, opts) => financeiroApi.contasPagar.alterarFuturas(id, buildContaPagarPayload(values, { ...opts, atualizacao: true })),
   liquidar: async (id, values) => financeiroApi.contasPagar.liquidar(id, buildLiquidacaoPayload(values)),
   liquidarLote: (payload) => financeiroApi.contasPagar.liquidarLote(payload),
   estornar: financeiroApi.contasPagar.estornar,
@@ -619,6 +647,7 @@ export const contasPagarModuleConfig: FinanceiroModuleConfig<ContaPagarResumo, C
       rateios: detail.rateios,
       pessoaId: detail.recebedorId,
       responsavelId: detail.pagadorId,
+      participantes: detail.participantes,
       ehRecorrente: detail.ehRecorrente,
       recorrencia: detail.recorrencia
     }),
@@ -691,8 +720,8 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   list: financeiroApi.contasReceber.listar,
   detail: financeiroApi.contasReceber.obterPorId,
   create: (values) => financeiroApi.contasReceber.criar(buildContaReceberPayload(values)),
-  update: (id, values, opts) => financeiroApi.contasReceber.atualizar(id, buildContaReceberPayload(values, opts)),
-  alterarFuturas: (id, values) => financeiroApi.contasReceber.alterarFuturas(id, buildContaReceberPayload(values)),
+  update: (id, values, opts) => financeiroApi.contasReceber.atualizar(id, buildContaReceberPayload(values, { ...opts, atualizacao: true })),
+  alterarFuturas: (id, values) => financeiroApi.contasReceber.alterarFuturas(id, buildContaReceberPayload(values, { atualizacao: true })),
   liquidar: async (id, values) => financeiroApi.contasReceber.liquidar(id, buildLiquidacaoPayload(values)),
   liquidarLote: (payload) => financeiroApi.contasReceber.liquidarLote(payload),
   estornar: financeiroApi.contasReceber.estornar,
@@ -716,6 +745,7 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
       rateios: detail.rateios,
       pessoaId: detail.recebedorId ?? '',
       responsavelId: detail.pagadorId,
+      participantes: detail.participantes,
       ehRecorrente: detail.ehRecorrente,
       recorrencia: detail.recorrencia
     }),

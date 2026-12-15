@@ -5,6 +5,8 @@ import { QuickAddPessoaModal } from '../../cadastros/quick-add/QuickAddPessoaMod
 import { CurrencyInput } from '../../../shared/CurrencyInput';
 import { formatCurrencyBRL, redistributeCurrency, splitCurrencyEvenly, sumCurrency, toCentavos } from '../../../shared/currency';
 import { fieldLabelClass, errorTextClass } from './field-classes';
+import { ModoDivisaoChoice } from '../../../components/forms/ModoDivisaoChoice';
+import { definirPrincipal, precisaEscolherModoDivisao } from '../../../shared/modo-divisao';
 import type { FinancialAccountFormApi } from './useFinancialAccountForm';
 import type { SelectOption } from '../module-config';
 
@@ -25,6 +27,9 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
   const membroId = useWatch({ control, name: 'responsavelId' }) ?? '';
   const pagadoresAdicionaisIds = useWatch({ control, name: 'responsaveisAdicionaisIds' }) ?? [];
   const pagadoresValores = useWatch({ control, name: 'responsaveisValores' }) ?? [];
+  const modoDivisao = useWatch({ control, name: 'modoDivisao' }) ?? '';
+  // Conta única já gravada: o modo fica fixo e só as cotas/principal são editáveis.
+  const contaUnicaGravada = (form.participantes?.length ?? 0) >= 2;
 
   const allSelected: Array<{ id: string; label: string }> = buildChipList(
     membroId,
@@ -42,11 +47,16 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
   // Valores digitados valem para o líquido em que foram distribuídos; se o líquido muda,
   // volta-se à divisão igual (senão a soma deixa de fechar e o envio fica errado).
   const liquidoAnterior = useRef(valorLiquido);
+  const somaValoresCentavos = toCentavos(sumCurrency(pagadoresValores));
+  const quantidadeValores = pagadoresValores.length;
   useEffect(() => {
     if (toCentavos(liquidoAnterior.current) === toCentavos(valorLiquido)) return;
     liquidoAnterior.current = valorLiquido;
-    if (pagadoresValores.length > 0) setValue('responsaveisValores', [], { shouldValidate: false });
-  }, [valorLiquido, pagadoresValores.length, setValue]);
+    // Cotas carregadas junto com o valor (edição de conta única) já fecham o líquido: mantém.
+    if (quantidadeValores > 0 && somaValoresCentavos !== toCentavos(valorLiquido)) {
+      setValue('responsaveisValores', [], { shouldValidate: false });
+    }
+  }, [valorLiquido, quantidadeValores, somaValoresCentavos, setValue]);
 
   const valoresExibidos = pagadoresValores.length === count ? pagadoresValores : splitCurrencyEvenly(valorLiquido, count);
 
@@ -103,6 +113,15 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
     });
   }
 
+  function handlePrincipalChange(principalId: string) {
+    const ids = allSelected.map((chip) => chip.id);
+    const resultado = definirPrincipal(ids, pagadoresValores.length === count ? pagadoresValores : [], principalId);
+    const [principal, ...demais] = resultado.ids;
+    setValue('responsavelId', principal ?? '', { shouldValidate: true });
+    setValue('responsaveisAdicionaisIds', demais, { shouldValidate: true });
+    if (resultado.valores.length === count) setValue('responsaveisValores', resultado.valores, { shouldValidate: false });
+  }
+
   const totalValores = count > 0 ? sumCurrency(valoresExibidos) : 0;
   const diferencaCentavos = toCentavos(valorLiquido) - toCentavos(totalValores);
   const totalFecha = count > 1 && diferencaCentavos === 0;
@@ -145,6 +164,28 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
         <span className={errorTextClass}>{errors.responsavelId.message}</span>
       ) : null}
 
+      <Controller control={control} name="modoDivisao" render={() => <input type="hidden" />} />
+      {precisaEscolherModoDivisao(count) && !contaUnicaGravada && (
+        <ModoDivisaoChoice
+          modo={modoDivisao}
+          onModoChange={(modo) => setValue('modoDivisao', modo, { shouldValidate: true, shouldDirty: true })}
+          pessoas={allSelected}
+          onPrincipalChange={handlePrincipalChange}
+          disabled={!canEdit}
+          error={errors.modoDivisao?.message ?? null}
+        />
+      )}
+      {precisaEscolherModoDivisao(count) && contaUnicaGravada && (
+        <ModoDivisaoChoice
+          modo="ContaUnica"
+          onModoChange={() => undefined}
+          pessoas={allSelected}
+          onPrincipalChange={handlePrincipalChange}
+          disabled={!canEdit}
+          fixo
+        />
+      )}
+
       {/* Chips + valores por membro */}
       {allSelected.length > 0 && (
         <div className="space-y-1.5">
@@ -173,7 +214,12 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
               key={chip.id}
               className="flex items-center gap-2 rounded-xl border border-on-surface/8 bg-surface-container px-3 py-2"
             >
-              <span className="flex-1 truncate text-xs font-medium text-on-surface">{chip.label}</span>
+              <span className="min-w-0 flex-1 truncate text-xs font-medium text-on-surface">
+                {chip.label}
+                {count > 1 && modoDivisao === 'ContaUnica' && i === 0 ? (
+                  <span className="ml-1 text-[10px] font-semibold text-primary">(principal)</span>
+                ) : null}
+              </span>
 
               {count > 1 && modo === 'percentual' && (
                 <PercentualInput

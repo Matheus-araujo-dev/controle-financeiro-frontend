@@ -1,3 +1,5 @@
+export type ModoDivisaoConta = "ContaPorPessoa" | "ContaUnica";
+
 export type TipoPeriodicidadeRecorrencia = "Mensal";
 
 export type TipoOrigemImportacaoWhatsappRequest =
@@ -318,6 +320,7 @@ export interface AtualizarContaPagarRequest {
   dataCompra?: string | null;
   forcarProximaFatura?: boolean;
   propagarParaVinculada?: boolean;
+  participantes?: ParticipanteContaRequest[] | null;
 }
 
 export interface AtualizarContaReceberRequest {
@@ -356,6 +359,7 @@ export interface AtualizarContaReceberRequest {
   recorrencia?: RecorrenciaConfigRequest;
   atualizarParcelasFuturas?: boolean;
   propagarParaVinculada?: boolean;
+  participantes?: ParticipanteContaRequest[] | null;
 }
 
 export interface AtualizarFormaPagamentoRequest {
@@ -1031,6 +1035,7 @@ export interface ContaPagarDetalheResponse {
   grupoPagadoresId?: string | null;
   grupoReembolso?: GrupoReembolsoInfo;
   grupoPagadores?: GrupoPagadoresInfo;
+  participantes?: ParticipanteContaResponse[] | null;
 }
 
 export interface ContaPagarListResponse {
@@ -1099,6 +1104,7 @@ export interface ContaPagarResumoResponse {
   faturaCartaoId?: string | null;
   /** @format uuid */
   planoId?: string | null;
+  participantes?: ParticipanteContaResponse[] | null;
 }
 
 export interface ContaPagarResumoResponseCursorPagedResult {
@@ -1171,6 +1177,7 @@ export interface ContaReceberDetalheResponse {
   grupoRecebedoresId?: string | null;
   grupoReembolso?: GrupoReembolsoInfo;
   grupoRecebedores?: GrupoPagadoresInfo;
+  participantes?: ParticipanteContaResponse[] | null;
 }
 
 export interface ContaReceberListResponse {
@@ -1232,6 +1239,7 @@ export interface ContaReceberResumoResponse {
   /** @format uuid */
   grupoParcelamentoId?: string | null;
   ehRecorrente?: boolean;
+  participantes?: ParticipanteContaResponse[] | null;
 }
 
 export interface ContaVinculadaResumo {
@@ -1441,6 +1449,7 @@ export interface CriarContaPagarRequest {
   contaVinculadaOrigemId?: string | null;
   pagadoresAdicionaisIds?: string[] | null;
   valoresPorPagador?: number[] | null;
+  modoDivisao?: ModoDivisaoConta;
 }
 
 export interface CriarContaReceberRequest {
@@ -1479,6 +1488,7 @@ export interface CriarContaReceberRequest {
   contaVinculadaOrigemId?: string | null;
   pagadoresAdicionaisIds?: string[] | null;
   valoresPorPagador?: number[] | null;
+  modoDivisao?: ModoDivisaoConta;
 }
 
 export interface CriarConviteFamiliaRequest {
@@ -1527,6 +1537,7 @@ export interface CriarItemFaturaRequest {
   camposParaAprender?: string[] | null;
   pagadoresAdicionaisIds?: string[] | null;
   valoresPorPagador?: number[] | null;
+  modoDivisao?: ModoDivisaoConta;
 }
 
 export interface CriarLancamentoItemExtratoRequest {
@@ -3453,4 +3464,21 @@ export interface WorkspaceResumoResponse {
   id?: string;
   nome?: string | null;
   papel?: string | null;
+}
+
+export interface ParticipanteContaRequest {
+  /** @format uuid */
+  pessoaId?: string;
+  /** @format double */
+  valor?: number;
+}
+
+export interface ParticipanteContaResponse {
+  /** @format uuid */
+  pessoaId?: string;
+  nome?: string | null;
+  /** @format double */
+  valor?: number;
+  /** @format double */
+  percentual?: number;
 }

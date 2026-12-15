@@ -19,7 +19,7 @@ import { calculateValorLiquido, resolveFormaPagamentoBehavior } from '../module-
 import { financialAccountFormSchema } from '../schemas';
 import { formatMonthYearBR, todayIso } from '../../../shared/date';
 import { extractCardInvoicePreview, type CardInvoicePreview } from './card-invoice';
-import type { CancelarContaPagarPayload, ContaPagarDetalhe, ContaReceberDetalhe, ContaVinculadaResumo, GrupoReembolsoInfo, GrupoPagadoresInfo } from '../../../types/financeiro';
+import type { CancelarContaPagarPayload, ContaPagarDetalhe, ContaReceberDetalhe, ContaVinculadaResumo, GrupoReembolsoInfo, GrupoPagadoresInfo, ParticipanteConta } from '../../../types/financeiro';
 import type { DuplicateItemSummary } from '../financial-rules';
 import { financeiroApi } from '../../../services/http/financeiro-api';
 import { notify } from '../../../store/notification-store';
@@ -112,6 +112,9 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const [grupoReembolso, setGrupoReembolso] = useState<GrupoReembolsoInfo | null>(null);
   const [grupoResponsaveisId, setGrupoResponsaveisId] = useState<string | null>(null);
   const [grupoResponsaveis, setGrupoResponsaveis] = useState<GrupoPagadoresInfo | null>(null);
+  // Conta única: cotas gravadas de cada participante (o formulário também as carrega para edição).
+  const [participantes, setParticipantes] = useState<ParticipanteConta[]>([]);
+  const [participantePrincipalId, setParticipantePrincipalId] = useState<string | null>(null);
   const [pendingPropagation, setPendingPropagation] = useState<PendingPropagation | null>(null);
   const [propagationError, setPropagationError] = useState<string>();
   /** Recorrência/compra planejada como estão salvas (não o toggle do formulário). */
@@ -286,6 +289,8 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
           setGrupoResponsaveisId(receber.grupoRecebedoresId ?? null);
           setGrupoResponsaveis(receber.grupoRecebedores ?? null);
         }
+        setParticipantes(detail.participantes ?? []);
+        setParticipantePrincipalId(detail.pagadorId ?? null);
         setGrupoParcelamentoId(detail.grupoParcelamentoId ?? null);
         setNumeroParcela(detail.numeroParcela ?? undefined);
       } catch (error) {
@@ -715,6 +720,8 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     cancelarReembolso,
     grupoResponsaveisId,
     grupoResponsaveis,
+    participantes,
+    participantePrincipalId,
     isPagar: config.tipo === 'pagar',
     pendingPropagation,
     propagationError,

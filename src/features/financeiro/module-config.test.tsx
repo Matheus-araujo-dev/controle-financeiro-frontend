@@ -532,6 +532,59 @@ describe('financeiro module config', () => {
     );
   });
 
+  it('envia modoDivisao escolhido junto com a lista completa de pessoas', async () => {
+    const values = formValues({ responsaveisAdicionaisIds: ['resp-2'], responsaveisValores: [60, 40], modoDivisao: 'ContaUnica' });
+
+    await contasPagarModuleConfig.create(values);
+    expect(financeiroApi.contasPagar.criar).toHaveBeenCalledWith(
+      expect.objectContaining({ pagadorId: 'resp-1', pagadoresAdicionaisIds: ['resp-1', 'resp-2'], valoresPorPagador: [60, 40], modoDivisao: 'ContaUnica' })
+    );
+
+    await contasReceberModuleConfig.create({ ...values, modoDivisao: 'ContaPorPessoa' });
+    expect(financeiroApi.contasReceber.criar).toHaveBeenCalledWith(
+      expect.objectContaining({ pagadoresAdicionaisIds: ['resp-1', 'resp-2'], modoDivisao: 'ContaPorPessoa' })
+    );
+  });
+
+  it('não envia modoDivisao com uma pessoa só', async () => {
+    await contasPagarModuleConfig.create(formValues({ modoDivisao: 'ContaUnica' }));
+    const payload = vi.mocked(financeiroApi.contasPagar.criar).mock.calls.at(-1)?.[0];
+    expect(payload).not.toHaveProperty('modoDivisao');
+    expect(payload).not.toHaveProperty('pagadoresAdicionaisIds');
+  });
+
+  it('na atualização de conta única envia as cotas em participantes', async () => {
+    vi.mocked(financeiroApi.contasReceber.atualizar).mockResolvedValue({ id: 'cr-1' } as never);
+    const values = formValues({ responsaveisAdicionaisIds: ['resp-2'], responsaveisValores: [70, 30], modoDivisao: 'ContaUnica' });
+
+    await contasPagarModuleConfig.update('cp-1', values);
+    const pagar = vi.mocked(financeiroApi.contasPagar.atualizar).mock.calls.at(-1)?.[1];
+    expect(pagar).toEqual(expect.objectContaining({ pagadorId: 'resp-1', participantes: [{ pessoaId: 'resp-1', valor: 70 }, { pessoaId: 'resp-2', valor: 30 }] }));
+    expect(pagar).not.toHaveProperty('pagadoresAdicionaisIds');
+
+    await contasReceberModuleConfig.update('cr-1', { ...values, responsaveisAdicionaisIds: [], responsaveisValores: [] });
+    expect(vi.mocked(financeiroApi.contasReceber.atualizar).mock.calls.at(-1)?.[1]).toEqual(expect.objectContaining({ participantes: [] }));
+  });
+
+  it('carrega participantes de conta única para edição (principal primeiro)', () => {
+    expect(
+      contasPagarModuleConfig.toFormValues({
+        ...detailBase,
+        recebedorId: 'pessoa-1',
+        pagadorId: 'p-b',
+        participantes: [
+          { pessoaId: 'p-a', nome: 'Ana', valor: 40, percentual: 40 },
+          { pessoaId: 'p-b', nome: 'Bia', valor: 60, percentual: 60 }
+        ]
+      } as never)
+    ).toEqual(
+      expect.objectContaining({ responsavelId: 'p-b', responsaveisAdicionaisIds: ['p-a'], responsaveisValores: [60, 40], modoDivisao: 'ContaUnica' })
+    );
+    expect(
+      contasPagarModuleConfig.toFormValues({ ...detailBase, recebedorId: 'pessoa-1', pagadorId: 'p-b', participantes: [] } as never)
+    ).toEqual(expect.objectContaining({ responsavelId: 'p-b', responsaveisAdicionaisIds: [], modoDivisao: '' }));
+  });
+
   it('loads rateio options typed as Receita from receivable config', async () => {
     await expect(contasReceberModuleConfig.loadRateioOptions()).resolves.toEqual([
       expect.objectContaining({ value: 'g2', displayText: 'Receita', displayHint: '2.1', label: '2.1 - Receita' })

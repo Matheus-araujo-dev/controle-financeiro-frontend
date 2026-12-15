@@ -7,6 +7,7 @@ import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR } from '../../../shared/date';
 import type { FinancialAccountFormApi } from './useFinancialAccountForm';
 import type { CancelarContaPagarPayload, CriarReembolsoResponse } from '../../../types/financeiro';
+import { ParticipantesContaUnicaCard } from '../ParticipantesContaUnica';
 import { ReembolsoModal } from './ReembolsoModal';
 
 type SummarySidebarProps = {
@@ -307,6 +308,8 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
     grupoReembolso,
     cancelarReembolso,
     grupoResponsaveis,
+    participantes,
+    participantePrincipalId,
     isPagar,
     pessoaOptions,
     formaPagamentoOptions,
@@ -455,6 +458,9 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
               </Button>
             </div>
           ) : null}
+
+          {/* Conta única — participantes com a cota de cada um */}
+          <ParticipantesContaUnicaCard participantes={participantes} principalId={participantePrincipalId} />
 
           {/* Grupo de membros — mostra quando conta é parte de um grupo criado com multi-membro */}
           {grupoResponsaveis ? (

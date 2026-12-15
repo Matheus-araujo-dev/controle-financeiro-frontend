@@ -533,12 +533,18 @@ describe('QuickLaunchButton', () => {
 
     await user.selectOptions(within(dialog).getByLabelText('Forma de pagamento'), 'f-pix');
     await user.selectOptions(within(dialog).getByLabelText('Categoria'), 'cd1');
+    // Com 2+ pagadores a escolha é obrigatória e não tem padrão.
+    expect(within(dialog).getByRole('button', { name: /^Lan./i })).toBeDisabled();
+    await user.click(within(dialog).getByRole('radio', { name: /1 conta com todos/i }));
+    await user.selectOptions(within(dialog).getByLabelText(/Quem paga a conta única/i), 'r2');
     await user.click(within(dialog).getByRole('button', { name: /^Lan./i }));
 
     await waitFor(() => expect(financeiroApi.contasPagar.criar).toHaveBeenCalledTimes(1));
     expect(financeiroApi.contasPagar.criar).toHaveBeenCalledWith(
       expect.objectContaining({
-        pagadoresAdicionaisIds: ['r1', 'r2']
+        pagadorId: 'r2',
+        pagadoresAdicionaisIds: ['r2', 'r1'],
+        modoDivisao: 'ContaUnica'
       })
     );
   });
@@ -619,6 +625,7 @@ describe('QuickLaunchButton', () => {
 
     await user.selectOptions(within(dialog).getByLabelText('Forma de pagamento'), 'f-pix');
     await user.selectOptions(within(dialog).getByLabelText('Categoria'), 'cd1');
+    await user.click(within(dialog).getByRole('radio', { name: /1 conta para cada pessoa/i }));
     await user.click(within(dialog).getByRole('button', { name: /^Lan./i }));
 
     await waitFor(() => expect(financeiroApi.contasPagar.criar).toHaveBeenCalledTimes(1));
@@ -626,7 +633,8 @@ describe('QuickLaunchButton', () => {
     expect(financeiroApi.contasPagar.criar).toHaveBeenCalledWith(
       expect.objectContaining({
         pagadoresAdicionaisIds: ['r1', 'r2'],
-        valoresPorPagador: [150, 50]
+        valoresPorPagador: [150, 50],
+        modoDivisao: 'ContaPorPessoa'
       })
     );
   });
@@ -678,6 +686,7 @@ describe('QuickLaunchButton', () => {
     await user.type(valor, '200');
 
     await waitFor(() => expect(within(dialog).getAllByDisplayValue(/R\$\s?100,00/)).toHaveLength(2));
+    await user.click(within(dialog).getByRole('radio', { name: /1 conta para cada pessoa/i }));
     await user.click(within(dialog).getByRole('button', { name: /^Lan./i }));
     await waitFor(() => expect(financeiroApi.contasPagar.criar).toHaveBeenCalledTimes(1));
     const payload = vi.mocked(financeiroApi.contasPagar.criar).mock.calls[0][0] as { valorOriginal: number; valoresPorPagador?: number[] };
