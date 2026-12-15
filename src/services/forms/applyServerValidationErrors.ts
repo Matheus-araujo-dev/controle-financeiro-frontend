@@ -67,6 +67,7 @@ export function applyApiErrorToForm(
   const known = options.fields ? new Set(options.fields) : null;
   const hidden: string[] = [];
   let applied = false;
+  const appliedMessages: string[] = [];
 
   const unmapped = applyServerValidationErrors(getApiFieldErrors(error), (field, message) => {
     const root = field.split('.')[0];
@@ -75,15 +76,15 @@ export function applyApiErrorToForm(
       return;
     }
     applied = true;
+    appliedMessages.push(message);
     setError(field as never, { type: 'server', message });
   });
 
   const extras = [...unmapped, ...hidden];
-  if (applied && extras.length === 0) {
-    return { fieldErrorsApplied: true, message: 'Revise os campos destacados.' };
-  }
   if (applied) {
-    return { fieldErrorsApplied: true, message: `Revise os campos destacados. ${[...new Set(extras)].join(' ')}` };
+    // As mensagens dos campos vão junto: o campo pode estar fora da tela ou numa seção recolhida.
+    const textos = [...new Set([...appliedMessages, ...extras])].join(' ');
+    return { fieldErrorsApplied: true, message: `Revise os campos destacados. ${textos}` };
   }
   return { fieldErrorsApplied: false, message: getApiErrorMessage(error) };
 }

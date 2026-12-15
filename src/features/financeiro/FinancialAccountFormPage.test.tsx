@@ -410,6 +410,39 @@ describe('FinancialAccountFormPage', () => {
     expect((await screen.findAllByText(/Campo interno inválido\./)).length).toBeGreaterThan(0);
   }, 20000);
 
+  it('conta já liquidada sem conta bancária: barra antes da API e mostra o erro no campo e no resumo', async () => {
+    const config = createConfig();
+    config.defaultValues = { ...validValues, formaPagamentoId: 'f2', cartaoId: '', contaBancariaId: '', ehRecorrente: false, recorrenciaDataFim: '' };
+    config.loadFormaPagamentoOptions.mockResolvedValue([{ label: 'Pix', value: 'f2', ehCartao: false, baixarAutomaticamente: false }]);
+    renderWithRoute('/contas-pagar/novo', '/contas-pagar/novo', config);
+    expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
+    await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
+
+    expect((await screen.findAllByText(/Informe a conta bancária da liquidação/)).length).toBeGreaterThan(1);
+    expect(config.create).not.toHaveBeenCalled();
+  }, 20000);
+
+  it('erro de campo vindo da API (ex.: conta obrigatória) sempre aparece também no resumo junto do botão', async () => {
+    const config = createConfig();
+    config.create.mockRejectedValue(
+      new AxiosError('Bad request', '400', undefined, undefined, {
+        data: { title: 'One or more validation errors occurred.', status: 400, errors: { ContaBancariaId: ['A conta é obrigatória.'] } } as never,
+        status: 400,
+        statusText: 'Bad Request',
+        headers: {},
+        config: {} as never
+      })
+    );
+    renderWithRoute('/contas-pagar/novo', '/contas-pagar/novo', config);
+    expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
+
+    await waitFor(() => expect(config.create).toHaveBeenCalled());
+    expect((await screen.findAllByText(/Revise os campos destacados\. A conta é obrigatória\./)).length).toBeGreaterThan(0);
+  }, 20000);
+
   it('falha em uma lista de opções não esvazia as demais e mostra aviso (BUG-41)', async () => {
     const config = createConfig();
     config.loadCartaoOptions = vi.fn().mockRejectedValue(new Error('offline'));
