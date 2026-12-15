@@ -2022,6 +2022,14 @@ export interface DefinirCodigosPagamentoRecorrenciaRequest {
   itens?: CodigoPagamentoCompetenciaRequest[] | null;
 }
 
+export interface DesfazerOperacaoResponse {
+  /** @format uuid */
+  operacaoId?: string;
+  /** @format int32 */
+  revertidos?: number;
+  mensagem?: string | null;
+}
+
 export interface DispensarAlertaRequest {
   tipo?: string | null;
   chave?: string | null;
@@ -2555,12 +2563,52 @@ export interface ItemImportadoWhatsappResponse {
   predicao?: PredicaoClassificacaoImportacaoWhatsappResponse;
 }
 
+export interface ItemLixeiraResponse {
+  tipo?: string | null;
+  /** @format uuid */
+  id?: string;
+  descricao?: string | null;
+  /** @format double */
+  valor?: number | null;
+  /** @format date-time */
+  excluidoEmUtc?: string;
+  /** @format date-time */
+  expiraEmUtc?: string;
+  /** @format int32 */
+  diasRestantes?: number;
+  /** @format int32 */
+  dependentes?: number;
+}
+
 export interface ItemLoteFaturaRequest {
   /** @format uuid */
   itemId?: string;
   acao?: string | null;
   vincular?: VincularItemFaturaRequest;
   criar?: CriarItemFaturaRequest;
+}
+
+export interface ItemLoteRequest {
+  acao?: string | null;
+  /** @format uuid */
+  id?: string | null;
+  dados?: any;
+}
+
+export interface ItemLoteResponse {
+  /** @format int32 */
+  indice?: number;
+  status?: string | null;
+  /** @format uuid */
+  id?: string | null;
+  motivo?: string | null;
+  detalhe?: string | null;
+}
+
+export interface ItemRestaurarRequest {
+  tipo?: string | null;
+  /** @format uuid */
+  id?: string;
 }
 
 export interface LancamentoItemExtratoResponse {
@@ -2632,6 +2680,37 @@ export interface LiquidarContasLoteRequest {
   contaBancariaId?: string;
   /** @format uuid */
   formaPagamentoId?: string | null;
+}
+
+export interface LixeiraListResponse {
+  itens?: ItemLixeiraResponse[] | null;
+  /** @format int32 */
+  total?: number;
+  /** @format int32 */
+  pagina?: number;
+  /** @format int32 */
+  tamanhoPagina?: number;
+}
+
+export interface LoteRequest {
+  itens?: ItemLoteRequest[] | null;
+  atomico?: boolean | null;
+}
+
+export interface LoteResponse {
+  /** @format uuid */
+  operacaoId?: string | null;
+  simulado?: boolean;
+  atomico?: boolean;
+  /** @format int32 */
+  total?: number;
+  /** @format int32 */
+  ok?: number;
+  /** @format int32 */
+  recusados?: number;
+  /** @format int32 */
+  erros?: number;
+  itens?: ItemLoteResponse[] | null;
 }
 
 export interface MeioPagamentoLiquidacaoRequest {
@@ -3370,6 +3449,11 @@ export interface ResponderMuseSolicitacaoRequest {
   /** @format uuid */
   solicitacaoId?: string;
   completionJson?: string | null;
+}
+
+export interface RestaurarLixeiraRequest {
+  itens?: ItemRestaurarRequest[] | null;
+  atomico?: boolean | null;
 }
 
 export interface ResultadoItemLoteFaturaResponse {
