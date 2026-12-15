@@ -79,6 +79,13 @@ describe('HistoricoSection (conta)', () => {
     });
   });
 
+  it('resposta inesperada (não lista) não quebra a tela', async () => {
+    vi.mocked(auditoriaApi.historico).mockResolvedValue({} as never);
+    const { container } = renderSection();
+    await waitFor(() => expect(auditoriaApi.historico).toHaveBeenCalled());
+    expect(container.firstChild).toBeNull();
+  });
+
   it('autor de recorrência leva ao detalhe da regra', async () => {
     vi.mocked(auditoriaApi.historico).mockResolvedValue([
       entrada({ id: 'e3', acao: 'Criação', realizadoPor: 'Recorrência automática', origem: 'Recorrencia', origemRotulo: 'Recorrência automática', regraRecorrenciaId: 'rec-9' })

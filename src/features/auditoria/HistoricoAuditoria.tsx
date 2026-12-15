@@ -131,7 +131,8 @@ export function HistoricoAuditoria({ tipo, id }: Props) {
     );
   }
 
-  if (!historico || historico.length === 0) return null;
+  // Resposta inesperada (ex.: API antiga sem o endpoint) não pode derrubar a tela que hospeda o histórico.
+  if (!Array.isArray(historico) || historico.length === 0) return null;
 
   const ordenado = [...historico].sort((a, b) => (b.ocorreuEmUtc ?? '').localeCompare(a.ocorreuEmUtc ?? ''));
 
