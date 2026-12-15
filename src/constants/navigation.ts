@@ -42,7 +42,8 @@ export const navigationStructure: NavGroup[] = [
       { key: '/recorrencias', label: 'Recorrências', icon: 'sync' },
       { key: '/faturas', label: 'Faturas', icon: 'receipt_long' },
       { key: '/importacoes-whatsapp', label: 'Importações WhatsApp', icon: 'chat' },
-      { key: '/conciliacoes', label: 'Conciliações', icon: 'compare_arrows' }
+      { key: '/conciliacoes', label: 'Conciliações', icon: 'compare_arrows' },
+      { key: '/lixeira', label: 'Lixeira', icon: 'delete' }
     ]
   },
   {
