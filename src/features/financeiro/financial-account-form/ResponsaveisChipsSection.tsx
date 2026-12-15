@@ -165,27 +165,6 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
       ) : null}
 
       <Controller control={control} name="modoDivisao" render={() => <input type="hidden" />} />
-      {precisaEscolherModoDivisao(count) && !contaUnicaGravada && (
-        <ModoDivisaoChoice
-          modo={modoDivisao}
-          onModoChange={(modo) => setValue('modoDivisao', modo, { shouldValidate: true, shouldDirty: true })}
-          pessoas={allSelected}
-          onPrincipalChange={handlePrincipalChange}
-          disabled={!canEdit}
-          error={errors.modoDivisao?.message ?? null}
-        />
-      )}
-      {precisaEscolherModoDivisao(count) && contaUnicaGravada && (
-        <ModoDivisaoChoice
-          modo="ContaUnica"
-          onModoChange={() => undefined}
-          pessoas={allSelected}
-          onPrincipalChange={handlePrincipalChange}
-          disabled={!canEdit}
-          fixo
-        />
-      )}
-
       {/* Chips + valores por membro */}
       {allSelected.length > 0 && (
         <div className="space-y-1.5">
@@ -257,6 +236,28 @@ export function ResponsaveisChipsSection({ form, personRole = 'recebedor' }: Res
               )}
             </div>
           ))}
+
+          {precisaEscolherModoDivisao(count) && !contaUnicaGravada && (
+            <ModoDivisaoChoice
+              modo={modoDivisao}
+              onModoChange={(modo) => setValue('modoDivisao', modo, { shouldValidate: true, shouldDirty: true })}
+              pessoas={allSelected}
+              onPrincipalChange={handlePrincipalChange}
+              disabled={!canEdit}
+              error={errors.modoDivisao?.message ?? null}
+              focusSignal={errors.modoDivisao}
+            />
+          )}
+          {precisaEscolherModoDivisao(count) && contaUnicaGravada && (
+            <ModoDivisaoChoice
+              modo="ContaUnica"
+              onModoChange={() => undefined}
+              pessoas={allSelected}
+              onPrincipalChange={handlePrincipalChange}
+              disabled={!canEdit}
+              fixo
+            />
+          )}
 
           {count > 1 && canEdit && pagadoresValores.length === count && (
             <button
