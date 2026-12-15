@@ -480,7 +480,7 @@ export function QuickLaunchModal({
     };
   }, []);
 
-  // S1: pagador, forma de pagamento e cartão do último lançamento deste tipo, quando ainda existem.
+  // S1: forma de pagamento e cartão do último (o pagador não é lembrado: vem sempre vazio) lançamento deste tipo, quando ainda existem.
   const memoryAppliedRef = useRef(new Set<QuickLaunchTipo>());
   const optionsReady = pessoasResult.isSuccess && formasResult.isSuccess && cartoesResult.isSuccess;
   useEffect(() => {
@@ -488,13 +488,7 @@ export function QuickLaunchModal({
     if (memoryAppliedRef.current.has(tipo)) return;
     memoryAppliedRef.current.add(tipo);
     const memory = readQuickLaunchMemory(currentUser, tipo);
-    const validMembros = tipo === 'pagar' ? membros : pagadores;
     const nextBaseline: Partial<typeof baseline> = {};
-    if (!membroId && memory.membroId && validMembros.some((item) => item.value === memory.membroId)) {
-      setMembroId(memory.membroId);
-      lastAutoFilledMembroRef.current = memory.membroId;
-      nextBaseline.membroId = memory.membroId;
-    }
     const forma = formas.find((item) => item.value === memory.formaPagamentoId);
     if (!formaPagamentoId && forma) {
       setFormaPagamentoId(forma.value);
