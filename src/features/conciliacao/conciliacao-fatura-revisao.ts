@@ -357,6 +357,7 @@ export function aplicarAoEstabelecimento(rows: Linhas, origemId: string, itens: 
       pagadorId: origem.pagadorId,
       pagadoresAdicionaisIds: [...origem.pagadoresAdicionaisIds],
       pagadoresValores: [],
+      modoDivisao: origem.modoDivisao ?? '',
       recebedorId: origem.recebedorId,
       rateios: ratearValor(irmao.valor, proporcoes(origem.rateios)),
       aprender: origem.aprender,

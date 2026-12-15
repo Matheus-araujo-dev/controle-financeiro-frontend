@@ -18976,6 +18976,13 @@
           },
           "propagarParaVinculada": {
             "type": "boolean"
+          },
+          "participantes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipanteContaRequest"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -19070,6 +19077,13 @@
           },
           "propagarParaVinculada": {
             "type": "boolean"
+          },
+          "participantes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipanteContaRequest"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -20814,6 +20828,13 @@
           },
           "grupoPagadores": {
             "$ref": "#/components/schemas/GrupoPagadoresInfo"
+          },
+          "participantes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipanteContaResponse"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -20977,6 +20998,13 @@
           "planoId": {
             "type": "string",
             "format": "uuid",
+            "nullable": true
+          },
+          "participantes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipanteContaResponse"
+            },
             "nullable": true
           }
         },
@@ -21171,6 +21199,13 @@
           },
           "grupoRecebedores": {
             "$ref": "#/components/schemas/GrupoPagadoresInfo"
+          },
+          "participantes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipanteContaResponse"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -21317,6 +21352,13 @@
           },
           "ehRecorrente": {
             "type": "boolean"
+          },
+          "participantes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipanteContaResponse"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -21873,6 +21915,9 @@
               "format": "double"
             },
             "nullable": true
+          },
+          "modoDivisao": {
+            "$ref": "#/components/schemas/ModoDivisaoConta"
           }
         },
         "additionalProperties": false
@@ -21978,6 +22023,9 @@
               "format": "double"
             },
             "nullable": true
+          },
+          "modoDivisao": {
+            "$ref": "#/components/schemas/ModoDivisaoConta"
           }
         },
         "additionalProperties": false
@@ -22122,6 +22170,9 @@
               "format": "double"
             },
             "nullable": true
+          },
+          "modoDivisao": {
+            "$ref": "#/components/schemas/ModoDivisaoConta"
           }
         },
         "additionalProperties": false
@@ -27216,6 +27267,49 @@
           "papel": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ModoDivisaoConta": {
+        "enum": [
+          "ContaPorPessoa",
+          "ContaUnica"
+        ],
+        "type": "string"
+      },
+      "ParticipanteContaRequest": {
+        "type": "object",
+        "properties": {
+          "pessoaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valor": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ParticipanteContaResponse": {
+        "type": "object",
+        "properties": {
+          "pessoaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string",
+            "nullable": true
+          },
+          "valor": {
+            "type": "number",
+            "format": "double"
+          },
+          "percentual": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false

@@ -1,6 +1,9 @@
 import { ComboBox, type ComboBoxOption } from '../../components/forms/ComboBox';
 import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL } from '../../shared/currency';
+import { ModoDivisaoChoice } from '../../components/forms/ModoDivisaoChoice';
+import { definirPrincipal, modoDivisaoPendente, precisaEscolherModoDivisao, MENSAGEM_MODO_DIVISAO_OBRIGATORIO, type ModoDivisaoEscolha } from '../../shared/modo-divisao';
+import type { ModoDivisaoConta } from '../../types/financeiro';
 
 type Props = {
   pagadorId: string;
@@ -9,11 +12,15 @@ type Props = {
   total: number;
   options: ComboBoxOption[];
   disabled: boolean;
-  onChange: (patch: { pagadorId?: string; pagadoresAdicionaisIds?: string[]; pagadoresValores?: number[] }) => void;
+  onChange: (patch: { pagadorId?: string; pagadoresAdicionaisIds?: string[]; pagadoresValores?: number[]; modoDivisao?: ModoDivisaoConta }) => void;
   onAddNew?: () => void;
+  /** Com 2+ pagadores: uma conta por pessoa ou conta única (vazio = ainda não escolhido). */
+  modoDivisao?: ModoDivisaoEscolha;
+  /** Identificador da linha, para separar as escolhas de linhas diferentes. */
+  idPrefix?: string;
 };
 
-export function PagadoresCell({ pagadorId, adicionaisIds, valores, total, options, disabled, onChange, onAddNew }: Props) {
+export function PagadoresCell({ pagadorId, adicionaisIds, valores, total, options, disabled, onChange, onAddNew, modoDivisao = '', idPrefix }: Props) {
   const allIds = [pagadorId, ...adicionaisIds].filter(Boolean);
   const count = allIds.length;
   const available = options.filter(o => !allIds.includes(o.value));
@@ -49,6 +56,17 @@ export function PagadoresCell({ pagadorId, adicionaisIds, valores, total, option
     onChange({ pagadoresValores: novos });
   }
 
+  const labelDe = (id: string) => {
+    const label = options.find(o => o.value === id)?.label;
+    return typeof label === 'string' ? label : id;
+  };
+
+  function handlePrincipal(id: string) {
+    const r = definirPrincipal(allIds, valores.length === count ? valores : [], id);
+    const [principal, ...rest] = r.ids;
+    onChange({ pagadorId: principal, pagadoresAdicionaisIds: rest, ...(r.valores.length === count ? { pagadoresValores: r.valores } : {}) });
+  }
+
   return (
     <div className="min-w-0 space-y-2">
       {!disabled && (
@@ -60,7 +78,10 @@ export function PagadoresCell({ pagadorId, adicionaisIds, valores, total, option
         return (
           <div key={id} className="flex min-h-11 items-center gap-2 rounded-xl bg-surface-container px-3 py-1 ring-1 ring-on-surface/5">
             <span aria-hidden="true" className="material-symbols-outlined text-base text-on-surface-variant">person</span>
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">{label}</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              {label}
+              {count > 1 && modoDivisao === 'ContaUnica' && i === 0 ? <span className="ml-1 text-[10px] font-semibold text-primary">(principal)</span> : null}
+            </span>
             {count > 1 && (
               <CurrencyInput aria-label={`Valor de ${typeof label === 'string' ? label : 'pagador'}`} commitOn="blur"
                 className="h-9 w-28 shrink-0 rounded-lg bg-surface-container-high px-2 text-right text-xs font-medium tabular-nums text-on-surface outline-none ring-1 ring-on-surface/10 focus:ring-2 focus:ring-primary/40 disabled:opacity-60"
@@ -75,6 +96,18 @@ export function PagadoresCell({ pagadorId, adicionaisIds, valores, total, option
           </div>
         );
       })}
+      {precisaEscolherModoDivisao(count) && (
+        <ModoDivisaoChoice
+          compact
+          idPrefix={idPrefix ? `${idPrefix}-modo-divisao` : 'modo-divisao'}
+          modo={modoDivisao}
+          onModoChange={(modo) => onChange({ modoDivisao: modo })}
+          pessoas={allIds.map(id => ({ id, label: labelDe(id) }))}
+          onPrincipalChange={handlePrincipal}
+          disabled={disabled}
+          error={modoDivisaoPendente(count, modoDivisao) ? MENSAGEM_MODO_DIVISAO_OBRIGATORIO : null}
+        />
+      )}
       {count > 1 && (
         <p className="text-[11px] text-on-surface-variant">
           Total: {formatCurrencyBRL(allIds.reduce((s, _, i) => s + getValor(i), 0))}

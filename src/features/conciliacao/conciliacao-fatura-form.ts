@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { CriarItemFatura, ItemFaturaConciliacao, ReembolsoFatura, SugestaoItemConciliacao } from '../../types/conciliacao-fatura';
+import { modoDivisaoPendente } from '../../shared/modo-divisao';
 
 export const camposMemoria = ['descricao', 'pagadorId', 'recebedorId', 'rateios', 'ehRecorrente', 'gerarReembolso', 'reembolsoPagadoresIds', 'pagadoresAdicionaisIds'];
 const rateioSchema = z.object({ contaGerencialId: z.string(), valor: z.number().finite() });
@@ -11,6 +12,8 @@ const rascunhoSchema = z.object({
   pagadorAutomatico: z.boolean().optional(),
   descricao: z.string(), recebedorId: z.string(), pagadorId: z.string(), formaPagamentoId: z.string(),
   pagadoresAdicionaisIds: z.array(z.string()), pagadoresValores: z.array(z.number()),
+  // Com 2+ pagadores: uma conta por pessoa ou conta única (sem padrão). Opcional para rascunhos antigos.
+  modoDivisao: z.enum(['', 'ContaPorPessoa', 'ContaUnica']).optional(),
   rateios: z.array(rateioSchema), observacao: z.string(), aprender: z.boolean(), camposParaAprender: z.array(z.string()),
   ehRecorrente: z.boolean(), recorrenciaTipoDia: z.enum(['DiaFixo', 'DiaUtil']), recorrenciaDia: z.number(),
   recorrenciaInicio: z.string(), recorrenciaFim: z.string(), permiteEdicao: z.boolean(), recorrenciaObservacao: z.string(),
@@ -46,7 +49,7 @@ export function applySmartFill(
     if (membro && (!linha.pagadorId || linha.pagadorAutomatico) && linha.pagadorId !== membro)
       next = { ...next, [itemId]: { ...linha, pagadorId: membro, pagadorAutomatico: true } };
   }
-  const propagaveis = ['pagadorId', 'recebedorId', 'rateios', 'gerarReembolso', 'pagadoresAdicionaisIds'];
+  const propagaveis = ['pagadorId', 'recebedorId', 'rateios', 'gerarReembolso', 'pagadoresAdicionaisIds', 'modoDivisao'];
   if (!propagaveis.some(c => c in patch)) return next;
   const item = itens.find(i => i.id === itemId);
   if (!item) return next;
@@ -67,6 +70,8 @@ export function applySmartFill(
     }
     if (patch.pagadoresAdicionaisIds?.length && !sr.pagadoresAdicionaisIds.length)
       sp.pagadoresAdicionaisIds = [...patch.pagadoresAdicionaisIds];
+    // A escolha conta por pessoa/conta única acompanha os irmãos que ainda não escolheram.
+    if (patch.modoDivisao && !sr.modoDivisao) sp.modoDivisao = patch.modoDivisao;
     if (patch.gerarReembolso !== undefined && sr.gerarReembolso !== patch.gerarReembolso && sib.valor > 0)
       sp.gerarReembolso = patch.gerarReembolso;
     if (Object.keys(sp).length) next = { ...next, [sib.id]: { ...sr, ...sp } };
@@ -159,13 +164,21 @@ export function montarReembolso(draft: RascunhoLancamento): ReembolsoFatura | nu
   return { ...r, pagadoresIds: [...new Set(r.pagadoresIds)], observacao: r.observacao || null };
 }
 /** Campos obrigatórios ainda vazios, na ordem em que aparecem no item. */
-export function camposFaltando(draft: Pick<RascunhoLancamento, 'descricao' | 'recebedorId' | 'pagadorId' | 'formaPagamentoId'>): string[] {
+export function camposFaltando(
+  draft: Pick<RascunhoLancamento, 'descricao' | 'recebedorId' | 'pagadorId' | 'formaPagamentoId'> &
+    Partial<Pick<RascunhoLancamento, 'pagadoresAdicionaisIds' | 'modoDivisao'>>
+): string[] {
   return [
     !draft.descricao.trim() && 'descrição',
     !draft.recebedorId && 'recebedor',
     !draft.pagadorId && 'pagador',
+    modoDivisaoPendente(quantidadePagadores(draft), draft.modoDivisao) && '1 conta para cada pessoa ou 1 conta com todos',
     !draft.formaPagamentoId && 'forma de pagamento'
   ].filter((x): x is string => !!x);
+}
+/** Pagador principal + adicionais, sem repetição. */
+export function quantidadePagadores(draft: Pick<RascunhoLancamento, 'pagadorId'> & Partial<Pick<RascunhoLancamento, 'pagadoresAdicionaisIds'>>) {
+  return new Set([draft.pagadorId, ...(draft.pagadoresAdicionaisIds ?? [])].filter(Boolean)).size;
 }
 function juntarLista(itens: string[]) {
   return itens.length === 1 ? itens[0] : `${itens.slice(0, -1).join(', ')} e ${itens[itens.length - 1]}`;
@@ -180,6 +193,7 @@ export function montarCriacao(item: ItemFaturaConciliacao, draft: RascunhoLancam
   return { descricao: draft.descricao.trim(), recebedorId: draft.recebedorId, pagadorId: draft.pagadorId,
     formaPagamentoId: draft.formaPagamentoId, pagadoresAdicionaisIds: draft.pagadoresAdicionaisIds.length ? draft.pagadoresAdicionaisIds : undefined,
     valoresPorPagador: draft.pagadoresValores.length ? draft.pagadoresValores : undefined,
+    ...(quantidadePagadores(draft) >= 2 && draft.modoDivisao ? { modoDivisao: draft.modoDivisao } : {}),
     rateios: draft.rateios, observacao: draft.observacao || null,
     aprender: draft.aprender, camposParaAprender: draft.camposParaAprender,
     recorrencia: draft.ehRecorrente ? { tipoPeriodicidade: 'Mensal', tipoDia: draft.recorrenciaTipoDia, diaOrdemMensal: draft.recorrenciaDia,

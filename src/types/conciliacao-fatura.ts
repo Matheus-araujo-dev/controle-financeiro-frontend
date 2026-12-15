@@ -1,6 +1,6 @@
 import type * as Api from './generated/api';
 import type { ApiContract } from './api-contract';
-import type { CriarReembolsoPayload, RecorrenciaPayload } from './financeiro';
+import type { CriarReembolsoPayload, ModoDivisaoConta, RecorrenciaPayload } from './financeiro';
 
 export type ReembolsoFatura = Omit<CriarReembolsoPayload, 'contaOrigemId'>;
 export type VincularItemFatura = Omit<
@@ -60,13 +60,15 @@ export type ConciliacaoFatura = Omit<
 };
 export type CriarItemFatura = Omit<
   ApiContract<Api.CriarItemFaturaRequest, 'pagadorId' | 'observacao'>,
-  'rateios' | 'recorrencia' | 'reembolso' | 'pagadoresAdicionaisIds' | 'valoresPorPagador'
+  'rateios' | 'recorrencia' | 'reembolso' | 'pagadoresAdicionaisIds' | 'valoresPorPagador' | 'modoDivisao'
 > & {
   rateios: ApiContract<Api.RateioRequest>[];
   recorrencia: RecorrenciaPayload | null;
   reembolso: ReembolsoFatura | null;
   pagadoresAdicionaisIds?: string[];
   valoresPorPagador?: number[];
+  /** Enviado sempre que há 2+ pagadores: uma conta por pessoa ou conta única. */
+  modoDivisao?: ModoDivisaoConta;
 };
 export type RevisaoFaturaResumo = ApiContract<Api.RevisaoFaturaResumoResponse, never, 'criadoEmUtc'>;
 export type SugestoesConciliacao = { sugestoes: SugestaoItemConciliacao[] };

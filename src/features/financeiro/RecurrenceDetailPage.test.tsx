@@ -15,7 +15,9 @@ vi.mock('../../services/http/financeiro-api', () => ({
       pausar: vi.fn(),
       retomar: vi.fn(),
       encerrar: vi.fn()
-    }
+    },
+    contasPagar: { obterPorId: vi.fn() },
+    contasReceber: { obterPorId: vi.fn() }
   }
 }));
 
@@ -58,6 +60,8 @@ describe('RecurrenceDetailPage', () => {
     vi.clearAllMocks();
     vi.mocked(financeiroApi.recorrencias.pausar).mockResolvedValue(undefined as never);
     vi.mocked(financeiroApi.recorrencias.retomar).mockResolvedValue(undefined as never);
+    vi.mocked(financeiroApi.contasPagar.obterPorId).mockResolvedValue({ participantes: [] } as never);
+    vi.mocked(financeiroApi.contasReceber.obterPorId).mockResolvedValue({ participantes: [] } as never);
   });
 
   it('renders loading state', () => {
@@ -71,6 +75,23 @@ describe('RecurrenceDetailPage', () => {
     renderPage();
     expect(await screen.findByText(/Recorrência não encontrada/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Voltar para recorrências/i })).toBeInTheDocument();
+  });
+
+  it('conta única: mostra participantes com cotas e leva à edição no lançamento de origem', async () => {
+    vi.mocked(financeiroApi.recorrencias.obter).mockResolvedValue(baseRecorrencia);
+    vi.mocked(financeiroApi.contasPagar.obterPorId).mockResolvedValue({
+      id: 'cp-1',
+      pagadorId: 'p-b',
+      participantes: [
+        { pessoaId: 'p-a', nome: 'Ana', valor: 600, percentual: 40 },
+        { pessoaId: 'p-b', nome: 'Bia', valor: 900, percentual: 60 }
+      ]
+    } as never);
+    renderPage();
+    const card = await screen.findByRole('region', { name: /Participantes da conta única/i });
+    expect(within(card).getByText(/Ana/)).toBeInTheDocument();
+    expect(within(card).getByText('(principal)').closest('li')).toHaveTextContent('Bia');
+    expect(screen.getByRole('button', { name: /Editar cotas no lançamento de origem/i })).toBeInTheDocument();
   });
 
   it('renders active despesa recorrência details', async () => {

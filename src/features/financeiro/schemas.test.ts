@@ -61,7 +61,8 @@ describe('financialAccountFormSchema', () => {
       financialAccountFormSchema.parse({
         ...validValues,
         responsaveisAdicionaisIds: ['p3', 'p4'],
-        responsaveisValores: [31.66, 31.67, 31.67]
+        responsaveisValores: [31.66, 31.67, 31.67],
+        modoDivisao: 'ContaUnica'
       })
     ).not.toThrow();
   });
@@ -71,9 +72,21 @@ describe('financialAccountFormSchema', () => {
       financialAccountFormSchema.parse({
         ...validValues,
         responsaveisAdicionaisIds: ['p3'],
-        responsaveisValores: [10, 20, 30]
+        responsaveisValores: [10, 20, 30],
+        modoDivisao: 'ContaPorPessoa'
       })
     ).not.toThrow();
+  });
+
+  it('com 2+ responsáveis exige escolher entre uma conta por pessoa e conta única', () => {
+    const semEscolha = financialAccountFormSchema.safeParse({ ...validValues, responsaveisAdicionaisIds: ['p3'] });
+    expect(semEscolha.success).toBe(false);
+    expect(semEscolha.error?.issues.find((i) => i.path[0] === 'modoDivisao')?.message).toMatch(/1 conta para cada pessoa/);
+    for (const modoDivisao of ['ContaPorPessoa', 'ContaUnica'] as const) {
+      expect(financialAccountFormSchema.safeParse({ ...validValues, responsaveisAdicionaisIds: ['p3'], modoDivisao }).success).toBe(true);
+    }
+    // Com uma pessoa só não há escolha.
+    expect(financialAccountFormSchema.safeParse({ ...validValues, modoDivisao: '' }).success).toBe(true);
   });
 
   it('rejects payloads without rateio entries', () => {

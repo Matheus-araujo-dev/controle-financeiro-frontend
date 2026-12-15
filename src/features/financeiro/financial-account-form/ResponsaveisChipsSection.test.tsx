@@ -102,6 +102,34 @@ function Wrapper({
 }
 
 describe('ResponsaveisChipsSection', () => {
+  it('com 2+ pessoas pede a escolha entre uma conta por pessoa e conta única, sem padrão', () => {
+    render(<Wrapper valorLiquido={100} defaultValues={{ responsavelId: 'r1', responsaveisAdicionaisIds: [] }} />);
+    expect(screen.queryByRole('radiogroup', { name: /Como dividir/i })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Adicionar membro'), { target: { value: 'r2' } });
+    const porPessoa = screen.getByRole('radio', { name: /1 conta para cada pessoa/i });
+    const unica = screen.getByRole('radio', { name: /1 conta com todos/i });
+    expect(porPessoa).toHaveAttribute('aria-checked', 'false');
+    expect(unica).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByLabelText(/Quem paga a conta única/i)).not.toBeInTheDocument();
+    fireEvent.click(unica);
+    expect(unica).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('(principal)')).toBeInTheDocument();
+  });
+
+  it('conta única: trocar o principal leva a pessoa (e o valor dela) para o topo', () => {
+    render(
+      <Wrapper
+        valorLiquido={100}
+        defaultValues={{ responsavelId: 'r1', responsaveisAdicionaisIds: ['r2'], responsaveisValores: [70, 30], modoDivisao: 'ContaUnica' }}
+      />
+    );
+    fireEvent.change(screen.getByLabelText(/Quem paga a conta única/i), { target: { value: 'r2' } });
+    const valores = screen.getAllByLabelText(/Valor de/i);
+    expect(valores[0]).toHaveAccessibleName('Valor de Bob');
+    expect((valores[0] as HTMLInputElement).value).toMatch(/30,00/);
+    expect((valores[1] as HTMLInputElement).value).toMatch(/70,00/);
+  });
+
   it('renders the add combobox with all options when empty', () => {
     render(<Wrapper />);
     const select = screen.getByLabelText('Adicionar membro');

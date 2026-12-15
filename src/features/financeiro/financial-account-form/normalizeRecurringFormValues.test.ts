@@ -32,6 +32,7 @@ function makeValues(overrides: Partial<FinanceiroFormValues> = {}): FinanceiroFo
     origemCompraPlanejadaId: '',
     responsaveisAdicionaisIds: [],
     responsaveisValores: [],
+    modoDivisao: '',
     ...overrides
   };
 }

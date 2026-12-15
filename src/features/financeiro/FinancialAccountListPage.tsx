@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ParticipantesContaUnicaResumo } from './ParticipantesContaUnica';
 import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -427,6 +428,7 @@ export function FinancialAccountListPage({
           {record.numeroDocumento ? (
             <div className="text-xs text-on-surface-variant">Doc. {record.numeroDocumento}</div>
           ) : null}
+          <ParticipantesContaUnicaResumo participantes={record.participantes} />
           {falhasLote.has(record.id) ? (
             <div role="alert" className="mt-0.5 text-xs font-semibold text-error">Não liquidada: {falhasLote.get(record.id)}</div>
           ) : null}

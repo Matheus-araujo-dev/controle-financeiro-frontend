@@ -236,6 +236,8 @@ export function RevisaoFaturaCampos({ item, row, rows, session, options, bloquea
             <PagadoresCell
               pagadorId={row.pagadorId}
               adicionaisIds={row.pagadoresAdicionaisIds}
+              modoDivisao={row.modoDivisao ?? ''}
+              idPrefix={`item-${item.id}`}
               valores={row.pagadoresValores}
               total={item.valor}
               options={options.pagadores}
