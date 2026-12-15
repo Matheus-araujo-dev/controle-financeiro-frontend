@@ -143,7 +143,10 @@ export function HistoricoSection({ id, tipoConta }: Props) {
         </span>
       </div>
       <div>
-        {historico.map((entrada) => (
+        {[...historico]
+          // Mais recente primeiro.
+          .sort((a, b) => (b.ocorreuEmUtc ?? '').localeCompare(a.ocorreuEmUtc ?? ''))
+          .map((entrada) => (
           <HistoricoCard key={entrada.id} entrada={entrada} />
         ))}
       </div>
