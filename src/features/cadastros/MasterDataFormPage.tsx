@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useFieldArray, useForm, useWatch, type Control, type FieldErrors } from 'react-hook-form';
 import { useParams } from 'react-router-dom';
+import { HistoricoAuditoria } from '../auditoria/HistoricoAuditoria';
+import type { TipoEntidadeAuditoria } from '../../types/auditoria';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { useQueryClient } from '@tanstack/react-query';
 import { DateInput } from '../../components/forms/DateInput';
@@ -683,6 +685,7 @@ export function MasterDataFormPage({
               { label: 'Status', value: ativoValue, accent: ativoValue === 'Ativo' }
             ]}
           />
+          {id ? <HistoricoAuditoria tipo={config.routeBase.replace(/^\//, '') as TipoEntidadeAuditoria} id={id} /> : null}
         </div>
         </form>
       </div>

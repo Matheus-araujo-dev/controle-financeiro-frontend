@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
+import { HistoricoAuditoria } from '../auditoria/HistoricoAuditoria';
 import { EyeOutlined } from '@ant-design/icons';
 import { IconActionButton } from '../../components/data/IconActionButton';
 import { AppDataTable, type AppTableChange } from '../../components/data/AppDataTable';
@@ -648,6 +649,7 @@ export function FaturaDetailPage() {
           emptyMessage="Nenhum item encontrado para esta fatura."
         />
       </div>
+      {id ? <HistoricoAuditoria tipo="faturas" id={id} /> : null}
       <ConfirmDialog
         open={confirmEstorno}
         title="Estornar pagamento da fatura?"

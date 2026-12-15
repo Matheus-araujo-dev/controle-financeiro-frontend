@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { HistoricoAuditoria } from '../auditoria/HistoricoAuditoria';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftOutlined, PauseCircleOutlined, PlayCircleOutlined, StopOutlined } from '@ant-design/icons';
 import { PageState } from '../../components/states/PageState';
@@ -276,6 +277,7 @@ export function RecurrenceDetailPage() {
           <span className="material-symbols-outlined text-on-surface-variant ml-auto shrink-0">chevron_right</span>
         </button>
       </div>
+      {id ? <HistoricoAuditoria tipo="recorrencias" id={id} /> : null}
       {/* UX-W-08: encerrar é irreversível; pede confirmação. */}
       <ConfirmDialog
         open={confirmEncerrar}
