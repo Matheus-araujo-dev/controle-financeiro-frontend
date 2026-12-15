@@ -33,6 +33,7 @@ import { DashboardPrimeirosPassos } from '../components/DashboardPrimeirosPassos
 import { useFaturasDoMes } from '../hooks/useFaturasDoMes';
 import { DashboardFreshness } from '../components/DashboardFreshness';
 import { invalidateFinanceiro } from '../../../shared/invalidate-financeiro';
+import { AlertasAtivosBanner } from '../../alertas/AlertasAtivosBanner';
 
 // Calculado a cada uso (não no carregamento do módulo): um PWA aberto na virada do mês
 // precisa passar a considerar o mês novo, e no fuso de Brasília (BUG-50).
@@ -248,6 +249,8 @@ export function DashboardPage() {
             Atualizando para {formatMonthYearBR(referenceMonth)}…
           </p>
         )}
+
+        <AlertasAtivosBanner className="max-md:order-3" />
 
         {categoriasEstouradas.length > 0 && (
           <Link

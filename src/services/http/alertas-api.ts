@@ -4,10 +4,42 @@ import type {
   SalvarConfiguracaoNotificacaoPayload,
   PushSubscriptionRecord,
   RegistrarPushSubscriptionPayload,
-  VapidPublicKeyResponse
+  VapidPublicKeyResponse,
+  PreferenciasAlerta,
+  SalvarPreferenciasAlertaPayload,
+  AlertaAtivo,
+  RecorrenciaAviso
 } from '../../types/alertas';
 
 export const alertasApi = {
+  preferencias: {
+    obter: async (): Promise<PreferenciasAlerta> => {
+      const { data } = await apiClient.get<PreferenciasAlerta>('/alertas/preferencias');
+      return data;
+    },
+    salvar: async (payload: SalvarPreferenciasAlertaPayload): Promise<PreferenciasAlerta> => {
+      const { data } = await apiClient.put<PreferenciasAlerta>('/alertas/preferencias', payload);
+      return data;
+    }
+  },
+  ativos: {
+    listar: async (): Promise<AlertaAtivo[]> => {
+      const { data } = await apiClient.get<AlertaAtivo[]>('/alertas/ativos');
+      return Array.isArray(data) ? data : [];
+    },
+    dispensar: async (tipo: string, chave: string): Promise<void> => {
+      await apiClient.post('/alertas/ativos/dispensar', { tipo, chave });
+    }
+  },
+  recorrencias: {
+    listar: async (): Promise<RecorrenciaAviso[]> => {
+      const { data } = await apiClient.get<RecorrenciaAviso[]>('/alertas/recorrencias');
+      return Array.isArray(data) ? data : [];
+    },
+    definirAviso: async (id: string, avisar: boolean): Promise<void> => {
+      await apiClient.put(`/alertas/recorrencias/${id}/avisar`, { avisar });
+    }
+  },
   configuracao: {
     obter: async (): Promise<ConfiguracaoNotificacao> => {
       const { data } = await apiClient.get<ConfiguracaoNotificacao>('/alertas/configuracao');
