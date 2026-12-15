@@ -26,6 +26,33 @@ const mockConfig: ConfiguracaoNotificacao = {
 describe('alertasApi', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  it('preferencias: GET e PUT /alertas/preferencias', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { tipos: [] } });
+    await alertasApi.preferencias.obter();
+    expect(apiClient.get).toHaveBeenCalledWith('/alertas/preferencias');
+    vi.mocked(apiClient.put).mockResolvedValue({ data: { tipos: [] } });
+    const payload = { emailDestinatario: null, horariosEnvio: ['07:00'], fusoHorario: null, tipos: [] };
+    await alertasApi.preferencias.salvar(payload);
+    expect(apiClient.put).toHaveBeenCalledWith('/alertas/preferencias', payload);
+  });
+
+  it('ativos: lista (só array) e dispensa', async () => {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: [{ chave: 'a' }] }).mockResolvedValueOnce({ data: { items: [] } });
+    expect(await alertasApi.ativos.listar()).toHaveLength(1);
+    expect(await alertasApi.ativos.listar()).toEqual([]);
+    vi.mocked(apiClient.post).mockResolvedValue({});
+    await alertasApi.ativos.dispensar('T', 'c');
+    expect(apiClient.post).toHaveBeenCalledWith('/alertas/ativos/dispensar', { tipo: 'T', chave: 'c' });
+  });
+
+  it('recorrencias: lista e define aviso', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: null });
+    expect(await alertasApi.recorrencias.listar()).toEqual([]);
+    vi.mocked(apiClient.put).mockResolvedValue({});
+    await alertasApi.recorrencias.definirAviso('r1', true);
+    expect(apiClient.put).toHaveBeenCalledWith('/alertas/recorrencias/r1/avisar', { avisar: true });
+  });
+
   it('configuracao.obter faz GET /alertas/configuracao', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: mockConfig });
     const result = await alertasApi.configuracao.obter();
