@@ -3427,6 +3427,11 @@ export interface RecorrenciaListItemResponse {
   /** @format uuid */
   pessoaSecundariaId?: string | null;
   reembolsoRecorrente?: ReembolsoRecorrenteInfo;
+  /** @format uuid */
+  grupoReembolsoId?: string | null;
+  /** @format uuid */
+  recorrenciaDespesaId?: string | null;
+  recorrenciaDespesaDescricao?: string | null;
 }
 
 export interface RecorrenciaListResponse {
@@ -4113,4 +4118,36 @@ export interface PropagacaoReembolsoResponse {
   liquidadasIgnoradas?: number;
   itens?: ItemPropagacaoReembolso[] | null;
   resumo?: string | null;
+}
+
+export interface ReembolsoRecorrenteDetalheResponse {
+  modelo?: ReembolsoRecorrenteInfo;
+  /** @format uuid */
+  recorrenciaDespesaId?: string;
+  recorrenciaDespesaDescricao?: string | null;
+  /** @format double */
+  recorrenciaDespesaValor?: number;
+  ativa?: boolean;
+  encerrada?: boolean;
+  /** @format date */
+  dataInicio?: string | null;
+  /** @format date */
+  dataFim?: string | null;
+  /** @format uuid */
+  proximaContaEmAbertoId?: string | null;
+  ocorrencias?: OcorrenciaReembolsoRecorrenteResponse[] | null;
+}
+
+export interface OcorrenciaReembolsoRecorrenteResponse {
+  /** @format uuid */
+  contaReceberId?: string;
+  /** @format date */
+  dataVencimento?: string;
+  /** @format double */
+  valor?: number;
+  statusCodigo?: string | null;
+  statusNome?: string | null;
+  pagadorNome?: string | null;
+  recebedorNome?: string | null;
+  emAberto?: boolean;
 }

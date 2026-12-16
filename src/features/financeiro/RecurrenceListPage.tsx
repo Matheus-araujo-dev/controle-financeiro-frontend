@@ -98,6 +98,19 @@ function RecorrenciaGrupoHeader({ grupo, items }: { grupo: string; items: Recorr
   );
 }
 
+function ehReembolsoRecorrente(item: RecorrenciaListItem) {
+  return item.contaOrigemTipo === 'ReembolsoRecorrente';
+}
+
+/** Reembolso recorrente abre a página dele (grupo); as demais, o detalhe da regra. */
+function rotaDaRecorrencia(item: RecorrenciaListItem) {
+  return ehReembolsoRecorrente(item) ? `/recorrencias/reembolso/${item.id}` : `/recorrencias/${item.id}`;
+}
+
+function tipoExport(item: RecorrenciaListItem) {
+  return ehReembolsoRecorrente(item) ? 'Receita (reembolso)' : item.contaOrigemTipo === 'ContaReceber' ? 'Receita' : 'Despesa';
+}
+
 type RecorrenciaDisplayItem = RecorrenciaListItem & {
   tipoFormatted: 'receita' | 'despesa';
 };
@@ -158,7 +171,11 @@ export function RecurrenceListPage() {
   }
 
   const rotuloRecorrencia = useCallback((record: RecorrenciaDisplayItem) => record.descricao ?? 'recorrência', []);
-  const { selection, itens: selecionadas, limpar } = useSelecaoLote<RecorrenciaDisplayItem>({ getLabel: rotuloRecorrencia });
+  // Reembolso recorrente não é regra própria: pausar/excluir em lote vale para a despesa de origem.
+  const { selection, itens: selecionadas, limpar } = useSelecaoLote<RecorrenciaDisplayItem>({
+    getLabel: rotuloRecorrencia,
+    isSelectable: (record) => !ehReembolsoRecorrente(record)
+  });
   const [loteRecorrencia, setLoteRecorrencia] = useState<{ acao: 'pausar' | 'excluir'; alvos: RecorrenciaDisplayItem[] } | null>(null);
 
   function loteRecorrenciaConcluido(resultado: LoteResponse) {
@@ -177,7 +194,7 @@ export function RecurrenceListPage() {
     () =>
       (data?.items ?? []).map((item) => ({
         ...item,
-        tipoFormatted: item.contaOrigemTipo === 'ContaReceber' ? 'receita' : ('despesa' as 'receita' | 'despesa')
+        tipoFormatted: item.contaOrigemTipo === 'ContaPagar' ? ('despesa' as 'receita' | 'despesa') : 'receita'
       }))
         // Agrupa Receitas antes de Despesas mantendo, em cada grupo, a ordem vinda da API.
         .map((item, index) => ({ item, index }))
@@ -196,7 +213,7 @@ export function RecurrenceListPage() {
     // Só recorrências ativas compõem o valor mensal: pausadas e encerradas não geram contas.
     const vigentes = base.filter((item) => item.ativa && !item.encerrada);
     const valorReceitas = vigentes
-      .filter((item) => item.contaOrigemTipo === 'ContaReceber')
+      .filter((item) => item.contaOrigemTipo !== 'ContaPagar')
       .reduce((sum, item) => sum + item.valorLiquido, 0);
     const valorDespesas = vigentes
       .filter((item) => item.contaOrigemTipo === 'ContaPagar')
@@ -213,7 +230,7 @@ export function RecurrenceListPage() {
 
   const richExportColumns: RichColumn<RecorrenciaListItem>[] = [
     { header: 'Descrição', value: (r) => r.descricao, cellStyle: STYLE.DATA_TEXT, width: 36 },
-    { header: 'Tipo', value: (r) => r.contaOrigemTipo === 'ContaReceber' ? 'Receita' : 'Despesa', cellStyle: STYLE.DATA_TEXT, width: 12 },
+    { header: 'Tipo', value: tipoExport, cellStyle: STYLE.DATA_TEXT, width: 12 },
     { header: 'Pessoa', value: (r) => r.pessoaNome, cellStyle: STYLE.DATA_TEXT, width: 22 },
     { header: 'Pagador', value: (r) => r.pessoaSecundariaNome ?? '', cellStyle: STYLE.DATA_TEXT, width: 20 },
     { header: 'Valor (R$)', value: (r) => r.valorLiquido, cellStyle: STYLE.DATA_CURRENCY, totalValue: (rows) => rows.reduce((s, r) => s + r.valorLiquido, 0), width: 14 },
@@ -225,7 +242,7 @@ export function RecurrenceListPage() {
 
   const printColumns: PrintColumn<RecorrenciaListItem>[] = [
     { header: 'Descrição', value: (r) => r.descricao },
-    { header: 'Tipo', value: (r) => r.contaOrigemTipo === 'ContaReceber' ? 'Receita' : 'Despesa' },
+    { header: 'Tipo', value: tipoExport },
     { header: 'Pessoa', value: (r) => r.pessoaNome },
     { header: 'Valor (R$)', value: (r) => formatCurrencyBRL(r.valorLiquido), align: 'right', totalValue: (rows) => formatCurrencyBRL(rows.reduce((s, r) => s + r.valorLiquido, 0)) },
     { header: 'Situação', value: (r) => r.encerrada ? 'Encerrada' : r.ativa ? 'Ativa' : 'Pausada' },
@@ -237,7 +254,7 @@ export function RecurrenceListPage() {
   }
 
   function handlePdfExport(rows: RecorrenciaListItem[]) {
-    const totalReceitas = rows.filter((r) => r.contaOrigemTipo === 'ContaReceber').reduce((s, r) => s + r.valorLiquido, 0);
+    const totalReceitas = rows.filter((r) => r.contaOrigemTipo !== 'ContaPagar').reduce((s, r) => s + r.valorLiquido, 0);
     const totalDespesas = rows.filter((r) => r.contaOrigemTipo === 'ContaPagar').reduce((s, r) => s + r.valorLiquido, 0);
     openPrintReport({
       title: 'Recorrências',
@@ -332,7 +349,7 @@ export function RecurrenceListPage() {
     >
       <AppDataTable
         rowKey="id"
-        onRowClick={(record: RecorrenciaDisplayItem) => navigate(`/recorrencias/${record.id}`)}
+        onRowClick={(record: RecorrenciaDisplayItem) => navigate(rotaDaRecorrencia(record))}
         loading={isFetching}
         errorMessage={errorMessage}
         emptyMessage="Nenhuma recorrência encontrada."
@@ -361,11 +378,26 @@ export function RecurrenceListPage() {
               <div>
                 <div className="text-sm font-bold text-on-surface">{String(value)}</div>
                 <div className="text-[11px] text-on-surface-variant">
-                  {record.tipoFormatted === 'receita' ? 'Receita' : 'Despesa'}
+                  {ehReembolsoRecorrente(record) ? 'Receita · reembolso recorrente' : record.tipoFormatted === 'receita' ? 'Receita' : 'Despesa'}
                   {record.reembolsoRecorrente ? (
-                    <span className="ml-1.5 font-semibold text-secondary">
+                    <a
+                      href={`/recorrencias/reembolso/${record.reembolsoRecorrente.grupoReembolsoId}`}
+                      data-testid="link-reembolso-recorrente"
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(`/recorrencias/reembolso/${record.reembolsoRecorrente!.grupoReembolsoId}`); }}
+                      className="ml-1.5 font-semibold text-secondary underline-offset-2 hover:underline"
+                    >
                       · com reembolso recorrente de {formatCurrencyBRL(record.reembolsoRecorrente.valorTotal)}
-                    </span>
+                    </a>
+                  ) : null}
+                  {ehReembolsoRecorrente(record) && record.recorrenciaDespesaId ? (
+                    <a
+                      href={`/recorrencias/${record.recorrenciaDespesaId}`}
+                      data-testid="link-despesa-origem"
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); navigate(`/recorrencias/${record.recorrenciaDespesaId}`); }}
+                      className="ml-1.5 font-semibold text-secondary underline-offset-2 hover:underline"
+                    >
+                      · vinculado a {record.recorrenciaDespesaDescricao}
+                    </a>
                   ) : null}
                 </div>
               </div>
@@ -435,7 +467,7 @@ export function RecurrenceListPage() {
             align: 'right',
             render: (_value, record: RecorrenciaDisplayItem) => (
               <div className="flex justify-end gap-1">
-                {!record.encerrada && <IconActionButton
+                {!record.encerrada && !ehReembolsoRecorrente(record) && <IconActionButton
                   label={record.ativa ? 'Pausar' : 'Retomar'}
                   icon={record.ativa ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
                   disabled={actionLoadingId === record.id || record.encerrada}
