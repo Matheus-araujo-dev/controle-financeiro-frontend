@@ -4,6 +4,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SearchOutlined } from '@ant-design/icons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AppDataTable } from '../../components/data/AppDataTable';
+import { FaturaMobileCard } from './FaturaMobileCard';
+import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+
+const MESES_CURTOS = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 import { StatusBadge } from '../../components/data/StatusBadge';
 import { ExportButton } from '../../components/data/ExportButton';
 import { ImportarFaturaDropzone } from './ImportarFaturaDropzone';
@@ -166,6 +170,7 @@ export function FaturasPage() {
     }, { replace: true });
   }, [setSearchParams]);
 
+  const compacto = useMediaQuery(COMPACT_VIEWPORT_QUERY);
   const groupByCompetencia = useCallback((item: FaturaResumo) => formatMonthYearBR(item.competencia), []);
 
   const porCompetencia = data?.summary?.porCompetencia;
@@ -174,6 +179,16 @@ export function FaturasPage() {
     const resumoCompetencia = porCompetencia?.find((item) => item.chave === items[0]?.competencia);
     const total = resumoCompetencia?.valorTotal ?? items.reduce((s, i) => s + i.valorTotal, 0);
     const quantidade = resumoCompetencia?.quantidadeFaturas ?? items.length;
+    const rotuloQtd = quantidade > items.length ? `${items.length} de ${quantidade} faturas` : `${quantidade} ${quantidade === 1 ? 'fatura' : 'faturas'}`;
+    if (compacto) {
+      const m = /^(\d{4})-(\d{2})/.exec(items[0]?.competencia ?? '');
+      const mes = m ? `${MESES_CURTOS[Number(m[2]) - 1]} ${m[1]}` : key.toUpperCase();
+      return (
+        <h3 className="m-0 text-[11px] font-black tracking-widest text-on-surface-variant">
+          {mes} · <span className="tracking-normal">{rotuloQtd} · {formatCurrencyBRL(total)}</span>
+        </h3>
+      );
+    }
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -185,7 +200,7 @@ export function FaturasPage() {
         <span className="text-xs font-bold text-on-surface-variant">{formatCurrencyBRL(total)}</span>
       </div>
     );
-  }, [porCompetencia]);
+  }, [porCompetencia, compacto]);
 
   const richExportColumns: RichColumn<FaturaResumo>[] = [
     { header: 'Competência', value: (r) => formatMonthYearBR(r.competencia), cellStyle: STYLE.DATA_TEXT, width: 14 },
@@ -485,6 +500,7 @@ export function FaturasPage() {
             }
           ]}
           onRowClick={(record) => navigate(`/faturas/${record.id}`)}
+          renderMobileCard={(record) => <FaturaMobileCard fatura={record} numeroFinal={cartoesById.get(record.cartaoId)?.numeroFinal} />}
           onTableChange={(pagination, _f, sorter) => {
             const s = Array.isArray(sorter) ? sorter[0] : sorter;
             const sortKey =

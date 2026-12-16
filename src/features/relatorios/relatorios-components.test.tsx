@@ -13,8 +13,9 @@ it('shows labeled report fields on mobile without a second table implementation'
   vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   render(<ReportTable headers={['Descrição', 'Valor']} emptyText="Sem registros" rows={[{ id: 'one', cells: ['Cobrança', 'R$ 120,00'] }]} />);
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  expect(screen.getByText('Descrição')).toBeVisible();
-  expect(screen.getByText('Valor')).toBeVisible();
+  // Card no padrão: primeira coluna é o título; as demais levam o rótulo para leitor de tela.
+  expect(screen.getByText('Cobrança')).toBeVisible();
+  expect(screen.getByText('Valor:', { exact: false })).toHaveClass('sr-only');
   expect(screen.getByText('R$ 120,00')).toBeVisible();
 });
 it('uses the shared empty state', () => {
