@@ -892,6 +892,12 @@ export interface ConfiguracaoRecorrenciaResponse {
   ocorrenciasGeradas?: number | null;
 }
 
+export interface ConflitoMesclagemPessoaResponse {
+  tipo?: string | null;
+  descricao?: string | null;
+  bloqueia?: boolean;
+}
+
 export interface ContaBancariaDetalheResponse {
   /** @format uuid */
   id?: string;
@@ -3146,6 +3152,9 @@ export interface PessoaResumoResponse {
   /** @format uuid */
   contaGerencialReceitaId?: string | null;
   status?: PessoaStatus;
+  chavePixPadrao?: PessoaChavePixResponse;
+  contaGerencialDespesaNome?: string | null;
+  contaGerencialReceitaNome?: string | null;
 }
 
 export interface PlanoListResponse {
@@ -3487,6 +3496,14 @@ export interface ReembolsoFaturaConfig {
   descricao?: string | null;
   observacao?: string | null;
   rateios?: RateioRequest[] | null;
+}
+
+export interface ReferenciaPessoaResponse {
+  tabela?: string | null;
+  campo?: string | null;
+  rotulo?: string | null;
+  /** @format int32 */
+  quantidade?: number;
 }
 
 export interface RegistrarPushSubscriptionRequest {
@@ -3922,6 +3939,13 @@ export interface MesclagemPessoaResponse {
   chavesPix?: number;
   /** @format int32 */
   total?: number;
+  /** @format int32 */
+  contasBancarias?: number;
+  /** @format int32 */
+  reembolsosRecorrentes?: number;
+  origemStatus?: PessoaStatus;
+  referencias?: ReferenciaPessoaResponse[] | null;
+  conflitos?: ConflitoMesclagemPessoaResponse[] | null;
 }
 
 export interface MesclarPessoaRequest {

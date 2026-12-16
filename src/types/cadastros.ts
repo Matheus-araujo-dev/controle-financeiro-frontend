@@ -12,7 +12,7 @@ export type ContaGerencialTipo = Api.ContaGerencialTipo;
 
 export type { ListQueryBase };
 
-export type PessoaResumo = Omit<ApiContract<Api.PessoaResumoResponse, 'cpfCnpj' | 'email' | 'telefone' | 'contaGerencialDespesaId' | 'contaGerencialReceitaId', 'status'>, 'tipoPessoa'> & {
+export type PessoaResumo = Omit<ApiContract<Api.PessoaResumoResponse, 'cpfCnpj' | 'email' | 'telefone' | 'contaGerencialDespesaId' | 'contaGerencialReceitaId' | 'chavePixPadrao' | 'contaGerencialDespesaNome' | 'contaGerencialReceitaNome', 'status' | 'chavePixPadrao' | 'contaGerencialDespesaNome' | 'contaGerencialReceitaNome'>, 'tipoPessoa'> & {
   tipoPessoa: PessoaTipo;
 };
 
@@ -47,7 +47,14 @@ export type PessoaFilters = ListQueryBase & {
 export type PessoaListSummary = ApiContract<Api.PessoaListSummaryResponse, never, 'avulsas'>;
 
 export type PessoaAvulsa = ApiContract<Api.PessoaAvulsaResponse>;
-export type MesclagemPessoa = ApiContract<Api.MesclagemPessoaResponse>;
+/** Referência à pessoa numa tabela/coluna, na prévia da junção. */
+export type ReferenciaPessoa = ApiContract<Api.ReferenciaPessoaResponse>;
+/** Conflito da junção: bloqueia=false é resolvido mantendo o do destino (o da origem é descartado). */
+export type ConflitoMesclagemPessoa = ApiContract<Api.ConflitoMesclagemPessoaResponse>;
+export type MesclagemPessoa = Omit<ApiContract<Api.MesclagemPessoaResponse>, 'referencias' | 'conflitos'> & {
+  referencias: ReferenciaPessoa[];
+  conflitos: ConflitoMesclagemPessoa[];
+};
 export type SugestaoPromocaoPessoa = ApiContract<Api.SugestaoPromocaoPessoaResponse>;
 export type PessoaInativaCandidata = ApiContract<Api.PessoaInativaCandidataResponse, 'ultimaContaEm'>;
 
