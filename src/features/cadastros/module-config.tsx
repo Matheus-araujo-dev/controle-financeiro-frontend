@@ -482,7 +482,6 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
       key: 'mesclar',
       label: 'Mesclar em outra pessoa',
       icon: <MergeCellsOutlined />,
-      isVisible: (record) => record.status === 'Avulsa',
       href: (record) => `/pessoas/${record.id}/mesclar`
     },
     makeToggleStatusAction(cadastrosApi.pessoas),
