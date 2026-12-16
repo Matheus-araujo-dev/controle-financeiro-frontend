@@ -56,7 +56,7 @@ export function SelectFilter({ options, value, onChange, placeholder = 'Todos', 
       </button>
 
       {open && (
-        <div className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-2xl border border-on-surface/10 bg-surface-container-high p-1 shadow-xl">
+        <div className="absolute z-50 mt-1 max-h-64 w-full overflow-auto rounded-2xl border border-on-surface/10 bg-surface-container-high p-1 shadow-xl">
           {options.map((option) => {
             const active = option.value === value;
             return (

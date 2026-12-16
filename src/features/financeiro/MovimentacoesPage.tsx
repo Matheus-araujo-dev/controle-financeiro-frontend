@@ -578,7 +578,7 @@ export function MovimentacoesPage() {
             <SelectFilter
               ariaLabel="Tipo"
               icon={<FilterOutlined />}
-              options={[{ label: 'Todos', value: '' }, ...tipoOptions]}
+              options={tipoOptions}
               value={filters.tipo ?? ''}
               onChange={(next) => setFilters((prev) => ({ ...prev, tipo: (next || undefined) as TipoMovimentacao | undefined, page: 1 }))}
             />
