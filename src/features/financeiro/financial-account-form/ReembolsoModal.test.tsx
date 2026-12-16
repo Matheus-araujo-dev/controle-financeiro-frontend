@@ -192,6 +192,44 @@ describe('ReembolsoModal', () => {
     await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(mockResult));
   });
 
+  async function preencherEEnviar(user: ReturnType<typeof userEvent.setup>) {
+    await selectComboOption(user, /Adicionar pagador/i, 'Alice');
+    await user.click(screen.getByRole('button', { name: /^add$/i }));
+    await selectComboOption(user, /Forma de pagamento/i, 'Pix');
+    await user.click(screen.getByRole('combobox', { name: /Conta gerencial/i }));
+    await user.click(await screen.findByRole('option', { name: 'Receita Geral' }));
+    await user.click(screen.getByRole('button', { name: /Gerar Reembolso/i }));
+  }
+
+  it('envia o recebedor herdado do responsável da conta de origem', async () => {
+    vi.mocked(financeiroApi.reembolsos.criar).mockResolvedValue({ grupoReembolsoId: 'gr1', contasReceber: [] });
+    renderModal({ recebedorPadraoId: 'p2' } as Partial<typeof defaultProps>);
+    const user = userEvent.setup();
+    await preencherEEnviar(user);
+    await waitFor(() => expect(financeiroApi.reembolsos.criar).toHaveBeenCalledWith(
+      expect.objectContaining({ recebedorId: 'p2', pagadoresIds: ['p1'] })));
+  });
+
+  it('envia o recebedor escolhido explicitamente', async () => {
+    vi.mocked(financeiroApi.reembolsos.criar).mockResolvedValue({ grupoReembolsoId: 'gr1', contasReceber: [] });
+    renderModal({ recebedorPadraoId: 'p2' } as Partial<typeof defaultProps>);
+    const user = userEvent.setup();
+    await selectComboOption(user, /^Recebedor$/i, 'Alice');
+    await preencherEEnviar(user);
+    await waitFor(() => expect(financeiroApi.reembolsos.criar).toHaveBeenCalledWith(
+      expect.objectContaining({ recebedorId: 'p1' })));
+  });
+
+  it('sem responsável na origem envia recebedor nulo (backend herda) e explica parcelas futuras', async () => {
+    vi.mocked(financeiroApi.reembolsos.criar).mockResolvedValue({ grupoReembolsoId: 'gr1', contasReceber: [] });
+    renderModal({ quantidadeParcelas: 11 });
+    expect(screen.getByText(/nascem como Futuro e viram Pendente/i)).toBeInTheDocument();
+    const user = userEvent.setup();
+    await preencherEEnviar(user);
+    await waitFor(() => expect(financeiroApi.reembolsos.criar).toHaveBeenCalledWith(
+      expect.objectContaining({ recebedorId: null })));
+  });
+
   it('shows API error banner when criar fails', async () => {
     vi.mocked(financeiroApi.reembolsos.criar).mockRejectedValue(
       Object.assign(new Error('Erro server'), {

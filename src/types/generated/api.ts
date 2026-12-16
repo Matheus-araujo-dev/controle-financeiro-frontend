@@ -1683,6 +1683,8 @@ export interface CriarReembolsoContaPagarRequest {
   descricao?: string | null;
   observacao?: string | null;
   rateios?: RateioRequest[] | null;
+  /** @format uuid */
+  recebedorId?: string | null;
 }
 
 export interface CriarReembolsoContaPagarResponse {
@@ -3417,6 +3419,11 @@ export interface ReembolsoContaResumo {
   /** @format date */
   dataVencimento?: string;
   descricao?: string | null;
+  /** @format uuid */
+  recebedorId?: string | null;
+  recebedorNome?: string | null;
+  /** @format uuid */
+  statusContaId?: string | null;
 }
 
 export interface ReembolsoFaturaConfig {
@@ -3907,4 +3914,44 @@ export interface UsarPessoaAvulsaRequest {
   comoPagador?: boolean;
   comoRecebedor?: boolean;
   tipoPessoa?: PessoaTipo;
+}
+
+export interface CriarReembolsoContaReceberRequest {
+  /** @format uuid */
+  contaOrigemId?: string;
+  parcelarIgual?: boolean;
+  /** @format double */
+  valorTotal?: number;
+  recebedoresIds?: string[] | null;
+  /** @format uuid */
+  formaPagamentoId?: string;
+  /** @format date */
+  dataVencimento?: string;
+  descricao?: string | null;
+  observacao?: string | null;
+  rateios?: RateioRequest[] | null;
+  /** @format uuid */
+  pagadorId?: string | null;
+}
+
+export interface ReembolsoContaPagarResumo {
+  /** @format uuid */
+  id?: string;
+  /** @format uuid */
+  recebedorId?: string;
+  recebedorNome?: string | null;
+  /** @format int32 */
+  numeroParcela?: number;
+  /** @format int32 */
+  quantidadeParcelas?: number;
+  /** @format double */
+  valorLiquido?: number;
+  /** @format date */
+  dataVencimento?: string;
+  descricao?: string | null;
+  /** @format uuid */
+  pagadorId?: string | null;
+  pagadorNome?: string | null;
+  /** @format uuid */
+  statusContaId?: string | null;
 }
