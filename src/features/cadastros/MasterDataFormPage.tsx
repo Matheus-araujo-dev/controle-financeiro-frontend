@@ -192,12 +192,18 @@ function PessoaPixKeysSection({
 }) {
   const { fields, append, remove, update } = useFieldArray({ control, name: 'chavesPix' });
   const chavesPix = (useWatch({ control, name: 'chavesPix' }) as Array<{ tipo?: string; chave?: string; padrao?: boolean }> | undefined) ?? [];
+  const erroLista = errors.chavesPix as { message?: string; root?: { message?: string } } | undefined;
+  const padraoErro = erroLista?.message ?? erroLista?.root?.message;
   const pixErrors = (errors.chavesPix as Array<{ tipo?: { message?: string }; chave?: { message?: string } }> | undefined) ?? [];
 
   return (
     <FormSection title="Chaves Pix" eyebrow="Dados bancários" icon={<span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>key</span>}>
       <div className="space-y-4">
         <p className="text-sm text-on-surface-variant">Cadastre uma ou mais chaves Pix para esta pessoa.</p>
+        <p className="text-xs text-on-surface-variant">
+          A chave marcada como <strong>Padrão</strong> é a que aparece para copiar na tela de contas a pagar dessa pessoa.
+          Com mais de uma chave, escolha qual é a padrão.
+        </p>
 
         {fields.map((item, index) => {
           const tipo = chavesPix[index]?.tipo ?? 'CpfCnpj';
@@ -243,19 +249,21 @@ function PessoaPixKeysSection({
                     render={({ field }) => (
                       <label className="mt-1 flex items-center gap-2 text-xs text-slate-600">
                         <input
-                          type="checkbox"
+                          type="radio"
+                          name="chavePixPadrao"
                           checked={Boolean(field.value)}
-                          aria-label={`Chave Pix ${index + 1} é a padrão para pagamento`}
-                          onChange={(event) => {
-                            if (event.target.checked) {
-                              chavesPix.forEach((outra, outro) => {
-                                if (outro !== index && outra?.padrao) update(outro, { ...outra, padrao: false });
-                              });
-                            }
-                            field.onChange(event.target.checked);
+                          aria-label={`Chave Pix ${index + 1} é a padrão`}
+                          onChange={() => {
+                            chavesPix.forEach((outra, outro) => {
+                              if (outro !== index && outra?.padrao) update(outro, { ...outra, padrao: false });
+                            });
+                            field.onChange(true);
                           }}
                         />
-                        Padrão para pagamento
+                        Padrão
+                        {field.value ? (
+                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">Padrão</span>
+                        ) : null}
                       </label>
                     )}
                   />
@@ -277,9 +285,10 @@ function PessoaPixKeysSection({
           );
         })}
 
-        <Button type="button" variant="secondary" icon={<span className="material-symbols-outlined text-base">add</span>} onClick={() => append({ tipo: 'CpfCnpj', chave: '' })}>
+        <Button type="button" variant="secondary" icon={<span className="material-symbols-outlined text-base">add</span>} onClick={() => append({ tipo: 'CpfCnpj', chave: '', padrao: fields.length === 0 })}>
           Adicionar chave Pix
         </Button>
+        {padraoErro ? <FieldError message={padraoErro} /> : null}
       </div>
     </FormSection>
   );

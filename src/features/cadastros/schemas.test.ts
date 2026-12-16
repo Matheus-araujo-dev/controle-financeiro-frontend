@@ -1,5 +1,7 @@
 import {
   pessoaSchema,
+  MENSAGEM_CHAVE_PIX_PADRAO_OBRIGATORIA,
+  normalizarChavesPixPadrao,
   formaPagamentoSchema,
   contaBancariaSchema,
   cartaoSchema,
@@ -93,7 +95,7 @@ describe('pessoaSchema', () => {
   it('allows same value for different tipos', () => {
     const result = pessoaSchema.safeParse(validPessoa({
       chavesPix: [
-        { tipo: 'Aleatoria', chave: '12345' },
+        { tipo: 'Aleatoria', chave: '12345', padrao: true },
         { tipo: 'Email', chave: '12345@test.com' }
       ]
     }));
@@ -137,6 +139,37 @@ describe('pessoaSchema', () => {
     if (!result.success) {
       expect(result.error.issues.some(i => i.message === 'Chave Pix duplicada.')).toBe(true);
     }
+  });
+
+  it('exige exatamente uma chave Pix padrão quando há mais de uma', () => {
+    const semPadrao = pessoaSchema.safeParse(validPessoa({
+      chavesPix: [
+        { tipo: 'Aleatoria', chave: 'a' },
+        { tipo: 'Aleatoria', chave: 'b' }
+      ]
+    }));
+    expect(semPadrao.success).toBe(false);
+    if (!semPadrao.success) {
+      expect(semPadrao.error.issues.some(i => i.message === MENSAGEM_CHAVE_PIX_PADRAO_OBRIGATORIA)).toBe(true);
+    }
+
+    const duasPadrao = pessoaSchema.safeParse(validPessoa({
+      chavesPix: [
+        { tipo: 'Aleatoria', chave: 'a', padrao: true },
+        { tipo: 'Aleatoria', chave: 'b', padrao: true }
+      ]
+    }));
+    expect(duasPadrao.success).toBe(false);
+
+    const umaSo = pessoaSchema.safeParse(validPessoa({ chavesPix: [{ tipo: 'Aleatoria', chave: 'a' }] }));
+    expect(umaSo.success).toBe(true);
+  });
+
+  it('normalizarChavesPixPadrao marca a única chave como padrão e não mexe em várias', () => {
+    expect(normalizarChavesPixPadrao<{ chave: string; padrao?: boolean }>([{ chave: 'a' }])).toEqual([{ chave: 'a', padrao: true }]);
+    const varias: Array<{ chave: string; padrao?: boolean }> = [{ chave: 'a' }, { chave: 'b', padrao: true }];
+    expect(normalizarChavesPixPadrao(varias)).toBe(varias);
+    expect(normalizarChavesPixPadrao(undefined)).toEqual([]);
   });
 
   it('requires non-empty chave for pix items', () => {
