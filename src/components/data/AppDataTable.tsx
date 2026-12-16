@@ -107,6 +107,8 @@ export type AppMobileDayGroups<T> = {
   enabled: boolean;
   /** Item vencido: o cabeçalho do dia fica em vermelho. */
   isOverdue?: (record: T) => boolean;
+  /** Conteúdo à direita do cabeçalho do dia (ex.: total do dia no Extrato). */
+  renderHeaderExtra?: (items: T[]) => ReactNode;
 };
 
 const SELECTION_COLUMN_WIDTH = 40;
@@ -1112,6 +1114,7 @@ export function AppDataTable<T extends object>({
                       {atrasado ? <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-error" /> : null}
                       {group.label}
                       {atrasado ? <span className="sr-only"> (vencido)</span> : null}
+                      {mobileDayGroups.renderHeaderExtra ? <span className="ml-auto tracking-normal">{mobileDayGroups.renderHeaderExtra(group.items)}</span> : null}
                     </h3>
                     <div className="grid gap-2 px-3">
                       {group.items.map((record, rowIndex) => renderMobileRecord(record, rowIndex))}
