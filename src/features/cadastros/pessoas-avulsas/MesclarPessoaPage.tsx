@@ -23,7 +23,9 @@ const ROTULOS: Array<[keyof MesclagemPessoa, string]> = [
   ['cartoesPadrao', 'Cartões com padrão'],
   ['itensConciliacao', 'Itens de conciliação'],
   ['memoriasEstabelecimento', 'Memórias de estabelecimento'],
-  ['chavesPix', 'Chaves Pix']
+  ['chavesPix', 'Chaves Pix'],
+  ['contasBancarias', 'Contas bancárias com responsável'],
+  ['reembolsosRecorrentes', 'Reembolsos recorrentes']
 ];
 
 export function contagensMesclagem(previa: MesclagemPessoa) {
@@ -31,9 +33,10 @@ export function contagensMesclagem(previa: MesclagemPessoa) {
 }
 
 /**
- * Mesclar uma pessoa avulsa numa pessoa existente: escolhe o destino, mostra (pela simulação do
- * backend) quantos registros de cada tipo serão movidos e só então confirma. A avulsa vai para a
- * lixeira depois de mesclada.
+ * Mesclar uma pessoa (avulsa ou cadastro duplicado) noutra: escolhe o destino, mostra (pela
+ * simulação do backend) quantos registros de cada tipo serão movidos e os conflitos (o que fica do
+ * destino e o que impede a junção) e só então confirma. Contas em fatura fechada só trocam de
+ * pessoa. A origem vai para a lixeira depois de mesclada.
  */
 export function MesclarPessoaPage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -77,76 +80,86 @@ export function MesclarPessoaPage() {
       searchOnly: p.status === 'Avulsa'
     }));
   const contagens = previa.data ? contagensMesclagem(previa.data) : [];
+  const conflitos = previa.data?.conflitos ?? [];
+  const bloqueada = conflitos.some((c) => c.bloqueia);
+  const avulsa = origem.data.status === 'Avulsa';
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <p className="text-xs font-black uppercase tracking-widest text-on-surface-variant">Pessoa avulsa</p>
+        <p className="text-xs font-black uppercase tracking-widest text-on-surface-variant">
+          {avulsa ? 'Pessoa avulsa' : 'Cadastro duplicado'}
+        </p>
         <h1 className="font-headline text-2xl font-bold text-on-surface">Mesclar "{origem.data.nome}"</h1>
         <p className="mt-1 text-sm text-on-surface-variant">
-          Tudo o que está ligado a esta pessoa avulsa passa para a pessoa escolhida. Depois, a avulsa vai para a lixeira.
+          Tudo o que está ligado a esta pessoa passa para a pessoa escolhida — inclusive contas em fatura fechada, sem
+          mudar valor, vencimento, status ou fatura. Depois, "{origem.data.nome}" vai para a lixeira.
         </p>
       </div>
 
-      {origem.data.status !== 'Avulsa' ? (
-        <p role="alert" className="rounded-2xl border border-error/30 bg-error/10 p-4 text-sm text-error">
-          Só uma pessoa avulsa pode ser mesclada em outra.
-        </p>
-      ) : (
-        <>
-          <div className="space-y-2">
-            <label className="text-xs font-black uppercase tracking-widest text-on-surface-variant" htmlFor="destino-mesclagem">
-              Mesclar em
-            </label>
-            <ComboBox
-              id="destino-mesclagem"
-              aria-label="Pessoa de destino"
-              placeholder="Escolha a pessoa que fica"
-              value={destinoId}
-              onChange={setDestinoId}
-              options={opcoes}
-            />
-          </div>
+      <div className="space-y-2">
+        <label className="text-xs font-black uppercase tracking-widest text-on-surface-variant" htmlFor="destino-mesclagem">
+          Mesclar em
+        </label>
+        <ComboBox
+          id="destino-mesclagem"
+          aria-label="Pessoa de destino"
+          placeholder="Escolha a pessoa que fica"
+          value={destinoId}
+          onChange={setDestinoId}
+          options={opcoes}
+        />
+      </div>
 
-          {destinoId ? (
-            <section aria-label="O que será movido" className="space-y-3 rounded-2xl border border-on-surface/10 bg-surface-container p-4">
-              {previa.isLoading ? <p className="text-sm text-on-surface-variant">Calculando o que será movido…</p> : null}
-              {previa.isError ? <p role="alert" className="text-sm text-error">{getApiErrorMessage(previa.error)}</p> : null}
-              {previa.data ? (
-                <>
-                  <p className="text-sm font-bold text-on-surface">
-                    Será movido para "{previa.data.destinoNome}":
-                  </p>
-                  {contagens.length === 0 ? (
-                    <p className="text-sm text-on-surface-variant">Nenhum vínculo; a avulsa só vai para a lixeira.</p>
-                  ) : (
-                    <ul className="space-y-1 text-sm text-on-surface">
-                      {contagens.map((c) => (
-                        <li key={c.rotulo} className="flex justify-between gap-4">
-                          <span>{c.rotulo}</span>
-                          <strong>{c.quantidade}</strong>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
+      {destinoId ? (
+        <section aria-label="O que será movido" className="space-y-3 rounded-2xl border border-on-surface/10 bg-surface-container p-4">
+          {previa.isLoading ? <p className="text-sm text-on-surface-variant">Calculando o que será movido…</p> : null}
+          {previa.isError ? <p role="alert" className="text-sm text-error">{getApiErrorMessage(previa.error)}</p> : null}
+          {previa.data ? (
+            <>
+              <p className="text-sm font-bold text-on-surface">
+                Será movido para "{previa.data.destinoNome}":
+              </p>
+              {contagens.length === 0 ? (
+                <p className="text-sm text-on-surface-variant">Nenhum vínculo; a pessoa só vai para a lixeira.</p>
+              ) : (
+                <ul className="space-y-1 text-sm text-on-surface">
+                  {contagens.map((c) => (
+                    <li key={c.rotulo} className="flex justify-between gap-4">
+                      <span>{c.rotulo}</span>
+                      <strong>{c.quantidade}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {conflitos.length > 0 ? (
+                <div className="space-y-1 border-t border-on-surface/10 pt-3">
+                  <p className="text-sm font-bold text-on-surface">Conflitos</p>
+                  <ul className="space-y-1 text-sm">
+                    {conflitos.map((c) => (
+                      <li key={`${c.tipo}-${c.descricao}`} className={c.bloqueia ? 'text-error' : 'text-on-surface-variant'}>
+                        {c.descricao}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ) : null}
-            </section>
+            </>
           ) : null}
+        </section>
+      ) : null}
 
-          <div className="flex flex-wrap justify-end gap-3">
-            <Button variant="secondary" to="/pessoas">Cancelar</Button>
-            <Button
-              variant="danger"
-              disabled={!previa.data}
-              loading={mesclar.isPending}
-              onClick={() => mesclar.mutate()}
-            >
-              Mesclar e mover {previa.data ? previa.data.total : ''} registro(s)
-            </Button>
-          </div>
-        </>
-      )}
+      <div className="flex flex-wrap justify-end gap-3">
+        <Button variant="secondary" to="/pessoas">Cancelar</Button>
+        <Button
+          variant="danger"
+          disabled={!previa.data || bloqueada}
+          loading={mesclar.isPending}
+          onClick={() => mesclar.mutate()}
+        >
+          Mesclar e mover {previa.data ? previa.data.total : ''} registro(s)
+        </Button>
+      </div>
     </div>
   );
 }

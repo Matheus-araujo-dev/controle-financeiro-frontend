@@ -122,9 +122,14 @@ export function PessoaResumoFinanceiroPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* O título "Resumo financeiro" já está no cabeçalho do app (UX-M-08); aqui, de quem é. */}
         <p className="font-headline text-lg font-bold text-on-surface">{data.nome?.trim() || 'Pessoa sem nome'}</p>
-        <Button to={`/pessoas/${id}`} variant="secondary">
-          Voltar ao cadastro
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button to={`/pessoas/${id}/mesclar`} variant="secondary">
+            Mesclar em outra pessoa
+          </Button>
+          <Button to={`/pessoas/${id}`} variant="secondary">
+            Voltar ao cadastro
+          </Button>
+        </div>
       </div>
 
       {/* API-13: as duas direções, do ponto de vista da pessoa, somando contas a pagar e a receber. */}

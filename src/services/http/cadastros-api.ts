@@ -73,11 +73,11 @@ export const cadastrosApi = {
     usarAvulsa: (nome: string, papel: 'recebedor' | 'pagador') =>
       post<PessoaAvulsa>('/pessoas/avulsas', { nome, comoPagador: papel === 'pagador', comoRecebedor: papel === 'recebedor' }),
     promover: (id: string) => post<PessoaDetalhe>(`/pessoas/${id}/promover`, null),
-    /** Com `simular`, só conta o que seria movido. */
+    /** Junção (avulsa ou cadastro duplicado). Com `simular`, é a prévia: referências e conflitos. */
     mesclar: (id: string, destinoId: string, simular: boolean) =>
       apiClient
         .post<MesclagemPessoa>(`/pessoas/${id}/mesclar`, { destinoId }, { params: simular ? { simular: true } : undefined })
-        .then((r) => r.data),
+        .then((r) => ({ ...r.data, referencias: r.data.referencias ?? [], conflitos: r.data.conflitos ?? [] })),
     sugestoesPromocao: () => getById<SugestaoPromocaoPessoa[]>('/pessoas/sugestoes-promocao'),
     dispensarSugestao: (id: string) => post<void>(`/pessoas/${id}/sugestao-promocao/dispensar`, null),
     candidatasArquivamento: () => getById<PessoaInativaCandidata[]>('/pessoas/candidatas-arquivamento')
