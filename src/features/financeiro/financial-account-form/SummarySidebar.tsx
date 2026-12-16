@@ -592,7 +592,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
 
           {faturaLocked ? (
             <InlineAlert icon="lock" tone="warning">
-              Fatura {detailFaturaStatus === 'PAGA' ? 'liquidada' : 'fechada'}. Edição e estorno bloqueados.
+              Fatura {detailFaturaStatus === 'PAGA' ? 'liquidada' : 'fechada'}. Edição e estorno bloqueados; a categoria ainda pode ser corrigida.
             </InlineAlert>
           ) : null}
 

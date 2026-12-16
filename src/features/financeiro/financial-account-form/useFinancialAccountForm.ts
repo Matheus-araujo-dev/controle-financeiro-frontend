@@ -149,7 +149,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     setError,
     setValue,
     watch,
-    formState: { errors, isSubmitting, isValid, isDirty, touchedFields }
+    formState: { errors, isSubmitting, isValid, isDirty, touchedFields, dirtyFields }
   } = useForm<FinanceiroFormValues>({
     resolver: zodResolver(financialAccountFormSchema),
     defaultValues: normalizeRecurringFormValues(config.defaultValues),
@@ -181,9 +181,12 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const exibeRecorrencia = watchedValues.ehRecorrente;
   const faturaLocked = detailFaturaStatus === 'FECHADA' || detailFaturaStatus === 'PAGA';
   const canEdit = detailStatus !== 'LIQUIDADA' && detailStatus !== 'CANCELADA' && !faturaLocked;
+  // A categoria (rateio) é só classificação: continua editável em conta liquidada e em item de
+  // fatura fechada/paga, e é gravada pelo caminho próprio (`alterarCategoria`), sem estorno.
+  const canEditRateio = canEdit || (Boolean(id) && detailStatus !== 'CANCELADA' && Boolean(config.alterarCategoria));
   useEffect(() => {
-    setGuardDirty(isDirty && canEdit);
-  }, [isDirty, canEdit]);
+    setGuardDirty(isDirty && canEditRateio);
+  }, [isDirty, canEditRateio]);
   const canAlterarFuturas = Boolean(id) && exibeRecorrencia && canEdit && Boolean(config.alterarFuturas);
 
   const recurringStartDatePreview = useMemo(
@@ -395,6 +398,23 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
 
   const onSubmit = useCallback(
     (values: FinanceiroFormValues) => {
+      // Só o rateio mudou (ou a conta só aceita isso: liquidada/fatura fechada): grava pelo caminho
+      // da categoria, que também vale em mês fechado e não mexe em valor, status nem vencimento.
+      const camposAlterados = Object.keys(dirtyFields);
+      const somenteRateio = camposAlterados.length > 0 && camposAlterados.every((campo) => campo === 'rateios');
+      if (id && config.alterarCategoria && canEditRateio && (!canEdit || somenteRateio)) {
+        const alterarCategoria = config.alterarCategoria;
+        return runSaving(async () => {
+          setErrorMessage(undefined);
+          try {
+            await alterarCategoria(id, values);
+            invalidateRef.current();
+            navigate(voltarPara);
+          } catch (error) {
+            applySubmitError(error);
+          }
+        });
+      }
       // Conta já paga (data de liquidação) ou forma com baixa automática: a conta bancária é
       // obrigatória. Barrar aqui evita mandar para a API um envio que ela recusaria.
       const exigeContaLiquidacao =
@@ -450,7 +470,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
       }
     });
     },
-    [id, canAlterarFuturas, config, navigate, voltarPara, applySubmitError, doCreate, runSaving, contaVinculada, formaPagamentoBehavior, setError]
+    [id, canAlterarFuturas, canEdit, canEditRateio, dirtyFields, config, navigate, voltarPara, applySubmitError, doCreate, runSaving, contaVinculada, formaPagamentoBehavior, setError]
   );
 
   const createDespiteDuplicate = useCallback(async () => {
@@ -706,6 +726,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     origemCompraPlanejadaId,
     exibeRecorrencia,
     canEdit,
+    canEditRateio,
     canAlterarFuturas,
     recurringStartDatePreview,
     automaticRecurringStartPreview,

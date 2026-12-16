@@ -10,6 +10,7 @@ import { mapContaGerencialHierarchyData } from '../../shared/conta-gerencial';
 import type { ComboBoxOption } from '../../components/forms/ComboBox';
 import type { ContaGerencialTipo } from '../../types/cadastros';
 import type {
+  AlterarCategoriaPayload,
   ContaPagarDetalhe,
   ContaPagarFilters,
   ContaPagarPayload,
@@ -140,6 +141,8 @@ export type FinanceiroModuleConfig<TSummary extends object, TDetail, TFilters> =
   create(values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
   update(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean; propagarParaVinculada?: boolean }): Promise<TDetail>;
   alterarFuturas?(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
+  /** Só a categoria (rateio): conta liquidada, item de fatura fechada/paga ou mês fechado, sem estorno. */
+  alterarCategoria?(id: string, values: FinanceiroFormValues): Promise<TDetail>;
   liquidar?(id: string, values: FinanceiroLiquidacaoFormValues): Promise<TDetail>;
   /** Liquida várias contas pelo saldo em aberto; o resultado vem por conta (S3). */
   liquidarLote?(payload: LiquidacaoLotePayload): Promise<LiquidacaoLoteResultado>;
@@ -443,6 +446,17 @@ async function loadRateioOptions(tipo: ContaGerencialTipo): Promise<RateioOption
   }));
 }
 
+/** Só o rateio: com uma linha, ela fecha o valor líquido (como na edição comum). */
+export function buildAlterarCategoriaPayload(values: FinanceiroFormValues): AlterarCategoriaPayload {
+  const liquido = calculateValorLiquido(values);
+  return {
+    rateios: values.rateios.map((item) => ({
+      contaGerencialId: item.contaGerencialId,
+      valor: values.rateios.length === 1 ? liquido : item.valor
+    }))
+  };
+}
+
 function buildContaPagarPayload(values: FinanceiroFormValues, opts?: PayloadOpts & { forcarProximaFatura?: boolean }): ContaPagarPayload {
   return {
     origemCompraPlanejadaId: normalizeNullableId(values.origemCompraPlanejadaId),
@@ -637,6 +651,7 @@ export const contasPagarModuleConfig: FinanceiroModuleConfig<ContaPagarResumo, C
   detail: financeiroApi.contasPagar.obterPorId,
   create: (values, opts) => financeiroApi.contasPagar.criar(buildContaPagarPayload(values, opts)),
   update: (id, values, opts) => financeiroApi.contasPagar.atualizar(id, buildContaPagarPayload(values, { ...opts, atualizacao: true })),
+  alterarCategoria: (id, values) => financeiroApi.contasPagar.alterarCategoria(id, buildAlterarCategoriaPayload(values)),
   alterarFuturas: (id, values, opts) => financeiroApi.contasPagar.alterarFuturas(id, buildContaPagarPayload(values, { ...opts, atualizacao: true })),
   liquidar: async (id, values) => financeiroApi.contasPagar.liquidar(id, buildLiquidacaoPayload(values)),
   liquidarLote: (payload) => financeiroApi.contasPagar.liquidarLote(payload),
@@ -737,6 +752,7 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   detail: financeiroApi.contasReceber.obterPorId,
   create: (values) => financeiroApi.contasReceber.criar(buildContaReceberPayload(values)),
   update: (id, values, opts) => financeiroApi.contasReceber.atualizar(id, buildContaReceberPayload(values, { ...opts, atualizacao: true })),
+  alterarCategoria: (id, values) => financeiroApi.contasReceber.alterarCategoria(id, buildAlterarCategoriaPayload(values)),
   alterarFuturas: (id, values) => financeiroApi.contasReceber.alterarFuturas(id, buildContaReceberPayload(values, { atualizacao: true })),
   liquidar: async (id, values) => financeiroApi.contasReceber.liquidar(id, buildLiquidacaoPayload(values)),
   liquidarLote: (payload) => financeiroApi.contasReceber.liquidarLote(payload),

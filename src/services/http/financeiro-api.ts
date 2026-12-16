@@ -3,6 +3,7 @@ import type * as Api from '../../types/generated/api';
 import type { ApiContract } from '../../types/api-contract';
 import { normalizeContaFilters, normalizeMovimentacaoFilters } from '../../shared/filters';
 import type {
+  AlterarCategoriaPayload,
   ContaFinanceiraListSummary,
   ContaPagarDetalhe,
   ContaPagarFilters,
@@ -26,6 +27,7 @@ import type {
   CriarReembolsoResponse,
   PropagarReembolsoRecorrentePayload,
   PropagacaoReembolsoResponse,
+  ReembolsoRecorrenteDetalhe,
   MovimentacaoDetalhe,
   MovimentacaoFilters,
   MovimentacaoListSummary,
@@ -84,6 +86,8 @@ export const financeiroApi = {
     obterPorId: (id: string) => getById<ContaPagarDetalhe>(`/contas-pagar/${id}`),
     criar: (payload: ContaPagarPayload) => post<ContaPagarDetalhe>('/contas-pagar', payload),
     atualizar: (id: string, payload: ContaPagarPayload) => put<ContaPagarDetalhe>(`/contas-pagar/${id}`, payload),
+    /** Só a categoria (rateio): vale para conta liquidada, item de fatura fechada/paga e mês fechado. */
+    alterarCategoria: (id: string, payload: AlterarCategoriaPayload) => put<ContaPagarDetalhe>(`/contas-pagar/${id}/categoria`, payload),
     alterarFuturas: (id: string, payload: ContaPagarPayload) => post<ContaPagarDetalhe>(`/contas-pagar/${id}/alterar-futuras`, payload),
     gerarOcorrencias: (id: string, payload: GerarOcorrenciasPayload) => post<ContaPagarDetalhe>(`/contas-pagar/${id}/gerar-ocorrencias`, payload),
     pausarRecorrencia: (id: string) => post<ContaPagarDetalhe>(`/contas-pagar/${id}/pausar-recorrencia`),
@@ -103,6 +107,8 @@ export const financeiroApi = {
     obterPorId: (id: string) => getById<ContaReceberDetalhe>(`/contas-receber/${id}`),
     criar: (payload: ContaReceberPayload) => post<ContaReceberDetalhe>('/contas-receber', payload),
     atualizar: (id: string, payload: ContaReceberPayload) => put<ContaReceberDetalhe>(`/contas-receber/${id}`, payload),
+    /** Só a categoria (rateio): vale para conta liquidada e mês fechado. */
+    alterarCategoria: (id: string, payload: AlterarCategoriaPayload) => put<ContaReceberDetalhe>(`/contas-receber/${id}/categoria`, payload),
     alterarFuturas: (id: string, payload: ContaReceberPayload) => post<ContaReceberDetalhe>(`/contas-receber/${id}/alterar-futuras`, payload),
     gerarOcorrencias: (id: string, payload: GerarOcorrenciasPayload) => post<ContaReceberDetalhe>(`/contas-receber/${id}/gerar-ocorrencias`, payload),
     pausarRecorrencia: (id: string) => post<ContaReceberDetalhe>(`/contas-receber/${id}/pausar-recorrencia`),
@@ -142,7 +148,10 @@ export const financeiroApi = {
     previaPropagacao: (grupoReembolsoId: string, payload: PropagarReembolsoRecorrentePayload) =>
       post<PropagacaoReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/recorrencia/previa`, payload),
     propagar: (grupoReembolsoId: string, payload: PropagarReembolsoRecorrentePayload) =>
-      post<PropagacaoReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/recorrencia/propagar`, payload)
+      post<PropagacaoReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/recorrencia/propagar`, payload),
+    // Reembolso recorrente na tela de recorrências: modelo, despesa de origem e ocorrências geradas.
+    obterRecorrente: (grupoReembolsoId: string) =>
+      getById<ReembolsoRecorrenteDetalhe>(`/reembolsos/${grupoReembolsoId}/recorrencia`)
   },
   transferencias: {
     listar: (params: TransferenciaFilters) =>

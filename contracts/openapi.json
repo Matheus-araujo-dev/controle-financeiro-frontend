@@ -6639,6 +6639,119 @@
         ]
       }
     },
+    "/api/v1/contas-pagar/{id}/categoria": {
+      "put": {
+        "tags": [
+          "ContasPagar"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlterarCategoriaLancamentoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlterarCategoriaLancamentoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AlterarCategoriaLancamentoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaPagarDetalheResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaPagarDetalheResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaPagarDetalheResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "DebugUser": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
     "/api/v1/contas-pagar/{id}/alterar-futuras": {
       "post": {
         "tags": [
@@ -8213,6 +8326,119 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "DebugUser": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
+    },
+    "/api/v1/contas-receber/{id}/categoria": {
+      "put": {
+        "tags": [
+          "ContasReceber"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlterarCategoriaLancamentoRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlterarCategoriaLancamentoRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/AlterarCategoriaLancamentoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaReceberDetalheResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaReceberDetalheResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaReceberDetalheResponse"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
@@ -21430,6 +21656,80 @@
           }
         ]
       }
+    },
+    "/api/v1/reembolsos/{grupoReembolsoId}/recorrencia": {
+      "get": {
+        "tags": [
+          "Reembolsos"
+        ],
+        "parameters": [
+          {
+            "name": "grupoReembolsoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReembolsoRecorrenteDetalheResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReembolsoRecorrenteDetalheResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReembolsoRecorrenteDetalheResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          },
+          {
+            "DebugUser": []
+          },
+          {
+            "ApiKey": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -21603,6 +21903,19 @@
           },
           "depois": {
             "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AlterarCategoriaLancamentoRequest": {
+        "type": "object",
+        "properties": {
+          "rateios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RateioRequest"
+            },
             "nullable": true
           }
         },
@@ -30359,6 +30672,20 @@
           },
           "reembolsoRecorrente": {
             "$ref": "#/components/schemas/ReembolsoRecorrenteInfo"
+          },
+          "grupoReembolsoId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "recorrenciaDespesaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "recorrenciaDespesaDescricao": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -32260,6 +32587,92 @@
           "resumo": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReembolsoRecorrenteDetalheResponse": {
+        "type": "object",
+        "properties": {
+          "modelo": {
+            "$ref": "#/components/schemas/ReembolsoRecorrenteInfo"
+          },
+          "recorrenciaDespesaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recorrenciaDespesaDescricao": {
+            "type": "string",
+            "nullable": true
+          },
+          "recorrenciaDespesaValor": {
+            "type": "number",
+            "format": "double"
+          },
+          "ativa": {
+            "type": "boolean"
+          },
+          "encerrada": {
+            "type": "boolean"
+          },
+          "dataInicio": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "dataFim": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "proximaContaEmAbertoId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ocorrencias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OcorrenciaReembolsoRecorrenteResponse"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "OcorrenciaReembolsoRecorrenteResponse": {
+        "type": "object",
+        "properties": {
+          "contaReceberId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dataVencimento": {
+            "type": "string",
+            "format": "date"
+          },
+          "valor": {
+            "type": "number",
+            "format": "double"
+          },
+          "statusCodigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "statusNome": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagadorNome": {
+            "type": "string",
+            "nullable": true
+          },
+          "recebedorNome": {
+            "type": "string",
+            "nullable": true
+          },
+          "emAberto": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

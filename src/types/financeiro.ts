@@ -73,6 +73,9 @@ export type { ListQueryBase };
 
 export type RateioPayload = ApiContract<Api.RateioRequest>;
 
+/** Correção só da categoria (rateio) de conta a pagar/receber, inclusive liquidada ou em fatura fechada. */
+export type AlterarCategoriaPayload = { rateios: RateioPayload[] };
+
 export type RateioDetalhe = ApiContract<Api.RateioResponse, 'contaGerencialCodigo' | 'percentual'>;
 
 export type RecorrenciaDetalhe = Omit<ApiContract<Api.RecorrenciaResponse, 'dataFim' | 'observacao', 'encerrada'>, 'tipoPeriodicidade' | 'tipoDia' | 'contaOrigemTipo'> & {
@@ -81,9 +84,26 @@ export type RecorrenciaDetalhe = Omit<ApiContract<Api.RecorrenciaResponse, 'data
   contaOrigemTipo: 'ContaPagar' | 'ContaReceber';
 };
 
-export type RecorrenciaListItem = RecorrenciaDetalhe & ApiContract<Pick<Api.RecorrenciaListItemResponse, 'contaOrigemId' | 'descricao' | 'valorLiquido' | 'pessoaNome' | 'pessoaSecundariaNome' | 'pessoaId' | 'pessoaSecundariaId'>, 'pessoaSecundariaNome' | 'pessoaId' | 'pessoaSecundariaId', 'pessoaId' | 'pessoaSecundariaId'> & {
+export type RecorrenciaListItem = Omit<RecorrenciaDetalhe, 'contaOrigemTipo'> & ApiContract<Pick<Api.RecorrenciaListItemResponse, 'contaOrigemId' | 'descricao' | 'valorLiquido' | 'pessoaNome' | 'pessoaSecundariaNome' | 'pessoaId' | 'pessoaSecundariaId'>, 'pessoaSecundariaNome' | 'pessoaId' | 'pessoaSecundariaId', 'pessoaId' | 'pessoaSecundariaId'> & {
   /** Reembolso recorrente ligado a esta recorrência de despesa. */
   reembolsoRecorrente?: ReembolsoRecorrenteInfo | null;
+} & Omit<RecorrenciaItemReembolso, 'contaOrigemTipo'> & {
+  /** Item de reembolso recorrente (receita ligada à despesa de origem) além de ContaPagar/ContaReceber. */
+  contaOrigemTipo: RecorrenciaDetalhe['contaOrigemTipo'] | 'ReembolsoRecorrente';
+};
+
+type RecorrenciaItemReembolso = ApiContract<
+  Pick<Api.RecorrenciaListItemResponse, 'contaOrigemTipo' | 'grupoReembolsoId' | 'recorrenciaDespesaId' | 'recorrenciaDespesaDescricao'>,
+  'grupoReembolsoId' | 'recorrenciaDespesaId' | 'recorrenciaDespesaDescricao',
+  'grupoReembolsoId' | 'recorrenciaDespesaId' | 'recorrenciaDespesaDescricao'
+>;
+
+export type OcorrenciaReembolsoRecorrente = ApiContract<Api.OcorrenciaReembolsoRecorrenteResponse, 'recebedorNome'>;
+
+export type ReembolsoRecorrenteDetalhe = Omit<ApiContract<Api.ReembolsoRecorrenteDetalheResponse,
+  'dataInicio' | 'dataFim' | 'proximaContaEmAbertoId'>, 'modelo' | 'ocorrencias'> & {
+  modelo: ReembolsoRecorrenteInfo;
+  ocorrencias: OcorrenciaReembolsoRecorrente[];
 };
 
 export type ContaFinanceiraListSummary = ApiContract<Api.ContaPagarListSummaryResponse>;

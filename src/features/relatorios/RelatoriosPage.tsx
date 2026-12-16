@@ -50,7 +50,7 @@ import { AlertCard, FilterCombo, FilterInput, MetricCard, ReportTable } from './
 
 // Valor mensal das recorrências vigentes de um tipo; pagar e receber não se somam (BUG-44).
 function somaRecorrencias(items: Array<{ ativa: boolean; encerrada?: boolean; contaOrigemTipo: string; valorLiquido: number }>, tipo: 'ContaPagar' | 'ContaReceber') {
-  return items.filter((item) => item.ativa && !item.encerrada && item.contaOrigemTipo === tipo).reduce((total, item) => total + item.valorLiquido, 0);
+  return items.filter((item) => item.ativa && !item.encerrada && (item.contaOrigemTipo === 'ReembolsoRecorrente' ? 'ContaReceber' : item.contaOrigemTipo) === tipo).reduce((total, item) => total + item.valorLiquido, 0);
 }
 
 export function RelatoriosPage() {
