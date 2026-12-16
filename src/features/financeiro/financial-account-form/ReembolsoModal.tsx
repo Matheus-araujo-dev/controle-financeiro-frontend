@@ -5,7 +5,8 @@ import { Button } from '../../../components/ui/Button';
 import { ComboBox } from '../../../components/forms/ComboBox';
 import { DateInput } from '../../../components/forms/DateInput';
 import { CurrencyInput } from '../../../shared/CurrencyInput';
-import { formatCurrencyBRL } from '../../../shared/currency';
+import { formatCurrencyBRL, roundCurrency } from '../../../shared/currency';
+import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { formatDateBR } from '../../../shared/date';
 import { financeiroApi } from '../../../services/http/financeiro-api';
 import { contasReceberModuleConfig } from '../module-config';
@@ -24,8 +25,12 @@ type ReembolsoModalProps = {
   dataVencimento: string;
   pessoaOptions: SelectOption[];
   formaPagamentoOptions: FormaPagamentoOption[];
-  /** Responsável (pagador) da conta de origem: recebedor padrão do reembolso. */
-  recebedorPadraoId?: string | null;
+  /** Responsável da conta de origem (quem fez a compra): pagador padrão do reembolso. */
+  pagadorPadraoId?: string | null;
+  /** Número desta parcela no grupo (1 quando não é parcelada). */
+  numeroParcela?: number;
+  /** Vencimento da fatura do cartão que contém esta parcela: vencimento padrão do reembolso. */
+  vencimentoFatura?: string | null;
   /** Conta é ocorrência de despesa recorrente: pergunta "toda a recorrência" (padrão) ou "só esta". */
   origemRecorrente?: boolean;
   onClose: () => void;
@@ -41,7 +46,9 @@ export function ReembolsoModal({
   dataVencimento,
   pessoaOptions,
   formaPagamentoOptions,
-  recebedorPadraoId,
+  pagadorPadraoId,
+  numeroParcela = 1,
+  vencimentoFatura,
   origemRecorrente = false,
   onClose,
   onSuccess
@@ -68,11 +75,13 @@ export function ReembolsoModal({
     setValorTotal(valorLiquido);
     setParcelarIgual(false);
     setTodaRecorrencia(true);
-    setPagadores([]);
+    const padrao = pagadorPadraoId ? pessoaOptions.find((p) => p.value === pagadorPadraoId) : undefined;
+    setPagadores(padrao ? [{ id: padrao.value, nome: String(padrao.label) }] : []);
     setAddPagadorId('');
-    setRecebedorId(recebedorPadraoId ?? '');
+    // O recebedor é escolhido pelo usuário a cada reembolso: não há padrão.
+    setRecebedorId('');
     setFormaPagamentoId('');
-    setDataVenc(dataVencimento);
+    setDataVenc(vencimentoFatura || dataVencimento);
     setDescricaoReembolso(`Reembolso: ${descricao}`);
     setContaGerencialId('');
     setObservacao('');
@@ -84,7 +93,7 @@ export function ReembolsoModal({
       .then((options) => { if (!isCancelled) setRateioOptions(options); })
       .catch(() => { if (!isCancelled) setError('Não foi possível carregar as contas gerenciais. Feche e abra de novo para tentar outra vez.'); });
     return () => { isCancelled = true; };
-  }, [open, valorLiquido, descricao, dataVencimento, recebedorPadraoId]);
+  }, [open, valorLiquido, descricao, dataVencimento, pagadorPadraoId, vencimentoFatura]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const invalidateFinanceiro = useInvalidateFinanceiro();
 
@@ -94,13 +103,22 @@ export function ReembolsoModal({
     (p) => !pagadores.some((pg) => pg.id === p.value)
   );
 
-  function addPagador() {
-    if (!addPagadorId) return;
-    const opt = pessoaOptions.find((p) => p.value === addPagadorId);
-    if (!opt) return;
-    setPagadores((prev) => [...prev, { id: opt.value, nome: String(opt.label) }]);
+  // Escolher uma pessoa no select já a inclui como pagador: não depende de clicar em "+".
+  function addPagador(pessoaId: string) {
     setAddPagadorId('');
+    if (!pessoaId) return;
+    const opt = pessoaOptions.find((p) => p.value === pessoaId);
+    if (!opt) return;
+    setPagadores((prev) => (prev.some((p) => p.id === opt.value) ? prev : [...prev, { id: opt.value, nome: String(opt.label) }]));
   }
+
+  // Com "parcelar igual à origem", o valor digitado é o de cada parcela; o reembolso cobre esta
+  // parcela e as seguintes do grupo.
+  const parcelasReembolso = Math.max(1, quantidadeParcelas - Math.max(1, numeroParcela) + 1);
+  const porParcela = parcelarIgual && quantidadeParcelas > 1;
+  const totalReembolso = porParcela ? roundCurrency((valorTotal ?? 0) * parcelasReembolso) : (valorTotal ?? 0);
+  const recebedorEhPagador = Boolean(recebedorId) && pagadores.some((p) => p.id === recebedorId);
+  const recebedorNome = recebedorEhPagador ? pagadores.find((p) => p.id === recebedorId)?.nome : undefined;
 
   function removePagador(id: string) {
     setPagadores((prev) => prev.filter((p) => p.id !== id));
@@ -115,7 +133,9 @@ export function ReembolsoModal({
 
     const valor = valorTotal ?? NaN;
     if (Number.isNaN(valor) || valor <= 0) { setError('Informe um valor válido.'); return; }
-    if (pagadores.length === 0) { setError('Adicione ao menos um pagador.'); return; }
+    if (pagadores.length === 0) { setError('Selecione ao menos um pagador.'); return; }
+    if (!recebedorId) { setError('Selecione o recebedor do reembolso.'); return; }
+    if (recebedorEhPagador) { setError(`${recebedorNome} não pode ser pagador e recebedor do mesmo reembolso.`); return; }
     if (!formaPagamentoId) { setError('Selecione a forma de pagamento.'); return; }
     if (!dataVenc) { setError('Informe a data de vencimento.'); return; }
     if (!contaGerencialId) { setError('Selecione a conta gerencial de receita.'); return; }
@@ -125,15 +145,14 @@ export function ReembolsoModal({
       const result = await financeiroApi.reembolsos.criar({
         contaOrigemId: contaId,
         parcelarIgual,
-        valorTotal: valor,
+        valorTotal: porParcela ? totalReembolso : valor,
         pagadoresIds: pagadores.map((p) => p.id),
         formaPagamentoId,
         dataVencimento: dataVenc,
         descricao: descricaoReembolso,
         observacao: observacao.trim() || null,
-        rateios: [{ contaGerencialId, valor }],
-        // Vazio herda o responsável da conta de origem no backend.
-        recebedorId: recebedorId || null,
+        rateios: [{ contaGerencialId, valor: porParcela ? totalReembolso : valor }],
+        recebedorId,
         ...(origemRecorrente && quantidadeParcelas <= 1 ? { aplicarNaRecorrencia: todaRecorrencia } : {})
       });
       // O reembolso cria contas a receber e muda saldo previsto, agenda e pendências (R2-FE-02).
@@ -181,7 +200,11 @@ export function ReembolsoModal({
           <p className="text-[10px] font-bold uppercase tracking-widest text-primary mb-0.5">Conta de origem</p>
           <p className="text-sm font-semibold text-on-surface leading-snug">{descricao}</p>
           <p className="text-xs text-on-surface-variant mt-0.5">
-            {formatCurrencyBRL(valorLiquido)} · {quantidadeParcelas} parcela{quantidadeParcelas !== 1 ? 's' : ''} · venc. {formatDateBR(dataVencimento)}
+            {quantidadeParcelas > 1
+              ? `${formatCurrencyBRL(valorLiquido)} por parcela · parcela ${numeroParcela} de ${quantidadeParcelas}`
+              : formatCurrencyBRL(valorLiquido)}
+            {' · '}
+            {vencimentoFatura ? `fatura vence ${formatDateBR(vencimentoFatura)}` : `venc. ${formatDateBR(dataVencimento)}`}
           </p>
         </div>
 
@@ -190,7 +213,9 @@ export function ReembolsoModal({
 
           {/* Valor total */}
           <div className="space-y-1.5">
-            <label htmlFor="reembolso-valor" className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Valor Total do Reembolso</label>
+            <label htmlFor="reembolso-valor" className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
+              {porParcela ? 'Valor por parcela' : 'Valor do reembolso'}
+            </label>
             <CurrencyInput
               id="reembolso-valor"
               ref={valorInputRef}
@@ -199,6 +224,11 @@ export function ReembolsoModal({
               className="w-full rounded-xl border border-on-surface/12 bg-surface-container px-3 py-2.5 text-sm font-mono text-on-surface outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/30"
               placeholder="0,00"
             />
+            {porParcela ? (
+              <p className="text-xs text-on-surface-variant">
+                {parcelasReembolso} reembolso{parcelasReembolso !== 1 ? 's' : ''} de {formatCurrencyBRL(valorTotal ?? 0)} · total {formatCurrencyBRL(totalReembolso)}
+              </p>
+            ) : null}
           </div>
 
           {/* Parcelar igual — only when original has multiple parcelas */}
@@ -213,8 +243,9 @@ export function ReembolsoModal({
               <div>
                 <p className="text-sm font-semibold text-on-surface">Parcelar igual à origem</p>
                 <p className="text-xs text-on-surface-variant">
-                  Divide o reembolso em {quantidadeParcelas} parcelas (uma por vencimento original). As de meses
-                  seguintes nascem como Futuro e viram Pendente quando o mês chega.
+                  Gera um reembolso para esta parcela e cada uma das seguintes ({parcelasReembolso} no total), com o
+                  valor por parcela e o vencimento da fatura de cada uma. As de meses seguintes nascem como Futuro e
+                  viram Pendente quando o mês chega.
                 </p>
               </div>
             </label>
@@ -266,31 +297,13 @@ export function ReembolsoModal({
               </div>
             )}
 
-            <div className="flex gap-2">
-              <div className="flex-1">
-                <ComboBox
-                  aria-label="Adicionar pagador"
-                  value={addPagadorId}
-                  options={pessoasDisponiveis.map((p) => ({ label: String(p.label), value: p.value }))}
-                  placeholder="Selecionar pagador..."
-                  onChange={setAddPagadorId}
-                />
-              </div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="shrink-0 rounded-xl px-3"
-                onClick={addPagador}
-                disabled={!addPagadorId}
-              >
-                <span className="material-symbols-outlined text-base">add</span>
-              </Button>
-            </div>
-
-            {pagadores.length === 0 && (
-              <p className="text-xs text-on-surface-variant/70 italic">Selecione e clique em + para adicionar pagadores.</p>
-            )}
+            <ComboBox
+              aria-label="Adicionar pagador"
+              value={addPagadorId}
+              options={pessoasDisponiveis.map((p) => ({ label: String(p.label), value: p.value }))}
+              placeholder={pagadores.length === 0 ? 'Selecionar pagador...' : 'Adicionar outro pagador...'}
+              onChange={addPagador}
+            />
             {pagadores.length > 1 && (
               <p className="text-xs text-on-surface-variant">
                 Valor dividido igualmente: {formatCurrencyBRL((valorTotal ?? 0) / pagadores.length)} por pagador
@@ -307,9 +320,12 @@ export function ReembolsoModal({
               aria-label="Recebedor"
               value={recebedorId}
               options={pessoaOptions.map((p) => ({ label: String(p.label), value: p.value }))}
-              placeholder="Responsável da conta de origem"
+              placeholder="Selecionar recebedor..."
               onChange={setRecebedorId}
             />
+            {recebedorEhPagador ? (
+              <p className="text-xs font-semibold text-error">{recebedorNome} já é pagador: escolha outra pessoa para receber.</p>
+            ) : null}
           </div>
 
           {/* Forma de pagamento */}
@@ -327,7 +343,14 @@ export function ReembolsoModal({
           {/* Data de vencimento */}
           <div className="space-y-1.5">
             <label htmlFor="reembolso-vencimento" className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Data de Vencimento</label>
-            <DateInput id="reembolso-vencimento" aria-label="Data de Vencimento" value={dataVenc} onChange={setDataVenc} compact />
+            {porParcela ? (
+              <p className="text-xs text-on-surface-variant">
+                Cada reembolso vence junto com {vencimentoFatura ? 'a fatura' : 'o vencimento'} da sua parcela de origem
+                {vencimentoFatura ? ` (esta: ${formatDateBR(vencimentoFatura)})` : ''}.
+              </p>
+            ) : (
+              <DateInput id="reembolso-vencimento" aria-label="Data de Vencimento" value={dataVenc} onChange={setDataVenc} compact />
+            )}
           </div>
 
           {/* Descrição */}
@@ -369,10 +392,7 @@ export function ReembolsoModal({
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 rounded-xl border border-error/20 bg-error/10 px-3 py-2.5 text-error">
-              <span className="material-symbols-outlined text-sm shrink-0" style={{ fontVariationSettings: "'FILL' 1" }}>error</span>
-              <p className="text-xs font-bold">{error}</p>
-            </div>
+            <InlineAlert icon="error" tone="error" role="alert">{error}</InlineAlert>
           )}
 
           <div className="flex gap-3 pt-1">
