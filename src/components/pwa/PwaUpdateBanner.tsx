@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Button } from '../ui/Button';
+import { forceUpdate } from './forceUpdate';
 
 /**
  * UX-M-13: checa atualização a cada 20 min e quando o app volta ao primeiro plano (antes:
@@ -9,7 +10,6 @@ import { Button } from '../ui/Button';
  * recarregar a página sozinho.
  */
 export const UPDATE_CHECK_INTERVAL = 20 * 60 * 1000;
-const RELOAD_FALLBACK_MS = 4000;
 
 export function PwaUpdateBanner() {
   const {
@@ -47,12 +47,7 @@ export function PwaUpdateBanner() {
         size="md"
         variant="primary"
         onClick={() => {
-          // O `updateServiceWorker(true)` já recarrega quando o novo SW assume; o timer é só fallback.
-          const fallback = window.setTimeout(() => window.location.reload(), RELOAD_FALLBACK_MS);
-          updateServiceWorker(true).catch(() => {
-            window.clearTimeout(fallback);
-            window.location.reload();
-          });
+          void forceUpdate(updateServiceWorker);
         }}
       >
         Atualizar
