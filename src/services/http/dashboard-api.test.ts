@@ -123,4 +123,12 @@ describe('dashboardApi', () => {
     await dashboardApi.obterComparativoMensal({ meses: 6 });
     expect(apiClient.get).toHaveBeenCalledWith('/dashboard/comparativo-mensal', { params: { meses: 6 } });
   });
+
+  it('chama endpoints do resultado do mês e da composição', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: {} } as never);
+    await dashboardApi.obterResultadoMes('2026-12');
+    expect(apiClient.get).toHaveBeenCalledWith('/dashboard/resultado-mes', { params: { competencia: '2026-12' } });
+    await dashboardApi.obterResultadoMesComposicao('2026-12', 'receitas');
+    expect(apiClient.get).toHaveBeenCalledWith('/dashboard/resultado-mes/composicao', { params: { competencia: '2026-12', tipo: 'receitas' } });
+  });
 });

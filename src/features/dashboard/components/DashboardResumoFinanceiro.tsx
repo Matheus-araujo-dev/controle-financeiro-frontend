@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { formatCurrencyBRL } from '../../../shared/currency';
-import type { DashboardContaGerencialResumo } from '../../../types/dashboard';
+import type { DashboardResultadoMes, DashboardResultadoMesTipo } from '../../../types/dashboard';
+import { ResultadoMesComposicaoDialog } from './ResultadoMesComposicaoDialog';
 
 interface Props {
-  data: DashboardContaGerencialResumo | undefined;
+  /** Resultado do mês pela regra única (GET /dashboard/resultado-mes). */
+  data: DashboardResultadoMes | undefined;
   referenceMonth: string;
 }
 
@@ -12,8 +15,9 @@ function formatMonth(yyyyMM: string) {
 }
 
 export function DashboardResumoFinanceiro({ data, referenceMonth }: Props) {
-  const receitas = data?.totalReceitas ?? 0;
-  const despesas = data?.totalDespesas ?? 0;
+  const [composicao, setComposicao] = useState<DashboardResultadoMesTipo | null>(null);
+  const receitas = data?.receitas ?? 0;
+  const despesas = data?.despesas ?? 0;
   const saldo = data?.saldo ?? 0;
   const total = receitas + despesas;
   const pctReceitas = total > 0 ? (receitas / total) * 100 : 50;
@@ -33,16 +37,26 @@ export function DashboardResumoFinanceiro({ data, referenceMonth }: Props) {
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-3">
+        <button
+          type="button"
+          onClick={() => setComposicao('receitas')}
+          aria-label={`Ver lançamentos que compõem as receitas: ${formatCurrencyBRL(receitas)}`}
+          className="rounded-2xl border border-on-surface/5 bg-surface-container p-3 text-left transition hover:border-primary/30"
+        >
           <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Receitas</p>
           <p className="mt-1 font-headline text-lg font-extrabold text-primary">{formatCurrencyBRL(receitas)}</p>
-          <p className="text-xs text-on-surface-variant">{pctReceitas.toFixed(0)}% do total</p>
-        </div>
-        <div className="rounded-2xl border border-on-surface/5 bg-surface-container p-3">
+          <p className="text-xs text-on-surface-variant">{pctReceitas.toFixed(0)}% do total · ver lançamentos</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => setComposicao('despesas')}
+          aria-label={`Ver lançamentos que compõem as despesas: ${formatCurrencyBRL(despesas)}`}
+          className="rounded-2xl border border-on-surface/5 bg-surface-container p-3 text-left transition hover:border-error/30"
+        >
           <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Despesas</p>
           <p className="mt-1 font-headline text-lg font-extrabold text-error">{formatCurrencyBRL(despesas)}</p>
-          <p className="text-xs text-on-surface-variant">{pctDespesas.toFixed(0)}% do total</p>
-        </div>
+          <p className="text-xs text-on-surface-variant">{pctDespesas.toFixed(0)}% do total · ver lançamentos</p>
+        </button>
       </div>
 
       {total > 0 && (
@@ -64,6 +78,10 @@ export function DashboardResumoFinanceiro({ data, referenceMonth }: Props) {
           {formatCurrencyBRL(saldo)}
         </span>
       </div>
+
+      {composicao ? (
+        <ResultadoMesComposicaoDialog competencia={referenceMonth} tipo={composicao} onClose={() => setComposicao(null)} />
+      ) : null}
     </div>
   );
 }
