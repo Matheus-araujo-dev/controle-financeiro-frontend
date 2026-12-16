@@ -26,6 +26,7 @@ import type {
   CancelarReembolsoResponse,
   CriarReembolsoResponse,
   PropagarReembolsoRecorrentePayload,
+  PreviaAlteracaoRecorrenciaResponse,
   PropagacaoReembolsoResponse,
   ReembolsoRecorrenteDetalhe,
   MovimentacaoDetalhe,
@@ -89,6 +90,9 @@ export const financeiroApi = {
     /** Só a categoria (rateio): vale para conta liquidada, item de fatura fechada/paga e mês fechado. */
     alterarCategoria: (id: string, payload: AlterarCategoriaPayload) => put<ContaPagarDetalhe>(`/contas-pagar/${id}/categoria`, payload),
     alterarFuturas: (id: string, payload: ContaPagarPayload) => post<ContaPagarDetalhe>(`/contas-pagar/${id}/alterar-futuras`, payload),
+    /** Prévia (backend) do alcance de "esta e as futuras": quantas mudam, meses, liquidadas intocadas, editadas sobrescritas. */
+    previaAlterarFuturas: (id: string) =>
+      getById<PreviaAlteracaoRecorrenciaResponse>(`/contas-pagar/${id}/alterar-futuras/previa?escopo=EstaEFuturas`),
     gerarOcorrencias: (id: string, payload: GerarOcorrenciasPayload) => post<ContaPagarDetalhe>(`/contas-pagar/${id}/gerar-ocorrencias`, payload),
     pausarRecorrencia: (id: string) => post<ContaPagarDetalhe>(`/contas-pagar/${id}/pausar-recorrencia`),
     encerrarRecorrencia: (id: string, payload: EncerrarRecorrenciaPayload) =>
@@ -110,6 +114,9 @@ export const financeiroApi = {
     /** Só a categoria (rateio): vale para conta liquidada e mês fechado. */
     alterarCategoria: (id: string, payload: AlterarCategoriaPayload) => put<ContaReceberDetalhe>(`/contas-receber/${id}/categoria`, payload),
     alterarFuturas: (id: string, payload: ContaReceberPayload) => post<ContaReceberDetalhe>(`/contas-receber/${id}/alterar-futuras`, payload),
+    /** Prévia (backend) do alcance de "esta e as futuras": quantas mudam, meses, liquidadas intocadas, editadas sobrescritas. */
+    previaAlterarFuturas: (id: string) =>
+      getById<PreviaAlteracaoRecorrenciaResponse>(`/contas-receber/${id}/alterar-futuras/previa?escopo=EstaEFuturas`),
     gerarOcorrencias: (id: string, payload: GerarOcorrenciasPayload) => post<ContaReceberDetalhe>(`/contas-receber/${id}/gerar-ocorrencias`, payload),
     pausarRecorrencia: (id: string) => post<ContaReceberDetalhe>(`/contas-receber/${id}/pausar-recorrencia`),
     encerrarRecorrencia: (id: string, payload: EncerrarRecorrenciaPayload) =>

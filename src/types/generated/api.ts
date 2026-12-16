@@ -3432,6 +3432,7 @@ export interface RecorrenciaListItemResponse {
   /** @format uuid */
   recorrenciaDespesaId?: string | null;
   recorrenciaDespesaDescricao?: string | null;
+  semResponsavel?: boolean;
 }
 
 export interface RecorrenciaListResponse {
@@ -4150,4 +4151,33 @@ export interface OcorrenciaReembolsoRecorrenteResponse {
   pagadorNome?: string | null;
   recebedorNome?: string | null;
   emAberto?: boolean;
+}
+
+export interface PreviaAlteracaoRecorrenciaResponse {
+  /** @format uuid */
+  contaId?: string;
+  /** @format uuid */
+  regraRecorrenciaId?: string;
+  escopo?: string | null;
+  /** @format int32 */
+  totalAlteradas?: number;
+  /** @format int32 */
+  liquidadasIgnoradas?: number;
+  /** @format int32 */
+  editadasSobrescritas?: number;
+  atualizaModelo?: boolean;
+  itens?: ItemPreviaAlteracaoRecorrencia[] | null;
+  resumo?: string | null;
+}
+
+export interface ItemPreviaAlteracaoRecorrencia {
+  /** @format uuid */
+  contaId?: string;
+  competencia?: string | null;
+  /** @format date */
+  vencimento?: string;
+  /** @format double */
+  valorAtual?: number;
+  statusCodigo?: string | null;
+  editadaIndividualmente?: boolean;
 }

@@ -141,6 +141,8 @@ export type FinanceiroModuleConfig<TSummary extends object, TDetail, TFilters> =
   create(values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
   update(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean; propagarParaVinculada?: boolean }): Promise<TDetail>;
   alterarFuturas?(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
+  /** Prévia do alcance de "esta e as futuras" (backend): o mesmo resumo que o MCP mostra. */
+  previaAlterarFuturas?(id: string): Promise<{ resumo: string }>;
   /** Só a categoria (rateio): conta liquidada, item de fatura fechada/paga ou mês fechado, sem estorno. */
   alterarCategoria?(id: string, values: FinanceiroFormValues): Promise<TDetail>;
   liquidar?(id: string, values: FinanceiroLiquidacaoFormValues): Promise<TDetail>;
@@ -653,6 +655,7 @@ export const contasPagarModuleConfig: FinanceiroModuleConfig<ContaPagarResumo, C
   update: (id, values, opts) => financeiroApi.contasPagar.atualizar(id, buildContaPagarPayload(values, { ...opts, atualizacao: true })),
   alterarCategoria: (id, values) => financeiroApi.contasPagar.alterarCategoria(id, buildAlterarCategoriaPayload(values)),
   alterarFuturas: (id, values, opts) => financeiroApi.contasPagar.alterarFuturas(id, buildContaPagarPayload(values, { ...opts, atualizacao: true })),
+  previaAlterarFuturas: (id) => financeiroApi.contasPagar.previaAlterarFuturas(id),
   liquidar: async (id, values) => financeiroApi.contasPagar.liquidar(id, buildLiquidacaoPayload(values)),
   liquidarLote: (payload) => financeiroApi.contasPagar.liquidarLote(payload),
   estornar: financeiroApi.contasPagar.estornar,
@@ -754,6 +757,7 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   update: (id, values, opts) => financeiroApi.contasReceber.atualizar(id, buildContaReceberPayload(values, { ...opts, atualizacao: true })),
   alterarCategoria: (id, values) => financeiroApi.contasReceber.alterarCategoria(id, buildAlterarCategoriaPayload(values)),
   alterarFuturas: (id, values) => financeiroApi.contasReceber.alterarFuturas(id, buildContaReceberPayload(values, { atualizacao: true })),
+  previaAlterarFuturas: (id) => financeiroApi.contasReceber.previaAlterarFuturas(id),
   liquidar: async (id, values) => financeiroApi.contasReceber.liquidar(id, buildLiquidacaoPayload(values)),
   liquidarLote: (payload) => financeiroApi.contasReceber.liquidarLote(payload),
   estornar: financeiroApi.contasReceber.estornar,

@@ -41,7 +41,8 @@ export function RecurrenceDetailPage() {
     queryKey: ['recorrencias', 'detalhe', id],
     queryFn: () => financeiroApi.recorrencias.obter(id!),
     enabled: !!id,
-    staleTime: 30_000
+    staleTime: 0,
+    refetchOnMount: 'always'
   });
 
   // Conta única: as ocorrências futuras copiam as cotas da conta de origem (conta-modelo).
@@ -211,6 +212,9 @@ export function RecurrenceDetailPage() {
         />
         {recorrencia.pessoaSecundariaNome && (
           <InfoCard icon="person" label="Pagador" value={recorrencia.pessoaSecundariaNome} />
+        )}
+        {recorrencia.semResponsavel && (
+          <InfoCard icon="warning" label="Responsável" value="Sem membro responsável — edite uma ocorrência em aberto com 'esta e as futuras'" />
         )}
       </div>
 

@@ -106,6 +106,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const [grupoParcelamentoId, setGrupoParcelamentoId] = useState<string | null | undefined>(undefined);
   const [numeroParcela, setNumeroParcela] = useState<number | undefined>(undefined);
   const [pendingValues, setPendingValues] = useState<FinanceiroFormValues | null>(null);
+  const [previaFuturas, setPreviaFuturas] = useState<string | null>(null);
   const [pendingDuplicateValues, setPendingDuplicateValues] = useState<FinanceiroFormValues | null>(null);
   const [duplicateItems, setDuplicateItems] = useState<DuplicateItemSummary[] | null>(null);
   const [pendingFaturaIndisponivelValues, setPendingFaturaIndisponivelValues] = useState<FinanceiroFormValues | null>(null);
@@ -428,6 +429,11 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
       setErrorMessage(undefined);
       if (id && canAlterarFuturas) {
         setPendingValues(values);
+        setPreviaFuturas(null);
+        // Mesmo resumo de alcance que o MCP mostra (backend): quantas mudam, meses, liquidadas, editadas à mão.
+        config.previaAlterarFuturas?.(id)
+          .then((previa) => setPreviaFuturas(previa.resumo))
+          .catch(() => setPreviaFuturas(null));
         return;
       }
       try {
@@ -552,7 +558,10 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     });
   }, [id, pendingValues, config, navigate, voltarPara, handleSaveError, runSaving]);
 
-  const clearPendingScope = useCallback(() => setPendingValues(null), []);
+  const clearPendingScope = useCallback(() => {
+    setPendingValues(null);
+    setPreviaFuturas(null);
+  }, []);
 
   const cancelar = useCallback(async (options?: CancelarContaPagarPayload) => {
     if (!id || !config.cancelar) return;
@@ -748,6 +757,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     onCancel,
     onSubmit,
     pendingValues,
+    previaFuturas,
     onConfirmApenas,
     onConfirmAlterarFuturas,
     clearPendingScope,
