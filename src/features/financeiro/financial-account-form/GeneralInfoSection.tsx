@@ -30,6 +30,7 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
     control,
     errors,
     canEdit,
+    canEditRateio,
     origemCompraPlanejadaId,
     cardInvoicePreview,
     pessoaOptions,
@@ -272,8 +273,8 @@ export function GeneralInfoSection({ form, personLabel, personRole }: GeneralInf
               <ComboBox
                 {...field}
                 aria-label="Categoria"
-                disabled={!canEdit}
-                onAddNew={canEdit ? () => setContaGerencialModalOpen(true) : undefined}
+                disabled={!canEditRateio}
+                onAddNew={canEditRateio ? () => setContaGerencialModalOpen(true) : undefined}
                 placeholder="Selecionar categoria..."
                 options={rateioOptions}
               />

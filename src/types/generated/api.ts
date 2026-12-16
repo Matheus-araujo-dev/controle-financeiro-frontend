@@ -130,6 +130,10 @@ export interface AlteracaoCampoResponse {
   depois?: string | null;
 }
 
+export interface AlterarCategoriaLancamentoRequest {
+  rateios?: RateioRequest[] | null;
+}
+
 export interface AlterarPapelMembroRequest {
   papel?: string | null;
 }

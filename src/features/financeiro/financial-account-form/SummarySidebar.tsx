@@ -592,7 +592,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
             <div className="flex items-start gap-2 rounded-xl border border-warning/20 bg-warning/8 px-3 py-2.5 text-warning">
               <span className="material-symbols-outlined text-sm shrink-0 mt-0.5" style={{ fontVariationSettings: "'FILL' 1" }}>lock</span>
               <p className="text-xs font-bold leading-snug">
-                Fatura {detailFaturaStatus === 'PAGA' ? 'liquidada' : 'fechada'}. Edição e estorno bloqueados.
+                Fatura {detailFaturaStatus === 'PAGA' ? 'liquidada' : 'fechada'}. Edição e estorno bloqueados; a categoria ainda pode ser corrigida.
               </p>
             </div>
           ) : null}

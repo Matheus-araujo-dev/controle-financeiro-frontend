@@ -496,6 +496,59 @@ describe('FinancialAccountFormPage', () => {
     expect(screen.queryByRole('button', { name: /Cancelar Título/i })).not.toBeInTheDocument();
   }, 20000);
 
+  it('conta liquidada: só a categoria fica editável e salva pelo caminho da categoria', async () => {
+    const config = createConfig();
+    config.alterarCategoria = vi.fn().mockResolvedValue({ id: '123' });
+    config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false });
+    config.loadRateioOptions.mockResolvedValue([
+      { label: 'Despesas gerais', value: 'cg1' },
+      { label: 'Lazer', value: 'cg2' }
+    ]);
+    config.detail.mockResolvedValue({
+      statusCodigo: 'LIQUIDADA',
+      dataLiquidacao: '2026-04-20',
+      dataVencimento: '2026-04-20',
+      contaBancariaId: 'cb1'
+    });
+
+    renderWithRoute('/contas-pagar/123', '/contas-pagar/:id', config);
+
+    expect(await screen.findByDisplayValue('Despesa de teste')).toBeDisabled();
+    const categoria = screen.getByRole('combobox', { name: 'Categoria' });
+    expect(categoria).not.toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar lançamento' }));
+
+    await waitFor(() => expect(config.alterarCategoria).toHaveBeenCalledWith('123', expect.objectContaining({ rateios: validValues.rateios })));
+    expect(config.update).not.toHaveBeenCalled();
+  }, 20000);
+
+  it('item de fatura fechada: o campo categoria continua editável', async () => {
+    const config = createConfig();
+    config.alterarCategoria = vi.fn().mockResolvedValue({ id: '123' });
+    config.detail.mockResolvedValue({
+      statusCodigo: 'PENDENTE',
+      dataLiquidacao: null,
+      dataVencimento: '2026-04-20',
+      contaBancariaId: 'cb1',
+      cartaoId: 'c1',
+      statusFaturaCartao: 'PAGA'
+    });
+
+    renderWithRoute('/contas-pagar/123', '/contas-pagar/:id', config);
+
+    expect(await screen.findByText(/a categoria ainda pode ser corrigida/i)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Categoria' })).not.toBeDisabled();
+  }, 20000);
+
+  it('buildAlterarCategoriaPayload: rateio de uma linha fecha o valor líquido', async () => {
+    const { buildAlterarCategoriaPayload } = await import('./module-config');
+    expect(buildAlterarCategoriaPayload({ ...validValues, rateios: [{ contaGerencialId: 'cg2', valor: 0 }] } as any))
+      .toEqual({ rateios: [{ contaGerencialId: 'cg2', valor: 95 }] });
+    expect(buildAlterarCategoriaPayload({ ...validValues, rateios: [{ contaGerencialId: 'cg1', valor: 50 }, { contaGerencialId: 'cg2', valor: 45 }] } as any).rateios)
+      .toHaveLength(2);
+  });
+
   it('shows fatura-indisponivel dialog when create throws FATURA_INDISPONIVEL error', async () => {
     const config = createConfig();
     config.create.mockRejectedValue(
