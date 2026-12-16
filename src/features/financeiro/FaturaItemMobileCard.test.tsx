@@ -14,7 +14,12 @@ describe('FaturaItemMobileCard', () => {
     expect(screen.getByTestId('fatura-item-chips')).toHaveTextContent('Michelle · 2/11 · Parcelada');
     expect(screen.getByText('Pet Love Clube')).toBeInTheDocument();
     expect(screen.queryByText(/pagador:/i)).toBeNull();
-    expect(screen.getByText('03')).toBeInTheDocument();
+    expect(screen.getByTestId('fatura-item-chips')).not.toHaveTextContent(/\d{2} [a-z]{3}/);
+  });
+
+  it('sem agrupamento por dia mostra a data pequena na linha 3', () => {
+    render(<FaturaItemMobileCard item={item} showDate statusLabel="Em fatura" onAbrir={vi.fn()} />);
+    expect(screen.getByTestId('fatura-item-chips').textContent).toMatch(/^\d{2} [a-z]{3} · Michelle/);
   });
 
   it('menu ⋯ abre o lançamento sem propagar o clique', () => {

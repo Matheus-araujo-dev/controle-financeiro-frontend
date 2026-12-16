@@ -1044,13 +1044,20 @@ export function FinancialAccountListPage({
         dataSource={(data?.items ?? []) as FinancialRecord[]}
         columns={columns}
         onRowClick={(record) => onEdit(record.id)}
-        renderMobileCard={(record, { checkbox }) => {
+        mobileDayGroups={{
+          getDate: (record) => record.dataVencimento,
+          enabled: !filters.sortBy || filters.sortBy === 'dataVencimento',
+          isOverdue: (record) => record.statusCodigo === 'VENCIDA'
+        }}
+        renderMobileCard={(record, { selected, onToggleSelect, showDate }) => {
           const { faturaPath } = resolveRowActions(record, isPagar);
           return (
             <FinancialAccountMobileCard
               record={record}
               isPagar={isPagar}
-              checkbox={checkbox}
+              selected={selected}
+              onToggleSelect={onToggleSelect}
+              showDate={showDate}
               statusLabel={record.statusNome ?? readStatusLabel(record.statusCodigo ?? 'PENDENTE')}
               erroLote={falhasLote.get(record.id)}
               onLiquidar={() => liquidarRapido(record)}
@@ -1066,6 +1073,7 @@ export function FinancialAccountListPage({
           selectedKeys: new Set(selecionadas.keys()),
           isSelectable: (record) => resolveRowActions(record, isPagar).canLiquidate,
           getLabel: (record) => record.descricao ?? 'conta',
+          onClear: limparSelecao,
           onChange: (keys, changed) => {
             setLoteResultado(null);
             setSelecionadas((atual) => {

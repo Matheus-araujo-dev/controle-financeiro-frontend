@@ -599,10 +599,13 @@ export function FaturaDetailPage() {
               placeholder="Todos os pagadores..."
             />
           )}
-          renderMobileCard={(record, { checkbox }) => (
+          mobileDayGroups={{ getDate: (record) => record.dataCompra, enabled: !itemsSortBy || itemsSortBy === 'dataCompra' }}
+          renderMobileCard={(record, { selected, onToggleSelect, showDate }) => (
             <FaturaItemMobileCard
               item={record}
-              checkbox={checkbox}
+              selected={selected}
+              onToggleSelect={onToggleSelect}
+              showDate={showDate}
               statusLabel={faturaItemStatusLabel(record)}
               onAbrir={() => navigate(`/contas-pagar/${record.contaPagarId}`)}
             />
