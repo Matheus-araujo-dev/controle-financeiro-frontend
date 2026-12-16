@@ -120,6 +120,12 @@ type AppDataTableProps<T extends object> = {
    * linhas separadas por divisórias. Sem ela o layout compacto usa os cards por `mobileRole`.
    */
   mobileList?: AppMobileList<T>;
+  /**
+   * Conteúdo próprio do card no celular (no lugar do layout por `mobileRole`). A tabela continua
+   * cuidando do card em si: clique/teclado abrindo a linha, destaque da seleção e a caixa de seleção
+   * (entregue em `checkbox`, já com alvo de 44 px).
+   */
+  renderMobileCard?: (record: T, context: { checkbox: ReactNode }) => ReactNode;
 };
 
 export type AppMobileList<T> = {
@@ -526,6 +532,7 @@ export function AppDataTable<T extends object>({
   renderGroupHeader,
   selection,
   mobileList,
+  renderMobileCard,
   size = 'middle',
 }: AppDataTableProps<T>) {
   // Respiro lateral encolhe com a largura da tabela (cqi de `.listing-table`): em ~960 px as colunas
@@ -895,6 +902,17 @@ export function AppDataTable<T extends object>({
         const hasRoles = !!(dateCol ?? titleCol ?? valueCol ?? statusCol ?? subtitleCols.length);
 
         function renderMobileRecord(record: T, rowIndex: number) {
+              if (renderMobileCard) {
+                return (
+                  <article
+                    key={getRowKey(rowKey, record)}
+                    {...rowInteraction(record)}
+                    className={`rounded-2xl border bg-surface-container px-3 py-2.5 transition-colors hover:bg-surface-container-high ${isSelected(record) ? 'border-primary/50 bg-primary/8' : 'border-on-surface/5'} ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+                  >
+                    {renderMobileCard(record, { checkbox: selection ? renderRowCheckbox(record) : null })}
+                  </article>
+                );
+              }
               if (!hasRoles) {
                 // Fallback: layout genérico por campo
                 const dataCols = flatColumns.filter((col) => !isActionColumn(col));
