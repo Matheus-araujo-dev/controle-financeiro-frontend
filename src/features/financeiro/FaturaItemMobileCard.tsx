@@ -42,7 +42,7 @@ export function FaturaItemMobileCard({
   const parcela = (item.quantidadeParcelas ?? 1) > 1 ? `${item.numeroParcela}/${item.quantidadeParcelas}` : null;
   const descricao = item.descricao ?? '-';
   const titulo = parcela && descricao.endsWith(parcela) ? descricao.slice(0, -parcela.length).trimEnd() || descricao : descricao;
-  const chips = [item.pagadorNome, parcela, tipoFaturaItem(item)].filter((v): v is string => Boolean(v));
+  const chips = [item.pagadorNome, parcela, tipoFaturaItem(item), item.ehRecorrente ? 'Recorrente' : null].filter((v): v is string => Boolean(v));
   const cancelada = item.statusCodigo === 'CANCELADA' && !item.ehEstorno;
   const temReembolso = Boolean(item.gerouReembolso) && !item.ehEstorno;
   const dot = item.ehEstorno ? 'bg-success' : STATUS_DOT[item.statusCodigo ?? ''] ?? 'bg-on-surface-variant';

@@ -17,6 +17,11 @@ describe('FaturaItemMobileCard', () => {
     expect(screen.getByTestId('fatura-item-chips')).not.toHaveTextContent(/\d{2} [a-z]{3}/);
   });
 
+  it('compra recorrente ganha o chip "Recorrente"', () => {
+    render(<FaturaItemMobileCard item={{ ...item, quantidadeParcelas: 1, ehRecorrente: true }} statusLabel="Em fatura" onAbrir={vi.fn()} />);
+    expect(screen.getByTestId('fatura-item-chips')).toHaveTextContent('Michelle · Avulsa · Recorrente');
+  });
+
   it('sem agrupamento por dia mostra a data pequena na linha 3', () => {
     render(<FaturaItemMobileCard item={item} showDate statusLabel="Em fatura" onAbrir={vi.fn()} />);
     expect(screen.getByTestId('fatura-item-chips').textContent).toMatch(/^\d{2} [a-z]{3} · Michelle/);

@@ -2178,6 +2178,11 @@ export interface FaturaItemResponse {
   ehEstorno?: boolean;
   gerouReembolso?: boolean;
   reembolsoContaReceberIds?: string[] | null;
+  ehRecorrente?: boolean;
+  /** @format uuid */
+  recebedorId?: string | null;
+  /** @format uuid */
+  pagadorId?: string | null;
   /** @format uuid */
   reembolsoContaReceberId?: string | null;
 }
