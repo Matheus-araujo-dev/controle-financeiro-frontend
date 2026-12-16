@@ -13,7 +13,9 @@ type RateioSectionProps = {
 };
 
 export function RateioSection({ form }: RateioSectionProps) {
-  const { control, errors, canEdit, fields, append, remove, rateioOptions, totalRateios, valorLiquido, setValue, reloadRateioOptions } = form;
+  const { control, errors, canEditRateio, fields, append, remove, rateioOptions, totalRateios, valorLiquido, setValue, reloadRateioOptions } = form;
+  // A categoria segue editável em conta liquidada/fatura fechada (caminho próprio da categoria).
+  const canEdit = canEditRateio ?? form.canEdit;
   const [contaGerencialModalIndex, setContaGerencialModalIndex] = useState<number | null>(null);
   const singleRow = fields.length === 1;
 
