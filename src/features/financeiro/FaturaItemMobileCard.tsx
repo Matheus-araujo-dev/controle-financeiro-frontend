@@ -23,7 +23,8 @@ export function FaturaItemMobileCard({
   selected = false,
   selectionMode = false,
   statusLabel,
-  onAbrir
+  onAbrir,
+  onAbrirReembolso
 }: {
   item: FaturaItem;
   /** @deprecated seleção por toque longo; ignorado. */
@@ -34,6 +35,8 @@ export function FaturaItemMobileCard({
   selectionMode?: boolean;
   statusLabel: string;
   onAbrir: () => void;
+  /** Abre o reembolso (conta a receber) gerado pelo item. */
+  onAbrirReembolso?: () => void;
 }) {
   const data = showDate ? formatShortDay(item.dataCompra) : null;
   const parcela = (item.quantidadeParcelas ?? 1) > 1 ? `${item.numeroParcela}/${item.quantidadeParcelas}` : null;
@@ -41,6 +44,7 @@ export function FaturaItemMobileCard({
   const titulo = parcela && descricao.endsWith(parcela) ? descricao.slice(0, -parcela.length).trimEnd() || descricao : descricao;
   const chips = [item.pagadorNome, parcela, tipoFaturaItem(item)].filter((v): v is string => Boolean(v));
   const cancelada = item.statusCodigo === 'CANCELADA' && !item.ehEstorno;
+  const temReembolso = Boolean(item.gerouReembolso) && !item.ehEstorno;
   const dot = item.ehEstorno ? 'bg-success' : STATUS_DOT[item.statusCodigo ?? ''] ?? 'bg-on-surface-variant';
 
   return (
@@ -59,16 +63,30 @@ export function FaturaItemMobileCard({
         </div>
         <div className="flex min-w-0 items-center justify-between gap-2">
           <span className="min-w-0 truncate text-xs text-on-surface">{item.recebedorNome ?? '—'}</span>
-          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-on-surface-variant">
-            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dot}`} />
-            {statusLabel}
-          </span>
+          {temReembolso && onAbrirReembolso ? (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onAbrirReembolso(); }}
+              onKeyDown={(e) => e.stopPropagation()}
+              className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary"
+              aria-label="Abrir reembolso"
+            >
+              Reembolso
+              <span className="material-symbols-outlined text-[11px]" aria-hidden="true">open_in_new</span>
+            </button>
+          ) : (
+            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-on-surface-variant">
+              <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dot}`} />
+              {statusLabel}
+            </span>
+          )}
         </div>
         <div className="-mb-2 flex min-w-0 items-center justify-between gap-2">
           <span className="min-w-0 truncate text-[11px] text-on-surface-variant" data-testid="fatura-item-chips">{data ? <span className="font-semibold text-on-surface">{data}{chips.length ? ' · ' : ''}</span> : null}{chips.join(' · ')}</span>
           {selectionMode ? null : <div className="-mr-2 -mt-2 shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
             <CardMenu items={[
               { key: 'abrir', label: 'Abrir lançamento', icon: 'open_in_new', onSelect: onAbrir },
+              ...(temReembolso && onAbrirReembolso ? [{ key: 'reembolso', label: 'Abrir reembolso', icon: 'currency_exchange', onSelect: onAbrirReembolso }] : []),
               ...(onToggleSelect ? [{ key: 'selecionar', label: selected ? 'Desmarcar' : 'Selecionar', icon: selected ? 'close' : 'checklist', onSelect: onToggleSelect }] : [])
             ]} />
           </div>}

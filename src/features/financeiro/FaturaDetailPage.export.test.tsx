@@ -103,15 +103,16 @@ describe('FaturaDetailPage — export', () => {
     // Estorno abate: total do PDF = 2.000 − 100, igual ao "Total da fatura" do cabeçalho; status com rótulo
     expect(html).toMatch(/1\.900,00/);
     expect(html).not.toMatch(/2\.100,00/);
-    expect(html).toContain('Pendente');
+    // Status (sempre "em fatura") saiu; a coluna agora diz se o item gerou reembolso.
+    expect(html).toContain('Gerou reembolso');
     expect(html).not.toContain('PENDENTE');
   }, 25000);
 
-  it('coluna Pagador mostra o pagadorNome do item e ordena por pagadorNome; status com rótulo', async () => {
+  it('coluna Pagador mostra o pagadorNome do item e ordena por pagadorNome; coluna Gerou reembolso no lugar de Status', async () => {
     await renderPage();
     expect(await screen.findByText('Supermercado')).toBeInTheDocument();
     expect(screen.getAllByText('Joana').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Pendente').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Gerou reembolso').length).toBeGreaterThan(0);
     expect(screen.queryByText('PENDENTE')).not.toBeInTheDocument();
   }, 25000);
 
