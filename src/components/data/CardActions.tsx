@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ActionMenuSurface } from './ActionMenuSurface';
 
 /** Acima disso, os ícones de ação do card viram um menu "⋯" (PROD-11). */
 const MAX_INLINE_ACTIONS = 2;
@@ -10,7 +11,7 @@ const MAX_INLINE_ACTIONS = 2;
  */
 export function CardActions({ children }: { children: ReactNode }) {
   const inlineRef = useRef<HTMLDivElement>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -21,22 +22,6 @@ export function CardActions({ children }: { children: ReactNode }) {
     if (count > MAX_INLINE_ACTIONS) setCollapsed(true);
   }, [collapsed, children]);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    function handlePointer(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function handleKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false);
-    }
-    document.addEventListener('mousedown', handlePointer);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handlePointer);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [open]);
-
   if (!collapsed) {
     return (
       <div ref={inlineRef} className="flex shrink-0 items-center gap-2">
@@ -46,8 +31,9 @@ export function CardActions({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div ref={rootRef} className="relative shrink-0">
+    <div className="relative shrink-0">
       <button
+        ref={buttonRef}
         type="button"
         aria-label="Ações"
         aria-haspopup="true"
@@ -58,18 +44,18 @@ export function CardActions({ children }: { children: ReactNode }) {
       >
         <span aria-hidden="true" className="material-symbols-outlined text-xl">more_horiz</span>
       </button>
-      {open ? (
-        <div
-          id={menuId}
-          role="group"
-          aria-label="Ações"
-          // Fecha depois que a ação escolhida trata o clique.
-          onClick={() => setTimeout(() => setOpen(false), 0)}
-          className="card-actions-menu absolute right-0 top-full z-30 mt-1 grid min-w-52 gap-1 rounded-2xl border border-on-surface/10 bg-surface-container-high p-1 shadow-xl"
-        >
-          {children}
-        </div>
-      ) : null}
+      <ActionMenuSurface
+        open={open}
+        onClose={() => setOpen(false)}
+        anchorRef={buttonRef}
+        id={menuId}
+        role="group"
+        label="Ações"
+        // Fecha depois que a ação escolhida trata o clique.
+        onClickInside={() => setTimeout(() => setOpen(false), 0)}
+      >
+        {children}
+      </ActionMenuSurface>
     </div>
   );
 }

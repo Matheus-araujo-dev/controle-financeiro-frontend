@@ -1,5 +1,7 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { ActionMenuSurface } from '../../components/data/ActionMenuSurface';
 import { copiarCodigo } from '../../components/pagamento/CopiarCodigoButton';
+import { formatShortDay } from '../../components/data/mobile-day-groups';
 import { formatCurrencyBRL } from '../../shared/currency';
 import type { StatusContaCodigo } from '../../types/financeiro';
 import { ParticipantesContaUnicaResumo } from './ParticipantesContaUnica';
@@ -7,6 +9,7 @@ import { resolveRowActions, type FinancialRecord } from './account-row-actions';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
+/** @deprecated use formatShortDay/groupByDay. */
 export function diaMes(iso?: string | null): { dia: string; mes: string } | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
   if (!m) return null;
@@ -33,7 +36,13 @@ export type MobileCardMenuItem = { key: string; label: string; icon: string; onS
 export type FinancialAccountMobileCardProps = {
   record: FinancialRecord;
   isPagar: boolean;
+  /** @deprecated no celular a seleção é por toque longo; ignorado. */
   checkbox?: ReactNode;
+  /** Mostra a data pequena na linha 3 (lista não agrupada por dia). */
+  showDate?: boolean;
+  /** Item "Selecionar" do menu ⋯ (caminho de teclado/leitor de tela para a seleção em lote). */
+  onToggleSelect?: () => void;
+  selected?: boolean;
   statusLabel: string;
   erroLote?: string;
   onLiquidar: () => void;
@@ -52,7 +61,9 @@ export type FinancialAccountMobileCardProps = {
 export function FinancialAccountMobileCard({
   record,
   isPagar,
-  checkbox,
+  showDate = false,
+  onToggleSelect,
+  selected = false,
   statusLabel,
   erroLote,
   onLiquidar,
@@ -63,7 +74,7 @@ export function FinancialAccountMobileCard({
   onAbrirVinculada
 }: FinancialAccountMobileCardProps) {
   const { isLiquidated, isParcial, canEstornar, canLiquidate, paidByInvoice } = resolveRowActions(record, isPagar);
-  const data = diaMes(record.dataVencimento);
+  const data = showDate ? formatShortDay(record.dataVencimento) : null;
   const vencida = record.statusCodigo === 'VENCIDA';
   const pessoa = isPagar ? record.recebedorNome : record.pagadorNome;
   const membro = isPagar ? record.pagadorNome : record.recebedorNome;
@@ -76,24 +87,17 @@ export function FinancialAccountMobileCard({
     ...(record.statusCodigo !== 'EM_FATURA' ? [{ key: 'similar', label: 'Lançar similar', icon: 'add_circle', onSelect: onDuplicar }] : []),
     ...(canEstornar && onEstornar ? [{ key: 'estornar', label: 'Estornar', icon: 'undo', onSelect: onEstornar }] : []),
     ...(record.contaVinculadaId && onAbrirVinculada ? [{ key: 'reembolso', label: 'Ver reembolso', icon: 'link', onSelect: onAbrirVinculada }] : []),
-    { key: 'abrir', label: 'Abrir / editar', icon: 'edit', onSelect: onAbrir }
+    { key: 'abrir', label: 'Abrir / editar', icon: 'edit', onSelect: onAbrir },
+    ...(onToggleSelect ? [{ key: 'selecionar', label: selected ? 'Desmarcar' : 'Selecionar', icon: selected ? 'close' : 'checklist', onSelect: onToggleSelect }] : [])
   ];
 
   const primaryLabel = isPagar ? 'Pagar' : 'Receber';
 
   return (
     <div className="min-w-0">
-      <div className="flex items-start gap-2.5">
-        {checkbox ? <div className="-my-1 -ml-2 shrink-0">{checkbox}</div> : null}
-        <div
-          className={`flex w-10 shrink-0 flex-col items-center rounded-lg py-1 leading-none ${vencida ? 'bg-error/15 text-error' : 'bg-surface-container-high text-on-surface'}`}
-          aria-hidden={data ? 'true' : undefined}
-        >
-          <span className="text-sm font-black">{data?.dia ?? '--'}</span>
-          <span className={`mt-0.5 text-[10px] font-bold ${vencida ? 'text-error' : 'text-on-surface-variant'}`}>{data?.mes ?? ''}</span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-1.5">
+      <div className={`min-w-0 ${vencida ? '-ml-3 border-l-[3px] border-error pl-2.5' : ''}`}>
+        <div className="min-w-0">
+          <div className={`flex min-w-0 items-center gap-1.5 ${selected ? 'pr-6' : ''}`}>
             <span className="line-clamp-2 min-w-0 break-words text-sm font-bold leading-snug text-on-surface" title={record.descricao ?? undefined}>
               {record.descricao ?? '-'}
             </span>
@@ -109,6 +113,7 @@ export function FinancialAccountMobileCard({
           </div>
           <div className="mt-0.5 flex min-w-0 items-center justify-between gap-2">
             <span className="min-w-0 truncate text-[11px] text-on-surface-variant" data-testid="card-chips">
+              {data ? <span className={`font-semibold ${vencida ? 'text-error' : 'text-on-surface'}`}>{data}{chips.length ? ' · ' : ''}</span> : null}
               {chips.join(' · ')}
             </span>
             <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-on-surface-variant">
@@ -169,28 +174,13 @@ export function FinancialAccountMobileCard({
 
 export function CardMenu({ items }: { items: MobileCardMenuItem[] }) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
 
-  useEffect(() => {
-    if (!open) return undefined;
-    function onPointer(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false);
-    }
-    document.addEventListener('mousedown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
   return (
-    <div ref={rootRef} className="relative shrink-0">
+    <div className="relative shrink-0">
       <button
+        ref={buttonRef}
         type="button"
         aria-label="Mais ações"
         aria-haspopup="menu"
@@ -201,30 +191,24 @@ export function CardMenu({ items }: { items: MobileCardMenuItem[] }) {
       >
         <span aria-hidden="true" className="material-symbols-outlined text-xl">more_horiz</span>
       </button>
-      {open ? (
-        <div
-          id={menuId}
-          role="menu"
-          aria-label="Mais ações"
-          className="absolute right-0 top-full z-30 mt-1 grid min-w-52 gap-0.5 rounded-2xl border border-on-surface/10 bg-surface-container-high p-1 shadow-xl"
-        >
-          {items.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-              className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-left text-sm font-medium hover:bg-on-surface/5 ${item.danger ? 'text-error' : 'text-on-surface'}`}
-            >
-              <span aria-hidden="true" className="material-symbols-outlined text-lg text-on-surface-variant">{item.icon}</span>
-              {item.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <ActionMenuSurface open={open} onClose={() => setOpen(false)} anchorRef={buttonRef} id={menuId} label="Mais ações">
+        {items.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            role="menuitem"
+            onClick={(event) => {
+              event.stopPropagation();
+              setOpen(false);
+              item.onSelect();
+            }}
+            className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-left text-sm font-medium hover:bg-on-surface/5 ${item.danger ? 'text-error' : 'text-on-surface'}`}
+          >
+            <span aria-hidden="true" className="material-symbols-outlined text-lg text-on-surface-variant">{item.icon}</span>
+            {item.label}
+          </button>
+        ))}
+      </ActionMenuSurface>
     </div>
   );
 }

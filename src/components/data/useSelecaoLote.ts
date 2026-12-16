@@ -19,6 +19,7 @@ export function useSelecaoLote<T extends object>(opcoes: {
 
   const selection: AppTableSelection<T> = useMemo(() => ({
     selectedKeys: new Set(selecionadas.keys()),
+    onClear: () => setSelecionadas(new Map()),
     getLabel,
     isSelectable,
     onChange: (keys, changed) => {
