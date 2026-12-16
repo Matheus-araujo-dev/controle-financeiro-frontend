@@ -22,12 +22,12 @@ export type GrupoPagadoresInfo = Omit<ApiContract<Api.GrupoPagadoresInfo>, 'cont
   contas: GrupoContaResumo[];
 };
 
-export type CriarReembolsoPayload = Omit<ApiContract<Api.CriarReembolsoContaPagarRequest, 'observacao'>, 'pagadoresIds' | 'rateios'> & {
+export type CriarReembolsoPayload = Omit<ApiContract<Api.CriarReembolsoContaPagarRequest, 'observacao' | 'recebedorId', 'recebedorId'>, 'pagadoresIds' | 'rateios'> & {
   pagadoresIds: string[];
   rateios: RateioPayload[];
 };
 
-export type ReembolsoContaResumo = ApiContract<Api.ReembolsoContaResumo>;
+export type ReembolsoContaResumo = ApiContract<Api.ReembolsoContaResumo, 'recebedorId' | 'recebedorNome' | 'statusContaId', 'recebedorId' | 'recebedorNome' | 'statusContaId'>;
 
 export type CancelarReembolsoResponse = ApiContract<Api.CancelarReembolsoResponse>;
 
