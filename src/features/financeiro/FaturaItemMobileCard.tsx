@@ -21,6 +21,7 @@ export function FaturaItemMobileCard({
   showDate = false,
   onToggleSelect,
   selected = false,
+  selectionMode = false,
   statusLabel,
   onAbrir
 }: {
@@ -30,6 +31,7 @@ export function FaturaItemMobileCard({
   showDate?: boolean;
   onToggleSelect?: () => void;
   selected?: boolean;
+  selectionMode?: boolean;
   statusLabel: string;
   onAbrir: () => void;
 }) {
@@ -64,12 +66,12 @@ export function FaturaItemMobileCard({
         </div>
         <div className="-mb-2 flex min-w-0 items-center justify-between gap-2">
           <span className="min-w-0 truncate text-[11px] text-on-surface-variant" data-testid="fatura-item-chips">{data ? <span className="font-semibold text-on-surface">{data}{chips.length ? ' · ' : ''}</span> : null}{chips.join(' · ')}</span>
-          <div className="-mr-2 -mt-2 shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          {selectionMode ? null : <div className="-mr-2 -mt-2 shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
             <CardMenu items={[
               { key: 'abrir', label: 'Abrir lançamento', icon: 'open_in_new', onSelect: onAbrir },
               ...(onToggleSelect ? [{ key: 'selecionar', label: selected ? 'Desmarcar' : 'Selecionar', icon: selected ? 'close' : 'checklist', onSelect: onToggleSelect }] : [])
             ]} />
-          </div>
+          </div>}
         </div>
       </div>
     </div>

@@ -92,4 +92,11 @@ describe('FinancialAccountMobileCard', () => {
     setup();
     expect(screen.queryByRole('button', { name: /Copiar/ })).toBeNull();
   });
+
+  it('no modo de seleção esconde a faixa de ações (Pagar, copiar, ⋯)', () => {
+    render(<FinancialAccountMobileCard record={base} isPagar selectionMode statusLabel="Pendente" onLiquidar={vi.fn()} onVerFatura={vi.fn()} onDuplicar={vi.fn()} onAbrir={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Pagar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mais ações' })).toBeNull();
+    expect(screen.getByText('Honorário contabilidade')).toBeInTheDocument();
+  });
 });

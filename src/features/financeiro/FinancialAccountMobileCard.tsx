@@ -43,6 +43,8 @@ export type FinancialAccountMobileCardProps = {
   /** Item "Selecionar" do menu ⋯ (caminho de teclado/leitor de tela para a seleção em lote). */
   onToggleSelect?: () => void;
   selected?: boolean;
+  /** Modo de seleção: some a faixa de ações (card compacto). */
+  selectionMode?: boolean;
   statusLabel: string;
   erroLote?: string;
   onLiquidar: () => void;
@@ -64,6 +66,7 @@ export function FinancialAccountMobileCard({
   showDate = false,
   onToggleSelect,
   selected = false,
+  selectionMode = false,
   statusLabel,
   erroLote,
   onLiquidar,
@@ -131,7 +134,7 @@ export function FinancialAccountMobileCard({
         </div>
       </div>
 
-      <div
+      {selectionMode ? null : <div
         className="mt-2 flex items-center justify-end gap-1.5 border-t border-on-surface/5 pt-1.5"
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => event.stopPropagation()}
@@ -167,7 +170,7 @@ export function FinancialAccountMobileCard({
           </button>
         ) : null}
         <CardMenu items={menu} />
-      </div>
+      </div>}
     </div>
   );
 }
