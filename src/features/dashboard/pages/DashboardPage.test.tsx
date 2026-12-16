@@ -21,7 +21,8 @@ vi.mock('../../../services/http/dashboard-api', () => ({
       totalDespesas: 0,
       saldo: 0,
       itens: []
-    })
+    }),
+    obterResultadoMes: vi.fn().mockResolvedValue({ competencia: '2026-07', receitas: 0, despesas: 0, saldo: 0 })
   }
 }));
 

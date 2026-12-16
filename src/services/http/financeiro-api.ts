@@ -137,7 +137,11 @@ export const financeiroApi = {
   faturas: {
     listar: (params: FaturaFilters) => getPaged<FaturaResumo, FaturaListSummary>('/faturas', normalizeFaturaFilters(params)),
     obterPorId: (id: string) => getById<FaturaDetalhe>(`/faturas/${id}`),
-    listarItens: (faturaId: string, params: { page: number; pageSize: number; search?: string; pagadorId?: string; sortBy?: string; sortDirection?: string }) =>
+    listarItens: (faturaId: string, params: {
+      page: number; pageSize: number; search?: string; pagadorId?: string; sortBy?: string; sortDirection?: string;
+      descricao?: string; recebedorIds?: string[]; pagadorIds?: string[]; dataInicial?: string; dataFinal?: string;
+      valorMinimo?: number; valorMaximo?: number; gerouReembolso?: boolean; parcelado?: boolean; ehRecorrente?: boolean;
+    }) =>
       getPaged<FaturaItem>(`/faturas/${faturaId}/itens`, params as Record<string, unknown>),
     pagar: (id: string, payload: PagarFaturaPayload) => post<FaturaDetalhe>(`/faturas/${id}/pagar`, payload),
     fechar: (id: string) => post<FaturaDetalhe>(`/faturas/${id}/fechar`),

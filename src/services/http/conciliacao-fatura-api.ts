@@ -5,9 +5,11 @@ import type {
   EnviarImportacaoOpcoes,
   ImportacaoFatura,
   ProcessarLoteFatura,
+  ProcessarRevisaoFatura,
   RascunhoLoteItem,
   ResultadoLoteFatura,
   ResultadoRascunhosLote,
+  ResultadoRevisaoFatura,
   RetomarImportacaoFatura,
   RevisaoFaturaResumo,
   SugestoesConciliacao
@@ -69,6 +71,12 @@ export const conciliacaoFaturaApi = {
   /** Vincula, cria e ignora vários itens numa chamada. O HTTP é 200 mesmo com itens em erro: olhar `ok` por item. */
   processarLote: async (faturaId: string, id: string, request: ProcessarLoteFatura) =>
     (await apiClient.post<ResultadoLoteFatura>(`${base(faturaId, id)}/itens/lote`, request, { timeout: 120_000, _silentError: true })).data,
+  /**
+   * Confirma a revisão numa operação só do servidor (a mesma do MCP `processar_revisao_fatura`): sem limite de
+   * itens, blocos no servidor, leitura parcial exige aceite. HTTP 200 mesmo com itens em erro: olhar `ok` por item.
+   */
+  processarRevisao: async (faturaId: string, id: string, request: ProcessarRevisaoFatura) =>
+    (await apiClient.post<ResultadoRevisaoFatura>(`${base(faturaId, id)}/revisao`, request, { timeout: 300_000, _silentError: true })).data,
   salvarRascunhos: async (faturaId: string, id: string, itens: RascunhoLoteItem[]) =>
     (await apiClient.put<ResultadoRascunhosLote>(`${base(faturaId, id)}/rascunhos`, { itens }, { _silentError: true })).data,
   aceitarLeituraParcial: async (faturaId: string, id: string) => {

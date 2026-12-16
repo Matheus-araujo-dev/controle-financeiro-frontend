@@ -58,6 +58,8 @@ describe('revisão', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/faturas/f/conciliacoes/s');
     await conciliacaoFaturaApi.processarLote('f', 's', { itens: [{ itemId: 'i', acao: 'ignorar' }] });
     expect(apiClient.post).toHaveBeenCalledWith('/faturas/f/conciliacoes/s/itens/lote', { itens: [{ itemId: 'i', acao: 'ignorar' }] }, { timeout: 120_000, _silentError: true });
+    await conciliacaoFaturaApi.processarRevisao('f', 's', { itens: [{ itemId: 'i', acao: 'ignorar' }] });
+    expect(apiClient.post).toHaveBeenCalledWith('/faturas/f/conciliacoes/s/revisao', { itens: [{ itemId: 'i', acao: 'ignorar' }] }, { timeout: 300_000, _silentError: true });
     await conciliacaoFaturaApi.salvarRascunhos('f', 's', [{ itemId: 'i', dados: { a: 1 }, atualizadoEmUtc: 'v1' }]);
     expect(apiClient.put).toHaveBeenCalledWith('/faturas/f/conciliacoes/s/rascunhos', { itens: [{ itemId: 'i', dados: { a: 1 }, atualizadoEmUtc: 'v1' }] }, { _silentError: true });
     await conciliacaoFaturaApi.aceitarLeituraParcial('f', 's');

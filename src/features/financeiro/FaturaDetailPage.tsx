@@ -9,7 +9,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toTableSort } from '../../components/data/table-sort';
 import { returnToState } from '../../shared/return-to';
-import { escreverItensQuery, lerItensQuery, type ItensQuery } from './fatura-itens-query';
+import { escreverItensQuery, lerItensQuery, paramsDosFiltros, type ItensFiltros, type ItensQuery } from './fatura-itens-query';
+import { FaturaItensFiltros } from './FaturaItensFiltros';
+import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 import { HistoricoAuditoria } from '../auditoria/HistoricoAuditoria';
 import { FaturaItemMobileCard } from './FaturaItemMobileCard';
 import { AppDataTable, type AppTableChange } from '../../components/data/AppDataTable';
@@ -98,7 +100,15 @@ export function FaturaDetailPage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const itensQuery = lerItensQuery(searchParams);
-  const { page: itemsPage, pageSize: itemsPageSize, sortBy: itemsSortBy, sortDirection: itemsSortDirection, pagadorId: itemsPagadorId } = itensQuery;
+  const { page: itemsPage, pageSize: itemsPageSize, sortBy: itemsSortBy, sortDirection: itemsSortDirection } = itensQuery;
+  // Objeto estável enquanto a URL não muda (o debounce compara por referência).
+  const itensFiltros = useMemo<ItensFiltros>(() => {
+    const { page: _p, pageSize: _s, sortBy: _o, sortDirection: _d, ...filtros } = lerItensQuery(searchParams);
+    return filtros;
+  }, [searchParams]);
+  // A busca por descrição é digitada: espera o usuário parar antes de consultar (como nas demais listas).
+  const itensFiltrosDebounced = useDebouncedFilters(itensFiltros);
+  const itensFiltrosParams = useMemo(() => paramsDosFiltros(itensFiltrosDebounced), [itensFiltrosDebounced]);
   const atualizarItensQuery = useCallback((mudancas: Partial<ItensQuery>) => {
     setSearchParams((atual) => escreverItensQuery(atual, { ...lerItensQuery(atual), ...mudancas }), { replace: true });
   }, [setSearchParams]);
@@ -259,8 +269,8 @@ export function FaturaDetailPage() {
   };
 
   const { data: itensData, isFetching: loadingItens } = useQuery({
-    queryKey: ['faturas', 'itens', id, itemsPage, itemsPageSize, itemsSortBy, itemsSortDirection, itemsPagadorId],
-    queryFn: () => financeiroApi.faturas.listarItens(id!, { page: itemsPage, pageSize: itemsPageSize, sortBy: itemsSortBy, sortDirection: itemsSortDirection, pagadorId: itemsPagadorId || undefined }),
+    queryKey: ['faturas', 'itens', id, itemsPage, itemsPageSize, itemsSortBy, itemsSortDirection, itensFiltrosParams],
+    queryFn: () => financeiroApi.faturas.listarItens(id!, { page: itemsPage, pageSize: itemsPageSize, sortBy: itemsSortBy, sortDirection: itemsSortDirection, ...itensFiltrosParams }),
     enabled: !!data?.detail,
     staleTime: 30_000,
     placeholderData: (prev) => prev
@@ -319,6 +329,7 @@ export function FaturaDetailPage() {
     { header: 'Data da compra', value: (r) => formatDateBR(r.dataCompra), cellStyle: STYLE.DATA_TEXT, width: 16 },
     { header: 'Valor (R$)', value: signedItemValue, cellStyle: STYLE.DATA_CURRENCY, totalValue: (rows) => rows.reduce((s, r) => s + signedItemValue(r), 0), width: 14 },
     { header: 'Gerou reembolso', value: gerouReembolsoLabel, cellStyle: STYLE.DATA_TEXT, width: 14 },
+    { header: 'Recorrente', value: (r) => (r.ehRecorrente ? 'Sim' : 'Não'), cellStyle: STYLE.DATA_TEXT, width: 12 },
     { header: 'Parcela', value: (r) => `${r.numeroParcela}/${r.quantidadeParcelas}`, cellStyle: STYLE.DATA_TEXT, width: 10 },
   ];
 
@@ -330,12 +341,13 @@ export function FaturaDetailPage() {
     // Estorno abate o total: o total do PDF bate com o "Total da fatura" do cabeçalho.
     { header: 'Valor (R$)', value: (r) => formatCurrencyBRL(faturaItemAmount(r)), align: 'right', totalValue: (rows) => formatCurrencyBRL(rows.reduce((s, r) => s + faturaItemAmount(r), 0)) },
     { header: 'Gerou reembolso', value: gerouReembolsoLabel },
+    { header: 'Recorrente', value: (r) => (r.ehRecorrente ? 'Sim' : 'Não') },
   ];
 
   async function fetchAllItems(): Promise<FaturaItem[]> {
     if (!id) return [];
     // 1000 é o máximo que o backend aceita por página; faturas maiores vêm em várias páginas.
-    return loadAllItems((page) => financeiroApi.faturas.listarItens(id, { page, pageSize: 1000 }));
+    return loadAllItems((page) => financeiroApi.faturas.listarItens(id, { page, pageSize: 1000, ...itensFiltrosParams }));
   }
 
   async function handleXlsxExport() {
@@ -598,21 +610,19 @@ export function FaturaDetailPage() {
           </div>
         </div>
 
+        <FaturaItensFiltros
+          filtros={itensFiltros}
+          onChange={(mudancas: Partial<ItensFiltros>) => atualizarItensQuery({ ...mudancas, page: 1 })}
+          recebedorOptions={pagadorOptions}
+          pagadorOptions={pagadorOptions}
+        />
+
         <AppDataTable<FaturaItem>
           rowKey={(record) => record.ehEstorno ? `${record.contaPagarId}_estorno` : record.contaPagarId}
           onRowClick={(record) => abrirItem(record.contaPagarId)}
           sort={toTableSort(itemsSortBy, itemsSortBy ? itemsSortDirection : undefined)}
           loading={loadingItens}
           selection={selecaoItens}
-          toolbar={(
-            <ComboBox
-              aria-label="Filtrar por pagador"
-              value={itemsPagadorId}
-              onChange={(v) => atualizarItensQuery({ pagadorId: v, page: 1 })}
-              options={pagadorOptions}
-              placeholder="Todos os pagadores..."
-            />
-          )}
           mobileDayGroups={{ getDate: (record) => record.dataCompra, enabled: !itemsSortBy || itemsSortBy === 'dataCompra' }}
           renderMobileCard={(record, { selected, selectionMode, onToggleSelect, showDate }) => (
             <FaturaItemMobileCard
@@ -697,6 +707,23 @@ export function FaturaDetailPage() {
                   Sim
                   <span className="material-symbols-outlined text-[12px]" aria-hidden="true">open_in_new</span>
                 </button>
+              ) : (
+                <span className="text-xs text-on-surface-variant">Não</span>
+              )
+            },
+            {
+              title: 'Recorrente',
+              dataIndex: 'ehRecorrente',
+              key: 'ehRecorrente',
+              sorter: false,
+              render: (_value, record) => record.ehRecorrente ? (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary"
+                  title="Compra recorrente (gerada por uma regra de recorrência)"
+                >
+                  <span className="material-symbols-outlined text-[12px]" aria-hidden="true">autorenew</span>
+                  Sim
+                </span>
               ) : (
                 <span className="text-xs text-on-surface-variant">Não</span>
               )

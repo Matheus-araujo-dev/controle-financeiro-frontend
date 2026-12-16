@@ -122,3 +122,12 @@ export type ImportacaoFatura = {
 };
 export type RetomarImportacaoFatura = { cartaoId?: string | null; senha?: string | null };
 export type EnviarImportacaoOpcoes = { cartaoId?: string; faturaId?: string; senha?: string };
+
+/** Confirmação da revisão numa operação só (`POST …/revisao`), a mesma do MCP `processar_revisao_fatura`. */
+export type ProcessarRevisaoFatura = ProcessarLoteFatura;
+export type ResultadoRevisaoFatura = ResultadoLoteFatura & {
+  total?: number;
+  concluidos?: number;
+  falhas?: number;
+  revisaoConcluida?: boolean;
+};

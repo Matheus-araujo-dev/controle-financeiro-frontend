@@ -2015,6 +2015,39 @@ export interface DashboardResponsavelResumoResponse {
   itens?: DashboardResponsavelItemResponse[] | null;
 }
 
+export interface DashboardResultadoMesComposicaoResponse {
+  competencia?: string | null;
+  tipo?: string | null;
+  /** @format double */
+  total?: number;
+  /** @format int32 */
+  quantidade?: number;
+  itens?: DashboardResultadoMesItemResponse[] | null;
+}
+
+export interface DashboardResultadoMesItemResponse {
+  /** @format uuid */
+  id?: string;
+  origem?: string | null;
+  descricao?: string | null;
+  /** @format date */
+  dataVencimento?: string;
+  /** @format double */
+  valor?: number;
+  status?: string | null;
+  itemCartao?: boolean;
+}
+
+export interface DashboardResultadoMesResponse {
+  competencia?: string | null;
+  /** @format double */
+  receitas?: number;
+  /** @format double */
+  despesas?: number;
+  /** @format double */
+  saldo?: number;
+}
+
 export interface DashboardResumoResponse {
   /** @format double */
   saldoAtual?: number;
@@ -2178,6 +2211,11 @@ export interface FaturaItemResponse {
   ehEstorno?: boolean;
   gerouReembolso?: boolean;
   reembolsoContaReceberIds?: string[] | null;
+  ehRecorrente?: boolean;
+  /** @format uuid */
+  recebedorId?: string | null;
+  /** @format uuid */
+  pagadorId?: string | null;
   /** @format uuid */
   reembolsoContaReceberId?: string | null;
 }
@@ -4151,6 +4189,23 @@ export interface OcorrenciaReembolsoRecorrenteResponse {
   pagadorNome?: string | null;
   recebedorNome?: string | null;
   emAberto?: boolean;
+}
+
+export interface ProcessarRevisaoFaturaRequest {
+  itens?: ItemLoteFaturaRequest[] | null;
+  aceitarLeituraParcial?: boolean;
+}
+
+export interface ProcessarRevisaoFaturaResponse {
+  /** @format int32 */
+  total?: number;
+  /** @format int32 */
+  concluidos?: number;
+  /** @format int32 */
+  falhas?: number;
+  revisaoConcluida?: boolean;
+  resultados?: ResultadoItemLoteFaturaResponse[] | null;
+  sessao?: ConciliacaoFaturaResponse;
 }
 
 export interface PreviaAlteracaoRecorrenciaResponse {

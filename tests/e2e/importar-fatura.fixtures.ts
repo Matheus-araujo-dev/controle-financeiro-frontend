@@ -68,14 +68,17 @@ export async function mockImportacao(page: Page, estado: EstadoImportacao, atual
       estado.consultas += 1;
       const etapas = ['leitura', 'deteccao', 'sugestoes'];
       json = estado.consultas <= etapas.length ? importacao('processando', etapas[estado.consultas - 1]) : importacao('concluida', 'concluida');
-    } else if (path === '/faturas/fat1/conciliacoes/sess1/itens/lote' && method === 'POST') {
+    } else if (path === '/faturas/fat1/conciliacoes/sess1/revisao' && method === 'POST') {
       estado.lote = request.postDataJSON();
       const pedidos = (estado.lote as { itens: { itemId: string; acao: string }[] }).itens;
       for (const pedido of pedidos) {
         const alvo = atual.itens.find((i) => i.id === pedido.itemId)!;
         alvo.status = pedido.acao === 'ignorar' ? 'Ignorado' : 'Conciliado';
       }
-      json = { resultados: pedidos.map((p) => ({ itemId: p.itemId, ok: true, erro: null })), sessao: atual };
+      json = {
+        total: pedidos.length, concluidos: pedidos.length, falhas: 0, revisaoConcluida: atual.itens.every((i) => i.status !== 'Pendente'),
+        resultados: pedidos.map((p) => ({ itemId: p.itemId, ok: true, erro: null })), sessao: atual
+      };
     } else if (path === '/faturas/fat1/conciliacoes/sess1/rascunhos' && method === 'PUT') {
       estado.rascunhos += 1;
       const itens = (request.postDataJSON() as { itens: { itemId: string }[] }).itens;

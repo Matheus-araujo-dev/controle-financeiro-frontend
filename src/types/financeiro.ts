@@ -319,8 +319,8 @@ export type FaturaListSummary = Omit<ApiContract<Api.FaturaListSummaryResponse>,
 
 export type FaturaItem = ApiContract<
   Api.FaturaItemResponse,
-  'pagadorNome' | 'reembolsoContaReceberIds' | 'reembolsoContaReceberId',
-  'ehEstorno' | 'gerouReembolso' | 'reembolsoContaReceberIds' | 'reembolsoContaReceberId'
+  'pagadorNome' | 'reembolsoContaReceberIds' | 'reembolsoContaReceberId' | 'recebedorId' | 'pagadorId',
+  'ehEstorno' | 'gerouReembolso' | 'reembolsoContaReceberIds' | 'reembolsoContaReceberId' | 'ehRecorrente' | 'recebedorId' | 'pagadorId'
 >;
 
 export type FaturaDetalhe = FaturaResumo & ApiContract<Pick<Api.FaturaDetalheResponse, 'contaBancariaPagamentoId' | 'contaBancariaPagamentoNome' | 'observacao' | 'createdAtUtc' | 'updatedAtUtc'>, 'contaBancariaPagamentoId' | 'contaBancariaPagamentoNome' | 'observacao'> & {

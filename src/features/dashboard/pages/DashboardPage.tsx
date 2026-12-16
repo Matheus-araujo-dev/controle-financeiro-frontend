@@ -116,6 +116,14 @@ export function DashboardPage() {
     placeholderData: (prev) => prev
   });
 
+  // Resultado do mês pela regra única do backend (mesma do relatório, comparar meses e MCP).
+  const { data: resultadoMesData, isPlaceholderData: resultadoMesIsPlaceholder } = useQuery({
+    queryKey: ['dashboard', 'resultado-mes', referenceMonth],
+    queryFn: () => dashboardApi.obterResultadoMes(referenceMonth),
+    staleTime: 30_000,
+    placeholderData: (prev) => prev
+  });
+
   const { data: faturasDoMes } = useFaturasDoMes(referenceMonth);
   const faturasAbertas = (faturasDoMes?.items ?? []).filter((fatura) => fatura.statusCodigo === 'ABERTA');
   const faturasAbertasSummary = faturasAbertas.length
@@ -127,10 +135,10 @@ export function DashboardPage() {
   const errorMessage = summaryError ? 'Não foi possível carregar o resumo do mês. Os valores abaixo podem estar desatualizados.' : undefined;
   const summaryUnavailable = Boolean(summaryError) && !summary;
   // UX-W-06: ao trocar de mês os números anteriores ficam na tela até a resposta chegar.
-  const updatingMonth = summaryIsPlaceholder || contasGerenciaisIsPlaceholder;
+  const updatingMonth = summaryIsPlaceholder || contasGerenciaisIsPlaceholder || resultadoMesIsPlaceholder;
 
   // Sem os números na tela o PDF sairia com zeros ou com o mês anterior sob o título do novo.
-  const exportUnavailable = !summary || summaryUnavailable || updatingMonth || !contasGerenciaisData;
+  const exportUnavailable = !summary || summaryUnavailable || updatingMonth || !contasGerenciaisData || !resultadoMesData;
 
   function handleRefresh() {
     invalidateFinanceiro(queryClient);
@@ -150,9 +158,9 @@ export function DashboardPage() {
       totalAPagar: summary?.totalAPagar ?? 0,
       totalAReceber: summary?.totalAReceber ?? 0,
       saldoProjetado: summary?.saldoProjetado ?? 0,
-      receitas: contasGerenciaisData?.totalReceitas ?? 0,
-      despesas: contasGerenciaisData?.totalDespesas ?? 0,
-      resultadoMes: contasGerenciaisData?.saldo ?? 0,
+      receitas: resultadoMesData?.receitas ?? 0,
+      despesas: resultadoMesData?.despesas ?? 0,
+      resultadoMes: resultadoMesData?.saldo ?? 0,
       contas: (contasBancariasData?.items ?? []).filter((c) => c.ativo),
       agenda: summary?.contasAVencer ?? [],
       movimentacoes: (summary?.movimentacoesRecentes ?? []).map((m) => ({
@@ -179,7 +187,7 @@ export function DashboardPage() {
     { tipo: 'ContaReceber' as const, quantidade: summary?.quantidadeAReceberVencidas ?? 0, total: summary?.totalAReceberVencido ?? 0 },
   ];
 
-  const resultadoMes = contasGerenciaisData?.saldo;
+  const resultadoMes = resultadoMesData?.saldo;
   const diasCriticos = (cashFlow?.itens ?? []).filter((item) => item.riscoSaldoNegativo).length;
   const totalSinaisCobranca = anomalies.data?.completo && anomalies.data.mesReferencia === referenceMonth ? anomalies.data.itens.length : undefined;
 
@@ -392,7 +400,7 @@ export function DashboardPage() {
             summary={resultadoMes === undefined ? undefined : formatCurrencyBRL(resultadoMes)}
             className="max-md:order-9"
           >
-            <DashboardResumoFinanceiro data={contasGerenciaisData} referenceMonth={referenceMonth} />
+            <DashboardResumoFinanceiro data={resultadoMesData} referenceMonth={referenceMonth} />
           </DashboardCollapsibleSection>
           <DashboardCollapsibleSection title="Despesas por categoria" icon="savings" className="max-md:order-9">
             <DashboardRealizadoVsPlanejado

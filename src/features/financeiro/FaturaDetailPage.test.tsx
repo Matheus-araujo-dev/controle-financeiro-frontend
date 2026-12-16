@@ -204,15 +204,50 @@ describe('FaturaDetailPage', () => {
       { wrapper: TestWrapper }
     );
     expect((await screen.findAllByText('Jantar reembolsável')).length).toBeGreaterThan(0);
-    await waitFor(() => expect(financeiroApi.faturas.listarItens).toHaveBeenCalledWith('f1', {
-      page: 2, pageSize: 10, sortBy: 'valorLiquido', sortDirection: 'Desc', pagadorId: 'p9'
-    }));
+    await waitFor(() => expect(financeiroApi.faturas.listarItens).toHaveBeenCalledWith('f1', expect.objectContaining({
+      page: 2, pageSize: 10, sortBy: 'valorLiquido', sortDirection: 'Desc', pagadorIds: ['p9']
+    })));
     expect(screen.queryByText('Status')).toBeNull();
     expect(screen.getAllByText('Não').length).toBeGreaterThan(0);
     await userEvent.click(screen.getAllByRole('button', { name: /Abrir reembolso de Jantar/ })[0]);
     expect(await screen.findByText(
       'Reembolso /faturas/f1?itensPagina=2&itensPorPagina=10&itensOrdem=valorLiquido&itensDirecao=Desc&itensPagador=p9'
     )).toBeInTheDocument();
+  });
+
+  it('filtros dos itens: lê da URL, envia à API, mostra chips e a coluna Recorrente', async () => {
+    const recorrente = {
+      contaPagarId: 'cp-rec', descricao: 'Streaming', recebedorNome: 'Serviço', pagadorNome: null, dataCompra: '2026-04-05',
+      valorLiquido: 40, statusCodigo: 'EM_FATURA', numeroParcela: 1, quantidadeParcelas: 1, ehEstorno: false, ehRecorrente: true
+    };
+    vi.mocked(cadastrosApi.contasBancarias.listar).mockResolvedValue({ items: [] } as never);
+    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValue({ items: [{ id: 'r1', nome: 'Serviço' }], page: 1, pageSize: 200, totalItems: 1, totalPages: 1 } as never);
+    vi.mocked(financeiroApi.faturas.obterPorId).mockResolvedValue({
+      id: 'f1', cartaoNome: 'Visa', competencia: '2026-04', dataFechamento: '2026-04-10',
+      dataVencimento: '2026-04-20', valorTotal: 40, quantidadeItens: 1,
+      statusCodigo: 'ABERTA', statusNome: 'Aberta', itens: [recorrente]
+    } as never);
+    vi.mocked(financeiroApi.faturas.listarItens).mockResolvedValue({ items: [recorrente], page: 1, pageSize: 50, totalItems: 1, totalPages: 1 } as never);
+    render(
+      <MemoryRouter initialEntries={['/faturas/f1?itensDescricao=stream&itensRecebedor=r1&itensValorMin=10&itensValorMax=50&itensDataInicial=2026-04-01&itensDataFinal=2026-04-30&itensReembolso=nao&itensParcelado=nao&itensRecorrente=sim']}>
+        <Routes>
+          <Route path="/faturas/:id" element={<FaturaDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: TestWrapper }
+    );
+    await waitFor(() => expect(financeiroApi.faturas.listarItens).toHaveBeenCalledWith('f1', expect.objectContaining({
+      descricao: 'stream', recebedorIds: ['r1'], valorMinimo: 10, valorMaximo: 50, dataInicial: '2026-04-01', dataFinal: '2026-04-30',
+      gerouReembolso: false, parcelado: false, ehRecorrente: true
+    })));
+    expect(await screen.findByText('Somente recorrentes')).toBeInTheDocument();
+    expect(screen.getByText('Recebedor: Serviço')).toBeInTheDocument();
+    expect(screen.getByText('Recorrente')).toBeInTheDocument();
+    expect(screen.getByTitle('Compra recorrente (gerada por uma regra de recorrência)')).toBeInTheDocument();
+
+    vi.mocked(financeiroApi.faturas.listarItens).mockClear();
+    await userEvent.click(screen.getByRole('button', { name: 'Remover filtro Somente recorrentes' }));
+    await waitFor(() => expect(financeiroApi.faturas.listarItens).toHaveBeenCalledWith('f1', expect.objectContaining({ ehRecorrente: undefined })));
   });
 
   it('abrir um item leva o returnTo com a URL atual da fatura', async () => {
