@@ -14,7 +14,7 @@ vi.mock('../../services/http/conciliacao-fatura-api', async (original) => {
   return {
     ...real,
     conciliacaoFaturaApi: {
-      processarLote: vi.fn(), salvarRascunhos: vi.fn(), obter: vi.fn(), aceitarLeituraParcial: vi.fn(), sugerir: vi.fn()
+      processarRevisao: vi.fn(), salvarRascunhos: vi.fn(), obter: vi.fn(), aceitarLeituraParcial: vi.fn(), sugerir: vi.fn()
     }
   };
 });
@@ -178,7 +178,7 @@ describe('edição', () => {
 describe('confirmação em lote', () => {
   it('confirma num pedido só, mostra a falha por item e mantém o restante para repetir', async () => {
     const session = sessaoFatura();
-    api.processarLote.mockResolvedValue({
+    api.processarRevisao.mockResolvedValue({
       resultados: [
         { itemId: 'i1', ok: true, erro: null }, { itemId: 'i2', ok: true, erro: null },
         { itemId: 'i3', ok: false, erro: 'Recebedor inativo.' }, { itemId: 'i4', ok: false, erro: null }
@@ -187,8 +187,8 @@ describe('confirmação em lote', () => {
     });
     const { result, invalidar, onConcluida } = montar(session);
     await act(() => result.current.confirmar());
-    expect(api.processarLote).toHaveBeenCalledTimes(1);
-    expect(api.processarLote.mock.calls[0][2].itens.map((i) => `${i.itemId}:${i.acao}`)).toEqual(['i1:criar', 'i2:vincular', 'i3:criar', 'i4:criar']);
+    expect(api.processarRevisao).toHaveBeenCalledTimes(1);
+    expect(api.processarRevisao.mock.calls[0][2].itens.map((i) => `${i.itemId}:${i.acao}`)).toEqual(['i1:criar', 'i2:vincular', 'i3:criar', 'i4:criar']);
     expect(result.current.erros).toEqual({ i3: 'Recebedor inativo.', i4: 'Não foi possível processar esta linha.' });
     expect(result.current.resumo).toEqual({ concluidos: 2, falhas: 2 });
     expect(result.current.analises.i1.situacao).toBe('concluido');
@@ -205,20 +205,20 @@ describe('confirmação em lote', () => {
 
   it('avisa a tela quando todos os itens foram concluídos e apaga a cópia local', async () => {
     const session = sessaoFatura({ itens: [itemFatura('a', 'A', 10, { preferencias: memoriaFatura() })] });
-    api.processarLote.mockResolvedValue({ resultados: [{ itemId: 'a', ok: true, erro: null }], sessao: concluir(session, ['a']) });
+    api.processarRevisao.mockResolvedValue({ resultados: [{ itemId: 'a', ok: true, erro: null }], sessao: concluir(session, ['a']) });
     const { result, onConcluida } = montar(session);
     await act(() => result.current.confirmar());
     expect(onConcluida).toHaveBeenCalledTimes(1);
     expect(window.localStorage.getItem(CHAVE)).toBeNull();
   });
 
-  it('divide em pedidos de 100 itens', async () => {
+  it('envia todos os itens numa operação só (o servidor divide em blocos)', async () => {
     const itens = Array.from({ length: 101 }, (_, n) => itemFatura(`i${n}`, `LOJA ${n}`, 10, { preferencias: memoriaFatura() }));
     const session = sessaoFatura({ itens });
-    api.processarLote.mockImplementation(async (_f, _s, request) => ({ resultados: request.itens.map((i) => ({ itemId: i.itemId, ok: true, erro: null })), sessao: session }));
+    api.processarRevisao.mockImplementation(async (_f, _s, request) => ({ resultados: request.itens.map((i) => ({ itemId: i.itemId, ok: true, erro: null })), sessao: session }));
     const { result } = montar(session);
     await act(() => result.current.confirmar());
-    expect(api.processarLote.mock.calls.map((c) => c[2].itens.length)).toEqual([100, 1]);
+    expect(api.processarRevisao.mock.calls.map((c) => c[2].itens.length)).toEqual([101]);
     expect(result.current.resumo).toEqual({ concluidos: 101, falhas: 0 });
   });
 
@@ -226,13 +226,13 @@ describe('confirmação em lote', () => {
     const { result } = montar();
     act(() => result.current.selecionar(['i1', 'i2', 'i3', 'i4'], false));
     await act(() => result.current.confirmar());
-    expect(api.processarLote).not.toHaveBeenCalled();
+    expect(api.processarRevisao).not.toHaveBeenCalled();
     expect(result.current.mensagem).toBe('Nenhum item pronto está marcado para confirmar.');
   });
 
   it('em conflito (409) recarrega a revisão e pede para confirmar de novo', async () => {
     const session = sessaoFatura();
-    api.processarLote.mockRejectedValue(erro(409, 'Conflito.'));
+    api.processarRevisao.mockRejectedValue(erro(409, 'Conflito.'));
     api.obter.mockResolvedValue(concluir(session, ['i1']));
     const { result, invalidar } = montar(session);
     await act(() => result.current.confirmar());
@@ -246,7 +246,7 @@ describe('confirmação em lote', () => {
   });
 
   it('mostra o erro real quando o pedido falha', async () => {
-    api.processarLote.mockRejectedValue(new Error('Rede indisponível'));
+    api.processarRevisao.mockRejectedValue(new Error('Rede indisponível'));
     const { result } = montar();
     await act(() => result.current.confirmar());
     expect(result.current.erroGeral).toBeTruthy();
