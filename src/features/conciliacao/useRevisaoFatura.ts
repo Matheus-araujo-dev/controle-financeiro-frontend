@@ -300,19 +300,16 @@ export function useRevisaoFatura({ faturaId, sessaoInicial, vencimento, formaPag
     setProgresso({ feitos: 0, total: lote.length });
     const falhas: Record<string, string> = {};
     let concluidos = 0;
-    let feitos = 0;
     let nova: ConciliacaoFatura | null = null;
     try {
-      for (const bloco of emBlocos(lote, MAX_ITENS_POR_LOTE)) {
-        const resposta = await conciliacaoFaturaApi.processarLote(faturaId, sessionRef.current.id, { itens: bloco });
-        nova = resposta.sessao;
-        for (const r of resposta.resultados) {
-          if (r.ok) concluidos += 1;
-          else falhas[r.itemId] = r.erro || 'Não foi possível processar esta linha.';
-        }
-        feitos += bloco.length;
-        if (ativo.current) setProgresso({ feitos, total: lote.length });
+      // Uma operação do servidor (a mesma do MCP): blocos, transações por item e leitura parcial ficam no backend.
+      const resposta = await conciliacaoFaturaApi.processarRevisao(faturaId, sessionRef.current.id, { itens: lote });
+      nova = resposta.sessao;
+      for (const r of resposta.resultados) {
+        if (r.ok) concluidos += 1;
+        else falhas[r.itemId] = r.erro || 'Não foi possível processar esta linha.';
       }
+      if (ativo.current) setProgresso({ feitos: lote.length, total: lote.length });
     } catch (error) {
       let texto = getApiErrorMessage(error);
       if (axios.isAxiosError(error) && error.response?.status === 409) {
