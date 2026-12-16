@@ -4156,3 +4156,20 @@ export interface OcorrenciaReembolsoRecorrenteResponse {
   recebedorNome?: string | null;
   emAberto?: boolean;
 }
+
+export interface ProcessarRevisaoFaturaRequest {
+  itens?: ItemLoteFaturaRequest[] | null;
+  aceitarLeituraParcial?: boolean;
+}
+
+export interface ProcessarRevisaoFaturaResponse {
+  /** @format int32 */
+  total?: number;
+  /** @format int32 */
+  concluidos?: number;
+  /** @format int32 */
+  falhas?: number;
+  revisaoConcluida?: boolean;
+  resultados?: ResultadoItemLoteFaturaResponse[] | null;
+  sessao?: ConciliacaoFaturaResponse;
+}

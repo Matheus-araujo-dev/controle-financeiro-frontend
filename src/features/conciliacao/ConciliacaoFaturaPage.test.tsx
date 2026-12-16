@@ -14,7 +14,7 @@ vi.mock('../../services/http/conciliacao-fatura-api', async (original) => {
   return {
     ...real,
     conciliacaoFaturaApi: {
-      listar: vi.fn(), obter: vi.fn(), processarLote: vi.fn(), salvarRascunhos: vi.fn(), aceitarLeituraParcial: vi.fn(), sugerir: vi.fn(),
+      listar: vi.fn(), obter: vi.fn(), processarRevisao: vi.fn(), salvarRascunhos: vi.fn(), aceitarLeituraParcial: vi.fn(), sugerir: vi.fn(),
       previaReembolso: vi.fn(), enviar: vi.fn(), obterImportacao: vi.fn(), retomar: vi.fn()
     }
   };
@@ -246,7 +246,7 @@ describe('edição de um item', () => {
       itens: [itemFatura('i2', 'MAGAZINE', 55.9, { candidatos: [candidato('conta1', { parcelamentoDivergente: true, correspondenciaClara: false, motivo: 'Valor próximo' })] })]
     });
     api.obter.mockResolvedValue(session);
-    api.processarLote.mockResolvedValue({ resultados: [{ itemId: 'i2', ok: true, erro: null }], sessao: concluir(session, ['i2']) });
+    api.processarRevisao.mockResolvedValue({ resultados: [{ itemId: 'i2', ok: true, erro: null }], sessao: concluir(session, ['i2']) });
     abrir();
     await screen.findByRole('heading', { name: 'nubank-abril.pdf' });
     expect(filtro(/^Conferir vínculo\s*1$/)).toHaveAttribute('aria-pressed', 'true');
@@ -262,8 +262,8 @@ describe('edição de um item', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /É o mesmo lançamento, mesmo com parcelamento diferente \(sistema: 2\/10; fatura: 1\/1\)/ }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar 1 item' }));
-    await waitFor(() => expect(api.processarLote).toHaveBeenCalled());
-    expect(api.processarLote.mock.calls[0][2].itens[0]).toMatchObject({
+    await waitFor(() => expect(api.processarRevisao).toHaveBeenCalled());
+    expect(api.processarRevisao.mock.calls[0][2].itens[0]).toMatchObject({
       itemId: 'i2', acao: 'vincular', vincular: { contaPagarId: 'conta1', valorEsperadoSistema: 50, usarValorFatura: true, aceitarParcelaDivergente: true }
     });
   }, 15_000);
@@ -300,7 +300,7 @@ describe('lote, atalhos e confirmação', () => {
 
   it('navega pelo teclado, marca com X e confirma com Ctrl+Enter', async () => {
     const session = sessaoFatura();
-    api.processarLote.mockResolvedValue({
+    api.processarRevisao.mockResolvedValue({
       resultados: ['i2', 'i3', 'i4'].map((itemId) => ({ itemId, ok: true, erro: null })), sessao: concluir(session, ['i2', 'i3', 'i4'])
     });
     abrir();
@@ -326,15 +326,15 @@ describe('lote, atalhos e confirmação', () => {
     expect(screen.getByRole('textbox', { name: 'Descrição de SUPERMERCADO BOM PRECO' })).toHaveValue('SUPERMERCADO BOM PRECOjx');
 
     await userEvent.keyboard('{Control>}{Enter}{/Control}');
-    await waitFor(() => expect(api.processarLote).toHaveBeenCalledTimes(1));
-    expect(api.processarLote.mock.calls[0][2].itens.map((i) => i.itemId)).toEqual(['i2', 'i3', 'i4']);
+    await waitFor(() => expect(api.processarRevisao).toHaveBeenCalledTimes(1));
+    expect(api.processarRevisao.mock.calls[0][2].itens.map((i) => i.itemId)).toEqual(['i2', 'i3', 'i4']);
     expect(await screen.findByText('3 itens confirmados.')).toBeInTheDocument();
     expect(screen.getByTestId('onde')).toHaveTextContent('/faturas/fat1/conciliar?sessao=sess1');
   }, 15_000);
 
   it('falha parcial: mostra o motivo na linha e deixa repetir só o que faltou', async () => {
     const session = sessaoFatura();
-    api.processarLote.mockResolvedValueOnce({
+    api.processarRevisao.mockResolvedValueOnce({
       resultados: [
         { itemId: 'i1', ok: true, erro: null }, { itemId: 'i2', ok: true, erro: null },
         { itemId: 'i3', ok: false, erro: 'Recebedor inativo.' }, { itemId: 'i4', ok: true, erro: null }
@@ -352,16 +352,16 @@ describe('lote, atalhos e confirmação', () => {
     expect(screen.getAllByText('Conciliado')).toHaveLength(3);
     expect(screen.getByRole('progressbar', { name: 'Itens concluídos' })).toHaveAttribute('aria-valuenow', '3');
 
-    api.processarLote.mockResolvedValueOnce({ resultados: [{ itemId: 'i3', ok: true, erro: null }], sessao: concluir(session, ['i1', 'i2', 'i3', 'i4']) });
+    api.processarRevisao.mockResolvedValueOnce({ resultados: [{ itemId: 'i3', ok: true, erro: null }], sessao: concluir(session, ['i1', 'i2', 'i3', 'i4']) });
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar 1 item' }));
-    await waitFor(() => expect(api.processarLote).toHaveBeenCalledTimes(2));
-    expect(api.processarLote.mock.calls[1][2].itens.map((i) => i.itemId)).toEqual(['i3']);
+    await waitFor(() => expect(api.processarRevisao).toHaveBeenCalledTimes(2));
+    expect(api.processarRevisao.mock.calls[1][2].itens.map((i) => i.itemId)).toEqual(['i3']);
   }, 15_000);
 
   it('quando tudo é confirmado volta para a fatura', async () => {
     const session = sessaoFatura({ contasSistema: [], itens: [itemFatura('a', 'PADARIA', 20, { preferencias: memoriaFatura() })] });
     api.obter.mockResolvedValue(session);
-    api.processarLote.mockResolvedValue({ resultados: [{ itemId: 'a', ok: true, erro: null }], sessao: concluir(session, ['a']) });
+    api.processarRevisao.mockResolvedValue({ resultados: [{ itemId: 'a', ok: true, erro: null }], sessao: concluir(session, ['a']) });
     abrir();
     await screen.findByRole('heading', { name: 'nubank-abril.pdf' });
     await userEvent.click(screen.getByRole('button', { name: 'Marcar visíveis' }));
@@ -413,7 +413,7 @@ describe('leitura parcial e avisos', () => {
     expect(screen.getByRole('button', { name: 'Confirmar 4 itens' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Confirmar 4 itens' })).toHaveAccessibleDescription('Aceite a leitura parcial.');
     await userEvent.keyboard('{Control>}{Enter}{/Control}');
-    expect(api.processarLote).not.toHaveBeenCalled();
+    expect(api.processarRevisao).not.toHaveBeenCalled();
 
     await userEvent.click(within(faixa).getByRole('button', { name: 'Continuar mesmo assim' }));
     expect(api.aceitarLeituraParcial).toHaveBeenCalledWith('fat1', 'sess1');
