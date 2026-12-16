@@ -26,6 +26,8 @@ type ReembolsoModalProps = {
   formaPagamentoOptions: FormaPagamentoOption[];
   /** Responsável (pagador) da conta de origem: recebedor padrão do reembolso. */
   recebedorPadraoId?: string | null;
+  /** Conta é ocorrência de despesa recorrente: pergunta "toda a recorrência" (padrão) ou "só esta". */
+  origemRecorrente?: boolean;
   onClose: () => void;
   onSuccess: (result: CriarReembolsoResponse) => void;
 };
@@ -40,11 +42,13 @@ export function ReembolsoModal({
   pessoaOptions,
   formaPagamentoOptions,
   recebedorPadraoId,
+  origemRecorrente = false,
   onClose,
   onSuccess
 }: ReembolsoModalProps) {
   const [valorTotal, setValorTotal] = useState<number | null>(null);
   const [parcelarIgual, setParcelarIgual] = useState(false);
+  const [todaRecorrencia, setTodaRecorrencia] = useState(true);
   const [pagadores, setPagadores] = useState<PagadorEntry[]>([]);
   const [addPagadorId, setAddPagadorId] = useState('');
   const [recebedorId, setRecebedorId] = useState('');
@@ -63,6 +67,7 @@ export function ReembolsoModal({
     if (!open) return;
     setValorTotal(valorLiquido);
     setParcelarIgual(false);
+    setTodaRecorrencia(true);
     setPagadores([]);
     setAddPagadorId('');
     setRecebedorId(recebedorPadraoId ?? '');
@@ -128,7 +133,8 @@ export function ReembolsoModal({
         observacao: observacao.trim() || null,
         rateios: [{ contaGerencialId, valor }],
         // Vazio herda o responsável da conta de origem no backend.
-        recebedorId: recebedorId || null
+        recebedorId: recebedorId || null,
+        ...(origemRecorrente && quantidadeParcelas <= 1 ? { aplicarNaRecorrencia: todaRecorrencia } : {})
       });
       // O reembolso cria contas a receber e muda saldo previsto, agenda e pendências (R2-FE-02).
       invalidateFinanceiro();
@@ -212,6 +218,25 @@ export function ReembolsoModal({
                 </p>
               </div>
             </label>
+          )}
+
+          {origemRecorrente && quantidadeParcelas <= 1 && (
+            <fieldset className="space-y-2 rounded-2xl border border-on-surface/8 bg-surface-container px-4 py-3">
+              <legend className="px-1 text-xs font-bold uppercase tracking-wider text-on-surface-variant">Despesa recorrente</legend>
+              <label className="flex cursor-pointer items-start gap-3">
+                <input type="radio" name="reembolso-escopo" className="mt-1 accent-primary" checked={todaRecorrencia} onChange={() => setTodaRecorrencia(true)} />
+                <span>
+                  <span className="block text-sm font-semibold text-on-surface">Toda a recorrência</span>
+                  <span className="block text-xs text-on-surface-variant">
+                    Cada ocorrência (já gerada ou futura) ganha o seu reembolso, no mesmo dia do mês. As do mês atual ficam Pendente; as seguintes, Futuro.
+                  </span>
+                </span>
+              </label>
+              <label className="flex cursor-pointer items-start gap-3">
+                <input type="radio" name="reembolso-escopo" className="mt-1 accent-primary" checked={!todaRecorrencia} onChange={() => setTodaRecorrencia(false)} />
+                <span className="block text-sm font-semibold text-on-surface">Só esta ocorrência</span>
+              </label>
+            </fieldset>
           )}
 
           {/* Pagadores */}
