@@ -120,6 +120,17 @@ type AppDataTableProps<T extends object> = {
    * linhas separadas por divisórias. Sem ela o layout compacto usa os cards por `mobileRole`.
    */
   mobileList?: AppMobileList<T>;
+  /**
+   * Conteúdo próprio do card no celular (no lugar do layout por `mobileRole`). A tabela continua
+   * cuidando do card em si: clique/teclado abrindo a linha, destaque da seleção e a caixa de seleção
+   * (entregue em `checkbox`, já com alvo de 44 px).
+   */
+  renderMobileCard?: (record: T, context: { checkbox: ReactNode }) => ReactNode;
+  /**
+   * Filtro rápido (ex.: um ComboBox) na barra da tabela. No celular divide a linha com "Ordenar por",
+   * lado a lado; no desktop fica numa faixa acima do cabeçalho.
+   */
+  toolbar?: ReactNode;
 };
 
 export type AppMobileList<T> = {
@@ -526,6 +537,8 @@ export function AppDataTable<T extends object>({
   renderGroupHeader,
   selection,
   mobileList,
+  renderMobileCard,
+  toolbar,
   size = 'middle',
 }: AppDataTableProps<T>) {
   // Respiro lateral encolhe com a largura da tabela (cqi de `.listing-table`): em ~960 px as colunas
@@ -832,9 +845,13 @@ export function AppDataTable<T extends object>({
       data-testid="data-table"
       className={`listing-table relative overflow-clip rounded-3xl border border-on-surface/5 bg-surface-container-low transition-opacity ${loading ? 'opacity-60' : ''}`}
     >
+      {toolbar && !(compactLayout && sortableColumns.length > 0) ? (
+        <div className="flex items-center gap-2 border-b border-on-surface/5 px-3 py-2 [&>*]:min-w-0 [&>*]:max-w-xs [&>*]:flex-1">{toolbar}</div>
+      ) : null}
       {compactLayout && sortableColumns.length > 0 ? (
         <div className="flex items-center gap-2 border-b border-on-surface/5 px-3 py-2">
-          <label htmlFor={`${ariaLabel ?? 'tabela'}-ordenar`} className="shrink-0 text-xs font-semibold text-on-surface-variant">
+          {toolbar ? <div className="min-w-0 flex-1">{toolbar}</div> : null}
+          <label htmlFor={`${ariaLabel ?? 'tabela'}-ordenar`} className={toolbar ? 'sr-only' : 'shrink-0 text-xs font-semibold text-on-surface-variant'}>
             Ordenar por
           </label>
           <select
@@ -895,6 +912,17 @@ export function AppDataTable<T extends object>({
         const hasRoles = !!(dateCol ?? titleCol ?? valueCol ?? statusCol ?? subtitleCols.length);
 
         function renderMobileRecord(record: T, rowIndex: number) {
+              if (renderMobileCard) {
+                return (
+                  <article
+                    key={getRowKey(rowKey, record)}
+                    {...rowInteraction(record)}
+                    className={`rounded-2xl border bg-surface-container px-3 py-2.5 transition-colors hover:bg-surface-container-high ${isSelected(record) ? 'border-primary/50 bg-primary/8' : 'border-on-surface/5'} ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+                  >
+                    {renderMobileCard(record, { checkbox: selection ? renderRowCheckbox(record) : null })}
+                  </article>
+                );
+              }
               if (!hasRoles) {
                 // Fallback: layout genérico por campo
                 const dataCols = flatColumns.filter((col) => !isActionColumn(col));

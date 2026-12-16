@@ -4,6 +4,7 @@ import { AxiosError } from 'axios';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { z } from 'zod';
 import { MasterDataFormPage } from './MasterDataFormPage';
+import { MENSAGEM_CHAVE_PIX_PADRAO_OBRIGATORIA, pessoaSchema } from './schemas';
 
 const navigateMock = vi.fn();
 
@@ -326,6 +327,105 @@ describe('MasterDataFormPage', () => {
           chavesPix: [
             { tipo: 'CpfCnpj', chave: '43778209825' },
             { tipo: 'CpfCnpj', chave: '12345678000190' }
+          ]
+        })
+      )
+    );
+  }, 40000);
+
+  it('exige escolher a chave Pix padrão com mais de uma chave e explica para que serve', async () => {
+    const create = vi.fn().mockResolvedValue({});
+
+    render(
+      <MemoryRouter initialEntries={['/pessoas/novo']}>
+        <Routes>
+          <Route
+            path="/pessoas/novo"
+            element={
+              <MasterDataFormPage
+                config={{
+                  key: 'pessoas',
+                  title: 'Pessoas',
+                  singularTitle: 'Pessoa',
+                  routeBase: '/pessoas',
+                  emptyMessage: 'Vazio',
+                  columns: [],
+                  filters: [],
+                  fields: [
+                    { name: 'nome', label: 'Nome', kind: 'text' },
+                    { name: 'tipoPessoa', label: 'Tipo', kind: 'select', options: [{ label: 'Fisica', value: 'Fisica' }] },
+                    { name: 'cpfCnpj', label: 'CPF/CNPJ', kind: 'text', mask: 'cpfCnpj' },
+                    { name: 'email', label: 'Email', kind: 'text' },
+                    { name: 'telefone', label: 'Telefone', kind: 'text', mask: 'phone' },
+                    { name: 'observacao', label: 'Observacao', kind: 'textarea' }
+                  ],
+                  schema: z.object({
+                    nome: z.string().min(1),
+                    tipoPessoa: z.enum(['Fisica', 'Juridica']),
+                    cpfCnpj: z.string(),
+                    email: z.string(),
+                    telefone: z.string(),
+                    observacao: z.string(),
+                    chavesPix: pessoaSchema.shape.chavesPix
+                  }),
+                  defaultFilters: {},
+                  defaultValues: {
+                    nome: '',
+                    tipoPessoa: 'Fisica',
+                    cpfCnpj: '',
+                    email: '',
+                    telefone: '',
+                    observacao: '',
+                    chavesPix: []
+                  },
+                  list: vi.fn(),
+                  detail: vi.fn(),
+                  create,
+                  update: vi.fn(),
+                  toFormValues: vi.fn()
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await userEvent.type(screen.getAllByRole('textbox')[0], 'Michelle');
+    await userEvent.click(screen.getByRole('button', { name: /Adicionar chave Pix/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Adicionar chave Pix/i }));
+
+    const pixInputs = screen.getAllByPlaceholderText('CPF ou CNPJ da chave Pix');
+    const firstPixInput = pixInputs[0];
+    const secondPixInput = pixInputs[1];
+    await userEvent.type(firstPixInput, '43778209825');
+    await userEvent.type(secondPixInput, '12345678000190');
+
+    expect(screen.getByText(/é a que aparece para copiar na tela de contas a pagar/i)).toBeInTheDocument();
+    const radios = screen.getAllByRole('radio');
+    expect(radios[0]).toBeChecked();
+    expect(radios[1]).not.toBeChecked();
+
+    // Remove a padrão: sobra uma só, sem marcação — com outra nova, precisa escolher.
+    await userEvent.click(screen.getAllByRole('button', { name: /Remover/i })[0]);
+    await userEvent.click(screen.getByRole('button', { name: /Adicionar chave Pix/i }));
+    await userEvent.type(screen.getAllByPlaceholderText('CPF ou CNPJ da chave Pix')[1], '43778209825');
+
+    await submitCreate();
+
+    expect(await screen.findByText(MENSAGEM_CHAVE_PIX_PADRAO_OBRIGATORIA)).toBeInTheDocument();
+    expect(create).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getAllByRole('radio')[1]);
+    expect(screen.getAllByText('Padrão', { selector: 'span' })).toHaveLength(1);
+    await submitCreate();
+
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          chavesPix: [
+            { tipo: 'CpfCnpj', chave: '12345678000190', padrao: false },
+            { tipo: 'CpfCnpj', chave: '43778209825', padrao: true }
           ]
         })
       )

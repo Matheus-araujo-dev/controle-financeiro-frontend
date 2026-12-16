@@ -1,6 +1,7 @@
 import { CopiarCodigoButton } from '../../components/pagamento/CopiarCodigoButton';
 import { useMemo, useState } from 'react';
 import { ParticipantesContaUnicaResumo } from './ParticipantesContaUnica';
+import { FinancialAccountMobileCard } from './FinancialAccountMobileCard';
 import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -1043,6 +1044,24 @@ export function FinancialAccountListPage({
         dataSource={(data?.items ?? []) as FinancialRecord[]}
         columns={columns}
         onRowClick={(record) => onEdit(record.id)}
+        renderMobileCard={(record, { checkbox }) => {
+          const { faturaPath } = resolveRowActions(record, isPagar);
+          return (
+            <FinancialAccountMobileCard
+              record={record}
+              isPagar={isPagar}
+              checkbox={checkbox}
+              statusLabel={record.statusNome ?? readStatusLabel(record.statusCodigo ?? 'PENDENTE')}
+              erroLote={falhasLote.get(record.id)}
+              onLiquidar={() => liquidarRapido(record)}
+              onVerFatura={() => navigate(faturaPath)}
+              onEstornar={config.estornar ? () => estornar(record) : undefined}
+              onDuplicar={() => duplicar(record)}
+              onAbrir={() => onEdit(record.id)}
+              onAbrirVinculada={record.contaVinculadaId ? () => navigate(`${isPagar ? '/contas-receber' : '/contas-pagar'}/${record.contaVinculadaId}`) : undefined}
+            />
+          );
+        }}
         selection={config.liquidarLote ? {
           selectedKeys: new Set(selecionadas.keys()),
           isSelectable: (record) => resolveRowActions(record, isPagar).canLiquidate,
