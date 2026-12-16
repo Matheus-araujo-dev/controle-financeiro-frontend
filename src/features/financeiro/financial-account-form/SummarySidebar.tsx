@@ -560,6 +560,11 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
               <p className="text-xs text-on-surface-variant">
                 Total: {formatCurrencyBRL(reembolsoResult.contasReceber.reduce((s, c) => s + c.valorLiquido, 0))}
               </p>
+              {reembolsoResult.contasReceber[0]?.recebedorNome ? (
+                <p className="text-xs text-on-surface-variant">
+                  Recebedor: {reembolsoResult.contasReceber[0].recebedorNome}
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -727,6 +732,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
           dataVencimento={String(watchedValues.dataVencimento ?? '')}
           pessoaOptions={pessoaOptions}
           formaPagamentoOptions={formaPagamentoOptions}
+          recebedorPadraoId={participantePrincipalId}
           onClose={() => setReembolsoModalOpen(false)}
           onSuccess={(result) => {
             setReembolsoModalOpen(false);

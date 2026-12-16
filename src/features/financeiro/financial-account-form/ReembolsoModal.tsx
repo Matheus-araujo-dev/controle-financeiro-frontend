@@ -24,6 +24,8 @@ type ReembolsoModalProps = {
   dataVencimento: string;
   pessoaOptions: SelectOption[];
   formaPagamentoOptions: FormaPagamentoOption[];
+  /** Responsável (pagador) da conta de origem: recebedor padrão do reembolso. */
+  recebedorPadraoId?: string | null;
   onClose: () => void;
   onSuccess: (result: CriarReembolsoResponse) => void;
 };
@@ -37,6 +39,7 @@ export function ReembolsoModal({
   dataVencimento,
   pessoaOptions,
   formaPagamentoOptions,
+  recebedorPadraoId,
   onClose,
   onSuccess
 }: ReembolsoModalProps) {
@@ -44,6 +47,7 @@ export function ReembolsoModal({
   const [parcelarIgual, setParcelarIgual] = useState(false);
   const [pagadores, setPagadores] = useState<PagadorEntry[]>([]);
   const [addPagadorId, setAddPagadorId] = useState('');
+  const [recebedorId, setRecebedorId] = useState('');
   const [formaPagamentoId, setFormaPagamentoId] = useState('');
   const [dataVenc, setDataVenc] = useState('');
   const [descricaoReembolso, setDescricaoReembolso] = useState('');
@@ -61,6 +65,7 @@ export function ReembolsoModal({
     setParcelarIgual(false);
     setPagadores([]);
     setAddPagadorId('');
+    setRecebedorId(recebedorPadraoId ?? '');
     setFormaPagamentoId('');
     setDataVenc(dataVencimento);
     setDescricaoReembolso(`Reembolso: ${descricao}`);
@@ -74,7 +79,7 @@ export function ReembolsoModal({
       .then((options) => { if (!isCancelled) setRateioOptions(options); })
       .catch(() => { if (!isCancelled) setError('Não foi possível carregar as contas gerenciais. Feche e abra de novo para tentar outra vez.'); });
     return () => { isCancelled = true; };
-  }, [open, valorLiquido, descricao, dataVencimento]);
+  }, [open, valorLiquido, descricao, dataVencimento, recebedorPadraoId]);
 
   const invalidateFinanceiro = useInvalidateFinanceiro();
 
@@ -121,7 +126,9 @@ export function ReembolsoModal({
         dataVencimento: dataVenc,
         descricao: descricaoReembolso,
         observacao: observacao.trim() || null,
-        rateios: [{ contaGerencialId, valor }]
+        rateios: [{ contaGerencialId, valor }],
+        // Vazio herda o responsável da conta de origem no backend.
+        recebedorId: recebedorId || null
       });
       // O reembolso cria contas a receber e muda saldo previsto, agenda e pendências (R2-FE-02).
       invalidateFinanceiro();
@@ -200,7 +207,8 @@ export function ReembolsoModal({
               <div>
                 <p className="text-sm font-semibold text-on-surface">Parcelar igual à origem</p>
                 <p className="text-xs text-on-surface-variant">
-                  Divide o reembolso em {quantidadeParcelas} parcelas (uma por vencimento original)
+                  Divide o reembolso em {quantidadeParcelas} parcelas (uma por vencimento original). As de meses
+                  seguintes nascem como Futuro e viram Pendente quando o mês chega.
                 </p>
               </div>
             </label>
@@ -263,6 +271,20 @@ export function ReembolsoModal({
                 Valor dividido igualmente: {formatCurrencyBRL((valorTotal ?? 0) / pagadores.length)} por pagador
               </p>
             )}
+          </div>
+
+          {/* Recebedor (membro que recebe) */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
+              Recebedor <span className="text-on-surface-variant/60 normal-case font-normal">(quem recebe o reembolso)</span>
+            </label>
+            <ComboBox
+              aria-label="Recebedor"
+              value={recebedorId}
+              options={pessoaOptions.map((p) => ({ label: String(p.label), value: p.value }))}
+              placeholder="Responsável da conta de origem"
+              onChange={setRecebedorId}
+            />
           </div>
 
           {/* Forma de pagamento */}
