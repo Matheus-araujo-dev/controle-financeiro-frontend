@@ -129,6 +129,9 @@ function buildColumns<TSummary extends { id: string }>(
             .map((action) => {
               const label = typeof action.label === 'function' ? action.label(record) : action.label;
               const disabled = action.disabled?.(record) ?? false;
+              if (action.render) {
+                return <span key={action.key} onClick={(e) => e.stopPropagation()}>{action.render(record)}</span>;
+              }
               const icon = resolveActionIcon(action, record);
 
               if (action.href && !disabled) {

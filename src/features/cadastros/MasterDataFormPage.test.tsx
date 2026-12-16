@@ -402,9 +402,9 @@ describe('MasterDataFormPage', () => {
     await userEvent.type(secondPixInput, '12345678000190');
 
     expect(screen.getByText(/é a que aparece para copiar na tela de contas a pagar/i)).toBeInTheDocument();
-    const radios = screen.getAllByRole('radio');
-    expect(radios[0]).toBeChecked();
-    expect(radios[1]).not.toBeChecked();
+    const radios = screen.getAllByRole('switch', { name: /é a padrão/ });
+    expect(radios[0]).toHaveAttribute('aria-checked', 'true');
+    expect(radios[1]).toHaveAttribute('aria-checked', 'false');
 
     // Remove a padrão: sobra uma só, sem marcação — com outra nova, precisa escolher.
     await userEvent.click(screen.getAllByRole('button', { name: /Remover/i })[0]);
@@ -416,8 +416,10 @@ describe('MasterDataFormPage', () => {
     expect(await screen.findByText(MENSAGEM_CHAVE_PIX_PADRAO_OBRIGATORIA)).toBeInTheDocument();
     expect(create).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getAllByRole('radio')[1]);
-    expect(screen.getAllByText('Padrão', { selector: 'span' })).toHaveLength(1);
+    await userEvent.click(screen.getAllByRole('switch', { name: /é a padrão/ })[1]);
+    const switches = screen.getAllByRole('switch', { name: /é a padrão/ });
+    expect(switches[0]).toHaveAttribute('aria-checked', 'false');
+    expect(switches[1]).toHaveAttribute('aria-checked', 'true');
     await submitCreate();
 
     await waitFor(() =>
