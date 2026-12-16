@@ -250,7 +250,8 @@ describe('AppDataTable', () => {
     );
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.getByText('Nome')).toBeInTheDocument();
+    // Sem rótulos "CAMPO: valor" no card: a primeira coluna vira o título.
+    expect(screen.getByText('Alpha').closest('[data-mobile-slot="title"]')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', '/detalhe');
 
     Object.defineProperty(window, 'matchMedia', {
@@ -293,7 +294,13 @@ describe('AppDataTable', () => {
 
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByText('Aluguel')).toBeInTheDocument();
-    expect(screen.getByText('15')).toBeInTheDocument();
+    // Sem bloco de data: data pequena na linha de metadados, sem rótulos visíveis.
+    const meta = document.querySelector('[data-mobile-slot="meta"]')!;
+    expect(meta).toHaveTextContent('15 jul');
+    expect(meta).toHaveTextContent('Ref 123');
+    expect(screen.getByText('Detalhe:', { exact: false })).toHaveClass('sr-only');
+    expect(screen.getByText('Desc').closest('[data-mobile-slot="subtitle"]')).not.toBeNull();
+    expect(screen.getByText('Pendente').closest('[data-mobile-slot="status"]')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Ver' })).toBeInTheDocument();
 
     Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: originalMatchMedia });

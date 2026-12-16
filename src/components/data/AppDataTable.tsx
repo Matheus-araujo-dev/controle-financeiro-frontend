@@ -8,7 +8,7 @@ import { PageState } from '../states/PageState';
 import { EmptyState, type EmptyStateAction } from '../states/EmptyState';
 import { CardActions } from './CardActions';
 import { SelectableMobileItem, SelectionContextBar, useBackButtonExit } from './MobileSelection';
-import { groupByDay } from './mobile-day-groups';
+import { formatShortDay, groupByDay } from './mobile-day-groups';
 import { ChevronIcon } from '../layout/filter-icons';
 import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
@@ -371,21 +371,6 @@ function renderSortIcon(active: boolean, order?: SortOrder) {
 
 const MONTH_SHORT_BR = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-function parseMobileDate(value: unknown): { day: string; month: string } | null {
-  if (!value || typeof value !== 'string') return null;
-  let date: Date | null = null;
-
-  if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
-    const parts = value.substring(0, 10).split('-');
-    date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-  } else if (/^\d{2}\/\d{2}\/\d{4}/.test(value)) {
-    const parts = value.split('/');
-    date = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
-  }
-
-  if (!date || isNaN(date.getTime())) return null;
-  return { day: String(date.getDate()).padStart(2, '0'), month: MONTH_SHORT_BR[date.getMonth()] };
-}
 
 function renderCell<T extends object>(column: AppDataColumn<T>, record: T, index: number) {
   const value = readColumnValue(record, column.dataIndex);
@@ -992,110 +977,64 @@ export function AppDataTable<T extends object>({
                   </SelectableMobileItem>
                 );
               }
-              if (!hasRoles) {
-                // Fallback: layout genérico por campo
-                const dataCols = flatColumns.filter((col) => !isActionColumn(col));
-                return (
-                  <SelectableMobileItem
-                    key={getRowKey(rowKey, record)}
-                    {...mobileItemProps(record)}
-                    className={`rounded-2xl border border-on-surface/5 bg-surface-container p-4 ${onRowClick ? 'transition-colors hover:bg-surface-container-high' : ''} ${rowClassName?.(record) ?? ''}`}
-                  >
-                    <div className="space-y-3">
-                      {dataCols.map((col) => (
-                        <div key={getColumnKey(col)} className="grid gap-1">
-                          <span className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">{col.title}</span>
-                          <div className="text-sm font-semibold text-on-surface">{renderCell(col, record, rowIndex)}</div>
-                        </div>
-                      ))}
-                    </div>
-                    {actionCols.length && !selectionMode ? (
-                      <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-on-surface/5 pt-3" onClick={(event) => event.stopPropagation()}>
-                        {actionCols.map((col) => (
-                          <div key={getColumnKey(col)} className="flex min-h-[44px] min-w-[44px] items-center justify-center">
-                            {renderCell(col, record, rowIndex)}
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-                  </SelectableMobileItem>
+              // Padrão único dos cards no celular: título (1 linha) + valor; linha 2 com o principal
+              // envolvido + status; linha 3 com metadados sem rótulos visíveis; faixa de ações (até 2 +
+              // "⋯" em folha inferior) que some no modo de seleção. Sem bloco de data.
+              const dataCols = flatColumns.filter((col) => !isActionColumn(col) && col.mobileRole !== 'hidden');
+              const title = titleCol ?? (hasRoles ? undefined : dataCols[0]);
+              const [lineTwo, ...restSubtitles] = hasRoles ? subtitleCols : [];
+              const metaCols = hasRoles
+                ? [...restSubtitles, ...detailCols]
+                : dataCols.slice(1);
+              const dateRaw = dateCol ? readColumnValue(record, dateCol.dataIndex) : undefined;
+              const shortDate = dateCol ? formatShortDay(typeof dateRaw === 'string' ? dateRaw : null) : null;
+              const meta: ReactNode[] = [];
+              if (dateCol) meta.push(<span key="__date" className="whitespace-nowrap font-semibold text-on-surface">{shortDate ?? renderCell(dateCol, record, rowIndex)}</span>);
+              for (const col of metaCols) {
+                meta.push(
+                  <span key={getColumnKey(col)} className="inline-flex min-w-0 items-baseline [&_*]:!text-[11px]">
+                    <span className="sr-only">{typeof col.title === 'string' ? `${col.title}: ` : ''}</span>
+                    {renderCell(col, record, rowIndex)}
+                  </span>
                 );
               }
+              const showActions = actionCols.length > 0 && !selectionMode;
 
-              // Layout híbrido A+C: data à esquerda, título+subtítulo no centro, valor+status à direita
-              const dateRaw = dateCol ? readColumnValue(record, dateCol.dataIndex) : undefined;
-              const parsedDate = parseMobileDate(dateRaw);
-
-              // Sem overflow-hidden no card: o menu "⋯" das ações (CardActions) abre por cima dos cards
-              // seguintes e seria cortado; textos longos já quebram em `.listing-table article`.
+              // Sem overflow-hidden no card: o menu "⋯" das ações abre em portal; textos longos quebram em `.listing-table article`.
               return (
                 <SelectableMobileItem
                   key={getRowKey(rowKey, record)}
                   {...mobileItemProps(record)}
-                  className={`rounded-2xl border bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${isSelected(record) ? '' : 'border-on-surface/5'} ${rowClassName?.(record) ?? ''}`}
+                  className={`rounded-2xl border bg-surface-container px-3 py-2.5 transition-colors hover:bg-surface-container-high ${isSelected(record) ? '' : 'border-on-surface/5'} ${rowClassName?.(record) ?? ''}`}
                 >
-                  <div className="flex items-start gap-2">
-                    {/* Bloco de data à esquerda */}
-                    {dateCol ? (
-                      parsedDate ? (
-                        <div className="flex w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-surface-container-high py-2">
-                          <span className="block text-base font-black leading-none text-on-surface">{parsedDate.day}</span>
-                          <span className="block text-[9px] font-bold uppercase tracking-wider text-on-surface-variant">{parsedDate.month}</span>
-                        </div>
-                      ) : (
-                        <div className="flex w-11 shrink-0 items-center justify-center rounded-xl bg-surface-container-high px-1 py-2">
-                          <div className="text-xs font-bold leading-tight text-on-surface-variant">{renderCell(dateCol, record, rowIndex)}</div>
-                        </div>
-                      )
-                    ) : null}
-
-                    {/* Centro: título e subtítulos */}
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      {titleCol ? (
-                        <div className="overflow-hidden text-sm font-bold leading-snug text-on-surface">
-                          {renderCell(titleCol, record, rowIndex)}
-                        </div>
-                      ) : null}
-                      {subtitleCols.map((col) => (
-                        <div key={getColumnKey(col)} className="overflow-hidden text-xs leading-snug text-on-surface-variant">
-                          {renderCell(col, record, rowIndex)}
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Direita: valor e status */}
-                    {(valueCol ?? statusCol) ? (
-                      // Largura limitada: um valor com linha de apoio longa ("pago · restante") não pode
-                      // espremer o título até sumir.
-                      <div className="flex max-w-[48%] shrink-0 flex-col items-end gap-1">
-                        {valueCol ? <div className="text-sm font-bold">{renderCell(valueCol, record, rowIndex)}</div> : null}
-                        {statusCol ? <div>{renderCell(statusCol, record, rowIndex)}</div> : null}
+                  <div className={`flex min-w-0 items-start justify-between gap-2 ${isSelected(record) ? 'pr-6' : ''}`}>
+                    {title ? (
+                      <div className="line-clamp-1 min-w-0 flex-1 break-all text-sm font-bold leading-snug text-on-surface [&_*]:!text-sm" data-mobile-slot="title">
+                        {renderCell(title, record, rowIndex)}
                       </div>
-                    ) : null}
+                    ) : <div className="flex-1" />}
+                    {valueCol ? <div className="max-w-[48%] shrink-0 text-right text-sm font-bold" data-mobile-slot="value">{renderCell(valueCol, record, rowIndex)}</div> : null}
                   </div>
-
-                  {/* Faixa de detalhes + ações na mesma linha */}
-                  {(detailCols.length > 0 || (actionCols.length > 0 && !selectionMode)) ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-on-surface/5 pt-2">
-                      <div className="flex min-w-[160px] flex-1 flex-wrap gap-x-3 gap-y-0.5">
-                        {detailCols.map((col) => (
-                          <span key={getColumnKey(col)} className="flex items-baseline gap-1 text-xs text-on-surface-variant">
-                            <span className="shrink-0 whitespace-nowrap text-[9px] font-black uppercase tracking-widest">{col.title}:</span>
+                  {(lineTwo ?? statusCol) ? (
+                    <div className="mt-0.5 flex min-w-0 items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1 truncate text-xs text-on-surface" data-mobile-slot="subtitle">{lineTwo ? renderCell(lineTwo, record, rowIndex) : null}</div>
+                      {statusCol ? <div className="shrink-0 origin-right scale-90" data-mobile-slot="status">{renderCell(statusCol, record, rowIndex)}</div> : null}
+                    </div>
+                  ) : null}
+                  {meta.length ? (
+                    <div className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-1 text-[11px] text-on-surface-variant" data-mobile-slot="meta">
+                      {meta.flatMap((node, index) => (index === 0 ? [node] : [<span key={`sep-${index}`} aria-hidden="true">·</span>, node]))}
+                    </div>
+                  ) : null}
+                  {showActions ? (
+                    <div className="mt-2 flex items-center justify-end border-t border-on-surface/5 pt-1.5" onClick={(event) => event.stopPropagation()}>
+                      <CardActions>
+                        {actionCols.map((col) => (
+                          <div key={getColumnKey(col)} className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2">
                             {renderCell(col, record, rowIndex)}
-                          </span>
+                          </div>
                         ))}
-                      </div>
-                      {actionCols.length > 0 && !selectionMode ? (
-                        <div className="shrink-0" onClick={(event) => event.stopPropagation()}>
-                          <CardActions>
-                            {actionCols.map((col) => (
-                              <div key={getColumnKey(col)} className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2">
-                                {renderCell(col, record, rowIndex)}
-                              </div>
-                            ))}
-                          </CardActions>
-                        </div>
-                      ) : null}
+                      </CardActions>
                     </div>
                   ) : null}
                 </SelectableMobileItem>
@@ -1131,7 +1070,12 @@ export function AppDataTable<T extends object>({
             {groups
               ? groups.map((group) => (
                   <div key={group.key}>
-                    {renderGroupHeader ? (
+                    {renderGroupHeader && renderMobileCard ? (
+                      // Padrão dos cards novos: cabeçalho fixo e discreto por grupo (ex.: competência).
+                      <div className={`sticky ${selectionMode ? 'top-[calc(var(--shell-header-h)+3.5rem)]' : 'top-(--shell-header-h)'} z-10 -mx-3 mb-1 bg-surface-container-low/95 px-4 pb-1 pt-2 backdrop-blur`} data-testid="mobile-group-header">
+                        {renderGroupHeader(group.key, group.items)}
+                      </div>
+                    ) : renderGroupHeader ? (
                       <div className="mb-1 mt-2 first:mt-0 rounded-xl bg-surface-container px-3 py-2">
                         {renderGroupHeader(group.key, group.items)}
                       </div>
