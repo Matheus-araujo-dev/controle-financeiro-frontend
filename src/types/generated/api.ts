@@ -506,6 +506,13 @@ export interface CancelarReembolsoResponse {
   contasReceberCanceladas?: number;
   /** @format int32 */
   contasPagarLiberadas?: number;
+  /** @format int32 */
+  contasPagarCanceladas?: number;
+  /** @format int32 */
+  contasReceberLiberadas?: number;
+  /** @format int32 */
+  contasReceberMantidas?: number;
+  recorrente?: boolean;
 }
 
 export interface CandidatoConciliacaoResponse {
@@ -1695,12 +1702,16 @@ export interface CriarReembolsoContaPagarRequest {
   rateios?: RateioRequest[] | null;
   /** @format uuid */
   recebedorId?: string | null;
+  aplicarNaRecorrencia?: boolean | null;
 }
 
 export interface CriarReembolsoContaPagarResponse {
   /** @format uuid */
   grupoReembolsoId?: string;
   contasReceber?: ReembolsoContaResumo[] | null;
+  recorrente?: boolean;
+  /** @format uuid */
+  regraRecorrenciaId?: string | null;
 }
 
 export interface CriarTransferenciaRequest {
@@ -2338,6 +2349,9 @@ export interface GrupoReembolsoInfo {
   /** @format uuid */
   grupoReembolsoId?: string;
   contas?: ContaVinculadaResumo[] | null;
+  recorrente?: ReembolsoRecorrenteInfo;
+  /** @format uuid */
+  regraRecorrenciaOrigemId?: string | null;
 }
 
 export interface HistoricoEntradaResponse {
@@ -3395,6 +3409,7 @@ export interface RecorrenciaListItemResponse {
   pessoaId?: string | null;
   /** @format uuid */
   pessoaSecundariaId?: string | null;
+  reembolsoRecorrente?: ReembolsoRecorrenteInfo;
 }
 
 export interface RecorrenciaListResponse {
@@ -3996,4 +4011,74 @@ export interface EditarTransferenciaRequest {
   /** @format uuid */
   contaBancariaDestinoId?: string;
   observacao?: string | null;
+}
+
+export interface ReembolsoRecorrenteInfo {
+  /** @format uuid */
+  grupoReembolsoId?: string;
+  /** @format uuid */
+  regraRecorrenciaId?: string;
+  /** @format double */
+  valorTotal?: number;
+  /** @format int32 */
+  diaVencimento?: number;
+  /** @format int32 */
+  deslocamentoMeses?: number;
+  competenciaInicial?: string | null;
+  pagadoresIds?: string[] | null;
+  pagadoresNomes?: string[] | null;
+  /** @format uuid */
+  recebedorId?: string | null;
+  recebedorNome?: string | null;
+  /** @format uuid */
+  formaPagamentoId?: string;
+  contasGerenciaisIds?: string[] | null;
+  descricao?: string | null;
+}
+
+export interface PropagarReembolsoRecorrenteRequest {
+  /** @format uuid */
+  contaReceberId?: string;
+  escopo?: string | null;
+  /** @format double */
+  valor?: number | null;
+  /** @format uuid */
+  pagadorId?: string | null;
+  /** @format uuid */
+  recebedorId?: string | null;
+  /** @format uuid */
+  formaPagamentoId?: string | null;
+  /** @format uuid */
+  contaGerencialId?: string | null;
+  /** @format int32 */
+  diaVencimento?: number | null;
+}
+
+export interface ItemPropagacaoReembolso {
+  /** @format uuid */
+  contaReceberId?: string;
+  competencia?: string | null;
+  /** @format date */
+  vencimentoAtual?: string;
+  /** @format date */
+  vencimentoNovo?: string;
+  /** @format double */
+  valorAtual?: number;
+  /** @format double */
+  valorNovo?: number;
+  statusCodigo?: string | null;
+  editadaIndividualmente?: boolean;
+}
+
+export interface PropagacaoReembolsoResponse {
+  /** @format uuid */
+  grupoReembolsoId?: string;
+  escopo?: string | null;
+  aplicada?: boolean;
+  /** @format int32 */
+  totalAlteradas?: number;
+  /** @format int32 */
+  liquidadasIgnoradas?: number;
+  itens?: ItemPropagacaoReembolso[] | null;
+  resumo?: string | null;
 }

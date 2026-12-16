@@ -230,6 +230,36 @@ describe('ReembolsoModal', () => {
       expect.objectContaining({ recebedorId: null })));
   });
 
+  it('despesa recorrente: padrão é toda a recorrência (aplicarNaRecorrencia=true)', async () => {
+    vi.mocked(financeiroApi.reembolsos.criar).mockResolvedValue({ grupoReembolsoId: 'gr1', contasReceber: [], recorrente: true });
+    renderModal({ origemRecorrente: true } as Partial<typeof defaultProps>);
+    expect(screen.getByRole('radio', { name: /Toda a recorrência/i })).toBeChecked();
+    const user = userEvent.setup();
+    await preencherEEnviar(user);
+    await waitFor(() => expect(financeiroApi.reembolsos.criar).toHaveBeenCalledWith(
+      expect.objectContaining({ aplicarNaRecorrencia: true })));
+  });
+
+  it('despesa recorrente: "Só esta ocorrência" envia aplicarNaRecorrencia=false', async () => {
+    vi.mocked(financeiroApi.reembolsos.criar).mockResolvedValue({ grupoReembolsoId: 'gr1', contasReceber: [] });
+    renderModal({ origemRecorrente: true } as Partial<typeof defaultProps>);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('radio', { name: /Só esta ocorrência/i }));
+    await preencherEEnviar(user);
+    await waitFor(() => expect(financeiroApi.reembolsos.criar).toHaveBeenCalledWith(
+      expect.objectContaining({ aplicarNaRecorrencia: false })));
+  });
+
+  it('despesa não recorrente não pergunta nem envia aplicarNaRecorrencia', async () => {
+    vi.mocked(financeiroApi.reembolsos.criar).mockResolvedValue({ grupoReembolsoId: 'gr1', contasReceber: [] });
+    renderModal();
+    expect(screen.queryByRole('radio', { name: /Toda a recorrência/i })).not.toBeInTheDocument();
+    const user = userEvent.setup();
+    await preencherEEnviar(user);
+    await waitFor(() => expect(financeiroApi.reembolsos.criar).toHaveBeenCalled());
+    expect(vi.mocked(financeiroApi.reembolsos.criar).mock.calls[0][0]).not.toHaveProperty('aplicarNaRecorrencia');
+  });
+
   it('shows API error banner when criar fails', async () => {
     vi.mocked(financeiroApi.reembolsos.criar).mockRejectedValue(
       Object.assign(new Error('Erro server'), {
