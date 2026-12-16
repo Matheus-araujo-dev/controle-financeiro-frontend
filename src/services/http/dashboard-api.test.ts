@@ -48,15 +48,15 @@ describe('dashboardApi', () => {
 
     await dashboardApi.obterResumoCentralPrevisao({
       mesReferencia: '2026-04',
-      origem: 'CompraPlanejada',
-      status: 'Previsto'
+      origem: ['CompraPlanejada'],
+      status: ['Previsto']
     });
 
     await dashboardApi.obterItensCentralPrevisao({
       mesReferencia: '2026-04',
       data: '2026-04-15',
-      origem: 'CompraPlanejada',
-      status: 'Previsto'
+      origem: ['CompraPlanejada'],
+      status: ['Previsto']
     });
 
     expect(apiClient.get).toHaveBeenCalledWith('/dashboard/resumo', {
@@ -97,8 +97,8 @@ describe('dashboardApi', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/dashboard/central-previsao/resumo', {
       params: {
         mesReferencia: '2026-04',
-        origem: 'CompraPlanejada',
-        status: 'Previsto'
+        origem: ['CompraPlanejada'],
+        status: ['Previsto']
       }
     });
 
@@ -106,8 +106,8 @@ describe('dashboardApi', () => {
       params: {
         mesReferencia: '2026-04',
         data: '2026-04-15',
-        origem: 'CompraPlanejada',
-        status: 'Previsto'
+        origem: ['CompraPlanejada'],
+        status: ['Previsto']
       }
     });
   });
