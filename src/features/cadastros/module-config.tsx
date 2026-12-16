@@ -53,6 +53,7 @@ import { applyCpfCnpjMask, type InputMaskKind } from './input-masks';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { filterContaGerencialLancavel, mapContaGerencialSelectOptionsWithData, buildContaGerencialOptionLabel, collectContaGerencialAncestors, sortContasGerenciaisByCodigo } from '../../shared/conta-gerencial';
 import { isCartaoTipo } from './forma-pagamento';
+import { CopiarCodigoButton } from '../../components/pagamento/CopiarCodigoButton';
 import { loadAllItems } from '../../shared/load-all-pages';
 
 export type SelectOption = {
@@ -336,6 +337,16 @@ async function loadFormaPagamentoOptions() {
   }));
 }
 
+/** Papel da pessoa nos lançamentos: quem paga, quem recebe ou os dois. */
+export function pessoaPapelLabel(pessoa: Pick<PessoaResumo, 'ehPagador' | 'ehRecebedor'>) {
+  const pagador = pessoa.ehPagador ?? true;
+  const recebedor = pessoa.ehRecebedor ?? true;
+  if (pagador && recebedor) return 'Ambos';
+  if (pagador) return 'Pagador';
+  if (recebedor) return 'Recebedor';
+  return '-';
+}
+
 export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDetalhe, PessoaPayload, PessoaFilters> = {
   key: 'pessoas',
   title: 'Pessoas',
@@ -346,10 +357,34 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
   emptyDescription: 'Cadastre quem paga e quem recebe: membros da família, lojas, empregadores.',
   columns: [
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
-    { title: 'Tipo', dataIndex: 'tipoPessoa', key: 'tipoPessoa', mobileRole: 'subtitle', render: (value: string) => enumLabel(TIPO_PESSOA_LABELS, value) },
-    { title: 'Documento', dataIndex: 'cpfCnpj', key: 'cpfCnpj', render: (value) => (value ? applyCpfCnpjMask(String(value)) : '-') },
-    { title: 'Contato', dataIndex: 'email', key: 'email', render: (value) => value ?? '-' },
-    { title: 'Status', dataIndex: 'ativo', key: 'ativo', mobileRole: 'status', render: (_, record) => renderPessoaStatus(record) }
+    { title: 'Papel', key: 'papel', mobileRole: 'subtitle', render: (_, record) => pessoaPapelLabel(record) },
+    {
+      title: 'Conta gerencial de despesa',
+      dataIndex: 'contaGerencialDespesaNome',
+      key: 'contaGerencialDespesaNome',
+      render: (value) => value ?? '-'
+    },
+    {
+      title: 'Conta gerencial de receita',
+      dataIndex: 'contaGerencialReceitaNome',
+      key: 'contaGerencialReceitaNome',
+      render: (value) => value ?? '-'
+    },
+    { title: 'Status', dataIndex: 'ativo', key: 'ativo', mobileRole: 'status', render: (_, record) => renderPessoaStatus(record) },
+    {
+      title: 'Pix',
+      key: 'pix',
+      render: (_, record) =>
+        record.chavePixPadrao?.chave ? (
+          <CopiarCodigoButton
+            codigo={record.chavePixPadrao.chave}
+            label="Copiar Pix"
+            ariaLabel={`Copiar Pix de ${record.nome}`}
+            mensagemSucesso="Chave Pix na área de transferência."
+            compact
+          />
+        ) : null
+    }
   ],
   filters: [
     { name: 'search', label: 'Busca', kind: 'text', placeholder: 'Nome, documento ou email' },
@@ -365,6 +400,10 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
     { header: 'Documento', value: (p: PessoaResumo) => (p.cpfCnpj ? applyCpfCnpjMask(p.cpfCnpj) : '') },
     { header: 'E-mail', value: (p: PessoaResumo) => p.email ?? '' },
     { header: 'Telefone', value: (p: PessoaResumo) => p.telefone ?? '' },
+    { header: 'Papel', value: (p: PessoaResumo) => pessoaPapelLabel(p) },
+    { header: 'Conta gerencial de despesa', value: (p: PessoaResumo) => p.contaGerencialDespesaNome ?? '' },
+    { header: 'Conta gerencial de receita', value: (p: PessoaResumo) => p.contaGerencialReceitaNome ?? '' },
+    { header: 'Chave Pix padrão', value: (p: PessoaResumo) => p.chavePixPadrao?.chave ?? '' },
     { header: 'Status', value: (p: PessoaResumo) => (p.status === 'Avulsa' ? 'Avulsa' : p.ativo ? 'Ativo' : 'Inativo') }
   ],
   fields: [

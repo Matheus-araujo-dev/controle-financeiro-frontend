@@ -12,7 +12,7 @@ export type ContaGerencialTipo = Api.ContaGerencialTipo;
 
 export type { ListQueryBase };
 
-export type PessoaResumo = Omit<ApiContract<Api.PessoaResumoResponse, 'cpfCnpj' | 'email' | 'telefone' | 'contaGerencialDespesaId' | 'contaGerencialReceitaId', 'status'>, 'tipoPessoa'> & {
+export type PessoaResumo = Omit<ApiContract<Api.PessoaResumoResponse, 'cpfCnpj' | 'email' | 'telefone' | 'contaGerencialDespesaId' | 'contaGerencialReceitaId' | 'chavePixPadrao' | 'contaGerencialDespesaNome' | 'contaGerencialReceitaNome', 'status' | 'chavePixPadrao' | 'contaGerencialDespesaNome' | 'contaGerencialReceitaNome'>, 'tipoPessoa'> & {
   tipoPessoa: PessoaTipo;
 };
 

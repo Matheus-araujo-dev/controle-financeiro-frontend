@@ -125,6 +125,10 @@ describe('cadastros module config', () => {
       '123.456.789-01',
       '',
       '',
+      'Ambos',
+      '',
+      '',
+      '',
       'Ativo'
     ]);
 
@@ -151,8 +155,17 @@ describe('cadastros module config', () => {
   });
 
   it('renders cadastro table columns with fallback formatting', () => {
-    expect(renderColumn(pessoasModuleConfig, 'cpfCnpj', null, { ativo: true })).toBe('-');
-    expect(renderColumn(pessoasModuleConfig, 'email', null, { ativo: true })).toBe('-');
+    expect(pessoasModuleConfig.columns.map((column) => column.key)).not.toEqual(
+      expect.arrayContaining(['cpfCnpj', 'email', 'tipoPessoa'])
+    );
+    expect(renderColumn(pessoasModuleConfig, 'contaGerencialDespesaNome', null, { ativo: true })).toBe('-');
+    expect(renderColumn(pessoasModuleConfig, 'contaGerencialReceitaNome', 'Salário', { ativo: true })).toBe('Salário');
+    expect(renderColumn(pessoasModuleConfig, 'papel', undefined, { ehPagador: true, ehRecebedor: false })).toBe('Pagador');
+    expect(renderColumn(pessoasModuleConfig, 'papel', undefined, { ehPagador: false, ehRecebedor: true })).toBe('Recebedor');
+    expect(renderColumn(pessoasModuleConfig, 'papel', undefined, { ehPagador: true, ehRecebedor: true })).toBe('Ambos');
+    expect(renderColumn(pessoasModuleConfig, 'papel', undefined, { ehPagador: false, ehRecebedor: false })).toBe('-');
+    expect(renderColumn(pessoasModuleConfig, 'pix', undefined, { nome: 'Ana' })).toBeNull();
+    expect(isValidElement(renderColumn(pessoasModuleConfig, 'pix', undefined, { nome: 'Ana', chavePixPadrao: { tipo: 'Email', chave: 'a@x.com', padrao: true } }))).toBe(true);
     expect(isValidElement(renderColumn(pessoasModuleConfig, 'ativo', undefined, { ativo: true }))).toBe(true);
 
     expect(isValidElement(renderColumn(formasPagamentoModuleConfig as never, 'ehCartao', undefined, { ehCartao: true }))).toBe(true);

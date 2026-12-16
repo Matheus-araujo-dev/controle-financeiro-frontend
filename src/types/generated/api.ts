@@ -3146,6 +3146,9 @@ export interface PessoaResumoResponse {
   /** @format uuid */
   contaGerencialReceitaId?: string | null;
   status?: PessoaStatus;
+  chavePixPadrao?: PessoaChavePixResponse;
+  contaGerencialDespesaNome?: string | null;
+  contaGerencialReceitaNome?: string | null;
 }
 
 export interface PlanoListResponse {
