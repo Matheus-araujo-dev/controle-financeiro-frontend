@@ -214,6 +214,24 @@ export function RecurrenceDetailPage() {
         )}
       </div>
 
+      {/* Reembolso recorrente ligado a esta despesa recorrente */}
+      {recorrencia.reembolsoRecorrente && (
+        <div className="bg-surface-container-low rounded-3xl p-6 border border-secondary/20 shadow-lg" data-testid="reembolso-recorrente-detalhe">
+          <div className="flex items-center gap-3 mb-3">
+            <span className="material-symbols-outlined text-secondary" style={{ fontVariationSettings: "'FILL' 1" }}>autorenew</span>
+            <h3 className="font-headline font-bold text-on-surface uppercase tracking-tight">Reembolso recorrente</h3>
+          </div>
+          <p className="text-sm text-on-surface">
+            {formatCurrencyBRL(recorrencia.reembolsoRecorrente.valorTotal)} todo mês, dia {recorrencia.reembolsoRecorrente.diaVencimento}
+            {recorrencia.reembolsoRecorrente.pagadoresNomes.length ? ` · paga ${recorrencia.reembolsoRecorrente.pagadoresNomes.join(', ')}` : ''}
+            {recorrencia.reembolsoRecorrente.recebedorNome ? ` · recebe ${recorrencia.reembolsoRecorrente.recebedorNome}` : ''}
+          </p>
+          <p className="mt-1 text-xs text-on-surface-variant">
+            Cada ocorrência desta despesa ganha o seu reembolso automaticamente. Encerrar a recorrência cancela também os reembolsos futuros em aberto.
+          </p>
+        </div>
+      )}
+
       {/* Observação */}
       {recorrencia.observacao && (
         <div className="bg-surface-container-low rounded-3xl p-6 border border-outline-variant/10 shadow-lg">

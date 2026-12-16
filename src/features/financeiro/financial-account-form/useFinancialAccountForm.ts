@@ -551,6 +551,23 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     }
   }, [id, config, navigate, voltarPara]);
 
+  /** Reembolso recorrente: depois de aplicar à recorrência ou propagar uma edição, relê o grupo e o formulário. */
+  const recarregarReembolso = useCallback(async () => {
+    if (!id) return;
+    invalidateRef.current();
+    try {
+      const detail = await config.detail(id);
+      const formValues = normalizeRecurringFormValues(config.toFormValues(detail));
+      reset(formValues);
+      originalValuesRef.current = formValues;
+      setDetailStatus(detail.statusCodigo);
+      setGrupoReembolsoId(detail.grupoReembolsoId ?? null);
+      setGrupoReembolso(detail.grupoReembolso ?? null);
+    } catch (error) {
+      setErrorMessage(getApiErrorMessage(error));
+    }
+  }, [id, config, reset]);
+
   /** PRD-02: cancela o reembolso desta conta (as contas a receber) e libera a conta para um novo. */
   const cancelarReembolso = useCallback(async () => {
     if (!grupoReembolsoId) return;
@@ -562,7 +579,9 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
       setGrupoReembolsoId(null);
       setGrupoReembolso(null);
       notify('success', 'Reembolso cancelado',
-        resultado.contasReceberCanceladas > 0
+        resultado.recorrente
+          ? `Reembolso recorrente: ${pluralize(resultado.contasReceberCanceladas, 'conta em aberto cancelada', 'contas em aberto canceladas')}${resultado.contasReceberMantidas ? `; ${pluralize(resultado.contasReceberMantidas, 'liquidada mantida', 'liquidadas mantidas')}` : ''}.`
+          : resultado.contasReceberCanceladas > 0
           ? `${pluralize(resultado.contasReceberCanceladas, 'conta a receber cancelada', 'contas a receber canceladas')}.`
           : undefined);
     } catch (error) {
@@ -738,6 +757,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     grupoReembolsoId,
     grupoReembolso,
     cancelarReembolso,
+    recarregarReembolso,
     grupoResponsaveisId,
     grupoResponsaveis,
     participantes,

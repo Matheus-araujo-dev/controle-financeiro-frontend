@@ -24,6 +24,8 @@ import type {
   CriarReembolsoPayload,
   CancelarReembolsoResponse,
   CriarReembolsoResponse,
+  PropagarReembolsoRecorrentePayload,
+  PropagacaoReembolsoResponse,
   MovimentacaoDetalhe,
   MovimentacaoFilters,
   MovimentacaoListSummary,
@@ -132,7 +134,15 @@ export const financeiroApi = {
   reembolsos: {
     criar: (payload: CriarReembolsoPayload) => post<CriarReembolsoResponse>('/reembolsos/contas-pagar', payload),
     // PRD-02: cancela as contas a receber do reembolso e libera a conta de origem para um novo.
-    cancelar: (grupoReembolsoId: string) => post<CancelarReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/cancelar`)
+    cancelar: (grupoReembolsoId: string) => post<CancelarReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/cancelar`),
+    // Backfill: liga um reembolso avulso à recorrência da despesa e gera os que faltam (idempotente).
+    aplicarNaRecorrencia: (grupoReembolsoId: string) =>
+      post<CriarReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/aplicar-recorrencia`),
+    // Edição de reembolso recorrente: prévia (mesmo resumo do MCP) e aplicação no escopo escolhido.
+    previaPropagacao: (grupoReembolsoId: string, payload: PropagarReembolsoRecorrentePayload) =>
+      post<PropagacaoReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/recorrencia/previa`, payload),
+    propagar: (grupoReembolsoId: string, payload: PropagarReembolsoRecorrentePayload) =>
+      post<PropagacaoReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/recorrencia/propagar`, payload)
   },
   transferencias: {
     listar: (params: TransferenciaFilters) =>

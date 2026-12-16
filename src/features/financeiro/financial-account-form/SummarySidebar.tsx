@@ -9,6 +9,7 @@ import type { FinancialAccountFormApi } from './useFinancialAccountForm';
 import type { CancelarContaPagarPayload, CriarReembolsoResponse } from '../../../types/financeiro';
 import { ParticipantesContaUnicaCard } from '../ParticipantesContaUnica';
 import { ReembolsoModal } from './ReembolsoModal';
+import { ReembolsoRecorrenteCard } from './ReembolsoRecorrenteCard';
 
 type SummarySidebarProps = {
   form: FinancialAccountFormApi;
@@ -307,6 +308,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
     grupoReembolsoId,
     grupoReembolso,
     cancelarReembolso,
+    recarregarReembolso,
     grupoResponsaveis,
     participantes,
     participantePrincipalId,
@@ -326,8 +328,11 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
   // alguma ativa e nenhuma recebida, o reembolso pode ser cancelado.
   const contasDoReembolso = grupoReembolso?.contas ?? [];
   const reembolsoTodoCancelado = contasDoReembolso.length > 0 && contasDoReembolso.every((c) => c.statusCodigo === 'CANCELADA');
+  // Reembolso recorrente: cancela os em aberto e mantém os liquidados (não exige estorno).
+  const reembolsoRecorrente = grupoReembolso?.recorrente ?? null;
   const reembolsoCancelavel = !!grupoReembolsoId && !reembolsoTodoCancelado
-    && !contasDoReembolso.some((c) => c.statusCodigo === 'LIQUIDADA' || c.statusCodigo === 'PARCIAL');
+    && (Boolean(reembolsoRecorrente)
+      || !contasDoReembolso.some((c) => c.statusCodigo === 'LIQUIDADA' || c.statusCodigo === 'PARCIAL'));
   const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [reembolsoModalOpen, setReembolsoModalOpen] = useState(false);
   const [reembolsoResult, setReembolsoResult] = useState<CriarReembolsoResponse | null>(null);
@@ -527,6 +532,19 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
               <p className="text-xs text-secondary/70 font-semibold text-right">
                 Total: {formatCurrencyBRL(grupoReembolso.contas.reduce((s, c) => s + c.valorLiquido, 0))}
               </p>
+              <ReembolsoRecorrenteCard
+                grupoReembolso={grupoReembolso}
+                contaId={id}
+                isPagar={isPagar}
+                statusCodigo={detailStatus}
+                valorAtual={valorLiquido}
+                pagadorAtualId={watchedValues.pessoaId || null}
+                recebedorAtualId={watchedValues.responsavelId || null}
+                formaPagamentoAtualId={watchedValues.formaPagamentoId || null}
+                pessoaOptions={pessoaOptions}
+                formaPagamentoOptions={formaPagamentoOptions}
+                onAlterado={recarregarReembolso}
+              />
               {reembolsoCancelavel ? (
                 <Button
                   type="button"
@@ -535,7 +553,9 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
                   disabled={actionLoading}
                   onClick={() => setConfirm({
                     title: 'Cancelar reembolso',
-                    message: 'As contas a receber do reembolso serão canceladas e esta conta fica livre para gerar um novo reembolso.',
+                    message: reembolsoRecorrente
+                      ? 'Reembolso recorrente: as contas a receber em aberto (desta e das próximas ocorrências) serão canceladas; as já liquidadas ficam. As novas ocorrências da despesa deixam de ganhar reembolso.'
+                      : 'As contas a receber do reembolso serão canceladas e esta conta fica livre para gerar um novo reembolso.',
                     confirmLabel: 'Sim, cancelar reembolso',
                     tone: 'danger',
                     onConfirm: () => void cancelarReembolso()
@@ -733,6 +753,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
           pessoaOptions={pessoaOptions}
           formaPagamentoOptions={formaPagamentoOptions}
           recebedorPadraoId={participantePrincipalId}
+          origemRecorrente={hasRecorrenciaOrigin}
           onClose={() => setReembolsoModalOpen(false)}
           onSuccess={(result) => {
             setReembolsoModalOpen(false);

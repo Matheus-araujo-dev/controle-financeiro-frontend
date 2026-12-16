@@ -362,6 +362,11 @@ export function RecurrenceListPage() {
                 <div className="text-sm font-bold text-on-surface">{String(value)}</div>
                 <div className="text-[11px] text-on-surface-variant">
                   {record.tipoFormatted === 'receita' ? 'Receita' : 'Despesa'}
+                  {record.reembolsoRecorrente ? (
+                    <span className="ml-1.5 font-semibold text-secondary">
+                      · com reembolso recorrente de {formatCurrencyBRL(record.reembolsoRecorrente.valorTotal)}
+                    </span>
+                  ) : null}
                 </div>
               </div>
             )
