@@ -35,6 +35,7 @@ import type {
   PagedFinanceiro,
   TransferenciaResumo,
   TransferenciaPayload,
+  EditarTransferenciaPayload,
   TransferenciaFilters,
   HistoricoEntrada,
   LiquidacaoLotePayload,
@@ -114,7 +115,9 @@ export const financeiroApi = {
   movimentacoes: {
     listar: (params: MovimentacaoFilters) =>
       getPaged<MovimentacaoResumo, MovimentacaoListSummary>('/movimentacoes', normalizeMovimentacaoFilters(params)),
-    obterPorId: (id: string) => getById<MovimentacaoDetalhe>(`/movimentacoes/${id}`)
+    obterPorId: (id: string) => getById<MovimentacaoDetalhe>(`/movimentacoes/${id}`),
+    editarTransferencia: (id: string, payload: EditarTransferenciaPayload) =>
+      put<MovimentacaoDetalhe>(`/movimentacoes/${id}/transferencia`, payload)
   },
   faturas: {
     listar: (params: FaturaFilters) => getPaged<FaturaResumo, FaturaListSummary>('/faturas', normalizeFaturaFilters(params)),

@@ -2804,6 +2804,9 @@ export interface MovimentacaoDetalheResponse {
   createdAtUtc?: string;
   /** @format date-time */
   updatedAtUtc?: string;
+  /** @format uuid */
+  transferenciaId?: string | null;
+  podeEditar?: boolean;
 }
 
 export interface MovimentacaoListResponse {
@@ -3954,4 +3957,16 @@ export interface ReembolsoContaPagarResumo {
   pagadorNome?: string | null;
   /** @format uuid */
   statusContaId?: string | null;
+}
+
+export interface EditarTransferenciaRequest {
+  /** @format date */
+  data?: string;
+  /** @format double */
+  valor?: number;
+  /** @format uuid */
+  contaBancariaOrigemId?: string;
+  /** @format uuid */
+  contaBancariaDestinoId?: string;
+  observacao?: string | null;
 }
