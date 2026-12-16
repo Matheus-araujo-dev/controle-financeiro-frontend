@@ -95,6 +95,10 @@ describe('cadastros module config', () => {
     vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValue(paged([{ id: 'pessoa-1', nome: 'Responsavel' }]) as never);
   });
 
+  it('pessoas: por padrão lista só as cadastradas', () => {
+    expect(pessoasModuleConfig.defaultFilters).toMatchObject({ incluirAvulsas: false, status: ['Cadastrada'] });
+  });
+
   it('maps pessoas details, summary, export columns and toggle actions', async () => {
     const detail = {
       nome: 'Maria',
