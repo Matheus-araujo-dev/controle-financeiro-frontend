@@ -662,9 +662,9 @@ export function MovimentacoesPage() {
           dataSource={data?.items ?? []}
           // UX-M-16: no celular o card inteiro abre o detalhe (a coluna de ações fica oculta).
           onRowClick={(record: MovimentacaoResumo) => navigate(`/movimentacoes/${record.id}`)}
-          // Web: grupos por conta bancária. Celular: cards agrupados por dia (totais por conta no resumo).
-          groupBy={compacto ? undefined : groupByContaBancaria}
-          renderGroupHeader={compacto ? undefined : renderContaBancariaHeader}
+          // Web e celular: grupos por conta bancária; no celular, com subcabeçalhos por dia dentro de cada conta.
+          groupBy={groupByContaBancaria}
+          renderGroupHeader={renderContaBancariaHeader}
           mobileDayGroups={{
             getDate: (item) => item.dataMovimentacao,
             enabled: !filters.sortBy || filters.sortBy === 'dataMovimentacao',
