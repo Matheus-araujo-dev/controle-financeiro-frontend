@@ -126,6 +126,11 @@ type AppDataTableProps<T extends object> = {
    * (entregue em `checkbox`, já com alvo de 44 px).
    */
   renderMobileCard?: (record: T, context: { checkbox: ReactNode }) => ReactNode;
+  /**
+   * Filtro rápido (ex.: um ComboBox) na barra da tabela. No celular divide a linha com "Ordenar por",
+   * lado a lado; no desktop fica numa faixa acima do cabeçalho.
+   */
+  toolbar?: ReactNode;
 };
 
 export type AppMobileList<T> = {
@@ -533,6 +538,7 @@ export function AppDataTable<T extends object>({
   selection,
   mobileList,
   renderMobileCard,
+  toolbar,
   size = 'middle',
 }: AppDataTableProps<T>) {
   // Respiro lateral encolhe com a largura da tabela (cqi de `.listing-table`): em ~960 px as colunas
@@ -839,9 +845,13 @@ export function AppDataTable<T extends object>({
       data-testid="data-table"
       className={`listing-table relative overflow-clip rounded-3xl border border-on-surface/5 bg-surface-container-low transition-opacity ${loading ? 'opacity-60' : ''}`}
     >
+      {toolbar && !(compactLayout && sortableColumns.length > 0) ? (
+        <div className="flex items-center gap-2 border-b border-on-surface/5 px-3 py-2 [&>*]:min-w-0 [&>*]:max-w-xs [&>*]:flex-1">{toolbar}</div>
+      ) : null}
       {compactLayout && sortableColumns.length > 0 ? (
         <div className="flex items-center gap-2 border-b border-on-surface/5 px-3 py-2">
-          <label htmlFor={`${ariaLabel ?? 'tabela'}-ordenar`} className="shrink-0 text-xs font-semibold text-on-surface-variant">
+          {toolbar ? <div className="min-w-0 flex-1">{toolbar}</div> : null}
+          <label htmlFor={`${ariaLabel ?? 'tabela'}-ordenar`} className={toolbar ? 'sr-only' : 'shrink-0 text-xs font-semibold text-on-surface-variant'}>
             Ordenar por
           </label>
           <select

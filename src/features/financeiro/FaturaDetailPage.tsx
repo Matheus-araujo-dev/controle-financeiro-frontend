@@ -8,6 +8,7 @@ import { avisarComDesfazer } from '../../shared/desfazer';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { HistoricoAuditoria } from '../auditoria/HistoricoAuditoria';
+import { FaturaItemMobileCard } from './FaturaItemMobileCard';
 import { AppDataTable, type AppTableChange } from '../../components/data/AppDataTable';
 import { ComboBox } from '../../components/forms/ComboBox';
 import { DateInput } from '../../components/forms/DateInput';
@@ -568,29 +569,19 @@ export function FaturaDetailPage() {
       </div>
 
       {/* Items table */}
-      <div className="rounded-2xl border border-on-surface/6 bg-surface-container-low p-6">
-        <div className="mb-5 flex flex-col gap-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Lançamentos do ciclo</p>
-              <h2 className="mt-1 font-headline text-lg font-bold text-on-surface">
-                Itens vinculados a esta fatura
-              </h2>
-            </div>
-            <div className="flex items-center gap-2">
-              <button onClick={() => void handleXlsxExport()} className="px-3 h-8 rounded-xl bg-surface-container hover:bg-surface-container-high border border-on-surface/5 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-all uppercase tracking-wider">XLSX</button>
-              <button onClick={() => void handlePdfExport()} className="px-3 h-8 rounded-xl bg-surface-container hover:bg-surface-container-high border border-on-surface/5 text-xs font-bold text-on-surface-variant hover:text-on-surface transition-all uppercase tracking-wider">PDF</button>
-              <StatusBadge tone="neutral" label={pluralize(itensData?.totalItems ?? detail.itens?.length ?? 0, 'item', 'itens')} />
-            </div>
+      <div className="rounded-2xl border border-on-surface/6 bg-surface-container-low p-3 sm:p-6">
+        <div className="mb-3 flex items-center justify-between gap-2 sm:mb-5">
+          <div className="min-w-0">
+            <p className="hidden text-[10px] font-black uppercase tracking-widest text-on-surface-variant sm:block">Lançamentos do ciclo</p>
+            <h2 className="truncate font-headline text-base font-bold text-on-surface sm:mt-1 sm:text-lg">
+              <span className="hidden sm:inline">Itens vinculados a esta fatura</span>
+              <span className="sm:hidden">Itens da fatura</span>
+              <span className="font-semibold text-on-surface-variant"> · {itensData?.totalItems ?? detail.itens?.length ?? 0}</span>
+            </h2>
           </div>
-          <div className="w-full max-w-xs">
-            <ComboBox
-              aria-label="Filtrar por pagador"
-              value={itemsPagadorId}
-              onChange={(v) => { setItemsPagadorId(v); setItemsPage(1); }}
-              options={pagadorOptions}
-              placeholder="Todos os pagadores..."
-            />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button type="button" onClick={() => void handleXlsxExport()} title="Exportar XLSX" className="h-9 rounded-xl border border-on-surface/5 bg-surface-container px-2.5 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant transition-all hover:bg-surface-container-high hover:text-on-surface">XLSX</button>
+            <button type="button" onClick={() => void handlePdfExport()} title="Exportar PDF" className="h-9 rounded-xl border border-on-surface/5 bg-surface-container px-2.5 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant transition-all hover:bg-surface-container-high hover:text-on-surface">PDF</button>
           </div>
         </div>
 
@@ -599,6 +590,23 @@ export function FaturaDetailPage() {
           onRowClick={(record) => navigate(`/contas-pagar/${record.contaPagarId}`)}
           loading={loadingItens}
           selection={selecaoItens}
+          toolbar={(
+            <ComboBox
+              aria-label="Filtrar por pagador"
+              value={itemsPagadorId}
+              onChange={(v) => { setItemsPagadorId(v); setItemsPage(1); }}
+              options={pagadorOptions}
+              placeholder="Todos os pagadores..."
+            />
+          )}
+          renderMobileCard={(record, { checkbox }) => (
+            <FaturaItemMobileCard
+              item={record}
+              checkbox={checkbox}
+              statusLabel={faturaItemStatusLabel(record)}
+              onAbrir={() => navigate(`/contas-pagar/${record.contaPagarId}`)}
+            />
+          )}
           dataSource={itensData?.items ?? []}
           pagination={{
             current: itemsPage,
