@@ -189,6 +189,32 @@ describe('FinancialAccountFormPage', () => {
     );
   }, 30000);
 
+  it('aberto pela fatura: "Atualizar lançamento" e "Descartar alterações" voltam para a fatura com os filtros', async () => {
+    const config = createConfig();
+    config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false });
+    const returnTo = '/faturas/f1?itensPagina=2&itensOrdem=valorLiquido&itensDirecao=Desc';
+    render(
+      <QueryClientProvider client={createQC()}>
+        <MemoryRouter initialEntries={[{ pathname: '/contas-pagar/123', state: { returnTo } }]}>
+          <Routes>
+            <Route path="/contas-pagar/:id" element={<FinancialAccountFormPage config={config} />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    expect(await screen.findByDisplayValue('Despesa de teste')).toBeInTheDocument();
+    await waitFor(() => expect(config.loadFormaPagamentoOptions).toHaveBeenCalled());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descartar alterações' }));
+    expect(navigateMock).toHaveBeenCalledWith(returnTo);
+    navigateMock.mockReset();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar lançamento' }));
+    await waitFor(() => expect(config.update).toHaveBeenCalled());
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(returnTo));
+    expect(navigateMock).not.toHaveBeenCalledWith('/contas-pagar');
+  }, 30000);
+
   it('R2-FE-42: salvar com valor zerado mostra o motivo no campo e no resumo de validação', async () => {
     const config = createConfig();
     config.toFormValues.mockReturnValue({ ...validValues, ehRecorrente: false, valorOriginal: 0, rateios: [{ contaGerencialId: '', valor: 0 }] });
