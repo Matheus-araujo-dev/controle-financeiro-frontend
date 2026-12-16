@@ -71,6 +71,7 @@ const ImportacaoWhatsappDetailPage = lazyWithAntd(() => import('../features/impo
 const ImportacoesWhatsappPage = lazy(() => import('../features/importacoes-whatsapp/ImportacoesWhatsappPage').then((m) => ({ default: m.ImportacoesWhatsappPage })));
 const RecurrenceListPage = lazy(() => import('../features/financeiro/RecurrenceListPage'));
 const RecurrenceDetailPage = lazy(() => import('../features/financeiro/RecurrenceDetailPage'));
+const ReembolsoRecorrenteDetailPage = lazy(() => import('../features/financeiro/ReembolsoRecorrenteDetailPage'));
 const MovimentacaoDetailPage = lazy(() => import('../features/financeiro/MovimentacaoDetailPage'));
 const AgendaPage = lazy(() => import('../features/agenda/AgendaPage'));
 const LixeiraPage = lazy(() => import('../features/lixeira/LixeiraPage'));
@@ -342,6 +343,13 @@ export const financialRouteObjects: RouteObject[] = [
     element: <RecurrenceListPage />,
     handle: {
       title: 'Gestão de recorrências'
+    }
+  },
+  {
+    path: 'recorrencias/reembolso/:grupoId',
+    element: <ReembolsoRecorrenteDetailPage />,
+    handle: {
+      title: 'Reembolso recorrente'
     }
   },
   {
