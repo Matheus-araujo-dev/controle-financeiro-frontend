@@ -335,12 +335,12 @@ export function ApiKeysPage() {
             {lista.map((chave) => (
               <li
                 key={chave.id}
-                className="rounded-xl border border-outline/10 bg-surface-container p-4"
+                className="rounded-xl border border-outline/10 bg-surface-container p-4 max-lg:rounded-2xl max-lg:px-3 max-lg:py-2.5"
                 data-testid={`api-key-${chave.id}`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="flex flex-wrap items-center gap-2 font-medium text-on-surface">
+                <div className="flex flex-wrap items-start justify-between gap-3 max-lg:flex-nowrap max-lg:gap-2">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2 font-medium text-on-surface max-lg:flex-nowrap max-lg:text-sm max-lg:font-bold [&>span]:max-lg:shrink-0">
                       {chave.nome}
                       <span
                         data-testid={`api-key-escopo-${chave.id}`}
@@ -351,11 +351,11 @@ export function ApiKeysPage() {
                         {rotuloEscopo(chave.escopo)}
                       </span>
                     </p>
-                    <p className="text-xs text-on-surface-variant">
+                    <p className="text-xs text-on-surface-variant max-lg:text-[11px]">
                       Prefixo: <code>{chave.keyPrefix}</code> · Papel: {chave.papel} · Criada em{' '}
                       {formatarData(chave.criadoEmUtc)}
                     </p>
-                    <p className="text-xs text-on-surface-variant">
+                    <p className="text-xs text-on-surface-variant max-lg:text-[11px]">
                       Expira em: {chave.expiraEmUtc ? formatarData(chave.expiraEmUtc) : 'Sem expiração'} · Último
                       uso: {formatarData(chave.ultimoUsoEmUtc)}
                     </p>
@@ -375,7 +375,7 @@ export function ApiKeysPage() {
                   </span>
                 </div>
                 {chave.ativo ? (
-                  <div className="mt-3">
+                  <div className="mt-3 max-lg:mt-2 max-lg:flex max-lg:justify-end max-lg:border-t max-lg:border-on-surface/5 max-lg:pt-1.5">
                     {revogarId === chave.id ? (
                       <div className="flex flex-wrap items-center gap-2" data-testid="confirmar-revogacao">
                         <span className="text-sm text-on-surface">Revogar esta chave? Ela para de funcionar imediatamente.</span>

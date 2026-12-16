@@ -71,3 +71,20 @@ it('desativa a consulta e redireciona quando a flag está desligada', async () =
     expect(loadPendingItems).not.toHaveBeenCalled();
   } finally { vi.unstubAllEnvs(); }
 });
+
+it('no celular agrupa por dia com cabeçalho fixo (vencido em vermelho) e revisões à parte', async () => {
+  const original = window.matchMedia;
+  Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }) });
+  vi.mocked(loadPendingItems).mockResolvedValue([
+    { id: 'pagar:1', tipo: 'pagar', descricao: 'Internet', valor: 60, vencimento: '2020-09-10', motivo: 'Vencida', href: '/contas-pagar/1', pessoaNome: 'Vivo' },
+    { id: 'importacao:2', tipo: 'importacao', descricao: 'fatura.pdf', valor: null, motivo: '2 itens para revisar', href: '/importacoes-whatsapp/2' },
+  ]);
+  show();
+  const grupos = await screen.findAllByTestId('pendencias-grupo');
+  expect(grupos).toHaveLength(2);
+  expect(grupos[0]).toHaveAccessibleName('QUI, 10 SET 2020');
+  expect(grupos[0].querySelector('h3')).toHaveClass('text-error');
+  expect(screen.getByRole('link', { name: /Internet.*A pagar · Vivo.*Vencida/ })).toHaveAttribute('href', '/contas-pagar/1');
+  expect(grupos[1]).toHaveAccessibleName('IMPORTAÇÕES PARA REVISAR');
+  Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: original });
+});

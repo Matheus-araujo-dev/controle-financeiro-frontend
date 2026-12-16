@@ -11,8 +11,17 @@ import { formatDateTimeBR } from '../../shared/date';
 import type { AuditoriaEntrada, AuditoriaFiltros } from '../../types/auditoria';
 import { AlteracoesBloco, OrigemBadge } from './HistoricoAuditoria';
 import { acaoColor, rotaDaEntidade } from './rotas-entidade';
+import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+import { groupByDay } from '../../components/data/mobile-day-groups';
 
 const TAMANHO_PAGINA = 25;
+
+/** Dia local (yyyy-mm-dd) de um instante UTC, para agrupar por dia. */
+function isoLocalDay(utc: string) {
+  const d = new Date(utc);
+  if (Number.isNaN(d.getTime())) return utc;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 const FILTROS_VAZIOS: AuditoriaFiltros = { tipo: '', de: '', ate: '', autorId: '', origem: '', acao: '' };
 
@@ -22,10 +31,43 @@ function resumoAlteracoes(entrada: AuditoriaEntrada) {
   return resto > 0 ? `${primeiras.join(' · ')} · +${resto}` : primeiras.join(' · ');
 }
 
-function LinhaAuditoria({ entrada }: { entrada: AuditoriaEntrada }) {
+function LinhaAuditoria({ entrada, compacto = false }: { entrada: AuditoriaEntrada; compacto?: boolean }) {
   const navigate = useNavigate();
   const [aberta, setAberta] = useState(false);
   const rota = entrada.entidadeExcluida ? null : rotaDaEntidade(entrada.tipoEntidade, entrada.entidadeId);
+
+  if (compacto) {
+    const hora = new Date(entrada.ocorreuEmUtc).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return (
+      <li className="min-w-0 rounded-2xl border border-on-surface/5 bg-surface-container px-3 py-2.5" data-testid="auditoria-card">
+        <div className="flex min-w-0 items-baseline justify-between gap-2">
+          {rota ? (
+            <button type="button" onClick={() => navigate(rota)} className="min-w-0 truncate text-left text-sm font-bold text-primary">
+              {entrada.entidadeDescricao}
+            </button>
+          ) : (
+            <span className="min-w-0 truncate text-sm font-bold text-on-surface">
+              {entrada.entidadeDescricao}{entrada.entidadeExcluida ? ' (excluído)' : ''}
+            </span>
+          )}
+          <span className="shrink-0 text-[11px] font-semibold text-on-surface-variant">{hora}</span>
+        </div>
+        <div className="mt-0.5 flex min-w-0 items-center justify-between gap-2">
+          <span className="min-w-0 truncate text-xs text-on-surface">{entrada.tipoEntidadeRotulo} · por {entrada.realizadoPor}</span>
+          <span className={`shrink-0 rounded-full border px-1.5 py-px text-[10px] font-bold uppercase ${acaoColor(entrada.acao)}`}>{entrada.acao}</span>
+        </div>
+        <div className="mt-0.5 flex min-w-0 items-center gap-2 text-[11px] text-on-surface-variant">
+          <OrigemBadge origem={entrada.origem} rotulo={entrada.origemRotulo} />
+          {entrada.alteracoes.length > 0 ? (
+            <button type="button" aria-expanded={aberta} onClick={() => setAberta((v) => !v)} className="flex min-w-0 flex-1 items-center gap-1 text-left">
+              <span className="min-w-0 truncate">{aberta ? 'Ocultar alterações' : resumoAlteracoes(entrada)}</span>
+            </button>
+          ) : null}
+        </div>
+        {aberta ? <div className="mt-2"><AlteracoesBloco entrada={entrada} /></div> : null}
+      </li>
+    );
+  }
 
   return (
     <li className="rounded-2xl border border-on-surface/5 bg-surface-container-low p-4">
@@ -74,6 +116,7 @@ function LinhaAuditoria({ entrada }: { entrada: AuditoriaEntrada }) {
 
 /** Auditoria da família (administrador): todas as alterações, com filtros, mais recentes primeiro. */
 export function AuditoriaPage() {
+  const compacto = useMediaQuery(COMPACT_VIEWPORT_QUERY);
   const [filtros, setFiltros] = useState<AuditoriaFiltros>(FILTROS_VAZIOS);
   const [page, setPage] = useState(1);
 
@@ -169,11 +212,24 @@ export function AuditoriaPage() {
           <p className="text-xs text-on-surface-variant">
             {dados.totalItems} {dados.totalItems === 1 ? 'alteração' : 'alterações'}
           </p>
-          <ul className="space-y-3">
-            {dados.items.map((entrada) => (
-              <LinhaAuditoria key={entrada.id} entrada={entrada} />
-            ))}
-          </ul>
+          {compacto ? (
+            <div>
+              {groupByDay(dados.items, (e) => isoLocalDay(e.ocorreuEmUtc)).map((grupo) => (
+                <section key={grupo.key} aria-label={grupo.label} data-testid="auditoria-dia">
+                  <h3 className="sticky top-(--shell-header-h) z-10 m-0 bg-surface/95 px-1 pb-1 pt-3 text-[11px] font-black tracking-widest text-on-surface-variant backdrop-blur">{grupo.label}</h3>
+                  <ul className="m-0 grid min-w-0 grid-cols-1 list-none gap-2 p-0">
+                    {grupo.items.map((entrada) => <LinhaAuditoria key={entrada.id} entrada={entrada} compacto />)}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {dados.items.map((entrada) => (
+                <LinhaAuditoria key={entrada.id} entrada={entrada} />
+              ))}
+            </ul>
+          )}
           {dados.totalPages > 1 ? (
             <nav aria-label="Paginação" className="flex items-center justify-center gap-3">
               <Button variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Anterior</Button>

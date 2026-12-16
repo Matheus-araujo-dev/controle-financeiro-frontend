@@ -1,5 +1,19 @@
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { AppDataTable } from '../../components/data/AppDataTable';
+import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+
+const MESES_GRUPO = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+
+function GrupoMesInvestimento({ mes, itens }: { mes: string; itens: Array<{ valorInvestido?: number | null }> }) {
+  const m = /^(\d{4})-(\d{2})$/.exec(mes);
+  const rotulo = m ? `${MESES_GRUPO[Number(m[2]) - 1]} ${m[1]}` : 'SEM DATA';
+  const total = itens.reduce((soma, item) => soma + Number(item.valorInvestido ?? 0), 0);
+  return (
+    <h3 className="m-0 text-[11px] font-black tracking-widest text-on-surface-variant">
+      {rotulo} · <span className="tracking-normal">{itens.length} {itens.length === 1 ? 'aplicação' : 'aplicações'} · {formatCurrencyBRL(total)}</span>
+    </h3>
+  );
+}
 import { useContasBancariasOptions } from '../../hooks/useCadastroOptions';
 import { formatPercent, formatSignedPercent } from '../../shared/format';
 import { useState } from 'react';
@@ -453,6 +467,7 @@ function IndicadoresBcbBanner() {
 // ── Página principal ──────────────────────────────────────────────────────────
 
 export function InvestimentosPage() {
+  const compacto = useMediaQuery(COMPACT_VIEWPORT_QUERY);
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [showEncerrados, setShowEncerrados] = useState(false);
@@ -718,6 +733,9 @@ export function InvestimentosPage() {
             ariaLabel="Investimentos"
             rowKey="id"
             dataSource={investimentos}
+            // Celular: agrupado pelo mês da aplicação ("DEZ 2026 · 2 · R$…"), no padrão das listas.
+            groupBy={compacto ? (inv) => (inv.dataAplicacao ?? '').slice(0, 7) || 'sem-data' : undefined}
+            renderGroupHeader={compacto ? (mes, itens) => <GrupoMesInvestimento mes={mes} itens={itens} /> : undefined}
             rowClassName={(inv) => (inv.encerrado ? 'opacity-60' : '')}
             columns={[
               {

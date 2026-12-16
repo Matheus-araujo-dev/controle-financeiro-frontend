@@ -10,6 +10,7 @@ import { toTableSort } from '../../components/data/table-sort';
 import { usePersistedFilters } from '../../hooks/usePersistedFilters';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircleFilled, PauseCircleOutlined, PlayCircleOutlined, SearchOutlined } from '@ant-design/icons';
+import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { AppDataTable } from '../../components/data/AppDataTable';
 import { ExportButton } from '../../components/data/ExportButton';
 import { IconActionButton } from '../../components/data/IconActionButton';
@@ -51,6 +52,27 @@ const DEFAULT_SORT_DIRECTION = 'Desc' as const;
 const GRUPO_RECEITA = 'Receitas';
 const GRUPO_DESPESA = 'Despesas';
 
+const MESES_REC = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+
+/**
+ * Mês da próxima ocorrência (yyyy-mm) de uma recorrência mensal: o dia do mês (ou o n-ésimo dia útil,
+ * aproximado pelo dia corrido) ainda por vir neste mês, senão o mês seguinte; nunca antes do início.
+ */
+export function mesProximaOcorrencia(item: { diaOrdemMensal?: number | null; dataInicio?: string | null; encerrada?: boolean | null }, hoje = new Date()): string {
+  const inicio = item.dataInicio ? new Date(`${item.dataInicio.slice(0, 10)}T12:00:00`) : null;
+  const base = inicio && inicio > hoje ? inicio : hoje;
+  const dia = item.diaOrdemMensal ?? 1;
+  let ano = base.getFullYear();
+  let mes = base.getMonth();
+  if (base.getDate() > dia) { mes += 1; if (mes > 11) { mes = 0; ano += 1; } }
+  return `${ano}-${String(mes + 1).padStart(2, '0')}`;
+}
+
+function rotuloMesRec(chave: string) {
+  const m = /^(\d{4})-(\d{2})$/.exec(chave);
+  return m ? `${MESES_REC[Number(m[2]) - 1]} ${m[1]}` : chave;
+}
+
 function grupoDaRecorrencia(item: RecorrenciaDisplayItem): string {
   return item.tipoFormatted === 'receita' ? GRUPO_RECEITA : GRUPO_DESPESA;
 }
@@ -81,6 +103,7 @@ type RecorrenciaDisplayItem = RecorrenciaListItem & {
 };
 
 export function RecurrenceListPage() {
+  const compacto = useMediaQuery(COMPACT_VIEWPORT_QUERY);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { filters, setFilters, clearFilters, isModified, activeCount } = usePersistedFilters('filters:recorrencias', defaultFilters);
@@ -316,8 +339,18 @@ export function RecurrenceListPage() {
         onRetry={() => void refetch()}
         dataSource={recorrencias}
         selection={selection}
-        groupBy={grupoDaRecorrencia}
-        renderGroupHeader={(grupo, items) => <RecorrenciaGrupoHeader grupo={grupo} items={items} />}
+        // Celular: agrupada pelo mês da próxima ocorrência ("JAN 2027 · 3 · R$…"); desktop: receitas × despesas.
+        groupBy={compacto ? (item: RecorrenciaDisplayItem) => mesProximaOcorrencia(item) : grupoDaRecorrencia}
+        renderGroupHeader={compacto
+          ? (mes, items) => {
+              const saldo = items.reduce((soma, item) => soma + (item.tipoFormatted === 'receita' ? item.valorLiquido : -item.valorLiquido), 0);
+              return (
+                <h3 className="m-0 text-[11px] font-black tracking-widest text-on-surface-variant">
+                  PRÓXIMAS EM {rotuloMesRec(mes)} · <span className="tracking-normal">{items.length} {items.length === 1 ? 'recorrência' : 'recorrências'} · <span className={saldo >= 0 ? 'text-primary' : 'text-error'}>{saldo >= 0 ? '+' : '−'}{formatCurrencyBRL(Math.abs(saldo))}</span></span>
+                </h3>
+              );
+            }
+          : (grupo, items) => <RecorrenciaGrupoHeader grupo={grupo} items={items} />}
         columns={[
           {
             title: 'Descrição',
