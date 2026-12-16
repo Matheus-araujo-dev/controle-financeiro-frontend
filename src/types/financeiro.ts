@@ -73,6 +73,9 @@ export type { ListQueryBase };
 
 export type RateioPayload = ApiContract<Api.RateioRequest>;
 
+/** Correção só da categoria (rateio) de conta a pagar/receber, inclusive liquidada ou em fatura fechada. */
+export type AlterarCategoriaPayload = { rateios: RateioPayload[] };
+
 export type RateioDetalhe = ApiContract<Api.RateioResponse, 'contaGerencialCodigo' | 'percentual'>;
 
 export type RecorrenciaDetalhe = Omit<ApiContract<Api.RecorrenciaResponse, 'dataFim' | 'observacao', 'encerrada'>, 'tipoPeriodicidade' | 'tipoDia' | 'contaOrigemTipo'> & {
