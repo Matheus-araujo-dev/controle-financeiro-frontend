@@ -20,6 +20,17 @@ export const auditoriaApi = {
     return data;
   },
 
+  /** Histórico de uma entidade paginado (mais recente primeiro), com o total de eventos. */
+  historicoPaginado: async (
+    tipo: TipoEntidadeAuditoria,
+    id: string,
+    page: number,
+    pageSize = 10
+  ): Promise<AuditoriaLista> => {
+    const { data } = await apiClient.get<AuditoriaLista>(`/auditoria/${tipo}/${id}/paginado`, { params: { page, pageSize } });
+    return data;
+  },
+
   /** Consulta geral (só administrador), paginada. */
   listar: async (filtros: AuditoriaFiltros): Promise<AuditoriaLista> => {
     const { data } = await apiClient.get<AuditoriaLista>('/auditoria', { params: semVazios(filtros) });

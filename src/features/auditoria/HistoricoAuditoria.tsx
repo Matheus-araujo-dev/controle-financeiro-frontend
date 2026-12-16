@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { auditoriaApi } from '../../services/http/auditoria-api';
 import type { AlteracaoCampo } from '../../types/financeiro';
 import type { AuditoriaEntrada, TipoEntidadeAuditoria } from '../../types/auditoria';
@@ -99,57 +100,102 @@ function HistoricoCard({ entrada }: { entrada: AuditoriaEntrada }) {
 type Props = {
   tipo: TipoEntidadeAuditoria;
   id: string;
+  /** Eventos por página (padrão 10). */
+  pageSize?: number;
 };
 
-/** Histórico (trilha de auditoria) de um registro: quem, quando, por onde e o que mudou. */
-export function HistoricoAuditoria({ tipo, id }: Props) {
-  const { data: historico, isLoading } = useQuery({
-    queryKey: ['auditoria', 'historico', tipo, id],
-    queryFn: () => auditoriaApi.historico(tipo, id),
+const HISTORICO_PAGE_SIZE = 10;
+
+/**
+ * Histórico (trilha de auditoria) de um registro: quem, quando, por onde e o que mudou.
+ * Recolhido por padrão: só busca ao expandir, 10 eventos por vez, e carrega mais ao rolar
+ * até o fim da lista (rolagem infinita).
+ */
+export function HistoricoAuditoria({ tipo, id, pageSize = HISTORICO_PAGE_SIZE }: Props) {
+  const [aberto, setAberto] = useState(false);
+  const sentinelaRef = useRef<HTMLDivElement | null>(null);
+  const regiaoId = useId();
+
+  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
+    queryKey: ['auditoria', 'historico', tipo, id, 'paginado', pageSize],
+    queryFn: ({ pageParam }) => auditoriaApi.historicoPaginado(tipo, id, pageParam, pageSize),
+    initialPageParam: 1,
+    getNextPageParam: (ultima) =>
+      ultima && Array.isArray(ultima.items) && ultima.page < ultima.totalPages ? ultima.page + 1 : undefined,
+    enabled: aberto,
     staleTime: 30_000
   });
 
-  const cabecalho = (
-    <span className="material-symbols-outlined text-on-surface-variant" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">
-      history
-    </span>
-  );
+  useEffect(() => {
+    const alvo = sentinelaRef.current;
+    if (!aberto || !alvo || !hasNextPage || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver((entradas) => {
+      if (entradas.some((e) => e.isIntersecting) && !isFetchingNextPage) void fetchNextPage();
+    }, { rootMargin: '200px' });
+    observer.observe(alvo);
+    return () => observer.disconnect();
+  }, [aberto, hasNextPage, isFetchingNextPage, fetchNextPage, data]);
 
-  if (isLoading) {
-    return (
-      <section aria-label="Histórico" className="bg-surface-container-low rounded-3xl p-6 border border-outline-variant/10 shadow-lg">
-        <div className="flex items-center gap-3 mb-4">
-          {cabecalho}
-          <h3 className="font-headline font-bold text-on-surface uppercase tracking-tight">Histórico</h3>
-        </div>
-        <div className="space-y-3">
-          {[1, 2].map((i) => (
-            <div key={i} className="h-12 bg-surface-container rounded-xl animate-pulse" />
-          ))}
-        </div>
-      </section>
-    );
-  }
-
-  // Resposta inesperada (ex.: API antiga sem o endpoint) não pode derrubar a tela que hospeda o histórico.
-  if (!Array.isArray(historico) || historico.length === 0) return null;
-
-  const ordenado = [...historico].sort((a, b) => (b.ocorreuEmUtc ?? '').localeCompare(a.ocorreuEmUtc ?? ''));
+  const entradas = (data?.pages ?? []).flatMap((p) => (p && Array.isArray(p.items) ? p.items : []));
+  const total = data?.pages[0]?.totalItems;
 
   return (
     <section aria-label="Histórico" className="bg-surface-container-low rounded-3xl p-6 border border-outline-variant/10 shadow-lg">
-      <div className="flex items-center gap-3 mb-6">
-        {cabecalho}
-        <h3 className="font-headline font-bold text-on-surface uppercase tracking-tight">Histórico</h3>
-        <span className="ml-auto text-[10px] font-bold uppercase tracking-wider text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-full">
-          {historico.length} {historico.length === 1 ? 'evento' : 'eventos'}
+      <button
+        type="button"
+        onClick={() => setAberto((v) => !v)}
+        aria-expanded={aberto}
+        aria-controls={regiaoId}
+        className="flex w-full items-center gap-3 text-left"
+      >
+        <span className="material-symbols-outlined text-on-surface-variant" style={{ fontVariationSettings: "'FILL' 1" }} aria-hidden="true">
+          history
         </span>
-      </div>
-      <ul>
-        {ordenado.map((entrada) => (
-          <HistoricoCard key={entrada.id} entrada={entrada} />
-        ))}
-      </ul>
+        <h3 className="font-headline font-bold text-on-surface uppercase tracking-tight">Histórico</h3>
+        {typeof total === 'number' ? (
+          <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-full">
+            {total} {total === 1 ? 'evento' : 'eventos'}
+          </span>
+        ) : null}
+        <span className="material-symbols-outlined ml-auto text-on-surface-variant" aria-hidden="true">
+          {aberto ? 'expand_less' : 'expand_more'}
+        </span>
+      </button>
+      {aberto ? (
+        <div id={regiaoId} className="mt-6">
+          {isLoading ? (
+            <div className="space-y-3" data-testid="historico-carregando">
+              {[1, 2].map((i) => (
+                <div key={i} className="h-12 bg-surface-container rounded-xl animate-pulse" />
+              ))}
+            </div>
+          ) : isError ? (
+            <p className="text-sm text-on-surface-variant">Não foi possível carregar o histórico.</p>
+          ) : entradas.length === 0 ? (
+            <p className="text-sm text-on-surface-variant">Nenhum evento registrado.</p>
+          ) : (
+            <>
+              <ul>
+                {entradas.map((entrada) => (
+                  <HistoricoCard key={entrada.id} entrada={entrada} />
+                ))}
+              </ul>
+              {hasNextPage ? (
+                <div ref={sentinelaRef} className="flex justify-center py-2">
+                  <button
+                    type="button"
+                    onClick={() => void fetchNextPage()}
+                    disabled={isFetchingNextPage}
+                    className="text-xs font-semibold text-primary hover:underline disabled:opacity-60"
+                  >
+                    {isFetchingNextPage ? 'Carregando…' : 'Carregar mais'}
+                  </button>
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : null}
     </section>
   );
 }

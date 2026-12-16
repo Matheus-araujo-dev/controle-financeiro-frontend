@@ -6,7 +6,10 @@ import { EscolherCategoriaDialog } from '../../components/feedback/EscolherCateg
 import { loteApi, type LoteResponse } from '../../services/http/lote-api';
 import { avisarComDesfazer } from '../../shared/desfazer';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { toTableSort } from '../../components/data/table-sort';
+import { returnToState } from '../../shared/return-to';
+import { escreverItensQuery, lerItensQuery, type ItensQuery } from './fatura-itens-query';
 import { HistoricoAuditoria } from '../auditoria/HistoricoAuditoria';
 import { FaturaItemMobileCard } from './FaturaItemMobileCard';
 import { AppDataTable, type AppTableChange } from '../../components/data/AppDataTable';
@@ -73,11 +76,8 @@ function signedItemValue(item: Pick<FaturaItem, 'valorLiquido' | 'ehEstorno'>) {
   return -faturaItemAmount(item);
 }
 
-function accountStatusBadgeTone(statusCodigo: string): StatusTone {
-  if (statusCodigo === 'LIQUIDADA') return 'success';
-  if (statusCodigo === 'VENCIDA') return 'danger';
-  if (statusCodigo === 'CANCELADA') return 'neutral';
-  return 'warning';
+function gerouReembolsoLabel(item: Pick<FaturaItem, 'gerouReembolso' | 'ehEstorno'>) {
+  return item.gerouReembolso && !item.ehEstorno ? 'Sim' : 'Não';
 }
 
 export function FaturaDetailPage() {
@@ -93,11 +93,22 @@ export function FaturaDetailPage() {
   const [confirmEstorno, setConfirmEstorno] = useState(false);
   const [confirmFechar, setConfirmFechar] = useState(false);
   const hasInitializedPayment = useRef(false);
-  const [itemsPage, setItemsPage] = useState(1);
-  const [itemsPageSize, setItemsPageSize] = useState(50);
-  const [itemsSortBy, setItemsSortBy] = useState<string | undefined>(undefined);
-  const [itemsSortDirection, setItemsSortDirection] = useState<'Asc' | 'Desc'>('Asc');
-  const [itemsPagadorId, setItemsPagadorId] = useState<string>('');
+  // Filtros, ordenação e paginação dos itens ficam na URL: ao abrir um item e voltar (salvar ou
+  // descartar), a lista reaparece exatamente como estava.
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const itensQuery = lerItensQuery(searchParams);
+  const { page: itemsPage, pageSize: itemsPageSize, sortBy: itemsSortBy, sortDirection: itemsSortDirection, pagadorId: itemsPagadorId } = itensQuery;
+  const atualizarItensQuery = useCallback((mudancas: Partial<ItensQuery>) => {
+    setSearchParams((atual) => escreverItensQuery(atual, { ...lerItensQuery(atual), ...mudancas }), { replace: true });
+  }, [setSearchParams]);
+  const abrirItem = useCallback((contaPagarId: string) => {
+    navigate(`/contas-pagar/${contaPagarId}`, { state: returnToState(location) });
+  }, [navigate, location]);
+  const abrirReembolso = useCallback((item: FaturaItem) => {
+    const contaReceberId = item.reembolsoContaReceberId ?? item.reembolsoContaReceberIds?.[0];
+    if (contaReceberId) navigate(`/contas-receber/${contaReceberId}`, { state: returnToState(location) });
+  }, [navigate, location]);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['faturas', 'detail', id],
@@ -239,10 +250,12 @@ export function FaturaDetailPage() {
 
   const handleItensTableChange: AppTableChange<FaturaItem> = (pagination, _filters, sorter) => {
     // A troca de página também passa por aqui: preserva a página pedida (ordenação já manda current: 1).
-    setItemsPage(pagination.current ?? 1);
-    if (pagination.pageSize) setItemsPageSize(pagination.pageSize);
-    setItemsSortBy(sorter.columnKey ?? undefined);
-    setItemsSortDirection(sorter.order === 'descend' ? 'Desc' : 'Asc');
+    atualizarItensQuery({
+      page: pagination.current ?? 1,
+      ...(pagination.pageSize ? { pageSize: pagination.pageSize } : {}),
+      sortBy: sorter.order ? (sorter.columnKey ?? undefined) : undefined,
+      sortDirection: sorter.order === 'descend' ? 'Desc' : 'Asc'
+    });
   };
 
   const { data: itensData, isFetching: loadingItens } = useQuery({
@@ -305,7 +318,7 @@ export function FaturaDetailPage() {
     { header: 'Pagador', value: (r) => r.pagadorNome ?? '—', cellStyle: STYLE.DATA_TEXT, width: 20 },
     { header: 'Data da compra', value: (r) => formatDateBR(r.dataCompra), cellStyle: STYLE.DATA_TEXT, width: 16 },
     { header: 'Valor (R$)', value: signedItemValue, cellStyle: STYLE.DATA_CURRENCY, totalValue: (rows) => rows.reduce((s, r) => s + signedItemValue(r), 0), width: 14 },
-    { header: 'Status', value: faturaItemStatusLabel, cellStyle: STYLE.DATA_TEXT, width: 12 },
+    { header: 'Gerou reembolso', value: gerouReembolsoLabel, cellStyle: STYLE.DATA_TEXT, width: 14 },
     { header: 'Parcela', value: (r) => `${r.numeroParcela}/${r.quantidadeParcelas}`, cellStyle: STYLE.DATA_TEXT, width: 10 },
   ];
 
@@ -316,7 +329,7 @@ export function FaturaDetailPage() {
     { header: 'Data', value: (r) => formatDateBR(r.dataCompra) },
     // Estorno abate o total: o total do PDF bate com o "Total da fatura" do cabeçalho.
     { header: 'Valor (R$)', value: (r) => formatCurrencyBRL(faturaItemAmount(r)), align: 'right', totalValue: (rows) => formatCurrencyBRL(rows.reduce((s, r) => s + faturaItemAmount(r), 0)) },
-    { header: 'Status', value: faturaItemStatusLabel },
+    { header: 'Gerou reembolso', value: gerouReembolsoLabel },
   ];
 
   async function fetchAllItems(): Promise<FaturaItem[]> {
@@ -587,14 +600,15 @@ export function FaturaDetailPage() {
 
         <AppDataTable<FaturaItem>
           rowKey={(record) => record.ehEstorno ? `${record.contaPagarId}_estorno` : record.contaPagarId}
-          onRowClick={(record) => navigate(`/contas-pagar/${record.contaPagarId}`)}
+          onRowClick={(record) => abrirItem(record.contaPagarId)}
+          sort={toTableSort(itemsSortBy, itemsSortBy ? itemsSortDirection : undefined)}
           loading={loadingItens}
           selection={selecaoItens}
           toolbar={(
             <ComboBox
               aria-label="Filtrar por pagador"
               value={itemsPagadorId}
-              onChange={(v) => { setItemsPagadorId(v); setItemsPage(1); }}
+              onChange={(v) => atualizarItensQuery({ pagadorId: v, page: 1 })}
               options={pagadorOptions}
               placeholder="Todos os pagadores..."
             />
@@ -608,7 +622,8 @@ export function FaturaDetailPage() {
               onToggleSelect={onToggleSelect}
               showDate={showDate}
               statusLabel={faturaItemStatusLabel(record)}
-              onAbrir={() => navigate(`/contas-pagar/${record.contaPagarId}`)}
+              onAbrir={() => abrirItem(record.contaPagarId)}
+              onAbrirReembolso={() => abrirReembolso(record)}
             />
           )}
           dataSource={itensData?.items ?? []}
@@ -616,7 +631,7 @@ export function FaturaDetailPage() {
             current: itemsPage,
             pageSize: itemsPageSize,
             total: itensData?.totalItems ?? detail.itens?.length ?? 0,
-            onChange: (page, size) => { setItemsPage(page); setItemsPageSize(size); }
+            onChange: (page, size) => atualizarItensQuery({ page, pageSize: size })
           }}
           onTableChange={handleItensTableChange}
           columns={[
@@ -665,13 +680,25 @@ export function FaturaDetailPage() {
               )
             },
             {
-              title: 'Status',
-              dataIndex: 'statusCodigo',
-              key: 'statusCodigo',
-              sorter: true,
-              mobileRole: 'status',
-              render: (value, record) => (
-                <StatusBadge tone={record.ehEstorno ? 'success' : accountStatusBadgeTone(String(value))} label={faturaItemStatusLabel(record)} />
+              // O status dos itens é sempre "em fatura": a coluna útil aqui é se o item gerou reembolso.
+              title: 'Gerou reembolso',
+              dataIndex: 'gerouReembolso',
+              key: 'gerouReembolso',
+              sorter: false,
+              render: (_value, record) => record.gerouReembolso && !record.ehEstorno ? (
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); abrirReembolso(record); }}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary hover:bg-primary/20"
+                  title="Abrir o reembolso (conta a receber)"
+                  aria-label={`Abrir reembolso de ${record.descricao}`}
+                >
+                  Sim
+                  <span className="material-symbols-outlined text-[12px]" aria-hidden="true">open_in_new</span>
+                </button>
+              ) : (
+                <span className="text-xs text-on-surface-variant">Não</span>
               )
             },
             {

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
+import { readReturnTo } from '../../../shared/return-to';
 import { useUnsavedChangesGuard } from '../../../hooks/useUnsavedChangesGuard';
 
 import { applyApiErrorToForm } from '../../../services/forms/applyServerValidationErrors';
@@ -80,6 +81,9 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const [guardDirty, setGuardDirty] = useState(false);
   const unsavedGuard = useUnsavedChangesGuard(guardDirty);
   const navigate = unsavedGuard.navigate;
+  // Aberto a partir de outra tela (ex.: itens da fatura): salvar/cancelar voltam para ela, com os filtros.
+  const location = useLocation();
+  const voltarPara = readReturnTo(location.state) ?? config.routeBase;
   // Toda gravação muda listas, extrato, agenda e dashboard (R2-FE-02).
   const invalidate = useInvalidateFinanceiro();
   const invalidateRef = useRef(invalidate);
@@ -331,7 +335,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     return () => { isCancelled = true; };
   }, [config, id, reset, searchParams]);
 
-  const onCancel = useCallback(() => navigate(config.routeBase), [navigate, config.routeBase]);
+  const onCancel = useCallback(() => navigate(voltarPara), [navigate, voltarPara]);
 
   /**
    * Erro de envio: mensagens de campos exibidos vão para o campo; erro de campo que o formulário
@@ -371,7 +375,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
           navigate(`${config.routeBase}/${created.id}`);
           return;
         }
-        navigate(config.routeBase);
+        navigate(voltarPara);
       } catch (error) {
         if (isFaturaIndisponivelError(error)) {
           setPendingFaturaIndisponivelValues(values);
@@ -381,13 +385,13 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
         applySubmitError(error);
       }
     },
-    [config, gerarReembolso, navigate, applySubmitError]
+    [config, gerarReembolso, navigate, voltarPara, applySubmitError]
   );
 
   const clearReembolso = useCallback(() => {
     setReembolsoData(null);
-    navigate(config.routeBase);
-  }, [navigate, config.routeBase]);
+    navigate(voltarPara);
+  }, [navigate, voltarPara]);
 
   const onSubmit = useCallback(
     (values: FinanceiroFormValues) => {
@@ -421,7 +425,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
           }
           await config.update(id, values);
           invalidateRef.current();
-          navigate(config.routeBase);
+          navigate(voltarPara);
           return;
         } else {
           if (config.checkDuplicate) {
@@ -446,7 +450,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
       }
     });
     },
-    [id, canAlterarFuturas, config, navigate, applySubmitError, doCreate, runSaving, contaVinculada, formaPagamentoBehavior, setError]
+    [id, canAlterarFuturas, config, navigate, voltarPara, applySubmitError, doCreate, runSaving, contaVinculada, formaPagamentoBehavior, setError]
   );
 
   const createDespiteDuplicate = useCallback(async () => {
@@ -486,7 +490,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
         try {
           await config.update(id, values, { forcarProximaFatura: true });
           invalidateRef.current();
-          navigate(config.routeBase);
+          navigate(voltarPara);
         } catch (error) {
           handleSaveError(error);
         }
@@ -494,7 +498,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
         await doCreate(values, { forcarProximaFatura: true });
       }
     });
-  }, [pendingFaturaIndisponivelValues, id, config, navigate, doCreate, handleSaveError, runSaving]);
+  }, [pendingFaturaIndisponivelValues, id, config, navigate, voltarPara, doCreate, handleSaveError, runSaving]);
 
   const cancelarFaturaIndisponivel = useCallback(() => {
     setPendingFaturaIndisponivelValues(null);
@@ -507,12 +511,12 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
       try {
         await config.update(id, pendingValues);
         invalidateRef.current();
-        navigate(config.routeBase);
+        navigate(voltarPara);
       } catch (error) {
         handleSaveError(error);
       }
     });
-  }, [id, pendingValues, config, navigate, handleSaveError, runSaving]);
+  }, [id, pendingValues, config, navigate, voltarPara, handleSaveError, runSaving]);
 
   const onConfirmAlterarFuturas = useCallback(async () => {
     if (!id || !pendingValues || !config.alterarFuturas) return;
@@ -521,12 +525,12 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
       try {
         await alterarFuturas(id, pendingValues);
         invalidateRef.current();
-        navigate(config.routeBase);
+        navigate(voltarPara);
       } catch (error) {
         handleSaveError(error);
       }
     });
-  }, [id, pendingValues, config, navigate, handleSaveError, runSaving]);
+  }, [id, pendingValues, config, navigate, voltarPara, handleSaveError, runSaving]);
 
   const clearPendingScope = useCallback(() => setPendingValues(null), []);
 
@@ -539,13 +543,13 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
       // ARQ-02: `cancelarContaVinculada` cancela as duas contas numa transação só, no backend.
       await config.cancelar(id, options ?? {});
       invalidateRef.current();
-      navigate(config.routeBase);
+      navigate(voltarPara);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Falha ao cancelar o lançamento.');
     } finally {
       setActionLoading(false);
     }
-  }, [id, config, navigate]);
+  }, [id, config, navigate, voltarPara]);
 
   /** Reembolso recorrente: depois de aplicar à recorrência ou propagar uma edição, relê o grupo e o formulário. */
   const recarregarReembolso = useCallback(async () => {
@@ -595,13 +599,13 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     try {
       await config.removerDaFatura(id);
       invalidateRef.current();
-      navigate(config.routeBase);
+      navigate(voltarPara);
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Falha ao remover o lançamento da fatura.');
     } finally {
       setActionLoading(false);
     }
-  }, [id, config, navigate]);
+  }, [id, config, navigate, voltarPara]);
 
   const estornar = useCallback(async () => {
     if (!id || !config.estornar) return;
@@ -663,7 +667,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
         else await config.update(id, values);
         invalidateRef.current();
         setPendingPropagation(null);
-        navigate(config.routeBase);
+        navigate(voltarPara);
       } catch (error) {
         // Transação única: nada foi salvo. O diálogo fica aberto com o motivo para tentar de novo.
         setPropagationError(getApiErrorMessage(error));
@@ -671,7 +675,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
         setActionLoading(false);
       }
     });
-  }, [id, pendingPropagation, config, navigate, runSaving]);
+  }, [id, pendingPropagation, config, navigate, voltarPara, runSaving]);
 
   const propagarParaVinculada = useCallback(() => salvarComEscolhaDePropagacao(true), [salvarComEscolhaDePropagacao]);
   const salvarSemPropagar = useCallback(() => salvarComEscolhaDePropagacao(false), [salvarComEscolhaDePropagacao]);
