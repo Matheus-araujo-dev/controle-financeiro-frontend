@@ -32,6 +32,26 @@ describe('FaturaItemMobileCard', () => {
     expect(onCard).not.toHaveBeenCalled();
   });
 
+  it('chip "Reembolso" abre o reembolso sem abrir o item; também no menu', () => {
+    const onAbrirReembolso = vi.fn();
+    const onCard = vi.fn();
+    const comReembolso = { ...item, gerouReembolso: true, reembolsoContaReceberId: 'cr1' } as FaturaItem;
+    render(<div onClick={onCard}><FaturaItemMobileCard item={comReembolso} statusLabel="Em fatura" onAbrir={vi.fn()} onAbrirReembolso={onAbrirReembolso} /></div>);
+    expect(screen.queryByText('Em fatura')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir reembolso' }));
+    expect(onAbrirReembolso).toHaveBeenCalledTimes(1);
+    expect(onCard).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Abrir reembolso/ }));
+    expect(onAbrirReembolso).toHaveBeenCalledTimes(2);
+  });
+
+  it('sem reembolso mantém o status e não mostra o chip', () => {
+    render(<FaturaItemMobileCard item={item} statusLabel="Em fatura" onAbrir={vi.fn()} onAbrirReembolso={vi.fn()} />);
+    expect(screen.getByText('Em fatura')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Abrir reembolso' })).toBeNull();
+  });
+
   it('tipo do item', () => {
     expect(tipoFaturaItem({ ehEstorno: true, statusCodigo: 'X', quantidadeParcelas: 1 })).toBe('Estorno');
     expect(tipoFaturaItem({ ehEstorno: false, statusCodigo: 'CANCELADA', quantidadeParcelas: 1 })).toBe('Cancelada');

@@ -2,7 +2,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { FaturaDetailPage } from './FaturaDetailPage';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { cadastrosApi } from '../../services/http/cadastros-api';
@@ -135,7 +135,6 @@ describe('FaturaDetailPage', () => {
     );
     expect((await screen.findAllByText('Estorno: Fone')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Fone').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Cancelada').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Crédito de estorno').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Compra cancelada').length).toBeGreaterThan(0);
     expect(screen.getAllByText(/-R\$\s?250,00/).length).toBeGreaterThan(0);
@@ -171,6 +170,78 @@ describe('FaturaDetailPage', () => {
     expect(screen.queryByRole('link', { name: 'Detalhar' })).toBeNull();
     await userEvent.click(descricao);
     expect(await screen.findByText('Detalhe da conta a pagar')).toBeInTheDocument();
+  });
+
+  it('coluna Gerou reembolso: "Sim" abre o reembolso sem abrir o item; filtros da URL viajam no returnTo', async () => {
+    const comReembolso = {
+      contaPagarId: 'cp-r', descricao: 'Jantar reembolsável', recebedorNome: 'Restaurante', pagadorNome: null,
+      dataCompra: '2026-04-05', valorLiquido: 300, statusCodigo: 'EM_FATURA', numeroParcela: 1, quantidadeParcelas: 1,
+      ehEstorno: false, gerouReembolso: true, reembolsoContaReceberIds: ['cr-1', 'cr-2'], reembolsoContaReceberId: 'cr-1'
+    };
+    const semReembolso = { ...comReembolso, contaPagarId: 'cp-n', descricao: 'Padaria', gerouReembolso: false, reembolsoContaReceberIds: [], reembolsoContaReceberId: null };
+    vi.mocked(cadastrosApi.contasBancarias.listar).mockResolvedValue({ items: [] } as never);
+    vi.mocked(financeiroApi.faturas.obterPorId).mockResolvedValue({
+      id: 'f1', cartaoNome: 'Visa', competencia: '2026-04', dataFechamento: '2026-04-10',
+      dataVencimento: '2026-04-20', valorTotal: 600, quantidadeItens: 2,
+      statusCodigo: 'ABERTA', statusNome: 'Aberta', itens: [comReembolso, semReembolso]
+    } as never);
+    vi.mocked(financeiroApi.faturas.listarItens).mockClear();
+    vi.mocked(financeiroApi.faturas.listarItens).mockResolvedValue({
+      items: [comReembolso, semReembolso], page: 2, pageSize: 10, totalItems: 12, totalPages: 2
+    } as never);
+    function Destino({ nome }: { nome: string }) {
+      const location = useLocation();
+      return <p>{nome} {(location.state as { returnTo?: string } | null)?.returnTo}</p>;
+    }
+    render(
+      <MemoryRouter initialEntries={['/faturas/f1?itensPagina=2&itensPorPagina=10&itensOrdem=valorLiquido&itensDirecao=Desc&itensPagador=p9']}>
+        <Routes>
+          <Route path="/faturas/:id" element={<FaturaDetailPage />} />
+          <Route path="/contas-receber/:id" element={<Destino nome="Reembolso" />} />
+          <Route path="/contas-pagar/:id" element={<Destino nome="Conta a pagar" />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: TestWrapper }
+    );
+    expect((await screen.findAllByText('Jantar reembolsável')).length).toBeGreaterThan(0);
+    await waitFor(() => expect(financeiroApi.faturas.listarItens).toHaveBeenCalledWith('f1', {
+      page: 2, pageSize: 10, sortBy: 'valorLiquido', sortDirection: 'Desc', pagadorId: 'p9'
+    }));
+    expect(screen.queryByText('Status')).toBeNull();
+    expect(screen.getAllByText('Não').length).toBeGreaterThan(0);
+    await userEvent.click(screen.getAllByRole('button', { name: /Abrir reembolso de Jantar/ })[0]);
+    expect(await screen.findByText(
+      'Reembolso /faturas/f1?itensPagina=2&itensPorPagina=10&itensOrdem=valorLiquido&itensDirecao=Desc&itensPagador=p9'
+    )).toBeInTheDocument();
+  });
+
+  it('abrir um item leva o returnTo com a URL atual da fatura', async () => {
+    const item = {
+      contaPagarId: 'cp1', descricao: 'Mercado', recebedorNome: 'Loja', pagadorNome: null, dataCompra: '2026-04-05',
+      valorLiquido: 10, statusCodigo: 'EM_FATURA', numeroParcela: 1, quantidadeParcelas: 1, ehEstorno: false
+    };
+    vi.mocked(cadastrosApi.contasBancarias.listar).mockResolvedValue({ items: [] } as never);
+    vi.mocked(financeiroApi.faturas.obterPorId).mockResolvedValue({
+      id: 'f1', cartaoNome: 'Visa', competencia: '2026-04', dataFechamento: '2026-04-10',
+      dataVencimento: '2026-04-20', valorTotal: 10, quantidadeItens: 1,
+      statusCodigo: 'ABERTA', statusNome: 'Aberta', itens: [item]
+    } as never);
+    vi.mocked(financeiroApi.faturas.listarItens).mockResolvedValue({ items: [item], page: 1, pageSize: 50, totalItems: 1, totalPages: 1 } as never);
+    function Destino() {
+      const location = useLocation();
+      return <p>Destino {(location.state as { returnTo?: string } | null)?.returnTo}</p>;
+    }
+    render(
+      <MemoryRouter initialEntries={['/faturas/f1?itensPagador=p1']}>
+        <Routes>
+          <Route path="/faturas/:id" element={<FaturaDetailPage />} />
+          <Route path="/contas-pagar/:id" element={<Destino />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: TestWrapper }
+    );
+    await userEvent.click((await screen.findAllByText('Mercado'))[0]);
+    expect(await screen.findByText('Destino /faturas/f1?itensPagador=p1')).toBeInTheDocument();
   });
 
   it('loads the invoice detail, renders the redesigned summary and pays the invoice', async () => {

@@ -2155,6 +2155,10 @@ export interface FaturaItemResponse {
   /** @format int32 */
   quantidadeParcelas?: number;
   ehEstorno?: boolean;
+  gerouReembolso?: boolean;
+  reembolsoContaReceberIds?: string[] | null;
+  /** @format uuid */
+  reembolsoContaReceberId?: string | null;
 }
 
 export interface FaturaItensResponse {
