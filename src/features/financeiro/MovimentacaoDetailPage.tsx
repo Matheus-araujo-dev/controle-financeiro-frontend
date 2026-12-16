@@ -1,15 +1,14 @@
-import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { enumLabel, NATUREZA_MOVIMENTACAO_LABELS } from '../../shared/enum-labels';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeftOutlined, CreditCardOutlined, EditOutlined, DollarCircleOutlined, ShoppingCartOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, CreditCardOutlined, DollarCircleOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import { PageState } from '../../components/states/PageState';
 import { Button } from '../../components/ui/Button';
 import { InfoCard } from '../../components/data/InfoCard';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
-import { EditarTransferenciaModal } from './EditarTransferenciaModal';
+import { TransferenciaEditForm } from './TransferenciaEditForm';
 import type { ContaPagarDetalhe, ContaReceberDetalhe, MovimentacaoDetalhe } from '../../types/financeiro';
 
 function naturezaLabel(natureza: string) {
@@ -42,7 +41,6 @@ function OrigemInfoRow({ label, value }: { label: string; value: string | null |
 export function MovimentacaoDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [editando, setEditando] = useState(false);
 
   const { data: mov, isLoading, error } = useQuery({
     queryKey: ['movimentacoes', 'detalhe', id],
@@ -89,6 +87,9 @@ export function MovimentacaoDetailPage() {
   const isEntrada = mov.tipo === 'Entrada';
   const origin = originInfo(mov);
   const origemConta: ContaPagarDetalhe | ContaReceberDetalhe | null = contaPagar ?? contaReceber ?? null;
+  const isTransferencia = !!mov.transferenciaId;
+  const editavel = isTransferencia && mov.podeEditar;
+  const vinculadaEntrada = mov.movimentacaoVinculadaTipo === 'Entrada';
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -146,19 +147,23 @@ export function MovimentacaoDetailPage() {
             <p className={`text-3xl font-headline font-extrabold mt-1 ${isEntrada ? 'text-primary' : 'text-error'}`}>
               {isEntrada ? '+ ' : '- '}{formatCurrencyBRL(mov.valor)}
             </p>
-            {mov.podeEditar && mov.transferenciaId ? (
-              <Button variant="secondary" size="sm" icon={<EditOutlined />} onClick={() => setEditando(true)} className="mt-3">
-                Editar
-              </Button>
-            ) : null}
           </div>
         </div>
       </div>
 
       {/* Info cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <InfoCard icon="calendar_today" label="Data" value={formatDateBR(mov.dataMovimentacao)} />
-        <InfoCard icon="account_balance" label="Conta bancária" value={mov.contaBancariaNome ?? '—'} />
+        {!editavel && <InfoCard icon="calendar_today" label="Data" value={formatDateBR(mov.dataMovimentacao)} />}
+        {isTransferencia ? (
+          !editavel && (
+            <>
+              <InfoCard icon="arrow_upward" label="Conta de origem" value={mov.contaBancariaOrigemNome ?? '—'} />
+              <InfoCard icon="arrow_downward" label="Conta de destino" value={mov.contaBancariaDestinoNome ?? '—'} />
+            </>
+          )
+        ) : (
+          <InfoCard icon="account_balance" label="Conta bancária" value={mov.contaBancariaNome ?? '—'} />
+        )}
         <InfoCard icon="sync" label="Natureza" value={naturezaLabel(mov.natureza)} />
         {mov.responsavelNome && (
           <InfoCard icon="person" label="Responsável" value={mov.responsavelNome} accent />
@@ -168,8 +173,36 @@ export function MovimentacaoDetailPage() {
         )}
       </div>
 
+      {editavel && <TransferenciaEditForm movimentacao={mov} />}
+
+      {/* Movimentação vinculada (a outra perna da transferência) */}
+      {mov.movimentacaoVinculadaId && (
+        <div className="bg-surface-container-low rounded-3xl p-6 border border-outline-variant/10 shadow-lg">
+          <div className="flex items-center gap-3 mb-4">
+            <span className="material-symbols-outlined text-on-surface-variant" style={{ fontVariationSettings: "'FILL' 1" }}>swap_horiz</span>
+            <h3 className="font-headline font-bold text-on-surface uppercase tracking-tight">Movimentação vinculada</h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate(`/movimentacoes/${mov.movimentacaoVinculadaId}`)}
+            className="flex items-center gap-3 w-full p-4 bg-surface-container rounded-2xl hover:bg-surface-container-high transition-all group text-left"
+          >
+            <span
+              className={`material-symbols-outlined ${vinculadaEntrada ? 'text-primary' : 'text-error'}`}
+              style={{ fontVariationSettings: "'FILL' 1" }}
+            >
+              {vinculadaEntrada ? 'arrow_downward' : 'arrow_upward'}
+            </span>
+            <span className="min-w-0 flex-1 text-sm font-bold text-on-surface group-hover:text-primary transition-colors truncate">
+              {vinculadaEntrada ? 'Entrada' : 'Saída'} em {mov.movimentacaoVinculadaContaBancariaNome ?? 'outra conta'}
+            </span>
+            <span className="material-symbols-outlined text-on-surface-variant shrink-0">chevron_right</span>
+          </button>
+        </div>
+      )}
+
       {/* Observação */}
-      {mov.observacao && (
+      {!editavel && mov.observacao && (
         <div className="bg-surface-container-low rounded-3xl p-6 border border-outline-variant/10 shadow-lg">
           <div className="flex items-center gap-3 mb-4">
             <span className="material-symbols-outlined text-on-surface-variant" style={{ fontVariationSettings: "'FILL' 1" }}>notes</span>
@@ -180,6 +213,7 @@ export function MovimentacaoDetailPage() {
       )}
 
       {/* Origem */}
+      {!isTransferencia && (
       <div className="bg-surface-container-low rounded-3xl p-6 border border-outline-variant/10 shadow-lg">
         <div className="flex items-center gap-3 mb-4">
           <span className="material-symbols-outlined text-on-surface-variant" style={{ fontVariationSettings: "'FILL' 1" }}>link</span>
@@ -230,9 +264,7 @@ export function MovimentacaoDetailPage() {
           </p>
         ) : null}
       </div>
-      {editando && mov.podeEditar ? (
-        <EditarTransferenciaModal movimentacao={mov} onClose={() => setEditando(false)} />
-      ) : null}
+      )}
     </div>
   );
 }

@@ -93,6 +93,7 @@ export const contaBancariaSchema = z.object({
   saldoInicial: z.number(),
   dataSaldoInicial: requiredText('Data do saldo inicial'),
   limiteCartoesCompartilhado: z.number().nullable(),
+  responsavelPessoaId: z.string().nullable().optional(),
   ativo: z.boolean(),
   icone: z.string().nullable(),
   cor: z.string().nullable()

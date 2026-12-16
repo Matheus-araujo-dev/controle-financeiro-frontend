@@ -305,6 +305,21 @@ describe('cadastros module config', () => {
     expect(cadastrosApi.formasPagamento.ativar).toHaveBeenCalledWith('fp1');
   });
 
+  it('contas bancárias: responsável vazio vira null no salvar e carrega pessoas ativas não avulsas', async () => {
+    const payload = { ...contasBancariasModuleConfig.defaultValues, nome: 'X', banco: 'Y' } as never;
+    await contasBancariasModuleConfig.create(payload);
+    expect(cadastrosApi.contasBancarias.criar).toHaveBeenCalledWith(expect.objectContaining({ responsavelPessoaId: null }));
+    await contasBancariasModuleConfig.update('cb1', { ...(payload as object), responsavelPessoaId: 'p1' } as never);
+    expect(cadastrosApi.contasBancarias.atualizar).toHaveBeenCalledWith('cb1', expect.objectContaining({ responsavelPessoaId: 'p1' }));
+    expect(contasBancariasModuleConfig.toFormValues!({ responsavelPessoaId: null } as never)).toMatchObject({ responsavelPessoaId: '' });
+
+    vi.mocked(cadastrosApi.pessoas.listar).mockResolvedValue({ items: [{ id: 'p1', nome: 'Ana' }], page: 1, pageSize: 200, totalItems: 1, totalPages: 1 } as never);
+    const field = contasBancariasModuleConfig.fields.find((f) => f.name === 'responsavelPessoaId')!;
+    expect(field.nullable).toBe(true);
+    await expect(field.loadOptions!()).resolves.toEqual([{ label: 'Ana', value: 'p1' }]);
+    expect(cadastrosApi.pessoas.listar).toHaveBeenCalledWith(expect.objectContaining({ ativo: true, incluirAvulsas: false }));
+  });
+
   it('covers contasBancarias exportColumns, href and toggle actions', async () => {
     const rec = { id: 'cb1', nome: 'Nubank', banco: 'Nubank', agencia: '0001', numeroConta: '12345-6', tipoConta: 'Corrente', saldoInicial: 500, limiteCartoesCompartilhado: 1000, ativo: false };
     const vals = contasBancariasModuleConfig.exportColumns!.map((c) => c.value(rec as never));
@@ -312,6 +327,8 @@ describe('cadastros module config', () => {
     expect(vals[4]).toBe('Corrente');
     expect(vals[5]).toBe(500);
     expect(vals[7]).toBe('Inativo');
+    expect(vals[8]).toBe('');
+    expect(contasBancariasModuleConfig.exportColumns![8].value({ ...rec, responsavelNome: 'Ana' } as never)).toBe('Ana');
 
     // null limiteCartoesCompartilhado
     const recNull = { ...rec, limiteCartoesCompartilhado: null };
