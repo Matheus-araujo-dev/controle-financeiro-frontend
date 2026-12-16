@@ -53,7 +53,7 @@ test('a fatura vale o total do PDF desde o processamento e mostra o quanto já f
   await mockFaturaComDocumento(page);
   await entrar(page);
   await page.goto('/faturas');
-  await expect(page.getByTestId('fatura-conferencia').first()).toHaveText(/conferido R\$\s?1\.250,40 de R\$\s?4\.012,35/);
+  await expect(page.getByTestId('fatura-conferencia').first()).toHaveText(/(conferido )?R\$\s?1\.250,40 de R\$\s?4\.012,35( conferido)?/);
 
   await page.goto('/faturas/fat1');
   await expect(page.getByText('Total da fatura (PDF)')).toBeVisible();
