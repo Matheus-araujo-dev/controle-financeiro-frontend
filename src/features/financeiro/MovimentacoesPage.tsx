@@ -385,8 +385,12 @@ export function MovimentacoesPage() {
       header: 'Valor (R$)',
       value: (r) => (r.tipo === 'Saida' ? -r.valor : r.valor),
       cellStyle: (r) => (r.tipo === 'Entrada' ? STYLE.DATA_CURRENCY_POS : STYLE.DATA_CURRENCY_NEG),
+      // Mesma regra do card Saldo Líquido (summary do backend): transferência entre contas não é
+      // receita nem despesa, então fica fora do total.
       totalValue: (rows) =>
-        rows.reduce((sum, r) => sum + (r.tipo === 'Entrada' ? r.valor : -r.valor), 0),
+        rows
+          .filter((r) => !r.transferenciaId)
+          .reduce((sum, r) => sum + (r.tipo === 'Entrada' ? r.valor : -r.valor), 0),
       totalStyle: STYLE.TOTAL_CURRENCY,
       width: 16,
     },

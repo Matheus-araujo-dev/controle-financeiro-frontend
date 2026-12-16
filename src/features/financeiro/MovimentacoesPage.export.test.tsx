@@ -109,6 +109,30 @@ describe('MovimentacoesPage — export column lambdas (real richExport/printRepo
     );
   }, 25000);
 
+  it('total do XLSX segue o card Saldo Líquido: transferência entre contas fica fora', async () => {
+    vi.mocked(financeiroApi.movimentacoes.listar).mockResolvedValue({
+      items: [
+        makeMov({ tipo: 'Entrada', valor: 3000 }),
+        makeMov({ id: 'mov-2', tipo: 'Saida', valor: 500, observacao: 'Mercado' }),
+        makeMov({ id: 'mov-3', tipo: 'Saida', valor: 777, observacao: 'Transf saída', transferenciaId: 't-1', contaReceberId: null }),
+      ],
+      page: 1, pageSize: 20, totalItems: 3, totalPages: 1,
+      summary: { totalRegistros: 3, totalEntradas: 3000, totalSaidas: 500, saldoLiquido: 2500 },
+    } as never);
+
+    renderPage();
+    expect(await screen.findByText('Salário')).toBeInTheDocument();
+    const { createXlsxBlob } = await import('../../shared/export/workbook');
+    const prevCalls = vi.mocked(createXlsxBlob).mock.calls.length;
+
+    await userEvent.click(screen.getByRole('button', { name: /XLSX/i }));
+    await waitFor(() => expect(vi.mocked(createXlsxBlob).mock.calls.length).toBeGreaterThan(prevCalls));
+
+    const payload = JSON.stringify(vi.mocked(createXlsxBlob).mock.calls.at(-1));
+    expect(payload).toContain('2500');
+    expect(payload).not.toContain('1723');
+  }, 25000);
+
   it('PDF export runs all printColumn lambdas: saldo positivo (neutral type)', async () => {
     // Entrada row with all fields → covers tipo==='Entrada' branches → saldo >= 0 → type='neutral'
     vi.mocked(financeiroApi.movimentacoes.listar).mockResolvedValue({
