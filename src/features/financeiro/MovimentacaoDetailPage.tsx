@@ -1,13 +1,15 @@
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { enumLabel, NATUREZA_MOVIMENTACAO_LABELS } from '../../shared/enum-labels';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeftOutlined, CreditCardOutlined, DollarCircleOutlined, ShoppingCartOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, CreditCardOutlined, EditOutlined, DollarCircleOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import { PageState } from '../../components/states/PageState';
 import { Button } from '../../components/ui/Button';
 import { InfoCard } from '../../components/data/InfoCard';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
+import { EditarTransferenciaModal } from './EditarTransferenciaModal';
 import type { ContaPagarDetalhe, ContaReceberDetalhe, MovimentacaoDetalhe } from '../../types/financeiro';
 
 function naturezaLabel(natureza: string) {
@@ -40,6 +42,7 @@ function OrigemInfoRow({ label, value }: { label: string; value: string | null |
 export function MovimentacaoDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [editando, setEditando] = useState(false);
 
   const { data: mov, isLoading, error } = useQuery({
     queryKey: ['movimentacoes', 'detalhe', id],
@@ -143,6 +146,11 @@ export function MovimentacaoDetailPage() {
             <p className={`text-3xl font-headline font-extrabold mt-1 ${isEntrada ? 'text-primary' : 'text-error'}`}>
               {isEntrada ? '+ ' : '- '}{formatCurrencyBRL(mov.valor)}
             </p>
+            {mov.podeEditar && mov.transferenciaId ? (
+              <Button variant="secondary" size="sm" icon={<EditOutlined />} onClick={() => setEditando(true)} className="mt-3">
+                Editar
+              </Button>
+            ) : null}
           </div>
         </div>
       </div>
@@ -216,7 +224,15 @@ export function MovimentacaoDetailPage() {
         ) : (
           <p className="text-sm text-on-surface-variant">Lançamento avulso — sem conta de origem vinculada.</p>
         )}
+        {origin && !mov.podeEditar ? (
+          <p className="mt-3 text-xs text-on-surface-variant">
+            Movimentações vinculadas a contas ou faturas não são editadas aqui: use o estorno na origem.
+          </p>
+        ) : null}
       </div>
+      {editando && mov.podeEditar ? (
+        <EditarTransferenciaModal movimentacao={mov} onClose={() => setEditando(false)} />
+      ) : null}
     </div>
   );
 }
