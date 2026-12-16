@@ -170,3 +170,10 @@ export type DashboardComparativoMensalItem = ApiContract<Api.DashboardComparativ
 export type DashboardComparativoMensal = Omit<ApiContract<Api.DashboardComparativoMensalResponse>, 'itens'> & {
   itens: DashboardComparativoMensalItem[];
 };
+
+export type DashboardResultadoMes = ApiContract<Api.DashboardResultadoMesResponse>;
+export type DashboardResultadoMesTipo = 'receitas' | 'despesas';
+export type DashboardResultadoMesItem = ApiContract<Api.DashboardResultadoMesItemResponse>;
+export type DashboardResultadoMesComposicao = Omit<ApiContract<Api.DashboardResultadoMesComposicaoResponse>, 'itens'> & {
+  itens: DashboardResultadoMesItem[];
+};

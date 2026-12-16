@@ -2015,6 +2015,39 @@ export interface DashboardResponsavelResumoResponse {
   itens?: DashboardResponsavelItemResponse[] | null;
 }
 
+export interface DashboardResultadoMesComposicaoResponse {
+  competencia?: string | null;
+  tipo?: string | null;
+  /** @format double */
+  total?: number;
+  /** @format int32 */
+  quantidade?: number;
+  itens?: DashboardResultadoMesItemResponse[] | null;
+}
+
+export interface DashboardResultadoMesItemResponse {
+  /** @format uuid */
+  id?: string;
+  origem?: string | null;
+  descricao?: string | null;
+  /** @format date */
+  dataVencimento?: string;
+  /** @format double */
+  valor?: number;
+  status?: string | null;
+  itemCartao?: boolean;
+}
+
+export interface DashboardResultadoMesResponse {
+  competencia?: string | null;
+  /** @format double */
+  receitas?: number;
+  /** @format double */
+  despesas?: number;
+  /** @format double */
+  saldo?: number;
+}
+
 export interface DashboardResumoResponse {
   /** @format double */
   saldoAtual?: number;

@@ -15,6 +15,9 @@ import type {
   DashboardFluxoCaixa,
   DashboardFluxoCaixaFilters,
   DashboardResumo,
+  DashboardResultadoMes,
+  DashboardResultadoMesComposicao,
+  DashboardResultadoMesTipo,
   DashboardResumoFilters,
   DashboardResponsavelFilters,
   DashboardResponsavelResumo
@@ -70,6 +73,16 @@ export const dashboardApi = {
   },
   async obterComparativoMensal(params: DashboardComparativoMensalFilters = {}) {
     const response = await apiClient.get<DashboardComparativoMensal>('/dashboard/comparativo-mensal', { params });
+    return response.data;
+  },
+  async obterResultadoMes(competencia: string) {
+    const response = await apiClient.get<DashboardResultadoMes>('/dashboard/resultado-mes', { params: { competencia } });
+    return response.data;
+  },
+  async obterResultadoMesComposicao(competencia: string, tipo: DashboardResultadoMesTipo) {
+    const response = await apiClient.get<DashboardResultadoMesComposicao>('/dashboard/resultado-mes/composicao', {
+      params: { competencia, tipo }
+    });
     return response.data;
   }
 };
