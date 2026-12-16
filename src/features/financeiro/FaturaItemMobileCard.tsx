@@ -1,6 +1,7 @@
 import { formatCurrencyBRL } from '../../shared/currency';
 import type { FaturaItem } from '../../types/financeiro';
-import { CardMenu, diaMes, STATUS_DOT } from './FinancialAccountMobileCard';
+import { formatShortDay } from '../../components/data/mobile-day-groups';
+import { CardMenu, STATUS_DOT } from './FinancialAccountMobileCard';
 import type { ReactNode } from 'react';
 
 /** Tipo do item em uma palavra (chip da linha 3). */
@@ -17,16 +18,22 @@ export function tipoFaturaItem(item: Pick<FaturaItem, 'ehEstorno' | 'statusCodig
  */
 export function FaturaItemMobileCard({
   item,
-  checkbox,
+  showDate = false,
+  onToggleSelect,
+  selected = false,
   statusLabel,
   onAbrir
 }: {
   item: FaturaItem;
+  /** @deprecated seleção por toque longo; ignorado. */
   checkbox?: ReactNode;
+  showDate?: boolean;
+  onToggleSelect?: () => void;
+  selected?: boolean;
   statusLabel: string;
   onAbrir: () => void;
 }) {
-  const data = diaMes(item.dataCompra);
+  const data = showDate ? formatShortDay(item.dataCompra) : null;
   const parcela = (item.quantidadeParcelas ?? 1) > 1 ? `${item.numeroParcela}/${item.quantidadeParcelas}` : null;
   const descricao = item.descricao ?? '-';
   const titulo = parcela && descricao.endsWith(parcela) ? descricao.slice(0, -parcela.length).trimEnd() || descricao : descricao;
@@ -35,14 +42,9 @@ export function FaturaItemMobileCard({
   const dot = item.ehEstorno ? 'bg-success' : STATUS_DOT[item.statusCodigo ?? ''] ?? 'bg-on-surface-variant';
 
   return (
-    <div className="flex min-w-0 items-start gap-2.5">
-      {checkbox ? <div className="-my-1 -ml-2 shrink-0">{checkbox}</div> : null}
-      <div className="flex w-10 shrink-0 flex-col items-center rounded-lg bg-surface-container-high py-1 leading-none text-on-surface">
-        <span className="text-sm font-black">{data?.dia ?? '--'}</span>
-        <span className="mt-0.5 text-[10px] font-bold text-on-surface-variant">{data?.mes ?? ''}</span>
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-baseline justify-between gap-2">
+    <div className="min-w-0">
+      <div className="min-w-0">
+        <div className={`flex min-w-0 items-baseline justify-between gap-2 ${selected ? 'pr-6' : ''}`}>
           <span
             className={`min-w-0 truncate text-sm font-bold ${item.ehEstorno ? 'text-primary' : cancelada ? 'text-on-surface-variant line-through' : 'text-on-surface'}`}
             title={item.descricao ?? undefined}
@@ -61,9 +63,12 @@ export function FaturaItemMobileCard({
           </span>
         </div>
         <div className="-mb-2 flex min-w-0 items-center justify-between gap-2">
-          <span className="min-w-0 truncate text-[11px] text-on-surface-variant" data-testid="fatura-item-chips">{chips.join(' · ')}</span>
+          <span className="min-w-0 truncate text-[11px] text-on-surface-variant" data-testid="fatura-item-chips">{data ? <span className="font-semibold text-on-surface">{data}{chips.length ? ' · ' : ''}</span> : null}{chips.join(' · ')}</span>
           <div className="-mr-2 -mt-2 shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-            <CardMenu items={[{ key: 'abrir', label: 'Abrir lançamento', icon: 'open_in_new', onSelect: onAbrir }]} />
+            <CardMenu items={[
+              { key: 'abrir', label: 'Abrir lançamento', icon: 'open_in_new', onSelect: onAbrir },
+              ...(onToggleSelect ? [{ key: 'selecionar', label: selected ? 'Desmarcar' : 'Selecionar', icon: selected ? 'close' : 'checklist', onSelect: onToggleSelect }] : [])
+            ]} />
           </div>
         </div>
       </div>

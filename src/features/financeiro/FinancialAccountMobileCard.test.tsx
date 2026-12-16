@@ -29,8 +29,8 @@ describe('FinancialAccountMobileCard', () => {
     setup();
     expect(screen.getByTestId('card-chips')).toHaveTextContent('Pix · Matheus');
     expect(screen.queryByText(/forma:/i)).toBeNull();
-    expect(screen.getByText('20')).toBeInTheDocument();
-    expect(screen.getByText('dez')).toBeInTheDocument();
+    // Data saiu do card: vai no cabeçalho do dia (ou pequena na linha 3 com showDate).
+    expect(screen.queryByText('dez')).toBeNull();
   });
 
   it('mostra a parcela quando há mais de uma', () => {

@@ -7,6 +7,8 @@ import { Button } from '../ui/Button';
 import { PageState } from '../states/PageState';
 import { EmptyState, type EmptyStateAction } from '../states/EmptyState';
 import { CardActions } from './CardActions';
+import { SelectableMobileItem, SelectionContextBar, useBackButtonExit } from './MobileSelection';
+import { groupByDay } from './mobile-day-groups';
 import { ChevronIcon } from '../layout/filter-icons';
 import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
@@ -82,6 +84,29 @@ export type AppTableSelection<T extends object> = {
   isSelectable?: (record: T) => boolean;
   /** Nome da linha para o rótulo acessível da caixa ("Selecionar Aluguel"). */
   getLabel?: (record: T) => string;
+  /** Limpa toda a seleção (inclusive de outras páginas); usado pelo "Cancelar" do modo de seleção no celular. */
+  onClear?: () => void;
+};
+
+/** Contexto entregue ao `renderMobileCard`. */
+export type AppMobileCardContext = {
+  /** Sempre vazio: no celular a seleção é por toque longo (mantido por compatibilidade). */
+  checkbox: ReactNode;
+  selected: boolean;
+  selectionMode: boolean;
+  /** Alterna a seleção do item (para o item "Selecionar" do menu ⋯); ausente se o item não é selecionável. */
+  onToggleSelect?: () => void;
+  /** A lista não está agrupada por dia: o card mostra a data pequena na linha de apoio. */
+  showDate: boolean;
+};
+
+/** Agrupamento por dia dos cards no celular, com cabeçalho fixo ("SEX, 20 DEZ"). */
+export type AppMobileDayGroups<T> = {
+  getDate: (record: T) => string | null | undefined;
+  /** Agrupar só quando a ordenação é por essa data (ex.: Padrão/vencimento). */
+  enabled: boolean;
+  /** Item vencido: o cabeçalho do dia fica em vermelho. */
+  isOverdue?: (record: T) => boolean;
 };
 
 const SELECTION_COLUMN_WIDTH = 40;
@@ -125,7 +150,8 @@ type AppDataTableProps<T extends object> = {
    * cuidando do card em si: clique/teclado abrindo a linha, destaque da seleção e a caixa de seleção
    * (entregue em `checkbox`, já com alvo de 44 px).
    */
-  renderMobileCard?: (record: T, context: { checkbox: ReactNode }) => ReactNode;
+  renderMobileCard?: (record: T, context: AppMobileCardContext) => ReactNode;
+  mobileDayGroups?: AppMobileDayGroups<T>;
   /**
    * Filtro rápido (ex.: um ComboBox) na barra da tabela. No celular divide a linha com "Ordenar por",
    * lado a lado; no desktop fica numa faixa acima do cabeçalho.
@@ -538,6 +564,7 @@ export function AppDataTable<T extends object>({
   selection,
   mobileList,
   renderMobileCard,
+  mobileDayGroups,
   toolbar,
   size = 'middle',
 }: AppDataTableProps<T>) {
@@ -649,6 +676,17 @@ export function AppDataTable<T extends object>({
     }
     return Array.from(map.entries()).map(([key, items]) => ({ key, items }));
   }, [mobileGroupBy, dataSource]);
+
+  // Celular: sem caixas; toque longo liga o modo de seleção, que dura enquanto houver itens marcados.
+  const selectionMode = Boolean(compactLayout && selection && selection.selectedKeys.size > 0);
+
+  function clearSelection() {
+    if (!selection) return;
+    if (selection.onClear) selection.onClear();
+    else selection.onChange(new Set(), dataSource.filter((record) => selection.selectedKeys.has(getRowKey(rowKey, record))));
+  }
+
+  useBackButtonExit(selectionMode, clearSelection);
 
   // Primeira carga: skeleton. Nas seguintes a tabela fica, com aria-busy (UX-W-11).
   if (loading && dataSource.length === 0) {
@@ -792,6 +830,22 @@ export function AppDataTable<T extends object>({
     return Boolean(selection?.selectedKeys.has(getRowKey(rowKey, record)));
   }
 
+  function canSelect(record: T) {
+    return Boolean(selection && (selection.isSelectable?.(record) ?? true));
+  }
+
+  /** Props do item selecionável por toque longo (cards e linhas do celular). */
+  function mobileItemProps(record: T) {
+    return {
+      selectable: canSelect(record),
+      selected: isSelected(record),
+      selectionMode,
+      label: selection?.getLabel?.(record),
+      onToggle: () => toggleRecord(record, !isSelected(record)),
+      onOpen: onRowClick ? () => onRowClick(record) : undefined,
+    };
+  }
+
   function rowInteraction(record: T) {
     if (!onRowClick) return {};
     return {
@@ -869,23 +923,27 @@ export function AppDataTable<T extends object>({
           </select>
         </div>
       ) : null}
-      {compactLayout && selection && selectableRecords.length > 0 ? (
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-on-surface/5 px-4 py-1 text-xs font-semibold text-on-surface-variant">
-          {renderSelectAll()}
-          <span>Selecionar todas ({selectableRecords.length})</span>
-        </label>
+      {selectionMode && selection ? (
+        <SelectionContextBar
+          count={selection.selectedKeys.size}
+          allSelected={allSelected}
+          canSelectAll={selectableRecords.length > 0}
+          onSelectAll={() => toggleAll(true)}
+          onCancel={clearSelection}
+        />
       ) : null}
       {compactLayout && mobileList ? (() => {
         const renderRows = (items: T[]) => (
           <ul className="m-0 list-none divide-y divide-on-surface/5 p-0">
             {items.map((record) => (
-              <li
+              <SelectableMobileItem
+                as="li"
                 key={getRowKey(rowKey, record)}
-                {...rowInteraction(record)}
-                className={`flex min-h-14 items-center gap-3 px-4 py-2.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${onRowClick ? 'cursor-pointer active:bg-on-surface/5 hover:bg-on-surface/3' : ''} ${rowClassName?.(record) ?? ''}`}
+                {...mobileItemProps(record)}
+                className={`flex min-h-14 items-center gap-3 px-4 py-2.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${onRowClick ? 'active:bg-on-surface/5 hover:bg-on-surface/3' : ''} ${rowClassName?.(record) ?? ''}`}
               >
                 {mobileList.renderItem(record)}
-              </li>
+              </SelectableMobileItem>
             ))}
           </ul>
         );
@@ -911,28 +969,36 @@ export function AppDataTable<T extends object>({
         const detailCols = flatColumns.filter((col) => !isActionColumn(col) && !col.mobileRole);
         const hasRoles = !!(dateCol ?? titleCol ?? valueCol ?? statusCol ?? subtitleCols.length);
 
+        const dayGrouped = Boolean(renderMobileCard && mobileDayGroups?.enabled && !groups);
+
         function renderMobileRecord(record: T, rowIndex: number) {
               if (renderMobileCard) {
+                const props = mobileItemProps(record);
                 return (
-                  <article
+                  <SelectableMobileItem
                     key={getRowKey(rowKey, record)}
-                    {...rowInteraction(record)}
-                    className={`rounded-2xl border bg-surface-container px-3 py-2.5 transition-colors hover:bg-surface-container-high ${isSelected(record) ? 'border-primary/50 bg-primary/8' : 'border-on-surface/5'} ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+                    {...props}
+                    className={`rounded-2xl border bg-surface-container px-3 py-2.5 transition-colors hover:bg-surface-container-high ${props.selected ? '' : 'border-on-surface/5'} ${rowClassName?.(record) ?? ''}`}
                   >
-                    {renderMobileCard(record, { checkbox: selection ? renderRowCheckbox(record) : null })}
-                  </article>
+                    {renderMobileCard(record, {
+                      checkbox: null,
+                      selected: props.selected,
+                      selectionMode,
+                      onToggleSelect: props.selectable ? props.onToggle : undefined,
+                      showDate: !dayGrouped,
+                    })}
+                  </SelectableMobileItem>
                 );
               }
               if (!hasRoles) {
                 // Fallback: layout genérico por campo
                 const dataCols = flatColumns.filter((col) => !isActionColumn(col));
                 return (
-                  <article
+                  <SelectableMobileItem
                     key={getRowKey(rowKey, record)}
-                    {...rowInteraction(record)}
-                    className={`rounded-2xl border border-on-surface/5 bg-surface-container p-4 ${onRowClick ? 'cursor-pointer transition-colors hover:bg-surface-container-high' : ''} ${rowClassName?.(record) ?? ''}`}
+                    {...mobileItemProps(record)}
+                    className={`rounded-2xl border border-on-surface/5 bg-surface-container p-4 ${onRowClick ? 'transition-colors hover:bg-surface-container-high' : ''} ${rowClassName?.(record) ?? ''}`}
                   >
-                    {selection ? <div className="-ml-2 -mt-2 mb-1">{renderRowCheckbox(record)}</div> : null}
                     <div className="space-y-3">
                       {dataCols.map((col) => (
                         <div key={getColumnKey(col)} className="grid gap-1">
@@ -950,7 +1016,7 @@ export function AppDataTable<T extends object>({
                         ))}
                       </div>
                     ) : null}
-                  </article>
+                  </SelectableMobileItem>
                 );
               }
 
@@ -961,13 +1027,12 @@ export function AppDataTable<T extends object>({
               // Sem overflow-hidden no card: o menu "⋯" das ações (CardActions) abre por cima dos cards
               // seguintes e seria cortado; textos longos já quebram em `.listing-table article`.
               return (
-                <article
+                <SelectableMobileItem
                   key={getRowKey(rowKey, record)}
-                  {...rowInteraction(record)}
-                  className={`rounded-2xl border bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${isSelected(record) ? 'border-primary/50 bg-primary/8' : 'border-on-surface/5'} ${onRowClick ? 'cursor-pointer' : ''} ${rowClassName?.(record) ?? ''}`}
+                  {...mobileItemProps(record)}
+                  className={`rounded-2xl border bg-surface-container px-3 py-3 transition-colors hover:bg-surface-container-high ${isSelected(record) ? '' : 'border-on-surface/5'} ${rowClassName?.(record) ?? ''}`}
                 >
                   <div className="flex items-start gap-2">
-                    {selection ? <div className="-ml-2 -mt-1 w-9 shrink-0">{renderRowCheckbox(record)}</div> : null}
                     {/* Bloco de data à esquerda */}
                     {dateCol ? (
                       parsedDate ? (
@@ -1031,9 +1096,32 @@ export function AppDataTable<T extends object>({
                       ) : null}
                     </div>
                   ) : null}
-                </article>
+                </SelectableMobileItem>
               );
             }
+
+        if (dayGrouped && mobileDayGroups) {
+          const hoje = new Date().toISOString().slice(0, 10);
+          return (
+            <div className="pb-3">
+              {groupByDay(dataSource, mobileDayGroups.getDate).map((group, groupIndex) => {
+                const atrasado = group.key < hoje && group.items.some((item) => mobileDayGroups.isOverdue?.(item));
+                return (
+                  <section key={`${group.key}-${groupIndex}`} aria-label={group.label} data-testid="mobile-day-group">
+                    <h3 className={`sticky top-(--shell-header-h) z-10 m-0 flex items-center gap-1.5 bg-surface-container-low/95 px-4 pb-1 pt-3 text-[11px] font-black tracking-widest backdrop-blur ${atrasado ? 'text-error' : 'text-on-surface-variant'}`}>
+                      {atrasado ? <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-error" /> : null}
+                      {group.label}
+                      {atrasado ? <span className="sr-only"> (vencido)</span> : null}
+                    </h3>
+                    <div className="grid gap-2 px-3">
+                      {group.items.map((record, rowIndex) => renderMobileRecord(record, rowIndex))}
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+          );
+        }
 
         return (
           <div className="grid gap-2 p-3">
