@@ -1,10 +1,13 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { enumLabel, NATUREZA_MOVIMENTACAO_LABELS } from '../../shared/enum-labels';
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftOutlined, CreditCardOutlined, DollarCircleOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import { PageState } from '../../components/states/PageState';
 import { Button } from '../../components/ui/Button';
 import { InfoCard } from '../../components/data/InfoCard';
+import { ConfirmDialog } from '../../components/feedback/ConfirmDialog';
+import { notify } from '../../store/notification-store';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
@@ -41,6 +44,22 @@ function OrigemInfoRow({ label, value }: { label: string; value: string | null |
 export function MovimentacaoDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [cancelando, setCancelando] = useState(false);
+
+  // Mesmo serviço do MCP cancelar_transferencia (POST /transferencias/{id}/cancelar).
+  const cancelarMutation = useMutation({
+    mutationFn: (transferenciaId: string) => financeiroApi.transferencias.cancelar(transferenciaId),
+    onSuccess: () => {
+      setCancelando(false);
+      void queryClient.invalidateQueries({ queryKey: ['movimentacoes'] });
+      void queryClient.invalidateQueries({ queryKey: ['transferencias'] });
+      void queryClient.invalidateQueries({ queryKey: ['contas-bancarias'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      notify('success', 'Transferência cancelada', 'A saída e a entrada foram canceladas.');
+    },
+    onError: (err: Error) => notify('error', 'Erro ao cancelar transferência', err.message)
+  });
 
   const { data: mov, isLoading, error } = useQuery({
     queryKey: ['movimentacoes', 'detalhe', id],
@@ -174,6 +193,31 @@ export function MovimentacaoDetailPage() {
       </div>
 
       {editavel && <TransferenciaEditForm movimentacao={mov} />}
+
+      {editavel && (
+        <div className="flex justify-end">
+          <Button
+            variant="danger"
+            icon={<span aria-hidden="true" className="material-symbols-outlined text-base">cancel</span>}
+            onClick={() => setCancelando(true)}
+            className="w-full sm:w-auto"
+          >
+            Cancelar transferência
+          </Button>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={cancelando}
+        title="Cancelar esta transferência?"
+        body={`A saída de ${mov.contaBancariaOrigemNome ?? 'origem'} e a entrada em ${mov.contaBancariaDestinoNome ?? 'destino'} (${formatCurrencyBRL(mov.valor)}) serão canceladas e deixam de contar no saldo.`}
+        confirmLabel="Cancelar transferência"
+        cancelLabel="Voltar"
+        confirmVariant="danger"
+        loading={cancelarMutation.isPending}
+        onClose={() => setCancelando(false)}
+        onConfirm={() => mov.transferenciaId && cancelarMutation.mutate(mov.transferenciaId)}
+      />
 
       {/* Movimentação vinculada (a outra perna da transferência) */}
       {mov.movimentacaoVinculadaId && (

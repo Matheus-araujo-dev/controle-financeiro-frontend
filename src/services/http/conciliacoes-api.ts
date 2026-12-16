@@ -87,6 +87,16 @@ export const conciliacoesApi = {
   criarLancamento: async (conciliacaoId: string, itemId: string, payload: CriarLancamentoItemExtratoPayload) =>
     (await apiClient.post<LancamentoItemExtrato>(`/conciliacoes/${conciliacaoId}/itens/${itemId}/criar-lancamento`, payload)).data,
 
+  /** Movimentações que podem ser vinculadas ao item: mesma janela da sugestão automática (backend). */
+  candidatos: async (conciliacaoId: string, itemId: string): Promise<MovimentacaoConciliacao[]> =>
+    ((await apiClient.get<MovimentacaoConciliacaoResponse[]>(`/conciliacoes/${conciliacaoId}/itens/${itemId}/candidatos`)).data ?? [])
+      .map((m) => movimentacao(m))
+      .filter((m): m is MovimentacaoConciliacao => m !== null),
+
+  /** Desfaz a conciliação (ou o "ignorar") do item: volta a pendente e solta a movimentação. */
+  desfazerItem: async (conciliacaoId: string, itemId: string) =>
+    (await apiClient.post<void>(`/conciliacoes/${conciliacaoId}/itens/${itemId}/desfazer`)).data,
+
   ignorarItem: async (conciliacaoId: string, itemId: string) => {
     const response = await apiClient.post<void>(
       `/conciliacoes/${conciliacaoId}/itens/${itemId}/ignorar`

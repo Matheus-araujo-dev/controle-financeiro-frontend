@@ -7,7 +7,7 @@ import { conciliacoesApi } from '../../services/http/conciliacoes-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
 
 vi.mock('../../services/http/conciliacoes-api', () => ({
-  conciliacoesApi: { obterPorId: vi.fn(), conciliarItem: vi.fn(), ignorarItem: vi.fn(), criarLancamento: vi.fn() }
+  conciliacoesApi: { obterPorId: vi.fn(), conciliarItem: vi.fn(), ignorarItem: vi.fn(), criarLancamento: vi.fn(), candidatos: vi.fn(), desfazerItem: vi.fn() }
 }));
 vi.mock('../../services/http/cadastros-api', () => {
   const vazio = () => Promise.resolve({ items: [], page: 1, pageSize: 200, totalCount: 0, totalPages: 1 });
@@ -15,9 +15,8 @@ vi.mock('../../services/http/cadastros-api', () => {
 });
 vi.mock('../../store/notification-store', () => ({ notify: vi.fn() }));
 vi.mock('../../services/http/financeiro-api', () => ({ financeiroApi: { movimentacoes: { listar: vi.fn() } } }));
-const movimentacoes = [
-    { id: 'm1', dataMovimentacao: '2026-09-05', tipo: 'Saida', natureza: 'Realizada', statusCodigo: 'R', statusNome: 'Realizada', valor: 80 },
-    { id: 'm2', dataMovimentacao: '2026-09-06', tipo: 'Saida', natureza: 'Realizada', statusCodigo: 'R', statusNome: 'Realizada', valor: 10 }
+const candidatos = [
+    { id: 'm2', data: '2026-09-06', tipo: 'Saida', descricao: 'Tarifa', statusCodigo: 'R', statusNome: 'Realizada', valor: 10 }
 ];
 
 const detalhe = {
@@ -53,7 +52,8 @@ describe('ConciliacaoDetailPage', () => {
     vi.mocked(conciliacoesApi.obterPorId).mockResolvedValue(detalhe as never);
     vi.mocked(conciliacoesApi.conciliarItem).mockResolvedValue(undefined);
     vi.mocked(conciliacoesApi.ignorarItem).mockResolvedValue(undefined);
-    vi.mocked(financeiroApi.movimentacoes.listar).mockResolvedValue({ items: movimentacoes, totalCount: 2 } as never);
+    vi.mocked(conciliacoesApi.candidatos).mockResolvedValue(candidatos as never);
+    vi.mocked(conciliacoesApi.desfazerItem).mockResolvedValue(undefined);
   });
 
   it('concilia o item com a movimentação sugerida', async () => {
@@ -99,6 +99,26 @@ describe('ConciliacaoDetailPage', () => {
     await userEvent.click(await screen.findByRole('option', { name: /06\/09\/2026/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Conciliar' }));
     await waitFor(() => expect(conciliacoesApi.conciliarItem).toHaveBeenCalledWith('c1', 'i2', { movimentacaoId: 'm2' }));
+    // A lista vem do backend (mesma janela do MCP listar_candidatos_conciliacao_bancaria).
+    expect(conciliacoesApi.candidatos).toHaveBeenCalledWith('c1', 'i2');
+    expect(financeiroApi.movimentacoes.listar).not.toHaveBeenCalled();
+  });
+
+  it('não concilia sem escolher a movimentação', async () => {
+    vi.mocked(conciliacoesApi.candidatos).mockResolvedValue([]);
+    renderPage();
+    await screen.findAllByText('TARIFA');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Escolher movimentação para TARIFA' })[0]);
+    expect(await screen.findByRole('button', { name: 'Conciliar' })).toBeDisabled();
+  });
+
+  it('desfaz a conciliação de um item conciliado, com confirmação', async () => {
+    renderPage();
+    await screen.findAllByText('PIX JOAO');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Desfazer a conciliação de PIX JOAO' })[0]);
+    expect(conciliacoesApi.desfazerItem).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    await waitFor(() => expect(conciliacoesApi.desfazerItem).toHaveBeenCalledWith('c1', 'i3'));
   });
 
   it('mostra erro quando a conciliação não carrega', async () => {
