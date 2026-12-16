@@ -132,7 +132,7 @@ describe('cadastros module config', () => {
       'Ativo'
     ]);
 
-    const [editAction, resumoAction, promoverAction, mesclarAction, toggleAction, excluirAction] = pessoasModuleConfig.rowActions ?? [];
+    const [, editAction, resumoAction, promoverAction, mesclarAction, toggleAction, excluirAction] = pessoasModuleConfig.rowActions ?? [];
     expect(promoverAction.isVisible?.({ status: 'Avulsa' } as never)).toBe(true);
     expect(promoverAction.isVisible?.({ status: 'Cadastrada' } as never)).toBe(false);
     expect(mesclarAction.href?.({ id: 'p1' } as never)).toBe('/pessoas/p1/mesclar');
@@ -164,8 +164,11 @@ describe('cadastros module config', () => {
     expect(renderColumn(pessoasModuleConfig, 'papel', undefined, { ehPagador: false, ehRecebedor: true })).toBe('Recebedor');
     expect(renderColumn(pessoasModuleConfig, 'papel', undefined, { ehPagador: true, ehRecebedor: true })).toBe('Ambos');
     expect(renderColumn(pessoasModuleConfig, 'papel', undefined, { ehPagador: false, ehRecebedor: false })).toBe('-');
-    expect(renderColumn(pessoasModuleConfig, 'pix', undefined, { nome: 'Ana' })).toBeNull();
-    expect(isValidElement(renderColumn(pessoasModuleConfig, 'pix', undefined, { nome: 'Ana', chavePixPadrao: { tipo: 'Email', chave: 'a@x.com', padrao: true } }))).toBe(true);
+    const pixAction = (pessoasModuleConfig.rowActions ?? []).find((a) => a.key === 'copiar-pix')!;
+    expect(pixAction.isVisible?.({ nome: 'Ana' } as never)).toBe(false);
+    const comPix = { nome: 'Ana', chavePixPadrao: { tipo: 'Email', chave: 'a@x.com', padrao: true } } as never;
+    expect(pixAction.isVisible?.(comPix)).toBe(true);
+    expect(isValidElement(pixAction.render?.(comPix))).toBe(true);
     expect(isValidElement(renderColumn(pessoasModuleConfig, 'ativo', undefined, { ativo: true }))).toBe(true);
 
     expect(isValidElement(renderColumn(formasPagamentoModuleConfig as never, 'ehCartao', undefined, { ehCartao: true }))).toBe(true);
