@@ -102,7 +102,7 @@ describe('FinancialAccountListPage — liquidação em lote (S3)', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Selecionar todas as linhas desta página' }));
     // 1200 + 100,10 + (200,20 − 50 já pagos) = 1.450,30, sem resíduo de ponto flutuante.
     expect(screen.getByTestId('lote-bar')).toHaveTextContent(/3 selecionadas · R\$\s?1\.450,30/);
-    await userEvent.click(screen.getByRole('button', { name: 'Liquidar selecionadas' }));
+    await userEvent.click(screen.getByRole('button', { name: /^(Pagar|Receber) \d+ contas?$/  }));
 
     const dialog = await screen.findByRole('dialog', { name: '3 contas selecionadas' });
     expect(within(dialog).getByTestId('lote-total')).toHaveTextContent(/R\$\s?1\.450,30/);
@@ -136,7 +136,7 @@ describe('FinancialAccountListPage — liquidação em lote (S3)', () => {
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Selecionar Aluguel' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Selecionar Internet' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Liquidar selecionadas' }));
+    await userEvent.click(screen.getByRole('button', { name: /^(Pagar|Receber) \d+ contas?$/  }));
     const dialog = await screen.findByRole('dialog');
     // Conta e forma lembradas já vêm preenchidas.
     await userEvent.click(within(dialog).getByRole('button', { name: /^Liquidar 2 contas/ }));
@@ -168,7 +168,7 @@ describe('FinancialAccountListPage — liquidação em lote (S3)', () => {
     await screen.findAllByText('Aluguel');
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Selecionar Aluguel' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Liquidar selecionadas' }));
+    await userEvent.click(screen.getByRole('button', { name: /^(Pagar|Receber) \d+ contas?$/  }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Data do recebimento')).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: /^Liquidar 1 conta/ }));
@@ -209,7 +209,7 @@ describe('FinancialAccountListPage — liquidação em lote (S3)', () => {
     await screen.findAllByText('Conta 0');
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Selecionar todas as linhas desta página' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Liquidar selecionadas' }));
+    await userEvent.click(screen.getByRole('button', { name: /^(Pagar|Receber) \d+ contas?$/  }));
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^Liquidar 101 contas/ }));
 
     await waitFor(() => expect(config.liquidarLote).toHaveBeenCalledTimes(2));

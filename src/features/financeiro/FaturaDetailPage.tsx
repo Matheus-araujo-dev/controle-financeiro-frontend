@@ -600,10 +600,11 @@ export function FaturaDetailPage() {
             />
           )}
           mobileDayGroups={{ getDate: (record) => record.dataCompra, enabled: !itemsSortBy || itemsSortBy === 'dataCompra' }}
-          renderMobileCard={(record, { selected, onToggleSelect, showDate }) => (
+          renderMobileCard={(record, { selected, selectionMode, onToggleSelect, showDate }) => (
             <FaturaItemMobileCard
               item={record}
               selected={selected}
+              selectionMode={selectionMode}
               onToggleSelect={onToggleSelect}
               showDate={showDate}
               statusLabel={faturaItemStatusLabel(record)}

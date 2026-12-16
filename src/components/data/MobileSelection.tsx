@@ -102,17 +102,17 @@ export function SelectionContextBar({ count, allSelected, canSelectAll, onSelect
       role="toolbar"
       aria-label="Seleção"
       data-testid="selection-context-bar"
-      className="sticky top-(--shell-header-h) z-20 flex min-h-14 items-center gap-1 border-b border-primary/30 bg-primary-container px-1.5 text-on-primary-container shadow-sm"
+      className="sticky top-(--shell-header-h) z-20 flex h-14 items-center gap-1 border-b border-l-4 border-on-surface/10 border-l-primary bg-surface-container-high px-1.5 text-on-surface shadow-[0_6px_12px_-8px_rgba(0,0,0,0.35)]"
     >
       <button
         type="button"
         aria-label="Cancelar seleção"
         onClick={onCancel}
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-xl hover:bg-on-surface/10"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-on-surface-variant hover:bg-on-surface/10 hover:text-on-surface"
       >
         <span aria-hidden="true" className="material-symbols-outlined text-xl">close</span>
       </button>
-      <span aria-live="polite" className="min-w-0 flex-1 truncate text-sm font-bold">
+      <span aria-live="polite" className="min-w-0 flex-1 truncate text-sm font-bold text-primary">
         {count} {count === 1 ? 'selecionado' : 'selecionados'}
       </span>
       {canSelectAll ? (
@@ -120,7 +120,7 @@ export function SelectionContextBar({ count, allSelected, canSelectAll, onSelect
           type="button"
           onClick={onSelectAll}
           disabled={allSelected}
-          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold hover:bg-on-surface/10 disabled:opacity-50"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-primary hover:bg-primary/10 disabled:opacity-50"
         >
           <span aria-hidden="true" className="material-symbols-outlined !text-[18px] leading-none">checklist</span>
           Selecionar todos
