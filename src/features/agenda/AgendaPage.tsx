@@ -14,6 +14,8 @@ import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { STYLE } from '../../shared/export/workbook';
 import { fetchAllRows } from '../../shared/export/exportListing';
 import type { ContaPagarResumo, ContaReceberResumo } from '../../types/financeiro';
+import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+import { formatDayHeader } from '../../components/data/mobile-day-groups';
 
 const getCurrentMonth = currentMonthIso;
 
@@ -105,6 +107,7 @@ function AgendaItemCard({ item, onClick }: { item: AgendaItem; onClick: () => vo
 }
 
 export function AgendaPage() {
+  const compacto = useMediaQuery(COMPACT_VIEWPORT_QUERY);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const mesParam = searchParams.get('mes');
@@ -342,6 +345,23 @@ export function AgendaPage() {
             const weekDay = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' }).format(new Date(ano, mesN - 1, dia));
             const diaStr = String(dia).padStart(2, '0');
             const totalDia = dayItems.reduce((s, i) => (i.tipo === 'ContaReceber' ? s + i.valor : s - i.valor), 0);
+
+            const abrir = (item: (typeof dayItems)[number]) => navigate(`/${item.tipo === 'ContaPagar' ? 'contas-pagar' : 'contas-receber'}/${item.id}`);
+            if (compacto) {
+              // Celular: cabeçalho fixo do dia ("QUI, 10 DEZ") e cards de largura total, sem bloco de data.
+              const atrasado = date < today;
+              return (
+                <section key={date} aria-label={formatDayHeader(date)} data-testid="agenda-dia" className="-mt-3">
+                  <h3 className={`sticky top-(--shell-header-h) z-10 m-0 flex items-center gap-1.5 bg-surface/95 px-1 pb-1 pt-3 text-[11px] font-black tracking-widest backdrop-blur ${isToday ? 'text-primary' : atrasado ? 'text-error' : 'text-on-surface-variant'}`}>
+                    {isToday ? 'HOJE · ' : ''}{formatDayHeader(date)}
+                    <span className={`ml-auto tracking-normal ${totalDia >= 0 ? 'text-primary' : 'text-error'}`}>{totalDia >= 0 ? '+' : ''}{formatCurrencyBRL(totalDia)}</span>
+                  </h3>
+                  <div className="space-y-2">
+                    {dayItems.map((item) => <AgendaItemCard key={item.id} item={item} onClick={() => abrir(item)} />)}
+                  </div>
+                </section>
+              );
+            }
 
             return (
               <div key={date} className="flex gap-4 sm:gap-6">

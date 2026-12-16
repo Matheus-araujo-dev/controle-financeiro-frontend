@@ -127,3 +127,24 @@ describe('rotas-entidade', () => {
     }
   });
 });
+
+describe('AuditoriaPage no celular', () => {
+  const original = window.matchMedia;
+  beforeEach(() => {
+    Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: vi.fn().mockReturnValue({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }) });
+    vi.mocked(auditoriaApi.opcoes).mockResolvedValue(opcoes);
+  });
+  afterEach(() => Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: original }));
+
+  it('agrupa por dia com cabeçalho fixo e cards compactos', async () => {
+    vi.mocked(auditoriaApi.listar).mockResolvedValue({
+      items: [item(), item({ id: 'a2', ocorreuEmUtc: '2026-06-30T15:00:00Z', entidadeDescricao: 'Padaria' })],
+      page: 1, pageSize: 25, totalItems: 2, totalPages: 1
+    });
+    renderPage();
+    const dias = await screen.findAllByTestId('auditoria-dia');
+    expect(dias).toHaveLength(2);
+    expect(dias[0]).toHaveAccessibleName(/^QUA, 01 JUL/);
+    expect(screen.getAllByTestId('auditoria-card')[0]).toHaveTextContent('Pessoa · por Ana');
+  });
+});
