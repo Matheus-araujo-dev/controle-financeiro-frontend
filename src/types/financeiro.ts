@@ -234,7 +234,10 @@ export type MovimentacaoResumo = Omit<ApiContract<Api.MovimentacaoResumoResponse
   natureza: NaturezaMovimentacao;
 };
 
-export type MovimentacaoDetalhe = MovimentacaoResumo & ApiContract<Pick<Api.MovimentacaoDetalheResponse, 'createdAtUtc' | 'updatedAtUtc'>>;
+export type MovimentacaoDetalhe = MovimentacaoResumo &
+  ApiContract<Pick<Api.MovimentacaoDetalheResponse, 'createdAtUtc' | 'updatedAtUtc' | 'transferenciaId' | 'podeEditar'>, 'transferenciaId', 'transferenciaId' | 'podeEditar'>;
+
+export type EditarTransferenciaPayload = ApiContract<Api.EditarTransferenciaRequest, 'observacao'>;
 
 export type MovimentacaoFilters = ListQueryBase & {
   contaBancariaId?: string;
