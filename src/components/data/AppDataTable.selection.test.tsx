@@ -102,6 +102,8 @@ describe('AppDataTable — seleção de linhas (S3)', () => {
 
       segurar(card('Alpha'));
       expect(screen.getByTestId('selecionadas')).toHaveTextContent('1');
+      // No modo de seleção os cards ficam sem a faixa de ações.
+      expect(screen.queryByRole('button', { name: 'Abrir' })).toBeNull();
       expect(onRowClick).toHaveBeenCalledTimes(1);
       expect(screen.getByText('1 selecionado')).toBeInTheDocument();
       expect(card('Alpha')).toHaveAttribute('data-selected', 'true');

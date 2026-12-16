@@ -96,7 +96,7 @@ test('liquida várias contas de uma vez, mostra a falha parcial e tenta de novo 
   const barra = page.getByTestId('lote-bar');
   await expect(barra).toContainText('3 selecionadas');
   await expect(barra).toContainText(/R\$\s?1\.750,10/);
-  await barra.getByRole('button', { name: 'Liquidar selecionadas' }).click();
+  await barra.getByRole('button', { name: /^(Pagar|Receber) \d+ contas?$/  }).click();
 
   const modal = page.getByRole('dialog');
   await expect(modal).toHaveAccessibleName('3 contas selecionadas');

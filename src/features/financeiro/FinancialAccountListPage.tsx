@@ -18,6 +18,7 @@ import { getApiErrorMessage } from '../../services/http/api-error';
 import { pluralize } from '../../shared/format';
 import { roundCurrency, toCentavos } from '../../shared/currency';
 import { openQuickLaunch } from '../../store/quick-launch-store';
+import { BarraLote } from '../../components/data/BarraLote';
 import { AppDataTable, type TableColumnsType } from '../../components/data/AppDataTable';
 import { Button } from '../../components/ui/Button';
 import { ExportButton } from '../../components/data/ExportButton';
@@ -1049,13 +1050,14 @@ export function FinancialAccountListPage({
           enabled: !filters.sortBy || filters.sortBy === 'dataVencimento',
           isOverdue: (record) => record.statusCodigo === 'VENCIDA'
         }}
-        renderMobileCard={(record, { selected, onToggleSelect, showDate }) => {
+        renderMobileCard={(record, { selected, selectionMode, onToggleSelect, showDate }) => {
           const { faturaPath } = resolveRowActions(record, isPagar);
           return (
             <FinancialAccountMobileCard
               record={record}
               isPagar={isPagar}
               selected={selected}
+              selectionMode={selectionMode}
               onToggleSelect={onToggleSelect}
               showDate={showDate}
               statusLabel={record.statusNome ?? readStatusLabel(record.statusCodigo ?? 'PENDENTE')}
@@ -1111,54 +1113,27 @@ export function FinancialAccountListPage({
         }}
       />
 
-      {selecionadas.size > 0 ? (
-        <div
-          role="region"
-          aria-label="Liquidação em lote"
-          data-testid="lote-bar"
-          className="sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-30 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-primary/30 bg-surface-container/95 px-4 py-3 shadow-[0_-8px_30px_rgba(0,0,0,0.25)] backdrop-blur-md lg:bottom-3"
-        >
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-on-surface" aria-live="polite">
-              {pluralize(selecionadas.size, 'selecionada', 'selecionadas')} · {formatCurrencyBRL(totalSelecionado)}
-            </p>
-            {falhasLote.size > 0 ? (
-              <p className="text-xs font-semibold text-error">{pluralize(falhasLote.size, 'não foi liquidada', 'não foram liquidadas')}; veja o motivo na linha.</p>
-            ) : (
-              <p className="text-xs text-on-surface-variant">Saldo em aberto das contas marcadas.</p>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-2 max-sm:w-full">
-            <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={limparSelecao}>Limpar</Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              className="max-sm:h-11"
-              icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">label</span>}
-              onClick={() => setEscolhendoCategoria(true)}
-            >
-              Alterar categoria
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              className="max-sm:h-11"
-              icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">delete</span>}
-              onClick={() => setLoteGenerico({ acao: 'excluir', alvos: itensSelecionados })}
-            >
-              Excluir
-            </Button>
-            <Button
-              size="sm"
-              className="max-sm:h-11 max-sm:flex-1"
-              icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">checklist</span>}
-              onClick={() => { setLoteErro(undefined); loteMutation.reset(); setLoteAberto(true); }}
-            >
-              Liquidar selecionadas
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      <BarraLote
+        quantidade={selecionadas.size}
+        rotulo="liquidação"
+        ariaLabel="Liquidação em lote"
+        testId="lote-bar"
+        onLimpar={limparSelecao}
+        resumo={`${pluralize(selecionadas.size, 'selecionada', 'selecionadas')} · ${formatCurrencyBRL(totalSelecionado)}`}
+        detalhe={falhasLote.size > 0
+          ? <span className="font-semibold text-error">{pluralize(falhasLote.size, 'não foi liquidada', 'não foram liquidadas')}; veja o motivo na linha.</span>
+          : 'Saldo em aberto das contas marcadas.'}
+        principal={{
+          key: 'liquidar',
+          label: `${isPagar ? 'Pagar' : 'Receber'} ${pluralize(selecionadas.size, 'conta', 'contas')}`,
+          icon: 'checklist',
+          onClick: () => { setLoteErro(undefined); loteMutation.reset(); setLoteAberto(true); }
+        }}
+        acoes={[
+          { key: 'categoria', label: 'Alterar categoria', icon: 'label', onClick: () => setEscolhendoCategoria(true) },
+          { key: 'excluir', label: 'Excluir', icon: 'delete', variant: 'danger', onClick: () => setLoteGenerico({ acao: 'excluir', alvos: itensSelecionados }) }
+        ]}
+      />
 
       <EscolherCategoriaDialog
         open={escolhendoCategoria}

@@ -1009,7 +1009,7 @@ export function AppDataTable<T extends object>({
                         </div>
                       ))}
                     </div>
-                    {actionCols.length ? (
+                    {actionCols.length && !selectionMode ? (
                       <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-on-surface/5 pt-3" onClick={(event) => event.stopPropagation()}>
                         {actionCols.map((col) => (
                           <div key={getColumnKey(col)} className="flex min-h-[44px] min-w-[44px] items-center justify-center">
@@ -1075,7 +1075,7 @@ export function AppDataTable<T extends object>({
                   </div>
 
                   {/* Faixa de detalhes + ações na mesma linha */}
-                  {(detailCols.length > 0 || actionCols.length > 0) ? (
+                  {(detailCols.length > 0 || (actionCols.length > 0 && !selectionMode)) ? (
                     <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-on-surface/5 pt-2">
                       <div className="flex min-w-[160px] flex-1 flex-wrap gap-x-3 gap-y-0.5">
                         {detailCols.map((col) => (
@@ -1085,7 +1085,7 @@ export function AppDataTable<T extends object>({
                           </span>
                         ))}
                       </div>
-                      {actionCols.length > 0 ? (
+                      {actionCols.length > 0 && !selectionMode ? (
                         <div className="shrink-0" onClick={(event) => event.stopPropagation()}>
                           <CardActions>
                             {actionCols.map((col) => (
@@ -1110,7 +1110,7 @@ export function AppDataTable<T extends object>({
                 const atrasado = group.key < hoje && group.items.some((item) => mobileDayGroups.isOverdue?.(item));
                 return (
                   <section key={`${group.key}-${groupIndex}`} aria-label={group.label} data-testid="mobile-day-group">
-                    <h3 className={`sticky top-(--shell-header-h) z-10 m-0 flex items-center gap-1.5 bg-surface-container-low/95 px-4 pb-1 pt-3 text-[11px] font-black tracking-widest backdrop-blur ${atrasado ? 'text-error' : 'text-on-surface-variant'}`}>
+                    <h3 className={`sticky ${selectionMode ? 'top-[calc(var(--shell-header-h)+3.5rem)]' : 'top-(--shell-header-h)'} z-10 m-0 flex items-center gap-1.5 bg-surface-container-low/95 px-4 pb-1 pt-3 text-[11px] font-black tracking-widest backdrop-blur ${atrasado ? 'text-error' : 'text-on-surface-variant'}`}>
                       {atrasado ? <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-error" /> : null}
                       {group.label}
                       {atrasado ? <span className="sr-only"> (vencido)</span> : null}
