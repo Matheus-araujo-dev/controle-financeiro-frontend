@@ -73,12 +73,25 @@ test('liquida várias contas de uma vez, mostra a falha parcial e tenta de novo 
   await page.goto('/contas-pagar');
 
   // Compra no cartão não entra no lote (é paga pela fatura); a conta da fatura entra.
-  await expect(page.getByRole('checkbox', { name: /Selecionar Aluguel/ })).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: /Selecionar Mercado no cartão/ })).toHaveCount(0);
-  await expect(page.getByRole('checkbox', { name: /Selecionar Fatura Nubank dezembro/ })).toBeVisible();
+  // No celular não há caixas: a seleção é por toque longo, com um botão "Selecionar …" para teclado.
+  const celular = test.info().project.name.includes('mobile');
+  const alvo = (nome: string) => celular
+    ? page.getByRole('button', { name: new RegExp(`^Selecionar ${nome}`) })
+    : page.getByRole('checkbox', { name: new RegExp(`Selecionar ${nome}`) });
+  await expect(alvo('Aluguel')).toHaveCount(1);
+  await expect(alvo('Mercado no cartão')).toHaveCount(0);
+  await expect(alvo('Fatura Nubank dezembro')).toHaveCount(1);
 
-  for (const nome of ['Aluguel', 'Internet', 'Condomínio']) {
-    await page.getByRole('checkbox', { name: new RegExp(`Selecionar ${nome}`) }).check();
+  if (celular) {
+    await alvo('Aluguel').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('selection-context-bar')).toContainText('1 selecionado');
+    // No modo de seleção, tocar no card alterna.
+    for (const nome of ['Internet', 'Condomínio']) {
+      await page.locator('article').filter({ hasText: nome }).first().click({ position: { x: 20, y: 12 } });
+    }
+  } else {
+    for (const nome of ['Aluguel', 'Internet', 'Condomínio']) await alvo(nome).check();
   }
   const barra = page.getByTestId('lote-bar');
   await expect(barra).toContainText('3 selecionadas');
