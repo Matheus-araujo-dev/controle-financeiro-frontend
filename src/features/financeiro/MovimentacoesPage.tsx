@@ -17,6 +17,7 @@ import {
 } from '@ant-design/icons';
 import { DateInput } from '../../components/forms/DateInput';
 import type { MovimentacaoFilters, MovimentacaoResumo, TipoMovimentacao } from '../../types/financeiro';
+import type { MovimentacaoResumoContaBancariaResponse } from '../../types/generated/api';
 import { AppDataTable } from '../../components/data/AppDataTable';
 import { ExportButton } from '../../components/data/ExportButton';
 import { StatusBadge, type StatusTone } from '../../components/data/StatusBadge';
@@ -41,7 +42,7 @@ import { prefersCompactReport } from '../../shared/export/prefersCompactReport';
 import { useDebouncedFilters } from '../../hooks/useDebouncedValue';
 import { useNavigate } from 'react-router-dom';
 import { COMPACT_VIEWPORT_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
-import type { AppMobileList } from '../../components/data/AppDataTable';
+import { formatShortDay } from '../../components/data/mobile-day-groups';
 
 const tipoOptions: Array<{ label: string; value: TipoMovimentacao | '' }> = [
   { label: 'Todos os tipos', value: '' },
@@ -99,17 +100,6 @@ function getMovementDescriptor(item: MovimentacaoResumo) {
   };
 }
 
-// Extrato no celular (lista plana por dia, estilo app de banco).
-const DIA_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-const MES_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-
-function formatDiaExtrato(iso: string): string {
-  const [ano, mes, dia] = iso.slice(0, 10).split('-').map(Number);
-  if (!ano || !mes || !dia) return iso;
-  const semana = new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay();
-  return `${DIA_SEMANA[semana]}, ${dia} ${MES_CURTO[mes - 1]}`;
-}
-
 function valorAssinado(item: MovimentacaoResumo) {
   return item.tipo === 'Entrada' ? item.valor : -item.valor;
 }
@@ -124,56 +114,104 @@ const iconeTom = {
   saida: 'bg-on-surface/6 text-on-surface-variant'
 };
 
-function MovimentacaoExtratoItem({ item }: { item: MovimentacaoResumo }) {
+/**
+ * Card do Extrato no celular, com as mesmas informações da linha da web: ícone + descrição, origem
+ * (conta a pagar/receber, fatura, avulsa), conta bancária, responsável, valor assinado, tipo e status.
+ * A data fica no cabeçalho fixo do dia ("SEX, 20 DEZ").
+ */
+export function MovimentacaoMobileCard({ item, showDate = false }: { item: MovimentacaoResumo; showDate?: boolean }) {
   const descriptor = getMovementDescriptor(item);
   const entrada = item.tipo === 'Entrada';
   const tom = entrada ? iconeTom.entrada : item.faturaCartaoId ? iconeTom.fatura : iconeTom.saida;
   const titulo = item.observacao?.trim() || descriptor.label;
-  const subtitulo = [item.observacao?.trim() ? descriptor.label : null, item.contaBancariaNome, item.responsavelNome].filter(Boolean).join(' · ');
-  const pendente = item.statusCodigo !== 'EFETIVADA' && !!item.statusNome;
   const valor = formatCurrencyBRL(Math.abs(item.valor));
+  const efetivada = item.statusCodigo === 'EFETIVADA';
+  const data = showDate ? formatShortDay(item.dataMovimentacao) : null;
+  const linha3 = [data, item.observacao?.trim() ? descriptor.label : null, item.responsavelNome].filter(Boolean).join(' · ');
   return (
-    <>
-      <span aria-hidden="true" className={`flex size-10 shrink-0 items-center justify-center rounded-full text-base ${tom}`}>
+    <div className="flex min-w-0 items-start gap-2.5">
+      <span aria-hidden="true" className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full text-sm ${tom}`}>
         {descriptor.icon}
       </span>
       <div className="min-w-0 flex-1">
-        <span className="line-clamp-2 text-sm font-semibold leading-snug text-on-surface">{titulo}</span>
-        <span className="mt-0.5 block truncate text-xs leading-snug text-on-surface-variant">{subtitulo}</span>
+        <div className="flex min-w-0 items-baseline justify-between gap-2">
+          <span className="line-clamp-2 min-w-0 break-words text-sm font-bold leading-snug text-on-surface">{titulo}</span>
+          <span
+            aria-label={`${entrada ? 'entrada' : 'saída'} de ${valor}`}
+            className={`shrink-0 whitespace-nowrap text-sm font-bold tabular-nums ${entrada ? 'text-primary' : 'text-on-surface'}`}
+          >
+            {entrada ? '+' : '−'}{valor}
+          </span>
+        </div>
+        <div className="mt-0.5 flex min-w-0 items-center justify-between gap-2">
+          <span className="inline-flex min-w-0 items-center gap-1 truncate text-xs text-on-surface">
+            <WalletOutlined className="text-[11px] text-on-surface-variant" />
+            <span className="truncate">{item.contaBancariaNome ?? '---'}</span>
+          </span>
+          <span className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-bold ${entrada ? 'bg-primary/12 text-primary' : 'bg-on-surface/8 text-on-surface-variant'}`}>
+            {entrada ? 'Entrada' : 'Saída'}
+          </span>
+        </div>
+        <div className="mt-0.5 flex min-w-0 items-center justify-between gap-2">
+          <span className="min-w-0 truncate text-[11px] text-on-surface-variant" data-testid="extrato-card-linha3">{linha3}</span>
+          {item.statusNome ? (
+            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-on-surface-variant">
+              <span aria-hidden="true" className={`h-2 w-2 rounded-full ${efetivada ? 'bg-success' : 'bg-warning'}`} />
+              <span className={efetivada ? undefined : 'text-warning'}>{item.statusNome}</span>
+            </span>
+          ) : null}
+        </div>
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-0.5 pl-1">
-        <span
-          aria-label={`${entrada ? 'entrada' : 'saída'} de ${valor}`}
-          className={`whitespace-nowrap text-sm font-bold tabular-nums ${entrada ? 'text-primary' : 'text-on-surface'}`}
-        >
-          {entrada ? '+' : '−'}{valor}
-        </span>
-        {pendente ? (
-          <span className="rounded-full bg-warning/12 px-1.5 py-px text-[10px] font-semibold text-warning">{item.statusNome}</span>
-        ) : null}
-      </div>
-    </>
-  );
-}
-
-function ExtratoDiaHeader({ dia, items }: { dia: string; items: MovimentacaoResumo[] }) {
-  const total = items.reduce((soma, item) => soma + valorAssinado(item), 0);
-  return (
-    <div className="flex items-center justify-between gap-3 text-xs">
-      <span className="font-semibold text-on-surface">{formatDiaExtrato(dia)}</span>
-      <span className={`font-semibold tabular-nums ${total >= 0 ? 'text-primary' : 'text-on-surface-variant'}`}>
-        <span className="sr-only">Total do dia: </span>
-        {formatValorAssinado(total)}
-      </span>
     </div>
   );
 }
 
-const extratoMobileList: AppMobileList<MovimentacaoResumo> = {
-  groupBy: (item) => item.dataMovimentacao.slice(0, 10),
-  renderGroupHeader: (dia, items) => <ExtratoDiaHeader dia={dia} items={items} />,
-  renderItem: (item) => <MovimentacaoExtratoItem item={item} />
-};
+function totalDoDia(items: MovimentacaoResumo[]) {
+  const total = items.reduce((soma, item) => soma + valorAssinado(item), 0);
+  return (
+    <span className={`font-semibold tabular-nums ${total >= 0 ? 'text-primary' : 'text-on-surface-variant'}`}>
+      <span className="sr-only">Total do dia: </span>
+      {formatValorAssinado(total)}
+    </span>
+  );
+}
+
+type TotaisConta = MovimentacaoResumoContaBancariaResponse[];
+
+/** Totais por conta bancária (os mesmos dos cabeçalhos de grupo da web), recolhíveis no celular. */
+function ExtratoPorContaCompacto({ contas }: { contas: TotaisConta }) {
+  if (!contas.length) return null;
+  return (
+    <details className="group col-span-full rounded-2xl border border-on-surface/6 bg-surface-container-low" data-testid="extrato-por-conta">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-xs font-bold text-on-surface">
+        <span className="inline-flex items-center gap-2"><WalletOutlined className="text-primary" /> Por conta bancária ({contas.length})</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-lg text-on-surface-variant transition-transform group-open:rotate-180">expand_more</span>
+      </summary>
+      <ul className="m-0 grid list-none gap-0 divide-y divide-on-surface/5 border-t border-on-surface/6 p-0">
+        {contas.map((conta) => {
+          const saldo = conta.saldo ?? (conta.totalEntradas ?? 0) - (conta.totalSaidas ?? 0);
+          const qtd = conta.totalRegistros ?? 0;
+          return (
+            <li key={conta.contaBancariaId ?? 'sem-conta'} className="px-4 py-2.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="min-w-0 truncate text-sm font-bold text-on-surface">{conta.contaBancariaNome ?? '(Sem conta)'}</span>
+                <span className={`shrink-0 text-sm font-bold tabular-nums ${saldo >= 0 ? 'text-primary' : 'text-error'}`}>
+                  <span className="sr-only">Saldo: </span>{formatValorAssinado(saldo)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 text-[11px] text-on-surface-variant">
+                <span>{qtd} {qtd === 1 ? 'movimentação' : 'movimentações'}</span>
+                <span className="tabular-nums">
+                  <span className="text-primary">+{formatCurrencyBRL(conta.totalEntradas ?? 0)}</span> · −{formatCurrencyBRL(conta.totalSaidas ?? 0)}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
 
 function ExtratoResumoCompacto({ entradas, saidas, saldo }: { entradas: number; saidas: number; saldo: number }) {
   return (
@@ -502,7 +540,10 @@ export function MovimentacoesPage() {
       }
       summary={
         compacto ? (
-          <ExtratoResumoCompacto entradas={resumo.totalEntradas} saidas={resumo.totalSaidas} saldo={resumo.saldoLiquido} />
+          <>
+            <ExtratoResumoCompacto entradas={resumo.totalEntradas} saidas={resumo.totalSaidas} saldo={resumo.saldoLiquido} />
+            <ExtratoPorContaCompacto contas={totaisPorConta ?? []} />
+          </>
         ) : (
           <>
             <SummaryCard label="Entradas" value={formatCurrencyBRL(resumo.totalEntradas)} accent="primary" />
@@ -621,9 +662,15 @@ export function MovimentacoesPage() {
           dataSource={data?.items ?? []}
           // UX-M-16: no celular o card inteiro abre o detalhe (a coluna de ações fica oculta).
           onRowClick={(record: MovimentacaoResumo) => navigate(`/movimentacoes/${record.id}`)}
-          groupBy={groupByContaBancaria}
-          renderGroupHeader={renderContaBancariaHeader}
-          mobileList={extratoMobileList}
+          // Web: grupos por conta bancária. Celular: cards agrupados por dia (totais por conta no resumo).
+          groupBy={compacto ? undefined : groupByContaBancaria}
+          renderGroupHeader={compacto ? undefined : renderContaBancariaHeader}
+          mobileDayGroups={{
+            getDate: (item) => item.dataMovimentacao,
+            enabled: !filters.sortBy || filters.sortBy === 'dataMovimentacao',
+            renderHeaderExtra: totalDoDia
+          }}
+          renderMobileCard={(item, { showDate }) => <MovimentacaoMobileCard item={item} showDate={showDate} />}
           columns={[
             {
               title: 'Data',

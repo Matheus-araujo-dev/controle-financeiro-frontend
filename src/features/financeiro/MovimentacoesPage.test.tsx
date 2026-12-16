@@ -799,7 +799,7 @@ describe('MovimentacoesPage', () => {
       Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: originalMatchMedia });
     });
 
-    it('agrupa por dia em lista plana, sem badge de tipo e com status só quando não efetivada', async () => {
+    it('paridade com a web: cards por dia com total do dia, tipo, status, conta, responsável e totais por conta', async () => {
       vi.mocked(financeiroApi.movimentacoes.listar).mockResolvedValue({
         items: [
           makeMovimentacao({ id: 'a', dataMovimentacao: '2026-12-14', valor: 62.67, observacao: 'Conta de água', contaPagarId: 'cp1', contaBancariaNome: 'Picpay Michelle' }),
@@ -807,18 +807,27 @@ describe('MovimentacoesPage', () => {
           makeMovimentacao({ id: 'c', dataMovimentacao: '2026-12-01', tipo: 'Entrada', valor: 4000, observacao: null, responsavelNome: null, faturaCartaoId: null })
         ],
         page: 1, pageSize: 50, totalItems: 3, totalPages: 1,
-        summary: { totalRegistros: 3, totalEntradas: 4000, totalSaidas: 97.67, saldoLiquido: 3902.33 }
+        summary: {
+          totalRegistros: 3, totalEntradas: 4000, totalSaidas: 97.67, saldoLiquido: 3902.33,
+          porContaBancaria: [{ contaBancariaId: 'cb1', contaBancariaNome: 'Picpay Michelle', totalRegistros: 1, totalEntradas: 0, totalSaidas: 62.67, saldo: -62.67 }]
+        }
       } as never);
       renderPage();
-      expect(await screen.findByText('Seg, 14 dez')).toBeInTheDocument();
-      expect(screen.getByText('Ter, 1 dez')).toBeInTheDocument();
-      expect(screen.getByText('Conta a pagar · Picpay Michelle · Michelle')).toBeInTheDocument();
+      const grupos = await screen.findAllByTestId('mobile-day-group');
+      expect(grupos[0]).toHaveAccessibleName(/^SEG, 14 DEZ/);
+      expect(grupos[0]).toHaveTextContent('Total do dia: −R$');
+      expect(grupos[1]).toHaveAccessibleName(/^TER, 01 DEZ/);
+      expect(screen.getAllByText('Picpay Michelle').length).toBeGreaterThan(0);
+      expect(screen.getAllByTestId('extrato-card-linha3')[0]).toHaveTextContent('Conta a pagar · Michelle');
       expect(screen.getByLabelText(/saída de R\$\s?62,67/)).toBeInTheDocument();
       expect(screen.getByLabelText(/entrada de R\$\s?4\.000,00/)).toBeInTheDocument();
       expect(screen.getByText('Pendente')).toBeInTheDocument();
-      expect(screen.queryByText('Efetivada')).not.toBeInTheDocument();
+      expect(screen.getAllByText('Efetivada').length).toBe(2);
+      expect(screen.getAllByText('Saída').length).toBe(2);
       expect(screen.getByText('Entrada avulsa')).toBeInTheDocument();
       expect(screen.getByLabelText('Resumo do período')).toHaveTextContent('Saldo do período');
+      expect(screen.getByTestId('extrato-por-conta')).toHaveTextContent('Por conta bancária (1)');
+      expect(screen.getByTestId('extrato-por-conta')).toHaveTextContent('1 movimentação');
       await userEvent.click(screen.getByText('Padaria'));
     });
   });
