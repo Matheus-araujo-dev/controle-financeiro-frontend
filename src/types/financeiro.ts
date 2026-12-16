@@ -229,13 +229,17 @@ export type GerarOcorrenciasPayload = {
 
 export type EncerrarRecorrenciaPayload = ApiContract<Api.EncerrarRecorrenciaRequest>;
 
-export type MovimentacaoResumo = Omit<ApiContract<Api.MovimentacaoResumoResponse, 'contaBancariaId' | 'contaBancariaNome' | 'contaPagarId' | 'contaReceberId' | 'faturaCartaoId' | 'observacao' | 'responsavelNome'>, 'tipo' | 'natureza'> & {
+export type MovimentacaoResumo = Omit<ApiContract<Api.MovimentacaoResumoResponse, 'contaBancariaId' | 'contaBancariaNome' | 'contaPagarId' | 'contaReceberId' | 'faturaCartaoId' | 'observacao' | 'responsavelNome' | 'responsavelId' | 'transferenciaId', 'responsavelId' | 'transferenciaId'>, 'tipo' | 'natureza'> & {
   tipo: TipoMovimentacao;
   natureza: NaturezaMovimentacao;
 };
 
 export type MovimentacaoDetalhe = MovimentacaoResumo &
-  ApiContract<Pick<Api.MovimentacaoDetalheResponse, 'createdAtUtc' | 'updatedAtUtc' | 'transferenciaId' | 'podeEditar'>, 'transferenciaId', 'transferenciaId' | 'podeEditar'>;
+  ApiContract<
+    Pick<Api.MovimentacaoDetalheResponse, 'createdAtUtc' | 'updatedAtUtc' | 'podeEditar' | 'contaBancariaOrigemId' | 'contaBancariaOrigemNome' | 'contaBancariaDestinoId' | 'contaBancariaDestinoNome' | 'movimentacaoVinculadaId' | 'movimentacaoVinculadaContaBancariaNome'>,
+    'contaBancariaOrigemId' | 'contaBancariaOrigemNome' | 'contaBancariaDestinoId' | 'contaBancariaDestinoNome' | 'movimentacaoVinculadaId' | 'movimentacaoVinculadaContaBancariaNome',
+    'podeEditar' | 'contaBancariaOrigemId' | 'contaBancariaOrigemNome' | 'contaBancariaDestinoId' | 'contaBancariaDestinoNome' | 'movimentacaoVinculadaId' | 'movimentacaoVinculadaContaBancariaNome'
+  > & { movimentacaoVinculadaTipo?: TipoMovimentacao | null };
 
 export type EditarTransferenciaPayload = ApiContract<Api.EditarTransferenciaRequest, 'observacao'>;
 

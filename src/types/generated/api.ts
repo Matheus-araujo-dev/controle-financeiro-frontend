@@ -271,6 +271,8 @@ export interface AtualizarContaBancariaRequest {
   ativo?: boolean;
   icone?: string | null;
   cor?: string | null;
+  /** @format uuid */
+  responsavelPessoaId?: string | null;
 }
 
 export interface AtualizarContaGerencialRequest {
@@ -910,6 +912,9 @@ export interface ContaBancariaDetalheResponse {
   createdAtUtc?: string;
   /** @format date-time */
   updatedAtUtc?: string;
+  /** @format uuid */
+  responsavelPessoaId?: string | null;
+  responsavelNome?: string | null;
 }
 
 export interface ContaBancariaListResponse {
@@ -959,6 +964,9 @@ export interface ContaBancariaResumoResponse {
   ativo?: boolean;
   icone?: string | null;
   cor?: string | null;
+  /** @format uuid */
+  responsavelPessoaId?: string | null;
+  responsavelNome?: string | null;
 }
 
 export interface ContaConciliacaoResponse {
@@ -1475,6 +1483,8 @@ export interface CriarContaBancariaRequest {
   ativo?: boolean;
   icone?: string | null;
   cor?: string | null;
+  /** @format uuid */
+  responsavelPessoaId?: string | null;
 }
 
 export interface CriarContaGerencialRequest {
@@ -2807,6 +2817,19 @@ export interface MovimentacaoDetalheResponse {
   /** @format uuid */
   transferenciaId?: string | null;
   podeEditar?: boolean;
+  /** @format uuid */
+  responsavelId?: string | null;
+  responsavelNome?: string | null;
+  /** @format uuid */
+  contaBancariaOrigemId?: string | null;
+  contaBancariaOrigemNome?: string | null;
+  /** @format uuid */
+  contaBancariaDestinoId?: string | null;
+  contaBancariaDestinoNome?: string | null;
+  /** @format uuid */
+  movimentacaoVinculadaId?: string | null;
+  movimentacaoVinculadaTipo?: TipoMovimentacaoResponse;
+  movimentacaoVinculadaContaBancariaNome?: string | null;
 }
 
 export interface MovimentacaoListResponse {
@@ -2870,6 +2893,10 @@ export interface MovimentacaoResumoResponse {
   faturaCartaoId?: string | null;
   observacao?: string | null;
   responsavelNome?: string | null;
+  /** @format uuid */
+  responsavelId?: string | null;
+  /** @format uuid */
+  transferenciaId?: string | null;
 }
 
 export interface MuseMensagemResponse {

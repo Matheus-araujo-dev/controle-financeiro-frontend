@@ -67,11 +67,11 @@ export type FormaPagamentoFilters = ListQueryBase & {
   ativo?: boolean;
 };
 
-export type ContaBancariaResumo = ApiContract<Api.ContaBancariaResumoResponse, 'agencia' | 'numeroConta' | 'tipoConta' | 'limiteCartoesCompartilhado' | 'limiteCartoesDisponivel' | 'icone' | 'cor'>;
+export type ContaBancariaResumo = ApiContract<Api.ContaBancariaResumoResponse, 'agencia' | 'numeroConta' | 'tipoConta' | 'limiteCartoesCompartilhado' | 'limiteCartoesDisponivel' | 'icone' | 'cor' | 'responsavelPessoaId' | 'responsavelNome', 'responsavelPessoaId' | 'responsavelNome'>;
 
 export type ContaBancariaDetalhe = ContaBancariaResumo & ApiContract<Pick<Api.ContaBancariaDetalheResponse, 'createdAtUtc' | 'updatedAtUtc'>>;
 
-export type ContaBancariaPayload = ApiContract<Api.CriarContaBancariaRequest, 'limiteCartoesCompartilhado' | 'icone' | 'cor', 'icone' | 'cor'>;
+export type ContaBancariaPayload = ApiContract<Api.CriarContaBancariaRequest, 'limiteCartoesCompartilhado' | 'icone' | 'cor' | 'responsavelPessoaId', 'icone' | 'cor' | 'responsavelPessoaId'>;
 
 export type ContaBancariaFilters = ListQueryBase & {
   banco?: string;

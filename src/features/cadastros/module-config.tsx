@@ -237,6 +237,19 @@ async function loadContaBancariaOptions() {
   }));
 }
 
+async function loadResponsavelPessoaOptions() {
+  // Responsável da conta: pessoas ativas, fora as avulsas.
+  const items = await loadAllItems((page) => cadastrosApi.pessoas.listar({
+    page,
+    pageSize: OPTIONS_PAGE_SIZE,
+    search: '',
+    ativo: true,
+    incluirAvulsas: false
+  }));
+
+  return items.map((item) => ({ label: item.nome, value: item.id }));
+}
+
 async function loadContaGerencialOptions(filters?: Partial<ContaGerencialFilters>) {
   const items = await loadAllItems((page) => cadastrosApi.contasGerenciais.listar({
     page,
@@ -596,6 +609,7 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
     { title: 'Nome', dataIndex: 'nome', key: 'nome', mobileRole: 'title' },
     { title: 'Banco', dataIndex: 'banco', key: 'banco', mobileRole: 'subtitle' },
     { title: 'Conta', dataIndex: 'numeroConta', key: 'numeroConta', render: (value) => value ?? '-' },
+    { title: 'Responsável', dataIndex: 'responsavelNome', key: 'responsavelNome', render: (value) => (value as string | null | undefined) ?? '-' },
     {
       title: 'Saldo inicial',
       dataIndex: 'saldoInicial',
@@ -635,6 +649,7 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
     { name: 'tipoConta', label: 'Tipo da conta', kind: 'text' },
     { name: 'saldoInicial', label: 'Saldo inicial', kind: 'number', step: 0.01, numberFormat: 'currency', allowNegative: true },
     { name: 'dataSaldoInicial', label: 'Data do saldo inicial', kind: 'date' },
+    { name: 'responsavelPessoaId', label: 'Responsável', kind: 'select', loadOptions: loadResponsavelPessoaOptions, nullable: true, placeholder: 'Sem responsável' },
     { name: 'limiteCartoesCompartilhado', label: 'Limite compartilhado dos cartões', kind: 'number', step: 0.01, nullable: true, numberFormat: 'currency' },
     { name: 'ativo', label: 'Ativo', kind: 'switch' },
     { name: 'icone', label: 'Ícone', kind: 'bank-icon-picker' },
@@ -652,14 +667,17 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
     // Padrão "hoje" (S23): é o caso comum ao cadastrar a conta com o saldo que ela tem agora.
     dataSaldoInicial: todayIso(),
     limiteCartoesCompartilhado: null,
+    responsavelPessoaId: '',
     ativo: true,
     icone: null,
     cor: null
   },
   list: cadastrosApi.contasBancarias.listar,
   detail: cadastrosApi.contasBancarias.obterPorId,
-  create: cadastrosApi.contasBancarias.criar,
-  update: cadastrosApi.contasBancarias.atualizar,
+  // Select vazio = sem responsável (null limpa no backend).
+  create: (payload) => cadastrosApi.contasBancarias.criar({ ...payload, responsavelPessoaId: payload.responsavelPessoaId || null }),
+  update: (id, payload) =>
+    cadastrosApi.contasBancarias.atualizar(id, { ...payload, responsavelPessoaId: payload.responsavelPessoaId || null }),
   toFormValues: (detail) => ({
     nome: detail.nome,
     banco: detail.banco,
@@ -669,6 +687,7 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
     saldoInicial: detail.saldoInicial,
     dataSaldoInicial: detail.dataSaldoInicial,
     limiteCartoesCompartilhado: detail.limiteCartoesCompartilhado,
+    responsavelPessoaId: detail.responsavelPessoaId ?? '',
     ativo: detail.ativo,
     icone: detail.icone ?? null,
     cor: detail.cor ?? null
@@ -681,7 +700,8 @@ export const contasBancariasModuleConfig: MasterDataModuleConfig<
     { header: 'Tipo da conta', value: (r: ContaBancariaResumo) => r.tipoConta ?? '' },
     { header: 'Saldo inicial', value: (r: ContaBancariaResumo) => r.saldoInicial ?? 0 },
     { header: 'Limite compartilhado', value: (r: ContaBancariaResumo) => r.limiteCartoesCompartilhado ?? '' },
-    { header: 'Status', value: (r: ContaBancariaResumo) => (r.ativo ? 'Ativo' : 'Inativo') }
+    { header: 'Status', value: (r: ContaBancariaResumo) => (r.ativo ? 'Ativo' : 'Inativo') },
+    { header: 'Responsável', value: (r: ContaBancariaResumo) => r.responsavelNome ?? '' }
   ],
   rowActions: [
     {
