@@ -3,6 +3,15 @@ import { z } from 'zod';
 const requiredText = (label: string) =>
   z.string().trim().min(1, `${label} é obrigatório.`);
 
+export const MENSAGEM_CHAVE_PIX_PADRAO_OBRIGATORIA =
+  'Com mais de uma chave Pix, marque qual é a padrão. A chave padrão é a que aparece para copiar nas contas a pagar dessa pessoa.';
+
+/** Com uma única chave Pix, ela é a padrão (o backend faz o mesmo). */
+export function normalizarChavesPixPadrao<T extends { padrao?: boolean }>(chaves: T[] | undefined): T[] {
+  const lista = chaves ?? [];
+  return lista.length === 1 ? [{ ...lista[0], padrao: true }] : lista;
+}
+
 export const pessoaSchema = z.object({
   nome: requiredText('Nome'),
   tipoPessoa: z.enum(['Fisica', 'Juridica']),
@@ -52,6 +61,14 @@ export const pessoaSchema = z.object({
 
         vistos.add(chaveComposta);
       });
+
+      if (items.length > 1 && items.filter((item) => item.padrao).length !== 1) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: MENSAGEM_CHAVE_PIX_PADRAO_OBRIGATORIA,
+          path: []
+        });
+      }
     }),
   ehPagador: z.boolean(),
   ehRecebedor: z.boolean(),

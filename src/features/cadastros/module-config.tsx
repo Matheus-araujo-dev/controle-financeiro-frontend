@@ -46,6 +46,7 @@ import {
   contaBancariaSchema,
   contaGerencialSchema,
   formaPagamentoSchema,
+  normalizarChavesPixPadrao,
   pessoaSchema
 } from './schemas';
 import { applyCpfCnpjMask, type InputMaskKind } from './input-masks';
@@ -404,12 +405,14 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
   create: (payload) =>
     cadastrosApi.pessoas.criar({
       ...payload,
+      chavesPix: normalizarChavesPixPadrao(payload.chavesPix),
       contaGerencialDespesaId: payload.contaGerencialDespesaId || null,
       contaGerencialReceitaId: payload.contaGerencialReceitaId || null
     } as never),
   update: (id, payload) =>
     cadastrosApi.pessoas.atualizar(id, {
       ...payload,
+      chavesPix: normalizarChavesPixPadrao(payload.chavesPix),
       contaGerencialDespesaId: payload.contaGerencialDespesaId || null,
       contaGerencialReceitaId: payload.contaGerencialReceitaId || null
     } as never),
