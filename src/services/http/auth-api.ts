@@ -1,6 +1,6 @@
 import axios, { type AxiosInstance } from 'axios';
 import { apiClient } from './api-client';
-import { refreshSessionOnce } from './session-refresh';
+import { clearSessionRefreshRejection, refreshSessionOnce } from './session-refresh';
 import type { AuthTokenResponse } from '../../types/auth';
 import type { GoogleLoginRequest } from '../../types/generated/api';
 
@@ -23,6 +23,7 @@ function getBareClient(): AxiosInstance {
 export async function loginWithGoogle(idToken: string, nonce?: string): Promise<AuthTokenResponse> {
   const body: GoogleLoginRequest = nonce ? { idToken, nonce } : { idToken };
   const { data } = await getBareClient().post<AuthTokenResponse>('/auth/google', body, { withCredentials: true });
+  clearSessionRefreshRejection();
   return data;
 }
 

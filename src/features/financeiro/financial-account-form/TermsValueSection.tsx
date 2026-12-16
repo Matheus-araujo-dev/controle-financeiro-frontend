@@ -17,7 +17,7 @@ type TermsValueSectionProps = {
 type ParcelamentoMode = 'total' | 'parcela';
 
 export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSectionProps) {
-  const { id, control, errors, canEdit, watchedValues, setValue, formaPagamentoBehavior } = form;
+  const { id, control, errors, canEdit, watchedValues, setValue, formaPagamentoBehavior, grupoParcelamentoId, numeroParcela } = form;
   const [jaLiquidada, setJaLiquidada] = useState(false);
   const [parcelamentoMode, setParcelamentoMode] = useState<ParcelamentoMode>('total');
   // UX-W-25: no modo "valor da parcela" a parcela digitada é a referência; mudar a quantidade
@@ -69,6 +69,10 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
   const qtdParcelas = watchedValues.quantidadeParcelas ?? 1;
   const valorOriginal = watchedValues.valorOriginal ?? 0;
   const valorParcela = qtdParcelas > 0 ? valorOriginal / qtdParcelas : 0;
+  // Conta gravada que é uma parcela (de compra no cartão, importação ou parcelamento manual): o valor
+  // gravado já é o da parcela. Mostra os fatos (parcela N de M, valor da parcela, total) sem o ÷/×,
+  // que só serve para dividir ou multiplicar no lançamento manual.
+  const ehParcelaGravada = Boolean(id) && (qtdParcelas > 1 || Boolean(grupoParcelamentoId));
 
   function handleValorOriginalChange(val: number | null) {
     setValue('valorOriginal', val ?? 0);
@@ -159,6 +163,33 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
           </div>
         ) : null}
 
+        {ehParcelaGravada ? (
+          <>
+            <div className="space-y-2.5">
+              <label className={fieldLabelClass}>Parcela</label>
+              <p aria-label="Parcela" className={`${nativeFieldWithPaddingClass} flex items-center`}>
+                {numeroParcela ?? 1} de {qtdParcelas}
+              </p>
+            </div>
+            <div className="space-y-2.5">
+              <label className={fieldLabelClass}>Valor da parcela</label>
+              <Controller
+                control={control}
+                name="valorOriginal"
+                render={({ field }) => (
+                  <CurrencyInput aria-label="Valor da parcela" value={field.value} onChange={handleValorOriginalChange} disabled={!canEdit} className={nativeCompactFieldClass} />
+                )}
+              />
+              {errors.valorOriginal ? <span className={errorTextClass}>{errors.valorOriginal.message}</span> : null}
+              {qtdParcelas > 1 ? (
+                <p className="text-[11px] text-on-surface-variant/70">
+                  Total da compra: {formatCurrencyBRL(roundCurrency(valorOriginal * qtdParcelas))} ({qtdParcelas} × {formatCurrencyBRL(valorOriginal)})
+                </p>
+              ) : null}
+            </div>
+          </>
+        ) : (
+        <>
         <div className="space-y-2.5">
           <label className={fieldLabelClass}>Parcelas</label>
           <Controller
@@ -227,6 +258,8 @@ export function TermsValueSection({ form, moduloLabel = 'pagar' }: TermsValueSec
             </p>
           ) : null}
         </div>
+        </>
+        )}
       </div>
       </div>
     </FormSection>

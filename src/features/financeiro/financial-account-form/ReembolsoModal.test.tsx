@@ -97,7 +97,6 @@ describe('ReembolsoModal', () => {
     renderModal();
     const user = userEvent.setup();
     await selectComboOption(user, /Adicionar pagador/i, 'Alice');
-    await user.click(screen.getByRole('button', { name: /^add$/i }));
     expect(screen.getByText('Alice')).toBeInTheDocument();
   });
 
@@ -105,7 +104,6 @@ describe('ReembolsoModal', () => {
     renderModal();
     const user = userEvent.setup();
     await selectComboOption(user, /Adicionar pagador/i, 'Alice');
-    await user.click(screen.getByRole('button', { name: /^add$/i }));
     expect(screen.getByText('Alice')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Remover Alice/i }));
     expect(screen.queryByText('Alice')).not.toBeInTheDocument();
@@ -115,9 +113,7 @@ describe('ReembolsoModal', () => {
     renderModal({ valorLiquido: 200 });
     const user = userEvent.setup();
     await selectComboOption(user, /Adicionar pagador/i, 'Alice');
-    await user.click(screen.getByRole('button', { name: /^add$/i }));
     await selectComboOption(user, /Adicionar pagador/i, 'Bob');
-    await user.click(screen.getByRole('button', { name: /^add$/i }));
     expect(screen.getByText(/Valor dividido igualmente/i)).toBeInTheDocument();
   });
 
@@ -126,7 +122,7 @@ describe('ReembolsoModal', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /Gerar Reembolso/i }));
     await waitFor(() =>
-      expect(screen.getByText(/Adicione ao menos um pagador/i)).toBeInTheDocument()
+      expect(screen.getByText(/Selecione ao menos um pagador/i)).toBeInTheDocument()
     );
   });
 
@@ -145,7 +141,7 @@ describe('ReembolsoModal', () => {
     renderModal();
     const user = userEvent.setup();
     await selectComboOption(user, /Adicionar pagador/i, 'Alice');
-    await user.click(screen.getByRole('button', { name: /^add$/i }));
+    await selectComboOption(user, /^Recebedor$/i, 'Bob');
     await user.click(screen.getByRole('button', { name: /Gerar Reembolso/i }));
     await waitFor(() =>
       expect(screen.getByText(/Selecione a forma de pagamento/i)).toBeInTheDocument()
@@ -156,7 +152,7 @@ describe('ReembolsoModal', () => {
     renderModal();
     const user = userEvent.setup();
     await selectComboOption(user, /Adicionar pagador/i, 'Alice');
-    await user.click(screen.getByRole('button', { name: /^add$/i }));
+    await selectComboOption(user, /^Recebedor$/i, 'Bob');
     await selectComboOption(user, /Forma de pagamento/i, 'Pix');
     await user.click(screen.getByRole('button', { name: /Gerar Reembolso/i }));
     await waitFor(() =>
@@ -177,7 +173,7 @@ describe('ReembolsoModal', () => {
     const user = userEvent.setup();
 
     await selectComboOption(user, /Adicionar pagador/i, 'Alice');
-    await user.click(screen.getByRole('button', { name: /^add$/i }));
+    await selectComboOption(user, /^Recebedor$/i, 'Bob');
 
     await selectComboOption(user, /Forma de pagamento/i, 'Pix');
 
@@ -192,42 +188,98 @@ describe('ReembolsoModal', () => {
     await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(mockResult));
   });
 
-  async function preencherEEnviar(user: ReturnType<typeof userEvent.setup>) {
+  async function preencherEEnviar(user: ReturnType<typeof userEvent.setup>, opts: { recebedor?: string | null } = {}) {
     await selectComboOption(user, /Adicionar pagador/i, 'Alice');
-    await user.click(screen.getByRole('button', { name: /^add$/i }));
+    if (opts.recebedor !== null) await selectComboOption(user, /^Recebedor$/i, opts.recebedor ?? 'Bob');
     await selectComboOption(user, /Forma de pagamento/i, 'Pix');
     await user.click(screen.getByRole('combobox', { name: /Conta gerencial/i }));
     await user.click(await screen.findByRole('option', { name: 'Receita Geral' }));
     await user.click(screen.getByRole('button', { name: /Gerar Reembolso/i }));
   }
 
-  it('envia o recebedor herdado do responsável da conta de origem', async () => {
+  it('pagador padrão é o responsável da origem (quem comprou) e o recebedor começa vazio', async () => {
     vi.mocked(financeiroApi.reembolsos.criar).mockResolvedValue({ grupoReembolsoId: 'gr1', contasReceber: [] });
-    renderModal({ recebedorPadraoId: 'p2' } as Partial<typeof defaultProps>);
+    renderModal({ pagadorPadraoId: 'p1' } as Partial<typeof defaultProps>);
+    expect(screen.getByRole('button', { name: /Remover Alice/i })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /^Recebedor$/i })).toHaveValue('');
     const user = userEvent.setup();
-    await preencherEEnviar(user);
+    await selectComboOption(user, /^Recebedor$/i, 'Bob');
+    await selectComboOption(user, /Forma de pagamento/i, 'Pix');
+    await user.click(screen.getByRole('combobox', { name: /Conta gerencial/i }));
+    await user.click(await screen.findByRole('option', { name: 'Receita Geral' }));
+    await user.click(screen.getByRole('button', { name: /Gerar Reembolso/i }));
     await waitFor(() => expect(financeiroApi.reembolsos.criar).toHaveBeenCalledWith(
       expect.objectContaining({ recebedorId: 'p2', pagadoresIds: ['p1'] })));
   });
 
-  it('envia o recebedor escolhido explicitamente', async () => {
-    vi.mocked(financeiroApi.reembolsos.criar).mockResolvedValue({ grupoReembolsoId: 'gr1', contasReceber: [] });
-    renderModal({ recebedorPadraoId: 'p2' } as Partial<typeof defaultProps>);
+  it('exige o recebedor', async () => {
+    renderModal();
     const user = userEvent.setup();
-    await selectComboOption(user, /^Recebedor$/i, 'Alice');
-    await preencherEEnviar(user);
-    await waitFor(() => expect(financeiroApi.reembolsos.criar).toHaveBeenCalledWith(
-      expect.objectContaining({ recebedorId: 'p1' })));
+    await preencherEEnviar(user, { recebedor: null });
+    expect(await screen.findByText('Selecione o recebedor do reembolso.')).toBeInTheDocument();
+    expect(financeiroApi.reembolsos.criar).not.toHaveBeenCalled();
   });
 
-  it('sem responsável na origem envia recebedor nulo (backend herda) e explica parcelas futuras', async () => {
+  it('bloqueia a mesma pessoa como pagador e recebedor', async () => {
+    renderModal({ pagadorPadraoId: 'p1' } as Partial<typeof defaultProps>);
+    const user = userEvent.setup();
+    await selectComboOption(user, /^Recebedor$/i, 'Alice');
+    expect(screen.getByText(/Alice já é pagador/)).toBeInTheDocument();
+    await selectComboOption(user, /Forma de pagamento/i, 'Pix');
+    await user.click(screen.getByRole('combobox', { name: /Conta gerencial/i }));
+    await user.click(await screen.findByRole('option', { name: 'Receita Geral' }));
+    await user.click(screen.getByRole('button', { name: /Gerar Reembolso/i }));
+    expect(await screen.findByText('Alice não pode ser pagador e recebedor do mesmo reembolso.')).toBeInTheDocument();
+    expect(financeiroApi.reembolsos.criar).not.toHaveBeenCalled();
+  });
+
+  it('a pessoa escolhida no select já conta como pagador, sem clicar em +', async () => {
     vi.mocked(financeiroApi.reembolsos.criar).mockResolvedValue({ grupoReembolsoId: 'gr1', contasReceber: [] });
-    renderModal({ quantidadeParcelas: 11 });
+    renderModal();
+    const user = userEvent.setup();
+    await preencherEEnviar(user);
+    await waitFor(() => expect(financeiroApi.reembolsos.criar).toHaveBeenCalledWith(
+      expect.objectContaining({ pagadoresIds: ['p1'] })));
+    expect(screen.queryByText(/ao menos um pagador/i)).not.toBeInTheDocument();
+  });
+
+  it('vencimento padrão é o da fatura do cartão que contém a parcela', () => {
+    renderModal({ vencimentoFatura: '2026-12-25', dataVencimento: '2026-11-15' } as Partial<typeof defaultProps>);
+    expect(screen.getByLabelText('Data de Vencimento')).toHaveValue('25/12/2026');
+  });
+
+  it('parcelar igual à origem: o valor é por parcela e o total enviado é valor × parcelas restantes', async () => {
+    vi.mocked(financeiroApi.reembolsos.criar).mockResolvedValue({ grupoReembolsoId: 'gr1', contasReceber: [] });
+    renderModal({ valorLiquido: 80.37, quantidadeParcelas: 4, numeroParcela: 1, vencimentoFatura: '2026-12-25' } as Partial<typeof defaultProps>);
+    expect(screen.getByText(/80,37 por parcela · parcela 1 de 4/)).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('checkbox'));
+    expect(screen.getByText('Valor por parcela')).toBeInTheDocument();
+    expect(screen.getByText(/4 reembolsos de R\$\s?80,37 · total R\$\s?321,48/)).toBeInTheDocument();
+    expect(screen.getByText(/vence junto com a fatura da sua parcela de origem/)).toBeInTheDocument();
+    await preencherEEnviar(user);
+    await waitFor(() => expect(financeiroApi.reembolsos.criar).toHaveBeenCalledWith(
+      expect.objectContaining({ parcelarIgual: true, valorTotal: 321.48, rateios: [{ contaGerencialId: 'cg1', valor: 321.48 }] })));
+  });
+
+  it('parcelar igual a partir da parcela 3 de 4 gera 2 reembolsos', async () => {
+    vi.mocked(financeiroApi.reembolsos.criar).mockResolvedValue({ grupoReembolsoId: 'gr1', contasReceber: [] });
+    renderModal({ valorLiquido: 50, quantidadeParcelas: 4, numeroParcela: 3 } as Partial<typeof defaultProps>);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('checkbox'));
+    await preencherEEnviar(user);
+    await waitFor(() => expect(financeiroApi.reembolsos.criar).toHaveBeenCalledWith(
+      expect.objectContaining({ valorTotal: 100 })));
+  });
+
+  it('sem parcelar igual envia só o valor desta parcela', async () => {
+    vi.mocked(financeiroApi.reembolsos.criar).mockResolvedValue({ grupoReembolsoId: 'gr1', contasReceber: [] });
+    renderModal({ valorLiquido: 80.37, quantidadeParcelas: 4, numeroParcela: 1 } as Partial<typeof defaultProps>);
     expect(screen.getByText(/nascem como Futuro e viram Pendente/i)).toBeInTheDocument();
     const user = userEvent.setup();
     await preencherEEnviar(user);
     await waitFor(() => expect(financeiroApi.reembolsos.criar).toHaveBeenCalledWith(
-      expect.objectContaining({ recebedorId: null })));
+      expect.objectContaining({ parcelarIgual: false, valorTotal: 80.37 })));
   });
 
   it('despesa recorrente: padrão é toda a recorrência (aplicarNaRecorrencia=true)', async () => {
@@ -272,7 +324,7 @@ describe('ReembolsoModal', () => {
     const user = userEvent.setup();
 
     await selectComboOption(user, /Adicionar pagador/i, 'Alice');
-    await user.click(screen.getByRole('button', { name: /^add$/i }));
+    await selectComboOption(user, /^Recebedor$/i, 'Bob');
     await selectComboOption(user, /Forma de pagamento/i, 'Pix');
 
     const cgInput = screen.getByRole('combobox', { name: /Conta gerencial/i });
@@ -313,7 +365,7 @@ describe('ReembolsoModal dentro do formulário da conta (R2-FE-40)', () => {
       </MemoryRouter>
     );
     await userEvent.click(screen.getByRole('button', { name: /Gerar Reembolso/i }));
-    expect(await screen.findByText('Adicione ao menos um pagador.')).toBeInTheDocument();
+    expect(await screen.findByText('Selecione ao menos um pagador.')).toBeInTheDocument();
     expect(outer).not.toHaveBeenCalled();
   });
 });

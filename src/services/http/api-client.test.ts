@@ -3,6 +3,10 @@ import { registerApiClientInterceptors, REQUEST_TIMEOUTS, resolveApiBaseUrl, res
 import { HTML_RESPONSE_MESSAGE } from './api-error';
 import { useAuthStore } from '../../store/auth-store';
 import { useNotificationStore } from '../../store/notification-store';
+import { resetSessionRefreshForTests } from './session-refresh';
+
+// A recusa de renovação fica memorizada no módulo; cada teste começa sem ela.
+beforeEach(() => resetSessionRefreshForTests());
 
 function createAxiosClient(status?: number) {
   return axios.create({

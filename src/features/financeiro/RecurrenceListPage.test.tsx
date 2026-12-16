@@ -61,7 +61,7 @@ const recorrenciaReceber = {
   pagadorNome: 'Matheus'
 };
 
-function mockListar(items: Array<typeof recorrenciaPagar | typeof recorrenciaReceber>) {
+function mockListar(items: Array<Record<string, unknown> & { valorLiquido: number }>) {
   vi.mocked(financeiroApi.recorrencias.listar).mockResolvedValue({
     items,
     page: 1,
@@ -343,4 +343,29 @@ describe('RecurrenceListPage', () => {
       expect(vi.mocked(downloadBlob).mock.calls.length).toBeGreaterThan(prevCallCount)
     );
   }, 15000);
+
+  it('mostra o reembolso recorrente como receita ligada à despesa de origem, com links nos dois sentidos', async () => {
+    const despesa = {
+      ...recorrenciaPagar, id: 'rec-nextfit', descricao: 'Nextfit', valorLiquido: 271.9, diaOrdemMensal: 20,
+      reembolsoRecorrente: { grupoReembolsoId: 'grp-1', valorTotal: 272, diaVencimento: 15, pagadoresNomes: ['Atitude Pilates'], recebedorNome: 'Michelle' }
+    };
+    const reembolso = {
+      ...recorrenciaReceber, id: 'grp-1', contaOrigemTipo: 'ReembolsoRecorrente', descricao: 'Reembolso Nextfit', valorLiquido: 272,
+      diaOrdemMensal: 15, pessoaNome: 'Atitude Pilates', pessoaSecundariaNome: 'Michelle', dataInicio: '2027-01-15', dataFim: '2027-06-15',
+      grupoReembolsoId: 'grp-1', recorrenciaDespesaId: 'rec-nextfit', recorrenciaDespesaDescricao: 'Nextfit'
+    };
+    mockListar([despesa, reembolso]);
+
+    renderPage();
+
+    expect(await screen.findByText('Reembolso Nextfit')).toBeInTheDocument();
+    expect(screen.getByText('Nextfit')).toBeInTheDocument();
+    expect(screen.getByText(/Receita · reembolso recorrente/)).toBeInTheDocument();
+    expect(screen.getByTestId('link-despesa-origem')).toHaveAttribute('href', '/recorrencias/rec-nextfit');
+    expect(screen.getByTestId('link-reembolso-recorrente')).toHaveAttribute('href', '/recorrencias/reembolso/grp-1');
+    expect(screen.getByText('15º dia')).toBeInTheDocument();
+    // Receitas mensais somam o reembolso; o item não tem pausar (a regra é da despesa).
+    expect(screen.getAllByText('R$272,00').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Pausar' })).toHaveLength(1);
+  });
 });

@@ -1,5 +1,11 @@
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
-import { REFRESH_LOCK_NAME, refreshSessionOnce, resetSessionRefreshForTests } from './session-refresh';
+import {
+  REFRESH_LOCK_NAME,
+  REJECTION_MEMO_MS,
+  clearSessionRefreshRejection,
+  refreshSessionOnce,
+  resetSessionRefreshForTests
+} from './session-refresh';
 import type { AuthTokenResponse } from '../../types/auth';
 
 const tokens = { accessToken: 'novo' } as AuthTokenResponse;
@@ -39,16 +45,43 @@ describe('refreshSessionOnce (BUG-36)', () => {
     expect(request).toHaveBeenCalledOnce();
   });
 
-  it('faz uma segunda tentativa antes de considerar a sessão recusada', async () => {
-    const request = vi.fn().mockRejectedValueOnce(refused()).mockResolvedValueOnce(tokens);
+  it('não repete a renovação depois de uma recusa (401)', async () => {
+    const request = vi.fn().mockRejectedValue(refused());
+    await expect(refreshSessionOnce(request)).rejects.toBeInstanceOf(AxiosError);
+    expect(request).toHaveBeenCalledOnce();
+  });
+
+  it('chamadas concorrentes recusadas disparam um único POST /auth/refresh', async () => {
+    const request = vi.fn().mockRejectedValue(refused());
+    const results = await Promise.allSettled([1, 2, 3, 4].map(() => refreshSessionOnce(request)));
+    expect(results.every((r) => r.status === 'rejected')).toBe(true);
+    expect(request).toHaveBeenCalledOnce();
+  });
+
+  it('após uma recusa, novas renovações falham sem ir à rede até expirar o período', async () => {
+    vi.useFakeTimers();
+    const request = vi.fn().mockRejectedValueOnce(refused(403)).mockResolvedValue(tokens);
+    await expect(refreshSessionOnce(request)).rejects.toBeInstanceOf(AxiosError);
+    await expect(refreshSessionOnce(request)).rejects.toBeInstanceOf(AxiosError);
+    expect(request).toHaveBeenCalledOnce();
+
+    vi.advanceTimersByTime(REJECTION_MEMO_MS);
     await expect(refreshSessionOnce(request)).resolves.toBe(tokens);
     expect(request).toHaveBeenCalledTimes(2);
   });
 
-  it('propaga a recusa quando a segunda tentativa também é recusada', async () => {
-    const request = vi.fn().mockRejectedValue(refused(403));
+  it('um login bem-sucedido libera a renovação recusada', async () => {
+    const request = vi.fn().mockRejectedValueOnce(refused()).mockResolvedValue(tokens);
     await expect(refreshSessionOnce(request)).rejects.toBeInstanceOf(AxiosError);
+    clearSessionRefreshRejection();
+    await expect(refreshSessionOnce(request)).resolves.toBe(tokens);
     expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it('falha de rede não bloqueia novas renovações', async () => {
+    const request = vi.fn().mockRejectedValueOnce(new AxiosError('Network Error', 'ERR_NETWORK')).mockResolvedValue(tokens);
+    await expect(refreshSessionOnce(request)).rejects.toBeInstanceOf(AxiosError);
+    await expect(refreshSessionOnce(request)).resolves.toBe(tokens);
   });
 
   it('não repete quando a falha é de rede (a sessão continua válida)', async () => {

@@ -420,7 +420,7 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
   ],
   schema: pessoaSchema,
   // Avulsas ficam fora da lista do cadastro (aparecem com o filtro de situação e na revisão).
-  defaultFilters: { page: 1, pageSize: 20, search: '', incluirAvulsas: false },
+  defaultFilters: { page: 1, pageSize: 20, search: '', incluirAvulsas: false, status: ['Cadastrada'] },
   headerExtra: (
     <Link to="/pessoas/revisao" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-bold text-primary hover:bg-primary/10">
       <span aria-hidden="true" className="material-symbols-outlined text-base">fact_check</span>

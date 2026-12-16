@@ -27,6 +27,7 @@ import type {
   CriarReembolsoResponse,
   PropagarReembolsoRecorrentePayload,
   PropagacaoReembolsoResponse,
+  ReembolsoRecorrenteDetalhe,
   MovimentacaoDetalhe,
   MovimentacaoFilters,
   MovimentacaoListSummary,
@@ -147,7 +148,10 @@ export const financeiroApi = {
     previaPropagacao: (grupoReembolsoId: string, payload: PropagarReembolsoRecorrentePayload) =>
       post<PropagacaoReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/recorrencia/previa`, payload),
     propagar: (grupoReembolsoId: string, payload: PropagarReembolsoRecorrentePayload) =>
-      post<PropagacaoReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/recorrencia/propagar`, payload)
+      post<PropagacaoReembolsoResponse>(`/reembolsos/${grupoReembolsoId}/recorrencia/propagar`, payload),
+    // Reembolso recorrente na tela de recorrências: modelo, despesa de origem e ocorrências geradas.
+    obterRecorrente: (grupoReembolsoId: string) =>
+      getById<ReembolsoRecorrenteDetalhe>(`/reembolsos/${grupoReembolsoId}/recorrencia`)
   },
   transferencias: {
     listar: (params: TransferenciaFilters) =>

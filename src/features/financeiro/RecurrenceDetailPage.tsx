@@ -229,6 +229,13 @@ export function RecurrenceDetailPage() {
           <p className="mt-1 text-xs text-on-surface-variant">
             Cada ocorrência desta despesa ganha o seu reembolso automaticamente. Encerrar a recorrência cancela também os reembolsos futuros em aberto.
           </p>
+          <Button
+            variant="secondary"
+            className="mt-3"
+            onClick={() => navigate(`/recorrencias/reembolso/${recorrencia.reembolsoRecorrente!.grupoReembolsoId}`)}
+          >
+            Ver reembolso recorrente
+          </Button>
         </div>
       )}
 
