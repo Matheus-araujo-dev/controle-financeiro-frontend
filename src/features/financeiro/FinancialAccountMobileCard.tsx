@@ -7,13 +7,13 @@ import { resolveRowActions, type FinancialRecord } from './account-row-actions';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-function diaMes(iso?: string | null): { dia: string; mes: string } | null {
+export function diaMes(iso?: string | null): { dia: string; mes: string } | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
   if (!m) return null;
   return { dia: m[3], mes: MESES[Number(m[2]) - 1] ?? '' };
 }
 
-const STATUS_DOT: Partial<Record<StatusContaCodigo, string>> = {
+export const STATUS_DOT: Partial<Record<StatusContaCodigo | string, string>> = {
   LIQUIDADA: 'bg-success',
   VENCIDA: 'bg-error',
   PARCIAL: 'bg-warning',
@@ -167,7 +167,7 @@ export function FinancialAccountMobileCard({
   );
 }
 
-function CardMenu({ items }: { items: MobileCardMenuItem[] }) {
+export function CardMenu({ items }: { items: MobileCardMenuItem[] }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
