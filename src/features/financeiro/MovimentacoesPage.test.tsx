@@ -799,7 +799,7 @@ describe('MovimentacoesPage', () => {
       Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: originalMatchMedia });
     });
 
-    it('paridade com a web: cards por dia com total do dia, tipo, status, conta, responsável e totais por conta', async () => {
+    it('paridade com a web: cards por banco e por dia com total do dia, tipo, status, conta, responsável e totais por conta', async () => {
       vi.mocked(financeiroApi.movimentacoes.listar).mockResolvedValue({
         items: [
           makeMovimentacao({ id: 'a', dataMovimentacao: '2026-12-14', valor: 62.67, observacao: 'Conta de água', contaPagarId: 'cp1', contaBancariaNome: 'Picpay Michelle' }),
@@ -816,7 +816,11 @@ describe('MovimentacoesPage', () => {
       const grupos = await screen.findAllByTestId('mobile-day-group');
       expect(grupos[0]).toHaveAccessibleName(/^SEG, 14 DEZ/);
       expect(grupos[0]).toHaveTextContent('Total do dia: −R$');
-      expect(grupos[1]).toHaveAccessibleName(/^TER, 01 DEZ/);
+      expect(grupos.some((g) => /^TER, 01 DEZ/.test(g.getAttribute('aria-label') ?? ''))).toBe(true);
+      // Agrupado por banco como na web, com os dias dentro de cada banco.
+      const bancos = screen.getAllByTestId('mobile-group-header');
+      expect(bancos.some((b) => b.textContent?.includes('Picpay Michelle'))).toBe(true);
+      expect(bancos.length).toBeGreaterThanOrEqual(2);
       expect(screen.getAllByText('Picpay Michelle').length).toBeGreaterThan(0);
       expect(screen.getAllByTestId('extrato-card-linha3')[0]).toHaveTextContent('Conta a pagar · Michelle');
       expect(screen.getByLabelText(/saída de R\$\s?62,67/)).toBeInTheDocument();

@@ -956,7 +956,7 @@ export function AppDataTable<T extends object>({
         const detailCols = flatColumns.filter((col) => !isActionColumn(col) && !col.mobileRole);
         const hasRoles = !!(dateCol ?? titleCol ?? valueCol ?? statusCol ?? subtitleCols.length);
 
-        const dayGrouped = Boolean(renderMobileCard && mobileDayGroups?.enabled && !groups);
+        const dayGrouped = Boolean(renderMobileCard && mobileDayGroups?.enabled);
 
         function renderMobileRecord(record: T, rowIndex: number) {
               if (renderMobileCard) {
@@ -1041,7 +1041,7 @@ export function AppDataTable<T extends object>({
               );
             }
 
-        if (dayGrouped && mobileDayGroups) {
+        if (dayGrouped && mobileDayGroups && !groups) {
           const hoje = new Date().toISOString().slice(0, 10);
           return (
             <div className="pb-3">
@@ -1084,9 +1084,24 @@ export function AppDataTable<T extends object>({
                         {group.key}
                       </div>
                     )}
-                    <div className="grid gap-2">
-                      {group.items.map((record, rowIndex) => renderMobileRecord(record, rowIndex))}
-                    </div>
+                    {dayGrouped && mobileDayGroups ? (
+                      // Grupo (ex.: banco) com subcabeçalhos por dia dentro dele.
+                      groupByDay(group.items, mobileDayGroups.getDate).map((day, dayIndex) => (
+                        <section key={`${day.key}-${dayIndex}`} aria-label={day.label} data-testid="mobile-day-group">
+                          <h4 className="m-0 flex items-center gap-1.5 px-1 pb-1 pt-2 text-[11px] font-black tracking-widest text-on-surface-variant">
+                            {day.label}
+                            {mobileDayGroups.renderHeaderExtra ? <span className="ml-auto tracking-normal">{mobileDayGroups.renderHeaderExtra(day.items)}</span> : null}
+                          </h4>
+                          <div className="grid gap-2">
+                            {day.items.map((record, rowIndex) => renderMobileRecord(record, rowIndex))}
+                          </div>
+                        </section>
+                      ))
+                    ) : (
+                      <div className="grid gap-2">
+                        {group.items.map((record, rowIndex) => renderMobileRecord(record, rowIndex))}
+                      </div>
+                    )}
                   </div>
                 ))
               : dataSource.map((record, rowIndex) => renderMobileRecord(record, rowIndex))}
