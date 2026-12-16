@@ -107,6 +107,8 @@ export type RowAction<TSummary> = {
   disabled?: (record: TSummary) => boolean;
   /** Quando devolve um texto, a ação só roda depois de confirmada pelo usuário. */
   confirm?: (record: TSummary) => { title: string; body: string; confirmLabel?: string } | null;
+  /** Elemento próprio no lugar do botão padrão (ex.: copiar Pix, igual às contas a pagar/receber). */
+  render?: (record: TSummary) => ReactNode;
 };
 
 function confirmarInativacao(record: { nome?: string | null; descricao?: string | null }) {
@@ -370,21 +372,7 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
       key: 'contaGerencialReceitaNome',
       render: (value) => value ?? '-'
     },
-    { title: 'Status', dataIndex: 'ativo', key: 'ativo', mobileRole: 'status', render: (_, record) => renderPessoaStatus(record) },
-    {
-      title: 'Pix',
-      key: 'pix',
-      render: (_, record) =>
-        record.chavePixPadrao?.chave ? (
-          <CopiarCodigoButton
-            codigo={record.chavePixPadrao.chave}
-            label="Copiar Pix"
-            ariaLabel={`Copiar Pix de ${record.nome}`}
-            mensagemSucesso="Chave Pix na área de transferência."
-            compact
-          />
-        ) : null
-    }
+    { title: 'Status', dataIndex: 'ativo', key: 'ativo', mobileRole: 'status', render: (_, record) => renderPessoaStatus(record) }
   ],
   filters: [
     { name: 'search', label: 'Busca', kind: 'text', placeholder: 'Nome, documento ou email' },
@@ -490,6 +478,20 @@ export const pessoasModuleConfig: MasterDataModuleConfig<PessoaResumo, PessoaDet
     return matches.length > 0 ? matches.map((p) => ({ id: p.id, nome: p.nome })) : null;
   },
   rowActions: [
+    {
+      key: 'copiar-pix',
+      label: 'Copiar Pix',
+      isVisible: (record) => Boolean(record.chavePixPadrao?.chave),
+      render: (record) => (
+        <CopiarCodigoButton
+          codigo={record.chavePixPadrao?.chave ?? ''}
+          compact
+          className="!h-8 !w-8"
+          ariaLabel={`Copiar Pix de ${record.nome}`}
+          mensagemSucesso="Chave Pix na área de transferência."
+        />
+      )
+    },
     {
       key: 'editar',
       label: 'Editar',

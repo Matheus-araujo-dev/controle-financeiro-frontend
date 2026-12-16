@@ -61,20 +61,22 @@ export function ToggleField({
   disabled,
   onChange,
   label,
-  description
+  description,
+  ariaLabel
 }: {
   checked: boolean;
   disabled?: boolean;
   onChange: (value: boolean) => void;
   label?: string;
   description?: string;
+  ariaLabel?: string;
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={label}
+      aria-label={ariaLabel ?? label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={`flex min-h-control-lg w-full items-center justify-between gap-4 rounded-xl bg-surface-container px-4 py-3 text-left ring-1 ring-on-surface/5 transition-all hover:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-60 ${

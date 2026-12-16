@@ -212,9 +212,9 @@ function PessoaPixKeysSection({
 
           return (
             <div key={item.id} className="space-y-1">
-              <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-[220px_minmax(0,1fr)_auto]">
+              <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-[220px_minmax(0,1fr)_160px_auto]">
                 <div className="space-y-2">
-                  {index === 0 ? <label className={formLabelClass}>Tipo da Chave Pix</label> : null}
+                  <label className={`${formLabelClass} ${index === 0 ? '' : 'md:hidden'}`}>Tipo da Chave Pix</label>
                   <Controller
                     control={control}
                     name={`chavesPix.${index}.tipo`}
@@ -230,7 +230,7 @@ function PessoaPixKeysSection({
                 </div>
 
                 <div className="space-y-2">
-                  {index === 0 ? <label className={formLabelClass}>Chave Pix</label> : null}
+                  <label className={`${formLabelClass} ${index === 0 ? '' : 'md:hidden'}`}>Chave Pix</label>
                   <Controller
                     control={control}
                     name={`chavesPix.${index}.chave`}
@@ -240,31 +240,30 @@ function PessoaPixKeysSection({
                         onChange={(event) => field.onChange(mask ? extractDigits(event.target.value) : event.target.value)}
                         className={formFieldClass}
                         placeholder={getPixPlaceholder(tipo)}
+                        aria-label={`Chave Pix ${index + 1}`}
                       />
                     )}
                   />
+                </div>
+
+                <div className="space-y-2">
+                  <label className={`${formLabelClass} ${index === 0 ? '' : 'md:hidden'}`}>Padrão</label>
                   <Controller
                     control={control}
                     name={`chavesPix.${index}.padrao`}
                     render={({ field }) => (
-                      <label className="mt-1 flex items-center gap-2 text-xs text-slate-600">
-                        <input
-                          type="radio"
-                          name="chavePixPadrao"
-                          checked={Boolean(field.value)}
-                          aria-label={`Chave Pix ${index + 1} é a padrão`}
-                          onChange={() => {
-                            chavesPix.forEach((outra, outro) => {
-                              if (outro !== index && outra?.padrao) update(outro, { ...outra, padrao: false });
-                            });
-                            field.onChange(true);
-                          }}
-                        />
-                        Padrão
-                        {field.value ? (
-                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">Padrão</span>
-                        ) : null}
-                      </label>
+                      <ToggleField
+                        checked={Boolean(field.value)}
+                        label="Padrão"
+                        ariaLabel={`Chave Pix ${index + 1} é a padrão`}
+                        onChange={(marcado) => {
+                          if (!marcado) return;
+                          chavesPix.forEach((outra, outro) => {
+                            if (outro !== index && outra?.padrao) update(outro, { ...outra, padrao: false });
+                          });
+                          field.onChange(true);
+                        }}
+                      />
                     )}
                   />
                 </div>
@@ -275,9 +274,10 @@ function PessoaPixKeysSection({
               </div>
 
               {(fieldError?.tipo?.message || fieldError?.chave?.message) ? (
-                <div className="grid grid-cols-1 gap-x-4 md:grid-cols-[220px_minmax(0,1fr)_auto]">
+                <div className="grid grid-cols-1 gap-x-4 md:grid-cols-[220px_minmax(0,1fr)_160px_auto]">
                   <FieldError message={fieldError?.tipo?.message} />
                   <FieldError message={fieldError?.chave?.message} />
+                  <div />
                   <div />
                 </div>
               ) : null}
