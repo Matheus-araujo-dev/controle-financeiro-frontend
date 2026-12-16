@@ -207,4 +207,27 @@ describe('TermsValueSection', () => {
     expect(screen.queryByText('Data Vencimento')).not.toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
+
+  describe('parcela gravada (cartão, importação ou parcelamento)', () => {
+    it('mostra parcela N de M, valor da parcela e total sem o ÷/×', () => {
+      render(
+        <TermsWrapper
+          defaultValues={{ quantidadeParcelas: 4, valorOriginal: 80.37 }}
+          overrides={{ id: 'cp1', numeroParcela: 1, grupoParcelamentoId: 'g1', formaPagamentoBehavior: { ehCartao: true, baixarAutomaticamente: false } as never }}
+        />
+      );
+      expect(screen.getByLabelText('Parcela')).toHaveTextContent('1 de 4');
+      expect(screen.getByLabelText('Valor da parcela')).toHaveValue('R$80,37');
+      expect(screen.getByText(/Total da compra: R\$\s?321,48/)).toBeInTheDocument();
+      expect(screen.queryByText('÷4')).not.toBeInTheDocument();
+      expect(screen.queryByText('×4')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Parcela: R\$/)).not.toBeInTheDocument();
+    });
+
+    it('lançamento novo parcelado mantém o ÷/×', () => {
+      render(<TermsWrapper defaultValues={{ quantidadeParcelas: 4, valorOriginal: 400 }} />);
+      expect(screen.getByText('÷4')).toBeInTheDocument();
+      expect(screen.getByText(/Parcela: R\$\s?100,00/)).toBeInTheDocument();
+    });
+  });
 });

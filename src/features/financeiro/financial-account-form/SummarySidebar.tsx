@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FormActionPanel } from '../../../components/forms/FormPrimitives';
 import { Button } from '../../../components/ui/Button';
+import { InlineAlert } from '../../../components/ui/InlineAlert';
 import { ChoiceDialog } from '../../../components/feedback/ChoiceDialog';
 import { formatCurrencyBRL } from '../../../shared/currency';
 import { formatDateBR } from '../../../shared/date';
@@ -299,6 +300,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
     savedOrigins,
     grupoParcelamentoId,
     numeroParcela,
+    cardInvoicePreview,
     totalRateios,
     pendingValues,
     onConfirmApenas,
@@ -589,12 +591,9 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
           ) : null}
 
           {faturaLocked ? (
-            <div className="flex items-start gap-2 rounded-xl border border-warning/20 bg-warning/8 px-3 py-2.5 text-warning">
-              <span className="material-symbols-outlined text-sm shrink-0 mt-0.5" style={{ fontVariationSettings: "'FILL' 1" }}>lock</span>
-              <p className="text-xs font-bold leading-snug">
-                Fatura {detailFaturaStatus === 'PAGA' ? 'liquidada' : 'fechada'}. Edição e estorno bloqueados.
-              </p>
-            </div>
+            <InlineAlert icon="lock" tone="warning">
+              Fatura {detailFaturaStatus === 'PAGA' ? 'liquidada' : 'fechada'}. Edição e estorno bloqueados.
+            </InlineAlert>
           ) : null}
 
           <div className="flex flex-col gap-3">
@@ -605,10 +604,10 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
                 type="button"
                 variant="secondary"
                 size="lg"
-                className="w-full rounded-2xl font-bold gap-2 border-primary/30! text-primary!"
+                className="w-full rounded-2xl font-bold border-primary/30! text-primary!"
+                icon={<span aria-hidden="true" className="material-symbols-outlined text-lg" style={{ fontVariationSettings: "'FILL' 1" }}>receipt_long</span>}
                 onClick={() => setReembolsoModalOpen(true)}
               >
-                <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>receipt_long</span>
                 Gerar Reembolso
               </Button>
             ) : null}
@@ -752,7 +751,9 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
           dataVencimento={String(watchedValues.dataVencimento ?? '')}
           pessoaOptions={pessoaOptions}
           formaPagamentoOptions={formaPagamentoOptions}
-          recebedorPadraoId={participantePrincipalId}
+          pagadorPadraoId={participantePrincipalId}
+          numeroParcela={numeroParcela}
+          vencimentoFatura={cardInvoicePreview?.dataVencimento ?? null}
           origemRecorrente={hasRecorrenciaOrigin}
           onClose={() => setReembolsoModalOpen(false)}
           onSuccess={(result) => {
