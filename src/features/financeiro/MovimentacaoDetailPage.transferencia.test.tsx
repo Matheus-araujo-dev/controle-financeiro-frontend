@@ -9,6 +9,7 @@ import { notify } from '../../store/notification-store';
 vi.mock('../../services/http/financeiro-api', () => ({
   financeiroApi: {
     movimentacoes: { obterPorId: vi.fn(), editarTransferencia: vi.fn() },
+    transferencias: { cancelar: vi.fn() },
     contasPagar: { obterPorId: vi.fn() },
     contasReceber: { obterPorId: vi.fn() }
   }
@@ -136,5 +137,24 @@ describe('MovimentacaoDetailPage — transferência', () => {
       }))
     );
     expect(notify).toHaveBeenCalledWith('error', 'Não foi possível editar a transferência', expect.any(String));
+  });
+
+  it('cancela a transferência pelo botão, com confirmação (mesmo serviço do MCP cancelar_transferencia)', async () => {
+    vi.mocked(financeiroApi.movimentacoes.obterPorId).mockResolvedValue(base as never);
+    vi.mocked(financeiroApi.transferencias.cancelar).mockResolvedValue({} as never);
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar transferência' }));
+    expect(financeiroApi.transferencias.cancelar).not.toHaveBeenCalled();
+    const dialogo = await screen.findByRole('dialog');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar transferência' }));
+    await waitFor(() => expect(financeiroApi.transferencias.cancelar).toHaveBeenCalledWith('t1'));
+    expect(notify).toHaveBeenCalledWith('success', 'Transferência cancelada', expect.any(String));
+  });
+
+  it('não mostra o botão de cancelar quando a transferência não pode ser alterada', async () => {
+    vi.mocked(financeiroApi.movimentacoes.obterPorId).mockResolvedValue({ ...base, podeEditar: false } as never);
+    renderPage();
+    await screen.findByText('Movimentação vinculada');
+    expect(screen.queryByRole('button', { name: 'Cancelar transferência' })).not.toBeInTheDocument();
   });
 });
