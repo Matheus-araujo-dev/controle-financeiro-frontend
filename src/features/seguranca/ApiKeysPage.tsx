@@ -103,6 +103,8 @@ export function ApiKeysPage() {
         keyPrefix: criada.keyPrefix,
         familiaId: criada.familiaId,
         papel: criada.papel,
+        usuarioId: criada.usuarioId,
+        usuarioNome: null,
         escopo: criada.escopo ?? escopo,
         ativo: true,
         expiraEmUtc: criada.expiraEmUtc,

@@ -24,7 +24,9 @@ const chaveExistente: ApiKey = {
   ativo: true,
   expiraEmUtc: '2027-03-08T00:00:00Z',
   ultimoUsoEmUtc: null,
-  criadoEmUtc: '2026-12-08T00:00:00Z'
+  criadoEmUtc: '2026-12-08T00:00:00Z',
+  usuarioId: null,
+  usuarioNome: null
 };
 
 const chaveCriada: ApiKeyCriada = {
@@ -32,6 +34,7 @@ const chaveCriada: ApiKeyCriada = {
   nome: 'Muse',
   keyPrefix: 'cfk_1234',
   key: 'cfk_1234567890abcdef',
+  usuarioId: null,
   familiaId: 'f1',
   papel: 'Agente',
   escopo: 'Escrita',

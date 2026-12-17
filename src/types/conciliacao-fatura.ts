@@ -30,7 +30,11 @@ export type PreferenciasFatura = {
   confianca?: number | null;
 };
 export type SugestaoItemConciliacao = Omit<
-  ApiContract<Api.SugestaoItemConciliacaoResponse, 'descricao' | 'recebedorId' | 'pagadorId' | 'contaGerencialId' | 'origem', 'origem'>,
+  ApiContract<
+    Api.SugestaoItemConciliacaoResponse,
+    'descricao' | 'recebedorId' | 'pagadorId' | 'contaGerencialId' | 'origem' | 'motivoBaixaConfianca' | 'categoriaSugeridaNova' | 'recebedorSugeridoNovo',
+    'origem' | 'baixaConfianca' | 'motivoBaixaConfianca' | 'categoriaSugeridaNova' | 'recebedorSugeridoNovo'
+  >,
   never
 >;
 export type CandidatoConciliacao = ApiContract<Api.CandidatoConciliacaoResponse, never, 'parcelamentoDivergente'>;
