@@ -1,10 +1,8 @@
 import {
-  agingBucket,
   buildAlertas,
   buildExportDefinition,
   buildInadimplenciaRows,
   buildLancamentosRows,
-  daysOverdue,
   emptyPaged,
   exportarPdf,
   getCurrentReferenceMonth,
@@ -113,30 +111,18 @@ function reportData(): ReportState {
         }
       ]
     } as never,
-    contasPagarVencidas: {
-      items: [
-        {
-          id: 'pagar-1',
-          descricao: 'Boleto',
-          recebedorNome: 'Fornecedor',
-          dataVencimento: '2026-06-01',
-          valorLiquido: 300,
-          statusNome: 'Vencida'
-        }
+    inadimplencia: {
+      mesReferencia: '2026-06',
+      dataReferencia: '2026-06-21',
+      quantidade: 2,
+      valorTotal: 800,
+      maiorAtrasoDias: 20,
+      faixas: [],
+      itens: [
+        { id: 'pagar-1', tipo: 'pagar', descricao: 'Boleto', pessoa: 'Fornecedor', dataVencimento: '2026-06-01', valor: 300, statusNome: 'Vencida', diasAtraso: 20, faixa: '16 a 30 dias' },
+        { id: 'receber-1', tipo: 'receber', descricao: 'Cliente', pessoa: 'Cliente A', dataVencimento: '2026-06-15', valor: 500, statusNome: 'Vencida', diasAtraso: 6, faixa: 'Até 7 dias' }
       ]
-    } as never,
-    contasReceberVencidas: {
-      items: [
-        {
-          id: 'receber-1',
-          descricao: 'Cliente',
-          pagadorNome: 'Cliente A',
-          dataVencimento: '2026-06-15',
-          valorLiquido: 500,
-          statusNome: 'Vencida'
-        }
-      ]
-    } as never,
+    },
     faturas: {
       items: [
         {
@@ -269,24 +255,16 @@ describe('relatorios helpers', () => {
       totalPages: 0,
       summary: { total: 1 }
     });
-    expect(daysOverdue('2026-06-10')).toBe(11);
-    expect(daysOverdue('2026-06-30')).toBe(0);
-    expect([agingBucket(7), agingBucket(15), agingBucket(30), agingBucket(31)]).toEqual([
-      'Até 7 dias',
-      '8 a 15 dias',
-      '16 a 30 dias',
-      'Acima de 30 dias'
-    ]);
     expect(getRecorrenciaTipoLabel('ContaPagar')).toBe('A pagar');
     expect(getRecorrenciaTipoLabel('ContaReceber')).toBe('A receber');
   });
 
-  it('sorts inadimplencia rows by overdue days and due date', () => {
+  it('inadimplência mostra dias de atraso e faixa calculados no backend, na ordem da API', () => {
     const rows = buildInadimplenciaRows(reportData());
 
     expect(rows.map((row) => row.id)).toEqual(['pagar-1', 'receber-1']);
-    expect(rows[0]).toEqual(expect.objectContaining({ tipo: 'A pagar', dias: 20 }));
-    expect(rows[1]).toEqual(expect.objectContaining({ tipo: 'A receber', dias: 6 }));
+    expect(rows[0]).toEqual(expect.objectContaining({ tipo: 'A pagar', dias: 20, faixa: '16 a 30 dias' }));
+    expect(rows[1]).toEqual(expect.objectContaining({ tipo: 'A receber', dias: 6, faixa: 'Até 7 dias' }));
   });
 
   it.each<ReportKey>([
@@ -403,157 +381,23 @@ describe('relatorios helpers', () => {
 });
 
 describe('buildAlertas', () => {
-  it('pushes danger alert when overdue accounts exist', () => {
-    const state: ReportState = {
-      resumo: {
-        contasVencidas: [{ descricao: 'Aluguel', pessoaNome: 'João', dataVencimento: '2026-06-01', statusNome: 'Vencida', valor: 1000 }],
-        saldoAtual: 500,
-        movimentacoesRecentes: []
-      } as never
-    };
-    const alertas = buildAlertas(state);
-    expect(alertas.some((a) => a.id === 'contas-vencidas' && a.severity === 'danger')).toBe(true);
-  });
-
-  it('pushes info alert when no overdue accounts', () => {
+  it('só formata os alertas calculados no backend (/relatorios/alertas-inteligentes)', () => {
     const alertas = buildAlertas({
-      resumo: { contasVencidas: [], saldoAtual: 0, movimentacoesRecentes: [] } as never
-    });
-    expect(alertas.some((a) => a.id === 'sem-contas-vencidas' && a.severity === 'info')).toBe(true);
-  });
-
-  it('sem resumo carregado não afirma "Nenhuma conta vencida" (UX-W-05)', () => {
-    const alertas = buildAlertas({});
-    expect(alertas.some((a) => a.id === 'sem-contas-vencidas')).toBe(false);
-  });
-
-  it('usa plural correto e moeda padrão nos títulos (UX-W-27)', () => {
-    const alertas = buildAlertas({
-      resumo: {
-        contasVencidas: [{ descricao: 'Aluguel', pessoaNome: 'João', dataVencimento: '2026-06-01', statusNome: 'Vencida', valor: 1000 }],
-        saldoAtual: 500,
-        movimentacoesRecentes: []
-      } as never
-    });
-    const vencidas = alertas.find((a) => a.id === 'contas-vencidas');
-    expect(vencidas?.title).toBe('1 conta vencida');
-    expect(vencidas?.description).toContain('R$1.000,00');
-  });
-
-  it('pushes danger alert for negative saldo', () => {
-    const alertas = buildAlertas({
-      resumo: { contasVencidas: [], saldoAtual: -100, movimentacoesRecentes: [] } as never
-    });
-    expect(alertas.some((a) => a.id === 'saldo-negativo')).toBe(true);
-  });
-
-  it('pushes warning alert for fluxo risco', () => {
-    const alertas = buildAlertas({
-      fluxoCaixa: {
-        itens: [{ data: '2026-07-01', saldoInicial: 0, entradasPrevistas: 0, saidasPrevistas: 100, saldoFinalPrevisto: -100, riscoSaldoNegativo: true }]
-      } as never
-    });
-    expect(alertas.some((a) => a.id === 'fluxo-risco')).toBe(true);
-  });
-
-  it('alerta de fluxo cita o horizonte consultado', () => {
-    const alertas = buildAlertas({
-      fluxoCaixa: {
-        dias: 30,
-        itens: [{ data: '2026-07-01', saldoInicial: 0, entradasPrevistas: 0, saidasPrevistas: 100, saldoFinalPrevisto: -100, riscoSaldoNegativo: true }]
-      } as never
-    });
-    expect(alertas.find((a) => a.id === 'fluxo-risco')?.description).toContain('próximos 30 dias');
-  });
-
-  it('pushes warning when despesas rise more than 20%', () => {
-    const alertas = buildAlertas({
-      comparativo: {
+      alertasInteligentes: {
+        mesReferencia: '2026-06',
         itens: [
-          { competenciaLabel: 'Mai/2026', receitas: 5000, despesas: 3000, saldo: 2000, variacaoReceitas: 0, variacaoDespesas: 0 },
-          { competenciaLabel: 'Jun/2026', receitas: 5000, despesas: 3700, saldo: 1300, variacaoReceitas: 0, variacaoDespesas: 25 }
+          { id: 'contas-vencidas', severidade: 'danger', titulo: '2 contas vencidas', descricao: 'Total em aberto', icone: 'warning', valor: 10, quantidade: 2 },
+          { id: 'recorrencias-ativas', severidade: 'info', titulo: '1 despesa recorrente ativa', descricao: 'x', icone: 'sync', valor: 5, quantidade: 1 }
         ]
-      } as never
+      }
     });
-    expect(alertas.some((a) => a.id === 'despesa-alta')).toBe(true);
+    expect(alertas).toEqual([
+      { id: 'contas-vencidas', severity: 'danger', title: '2 contas vencidas', description: 'Total em aberto', icon: 'warning' },
+      { id: 'recorrencias-ativas', severity: 'info', title: '1 despesa recorrente ativa', description: 'x', icon: 'sync' }
+    ]);
   });
 
-  it('does not push despesa alert when variation is exactly 20%', () => {
-    const alertas = buildAlertas({
-      comparativo: {
-        itens: [
-          { competenciaLabel: 'Mai', receitas: 5000, despesas: 3000, saldo: 2000, variacaoReceitas: 0, variacaoDespesas: 0 },
-          { competenciaLabel: 'Jun', receitas: 5000, despesas: 3600, saldo: 1400, variacaoReceitas: 0, variacaoDespesas: 20 }
-        ]
-      } as never
-    });
-    expect(alertas.some((a) => a.id === 'despesa-alta')).toBe(false);
-  });
-
-  it('pushes warning when receitas fall more than 20%', () => {
-    const alertas = buildAlertas({
-      comparativo: {
-        itens: [
-          { competenciaLabel: 'Mai', receitas: 5000, despesas: 3000, saldo: 2000, variacaoReceitas: 0, variacaoDespesas: 0 },
-          { competenciaLabel: 'Jun', receitas: 3500, despesas: 3000, saldo: 500, variacaoReceitas: -30, variacaoDespesas: 0 }
-        ]
-      } as never
-    });
-    expect(alertas.some((a) => a.id === 'receita-queda')).toBe(true);
-  });
-
-  it('pushes info for active recorrencias', () => {
-    const alertas = buildAlertas({
-      recorrencias: {
-        items: [{ ativa: true, valorLiquido: 200, descricao: 'Netflix', pessoaNome: '', pagadorNome: null, contaOrigemTipo: 'ContaPagar', dataInicio: '', dataFim: null, diaOrdemMensal: 1, id: 'r1' }],
-        page: 1, pageSize: 250, totalItems: 1, totalPages: 1
-      } as never
-    });
-    expect(alertas.some((a) => a.id === 'recorrencias-ativas')).toBe(true);
-  });
-
-  it('comprometimento mensal soma só despesas recorrentes ativas (BUG-44)', () => {
-    const alertas = buildAlertas({
-      recorrencias: {
-        items: [
-          { ativa: true, valorLiquido: 200, contaOrigemTipo: 'ContaPagar', id: 'r1' },
-          { ativa: true, valorLiquido: 5000, contaOrigemTipo: 'ContaReceber', id: 'r2' },
-          { ativa: true, encerrada: true, valorLiquido: 999, contaOrigemTipo: 'ContaPagar', id: 'r3' }
-        ],
-        page: 1, pageSize: 250, totalItems: 3, totalPages: 1
-      } as never
-    });
-    const alerta = alertas.find((a) => a.id === 'recorrencias-ativas');
-    expect(alerta?.title).toBe('1 despesa recorrente ativa');
-    expect(alerta?.description).toContain('200,00');
-  });
-
-  it('does not push recorrencia alert when total is 0', () => {
-    const alertas = buildAlertas({
-      recorrencias: {
-        items: [{ ativa: false, valorLiquido: 200, descricao: 'Pausada', pessoaNome: '', pagadorNome: null, contaOrigemTipo: 'ContaPagar', dataInicio: '', dataFim: null, diaOrdemMensal: 1, id: 'r2' }],
-        page: 1, pageSize: 250, totalItems: 1, totalPages: 1
-      } as never
-    });
-    expect(alertas.some((a) => a.id === 'recorrencias-ativas')).toBe(false);
-  });
-
-  it('sorts by severity: danger before warning before info', () => {
-    const alertas = buildAlertas({
-      resumo: { contasVencidas: [], saldoAtual: -100, movimentacoesRecentes: [] } as never,
-      fluxoCaixa: {
-        itens: [{ data: '2026-07-01', saldoInicial: 0, entradasPrevistas: 0, saidasPrevistas: 100, saldoFinalPrevisto: -100, riscoSaldoNegativo: true }]
-      } as never
-    });
-    const severities = alertas.map((a) => a.severity);
-    const dangerIdx = severities.indexOf('danger');
-    const warningIdx = severities.indexOf('warning');
-    const infoIdx = severities.indexOf('info');
-    if (dangerIdx >= 0 && warningIdx >= 0) expect(dangerIdx).toBeLessThan(warningIdx);
-    if (warningIdx >= 0 && infoIdx >= 0) expect(warningIdx).toBeLessThan(infoIdx);
-  });
-
-  it('returns no alerts when state is empty (nothing loaded yet)', () => {
-    expect(buildAlertas({})).toHaveLength(0);
+  it('sem dados carregados não mostra alerta', () => {
+    expect(buildAlertas({})).toEqual([]);
   });
 });

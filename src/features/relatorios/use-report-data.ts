@@ -77,32 +77,15 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
         });
         return { previsoes };
       } },
-    { source: 'contasPagarVencidas' as const, filters: { responsavelId, inadimplenciaTipo, deferredInadimplenciaSearch, referenceMonth }, queryFn: async (): Promise<ReportState> => ({ contasPagarVencidas: await ((!inadimplenciaTipo.length || inadimplenciaTipo.includes('pagar'))
-          ? loadAllReportPages((page) => financeiroApi.contasPagar.listar({
-              page,
-              pageSize: MAX_REPORT_ROWS,
-              search: deferredInadimplenciaSearch,
-              statusCodigo: ['VENCIDA'],
-              // Sem data inicial (R2-FE-44): vencidos de meses anteriores continuam em aberto e entram na posição.
-              dataFinal: range.end,
-              pagadorIds: responsavelId ? [responsavelId] : undefined,
-              sortBy: 'dataVencimento',
-              sortDirection: 'Asc'
-            }))
-          : Promise.resolve(emptyPaged<ContaPagarResumo, ContaFinanceiraListSummary>())) }) },
-    { source: 'contasReceberVencidas' as const, filters: { responsavelId, inadimplenciaTipo, deferredInadimplenciaSearch, referenceMonth }, queryFn: async (): Promise<ReportState> => ({ contasReceberVencidas: await ((!inadimplenciaTipo.length || inadimplenciaTipo.includes('receber'))
-          ? loadAllReportPages((page) => financeiroApi.contasReceber.listar({
-              page,
-              pageSize: MAX_REPORT_ROWS,
-              search: deferredInadimplenciaSearch,
-              statusCodigo: ['VENCIDA'],
-              // Sem data inicial (R2-FE-44): vencidos de meses anteriores continuam em aberto e entram na posição.
-              dataFinal: range.end,
-              recebedorIds: responsavelId ? [responsavelId] : undefined,
-              sortBy: 'dataVencimento',
-              sortDirection: 'Asc'
-            }))
-          : Promise.resolve(emptyPaged<ContaReceberResumo, ContaFinanceiraListSummary>())) }) },
+    // Inadimplência (aging), DRE e Alertas inteligentes são calculados no backend (mesma regra do MCP).
+    { source: 'inadimplencia' as const, filters: { responsavelId, inadimplenciaTipo, deferredInadimplenciaSearch, referenceMonth }, queryFn: async (): Promise<ReportState> => ({ inadimplencia: await dashboardApi.obterInadimplencia({
+          mesReferencia: referenceMonth,
+          tipo: inadimplenciaTipo.length ? (inadimplenciaTipo as Array<'pagar' | 'receber'>) : undefined,
+          search: deferredInadimplenciaSearch || undefined,
+          responsavelId: responsavelId || undefined
+        }) }) },
+    { source: 'dre' as const, filters: { referenceMonth, responsavelId }, queryFn: async (): Promise<ReportState> => ({ dre: await dashboardApi.obterDre({ mesReferencia: referenceMonth, responsavelId: responsavelId || undefined }) }) },
+    { source: 'alertasInteligentes' as const, filters: { referenceMonth }, queryFn: async (): Promise<ReportState> => ({ alertasInteligentes: await dashboardApi.obterAlertasInteligentes(referenceMonth) }) },
     { source: 'faturas' as const, filters: { referenceMonth, faturaStatus: faturaStatusAtivo, deferredFaturaSearch: faturaSearchAtiva }, queryFn: async (): Promise<ReportState> => ({ faturas: await loadAllReportPages((page) => financeiroApi.faturas.listar({
           page,
           pageSize: MAX_REPORT_ROWS,
@@ -138,7 +121,7 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
           sortBy: 'dataDesejada',
           sortDirection: 'Asc'
         })) }) },
-    { source: 'comparativo' as const, filters: { comparativoMeses }, queryFn: async (): Promise<ReportState> => ({ comparativo: await dashboardApi.obterComparativoMensal({ meses: Number(comparativoMeses) }) }) },
+    { source: 'comparativo' as const, filters: { comparativoMeses, referenceMonth }, queryFn: async (): Promise<ReportState> => ({ comparativo: await dashboardApi.obterComparativoMensal({ meses: Number(comparativoMeses), mesReferencia: referenceMonth }) }) },
     { source: 'cartoes' as const, filters: {  }, queryFn: async (): Promise<ReportState> => ({ cartoes: (await loadAllReportPages((page) => cadastrosApi.cartoes.listar({ page, pageSize: 200 }))).items }) },
     { source: 'contasPagarLancamentos' as const, filters: { lancamentosTipo, lancamentosStatus, lancamentosResponsavelId, deferredLancamentosSearch, referenceMonth }, queryFn: async (): Promise<ReportState> => ({ contasPagarLancamentos: await ((!lancamentosTipo.length || lancamentosTipo.includes('pagar'))
           ? loadAllReportPages((page) => financeiroApi.contasPagar.listar({

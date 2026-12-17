@@ -36,7 +36,10 @@ vi.mock('../../services/http/dashboard-api', () => ({
     obterResumoContasGerenciais: vi.fn(),
     obterFluxoCaixa: vi.fn(),
     obterResumoCentralPrevisao: vi.fn(),
-    obterComparativoMensal: vi.fn()
+    obterComparativoMensal: vi.fn(),
+    obterDre: vi.fn(),
+    obterAlertasInteligentes: vi.fn(),
+    obterInadimplencia: vi.fn()
   }
 }));
 
@@ -487,6 +490,23 @@ const comprasRich = {
 
 describe('RelatoriosPage', () => {
   beforeEach(() => {
+    vi.mocked(dashboardApi.obterDre).mockResolvedValue({
+      mesReferencia: '2026-06', baseData: 'emissao',
+      receitas: [{ contaGerencialId: 'cg-r', codigo: 'REC.01', descricao: 'Salário', valor: 1000, percentual: 100 }],
+      totalReceitas: 1000,
+      despesas: [{ contaGerencialId: 'cg-d', codigo: null, descricao: 'Moradia', valor: 400, percentual: 40 }],
+      totalDespesas: 400,
+      resultado: 600
+    } as never);
+    vi.mocked(dashboardApi.obterAlertasInteligentes).mockResolvedValue({
+      mesReferencia: '2026-06',
+      itens: [{ id: 'contas-vencidas', severidade: 'danger', titulo: '1 conta vencida', descricao: 'R$ 100,00 em atraso', icone: 'alert', valor: 100, quantidade: 1 }]
+    } as never);
+    vi.mocked(dashboardApi.obterInadimplencia).mockResolvedValue({
+      mesReferencia: '2026-06', dataReferencia: '2026-06-15', quantidade: 1, valorTotal: 1200, maiorAtrasoDias: 10,
+      faixas: [{ faixa: '1-30 dias', quantidade: 1, valor: 1200 }],
+      itens: [{ id: 'cp-v', tipo: 'pagar', descricao: 'Aluguel vencido', pessoa: 'Imobiliária', dataVencimento: '2026-06-05', valor: 1200, statusNome: 'Vencida', diasAtraso: 10, faixa: '1-30 dias' }]
+    } as never);
     vi.clearAllMocks();
     mockReports();
   });
@@ -724,9 +744,8 @@ describe('RelatoriosPage', () => {
   });
 
   it('renders DRE tab empty states when no receita or despesa items', async () => {
-    vi.mocked(dashboardApi.obterResumoContasGerenciais).mockResolvedValue({
-      ...contasGerenciais,
-      itens: []
+    vi.mocked(dashboardApi.obterDre).mockResolvedValue({
+      mesReferencia: '2026-06', receitas: [], despesas: [], totalReceitas: 0, totalDespesas: 0, resultado: 0
     } as never);
     renderPage();
     await screen.findByText(/Leitura gerencial/);
@@ -744,11 +763,9 @@ describe('RelatoriosPage', () => {
   });
 
   it('renders alertas tab showing info alert when no overdue accounts', async () => {
-    vi.mocked(dashboardApi.obterResumo).mockResolvedValue({
-      ...resumo,
-      contasVencidas: [],
-      saldoAtual: 100,
-      movimentacoesRecentes: []
+    vi.mocked(dashboardApi.obterAlertasInteligentes).mockResolvedValue({
+      mesReferencia: '2026-06',
+      itens: [{ id: 'sem-contas-vencidas', severidade: 'info', titulo: 'Nenhuma conta vencida', descricao: 'Tudo em dia' }]
     } as never);
     renderPage();
     await screen.findByText(/Leitura gerencial/);
@@ -1005,8 +1022,8 @@ describe('RelatoriosPage', () => {
     await userEvent.click(option);
 
     await waitFor(() => {
-      expect(financeiroApi.contasPagar.listar).toHaveBeenCalledWith(
-        expect.objectContaining({ pagadorIds: ['p-1'], statusCodigo: ['VENCIDA'] })
+      expect(dashboardApi.obterInadimplencia).toHaveBeenCalledWith(
+        expect.objectContaining({ responsavelId: 'p-1' })
       );
     });
   });
