@@ -135,7 +135,10 @@ export function RecurrenceListPage() {
   const { data, isFetching, error, refetch } = useQuery({
     queryKey: ['recorrencias', 'list', deferredFilters],
     queryFn: () => financeiroApi.recorrencias.listar(deferredFilters),
-    staleTime: 30_000,
+    // O modelo da recorrência muda ao editar uma ocorrência ("esta e as futuras") — pela tela ou pelo MCP:
+    // ao abrir a tela, sempre rebusca em vez de mostrar o valor antigo do cache.
+    staleTime: 0,
+    refetchOnMount: 'always',
     placeholderData: (prev) => prev
   });
 
@@ -147,7 +150,8 @@ export function RecurrenceListPage() {
     queryKey: ['recorrencias', 'totais', { ...deferredFilters, page: undefined, pageSize: undefined }],
     queryFn: () => loadAllPages((page) => financeiroApi.recorrencias.listar({ ...deferredFilters, page, pageSize: 200 })),
     enabled: precisaTodasPaginas,
-    staleTime: 30_000
+    staleTime: 0,
+    refetchOnMount: 'always'
   });
 
   const errorMessage = error instanceof Error ? error.message : error ? 'Falha ao carregar recorrências.' : undefined;
@@ -408,8 +412,18 @@ export function RecurrenceListPage() {
             dataIndex: 'pessoaNome',
             key: 'pessoaNome',
             mobileRole: 'subtitle',
-            render: (value: string) => (
-              <span className="text-sm text-on-surface-variant">{String(value)}</span>
+            render: (value: string, record: RecorrenciaDisplayItem) => (
+              <span className="text-sm text-on-surface-variant">
+                {String(value)}
+                {record.semResponsavel ? (
+                  <span
+                    className="ml-2 inline-flex rounded-full bg-error/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-error"
+                    title="O modelo desta recorrência não tem membro responsável: as próximas ocorrências nascem sem responsável. Edite uma ocorrência em aberto com 'esta e as futuras'."
+                  >
+                    Sem responsável
+                  </span>
+                ) : null}
+              </span>
             )
           },
           {

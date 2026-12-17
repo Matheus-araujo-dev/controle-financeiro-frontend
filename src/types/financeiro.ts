@@ -36,6 +36,13 @@ export type PropagacaoReembolsoResponse = Omit<ApiContract<Api.PropagacaoReembol
   itens: ItemPropagacaoReembolso[];
 };
 
+export type ItemPreviaAlteracaoRecorrencia = ApiContract<Api.ItemPreviaAlteracaoRecorrencia>;
+
+/** Alcance da edição de uma ocorrência de recorrência ("só esta" / "esta e as futuras"), calculado no backend. */
+export type PreviaAlteracaoRecorrenciaResponse = Omit<ApiContract<Api.PreviaAlteracaoRecorrenciaResponse>, 'itens'> & {
+  itens: ItemPreviaAlteracaoRecorrencia[];
+};
+
 export type GrupoPagadoresInfo = Omit<ApiContract<Api.GrupoPagadoresInfo>, 'contas'> & {
   contas: GrupoContaResumo[];
 };
@@ -84,7 +91,7 @@ export type RecorrenciaDetalhe = Omit<ApiContract<Api.RecorrenciaResponse, 'data
   contaOrigemTipo: 'ContaPagar' | 'ContaReceber';
 };
 
-export type RecorrenciaListItem = Omit<RecorrenciaDetalhe, 'contaOrigemTipo'> & ApiContract<Pick<Api.RecorrenciaListItemResponse, 'contaOrigemId' | 'descricao' | 'valorLiquido' | 'pessoaNome' | 'pessoaSecundariaNome' | 'pessoaId' | 'pessoaSecundariaId'>, 'pessoaSecundariaNome' | 'pessoaId' | 'pessoaSecundariaId', 'pessoaId' | 'pessoaSecundariaId'> & {
+export type RecorrenciaListItem = Omit<RecorrenciaDetalhe, 'contaOrigemTipo'> & ApiContract<Pick<Api.RecorrenciaListItemResponse, 'contaOrigemId' | 'descricao' | 'valorLiquido' | 'pessoaNome' | 'pessoaSecundariaNome' | 'pessoaId' | 'pessoaSecundariaId' | 'semResponsavel'>, 'pessoaSecundariaNome' | 'pessoaId' | 'pessoaSecundariaId', 'pessoaId' | 'pessoaSecundariaId' | 'semResponsavel'> & {
   /** Reembolso recorrente ligado a esta recorrência de despesa. */
   reembolsoRecorrente?: ReembolsoRecorrenteInfo | null;
 } & Omit<RecorrenciaItemReembolso, 'contaOrigemTipo'> & {

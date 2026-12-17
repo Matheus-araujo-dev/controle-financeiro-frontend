@@ -31752,6 +31752,9 @@
           "recorrenciaDespesaDescricao": {
             "type": "string",
             "nullable": true
+          },
+          "semResponsavel": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -33786,6 +33789,79 @@
           },
           "sessao": {
             "$ref": "#/components/schemas/ConciliacaoFaturaResponse"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PreviaAlteracaoRecorrenciaResponse": {
+        "type": "object",
+        "properties": {
+          "contaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "regraRecorrenciaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "escopo": {
+            "type": "string",
+            "nullable": true
+          },
+          "totalAlteradas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "liquidadasIgnoradas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "editadasSobrescritas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "atualizaModelo": {
+            "type": "boolean"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemPreviaAlteracaoRecorrencia"
+            },
+            "nullable": true
+          },
+          "resumo": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ItemPreviaAlteracaoRecorrencia": {
+        "type": "object",
+        "properties": {
+          "contaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "competencia": {
+            "type": "string",
+            "nullable": true
+          },
+          "vencimento": {
+            "type": "string",
+            "format": "date"
+          },
+          "valorAtual": {
+            "type": "number",
+            "format": "double"
+          },
+          "statusCodigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "editadaIndividualmente": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
