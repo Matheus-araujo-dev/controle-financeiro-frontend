@@ -4236,3 +4236,82 @@ export interface ItemPreviaAlteracaoRecorrencia {
   statusCodigo?: string | null;
   editadaIndividualmente?: boolean;
 }
+
+export interface RelatorioAlertaInteligenteResponse {
+  id?: string | null;
+  severidade?: string | null;
+  titulo?: string | null;
+  descricao?: string | null;
+  icone?: string | null;
+  /** @format double */
+  valor?: number | null;
+  /** @format int32 */
+  quantidade?: number | null;
+}
+
+export interface RelatorioAlertasInteligentesResponse {
+  mesReferencia?: string | null;
+  itens?: RelatorioAlertaInteligenteResponse[] | null;
+}
+
+export interface RelatorioDreLinhaResponse {
+  /** @format uuid */
+  contaGerencialId?: string;
+  codigo?: string | null;
+  descricao?: string | null;
+  /** @format double */
+  valor?: number;
+  /** @format double */
+  percentual?: number | null;
+}
+
+export interface RelatorioDreResponse {
+  mesReferencia?: string | null;
+  baseData?: string | null;
+  receitas?: RelatorioDreLinhaResponse[] | null;
+  /** @format double */
+  totalReceitas?: number;
+  despesas?: RelatorioDreLinhaResponse[] | null;
+  /** @format double */
+  totalDespesas?: number;
+  /** @format double */
+  resultado?: number;
+}
+
+export interface RelatorioInadimplenciaFaixaResponse {
+  faixa?: string | null;
+  /** @format int32 */
+  quantidade?: number;
+  /** @format double */
+  valor?: number;
+}
+
+export interface RelatorioInadimplenciaItemResponse {
+  /** @format uuid */
+  id?: string;
+  tipo?: string | null;
+  descricao?: string | null;
+  pessoa?: string | null;
+  /** @format date */
+  dataVencimento?: string;
+  /** @format double */
+  valor?: number;
+  statusNome?: string | null;
+  /** @format int32 */
+  diasAtraso?: number;
+  faixa?: string | null;
+}
+
+export interface RelatorioInadimplenciaResponse {
+  mesReferencia?: string | null;
+  /** @format date */
+  dataReferencia?: string;
+  /** @format int32 */
+  quantidade?: number;
+  /** @format double */
+  valorTotal?: number;
+  /** @format int32 */
+  maiorAtrasoDias?: number;
+  faixas?: RelatorioInadimplenciaFaixaResponse[] | null;
+  itens?: RelatorioInadimplenciaItemResponse[] | null;
+}

@@ -19,7 +19,10 @@ describe('report data integrity', () => {
     expect(reportNeedsSource('geral', 'resumo')).toBe(true);
     expect(reportNeedsSource('geral', 'faturas')).toBe(false);
     expect(reportNeedsSource('faturas', 'faturas')).toBe(true);
-    expect(reportNeedsSource('alertas', 'fluxoCaixa')).toBe(true);
+    expect(reportNeedsSource('alertas', 'alertasInteligentes')).toBe(true);
+    expect(reportNeedsSource('alertas', 'fluxoCaixa')).toBe(false);
+    expect(reportNeedsSource('dre', 'dre')).toBe(true);
     expect(reportNeedsSource('dre', 'responsaveis')).toBe(true);
+    expect(reportNeedsSource('inadimplencia', 'inadimplencia')).toBe(true);
   });
 });
