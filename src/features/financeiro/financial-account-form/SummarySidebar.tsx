@@ -110,10 +110,13 @@ function RecorrenciaEscopoDialog({
   open,
   onClose,
   onApenas,
-  onAlterarFuturas
+  onAlterarFuturas,
+  previa
 }: TwoChoiceDialogProps & {
   onApenas: () => void;
   onAlterarFuturas: () => void;
+  /** Resumo do backend do alcance de "esta e as futuras" (o mesmo do MCP). */
+  previa?: string | null;
 }) {
   return (
     <ChoiceDialog
@@ -127,7 +130,13 @@ function RecorrenciaEscopoDialog({
         { label: 'Apenas esta', onClick: onApenas },
         { label: 'Esta e as futuras', variant: 'primary', onClick: onAlterarFuturas },
       ]}
-    />
+    >
+      {previa ? (
+        <p className="text-sm text-on-surface-variant" data-testid="previa-alterar-futuras">
+          {previa}
+        </p>
+      ) : null}
+    </ChoiceDialog>
   );
 }
 
@@ -303,6 +312,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
     cardInvoicePreview,
     totalRateios,
     pendingValues,
+    previaFuturas,
     onConfirmApenas,
     onConfirmAlterarFuturas,
     clearPendingScope,
@@ -731,6 +741,7 @@ export function SummarySidebar({ form }: SummarySidebarProps) {
       />
       <RecorrenciaEscopoDialog
         open={pendingValues !== null && !scopeSubmitting}
+        previa={previaFuturas}
         onClose={clearPendingScope}
         onApenas={() => {
           setScopeSubmitting(true);

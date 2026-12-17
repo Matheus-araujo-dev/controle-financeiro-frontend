@@ -12,7 +12,10 @@ import type {
   DashboardContaGerencialResumo,
   DashboardFluxoCaixa,
   DashboardResponsavelResumo,
-  DashboardResumo
+  DashboardResumo,
+  RelatorioAlertasInteligentes,
+  RelatorioDre,
+  RelatorioInadimplencia
 } from '../../types/dashboard';
 import type {
   ContaFinanceiraListSummary,
@@ -47,8 +50,9 @@ export type ReportState = {
   contasGerenciais?: DashboardContaGerencialResumo;
   fluxoCaixa?: DashboardFluxoCaixa;
   previsoes?: DashboardCentralPrevisaoResumo;
-  contasPagarVencidas?: PagedFinanceiro<ContaPagarResumo, ContaFinanceiraListSummary>;
-  contasReceberVencidas?: PagedFinanceiro<ContaReceberResumo, ContaFinanceiraListSummary>;
+  inadimplencia?: RelatorioInadimplencia;
+  dre?: RelatorioDre;
+  alertasInteligentes?: RelatorioAlertasInteligentes;
   faturas?: PagedFinanceiro<FaturaResumo, FaturaListSummary>;
   recorrencias?: PagedFinanceiro<RecorrenciaListItem>;
   compras?: PagedCompraPlanejada<CompraPlanejadaResumo, CompraPlanejadaListSummary>;

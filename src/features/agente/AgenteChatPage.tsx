@@ -13,6 +13,7 @@ import { resolveApiUrl, resolveSafeImageSrc } from './markdown-safety';
 import { pedeConfirmacao } from './agente-confirmacao';
 import { validarTamanhoAnexo } from './agente-anexo';
 import { useCurrentUser } from '../../store/auth-store';
+import { useInvalidateFinanceiro } from '../../shared/invalidate-financeiro';
 import { agenteChatStorageKeys, clearLegacyAgenteChatStorage, type AgenteChatStorageKeys } from '../../shared/agente-chat-storage';
 
 const { Text } = Typography;
@@ -235,6 +236,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
   }, [mensagens, enviando, parcial]);
 
+  const invalidateFinanceiro = useInvalidateFinanceiro();
   /**
    * API-09: resposta por SSE (progresso, texto parcial, "Parar"). Em erro ou interrupção o texto e o anexo
    * ficam em `pendente` para "Tentar novamente", sem repetir a mensagem do usuário na conversa.
@@ -272,6 +274,9 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
         }
       );
       setConversaId(res.conversaId);
+      // O agente pode ter gravado (ex.: editar "esta e as futuras" de uma recorrência): as telas abertas
+      // rebuscam em vez de mostrar o valor antigo do cache.
+      invalidateFinanceiro();
       setMensagens((prev) => [
         ...prev,
         { papel: 'assistant', conteudo: res.resposta, tokensUsados: res.tokensUsados, arquivos: res.arquivos },
@@ -292,7 +297,7 @@ function AgenteChat({ storageKeys }: { storageKeys: AgenteChatStorageKeys | null
       setParcial(null);
       setTimeout(() => inputRef.current?.focus(), 50);
     }
-  }, [entrada, enviando, conversaId, arquivo]);
+  }, [entrada, enviando, conversaId, arquivo, invalidateFinanceiro]);
 
   const parar = () => abortRef.current?.abort();
 

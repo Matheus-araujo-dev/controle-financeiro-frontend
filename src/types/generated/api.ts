@@ -1804,8 +1804,8 @@ export interface DashboardCentralPrevisaoItensResponse {
   dias?: number;
   /** @format date */
   data?: string | null;
-  origem?: DashboardCentralPrevisaoOrigem;
-  status?: DashboardCentralPrevisaoStatus;
+  origem?: DashboardCentralPrevisaoOrigem[] | null;
+  status?: DashboardCentralPrevisaoStatus[] | null;
   itens?: DashboardCentralPrevisaoItemResponse[] | null;
 }
 
@@ -1826,8 +1826,8 @@ export interface DashboardCentralPrevisaoResumoResponse {
   dataInicial?: string;
   /** @format int32 */
   dias?: number;
-  origem?: DashboardCentralPrevisaoOrigem;
-  status?: DashboardCentralPrevisaoStatus;
+  origem?: DashboardCentralPrevisaoOrigem[] | null;
+  status?: DashboardCentralPrevisaoStatus[] | null;
   itens?: DashboardCentralPrevisaoResumoItemResponse[] | null;
 }
 
@@ -3470,6 +3470,7 @@ export interface RecorrenciaListItemResponse {
   /** @format uuid */
   recorrenciaDespesaId?: string | null;
   recorrenciaDespesaDescricao?: string | null;
+  semResponsavel?: boolean;
 }
 
 export interface RecorrenciaListResponse {
@@ -4205,4 +4206,112 @@ export interface ProcessarRevisaoFaturaResponse {
   revisaoConcluida?: boolean;
   resultados?: ResultadoItemLoteFaturaResponse[] | null;
   sessao?: ConciliacaoFaturaResponse;
+}
+
+export interface PreviaAlteracaoRecorrenciaResponse {
+  /** @format uuid */
+  contaId?: string;
+  /** @format uuid */
+  regraRecorrenciaId?: string;
+  escopo?: string | null;
+  /** @format int32 */
+  totalAlteradas?: number;
+  /** @format int32 */
+  liquidadasIgnoradas?: number;
+  /** @format int32 */
+  editadasSobrescritas?: number;
+  atualizaModelo?: boolean;
+  itens?: ItemPreviaAlteracaoRecorrencia[] | null;
+  resumo?: string | null;
+}
+
+export interface ItemPreviaAlteracaoRecorrencia {
+  /** @format uuid */
+  contaId?: string;
+  competencia?: string | null;
+  /** @format date */
+  vencimento?: string;
+  /** @format double */
+  valorAtual?: number;
+  statusCodigo?: string | null;
+  editadaIndividualmente?: boolean;
+}
+
+export interface RelatorioAlertaInteligenteResponse {
+  id?: string | null;
+  severidade?: string | null;
+  titulo?: string | null;
+  descricao?: string | null;
+  icone?: string | null;
+  /** @format double */
+  valor?: number | null;
+  /** @format int32 */
+  quantidade?: number | null;
+}
+
+export interface RelatorioAlertasInteligentesResponse {
+  mesReferencia?: string | null;
+  itens?: RelatorioAlertaInteligenteResponse[] | null;
+}
+
+export interface RelatorioDreLinhaResponse {
+  /** @format uuid */
+  contaGerencialId?: string;
+  codigo?: string | null;
+  descricao?: string | null;
+  /** @format double */
+  valor?: number;
+  /** @format double */
+  percentual?: number | null;
+}
+
+export interface RelatorioDreResponse {
+  mesReferencia?: string | null;
+  baseData?: string | null;
+  receitas?: RelatorioDreLinhaResponse[] | null;
+  /** @format double */
+  totalReceitas?: number;
+  despesas?: RelatorioDreLinhaResponse[] | null;
+  /** @format double */
+  totalDespesas?: number;
+  /** @format double */
+  resultado?: number;
+}
+
+export interface RelatorioInadimplenciaFaixaResponse {
+  faixa?: string | null;
+  /** @format int32 */
+  quantidade?: number;
+  /** @format double */
+  valor?: number;
+}
+
+export interface RelatorioInadimplenciaItemResponse {
+  /** @format uuid */
+  id?: string;
+  tipo?: string | null;
+  descricao?: string | null;
+  pessoa?: string | null;
+  /** @format date */
+  dataVencimento?: string;
+  /** @format double */
+  valor?: number;
+  statusNome?: string | null;
+  /** @format int32 */
+  diasAtraso?: number;
+  faixa?: string | null;
+}
+
+export interface RelatorioInadimplenciaResponse {
+  mesReferencia?: string | null;
+  /** @format date */
+  dataReferencia?: string;
+  /** @format int32 */
+  quantidade?: number;
+  /** @format double */
+  valorTotal?: number;
+  /** @format int32 */
+  maiorAtrasoDias?: number;
+  faixas?: RelatorioInadimplenciaFaixaResponse[] | null;
+  itens?: RelatorioInadimplenciaItemResponse[] | null;
 }

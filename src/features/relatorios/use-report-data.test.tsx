@@ -20,7 +20,10 @@ vi.mock('../../services/http/dashboard-api', () => ({
     obterResumoContasGerenciais: vi.fn(),
     obterFluxoCaixa: vi.fn(),
     obterResumoCentralPrevisao: vi.fn(),
-    obterComparativoMensal: vi.fn()
+    obterComparativoMensal: vi.fn(),
+    obterDre: vi.fn(),
+    obterAlertasInteligentes: vi.fn(),
+    obterInadimplencia: vi.fn()
   }
 }));
 
@@ -111,14 +114,22 @@ describe('useReportData — filtros enviados à API', () => {
     expect(view.result.current.data).toBe(primeiro);
   });
 
-  it('DRE ignora o filtro "Tipo" da aba Contas gerenciais', async () => {
+  it('DRE vem do backend (/relatorios/dre) com o responsável e sem o filtro "Tipo"', async () => {
     await renderReport('dre', { contaTipo: ['Despesa'], responsavelId: 'p-1' });
 
-    expect(dashboardApi.obterResumoContasGerenciais).toHaveBeenCalledWith({
-      mesReferencia: '2026-03',
-      tipo: undefined,
-      responsavelId: 'p-1'
-    });
+    expect(dashboardApi.obterDre).toHaveBeenCalledWith({ mesReferencia: '2026-03', responsavelId: 'p-1' });
+  });
+
+  it('Inadimplência vem do backend com tipo, busca e responsável', async () => {
+    await renderReport('inadimplencia', { inadimplenciaTipo: ['pagar'], deferredInadimplenciaSearch: 'luz', responsavelId: 'p-1' });
+
+    expect(dashboardApi.obterInadimplencia).toHaveBeenCalledWith({ mesReferencia: '2026-03', tipo: ['pagar'], search: 'luz', responsavelId: 'p-1' });
+  });
+
+  it('Comparativo termina no mês de referência', async () => {
+    await renderReport('comparativo', { comparativoMeses: '3' });
+
+    expect(dashboardApi.obterComparativoMensal).toHaveBeenCalledWith({ meses: 3, mesReferencia: '2026-03' });
   });
 
   it('Contas gerenciais envia o tipo único e não filtra quando os dois tipos estão marcados', async () => {
@@ -170,17 +181,20 @@ describe('useReportData — filtros enviados à API', () => {
     expect(params.ativa).toBe(false);
   });
 
-  it('Previsões com várias origens/status consulta sem o filtro e mantém só os itens selecionados', async () => {
+  it('Previsões com várias origens/status envia todas ao servidor, que filtra (mesma regra do MCP)', async () => {
     const result = await renderReport('previsoes', { previsaoOrigem: ['Recorrencia', 'Parcela'], previsaoStatus: ['Previsto', 'Substituido'] });
 
-    expect(dashboardApi.obterResumoCentralPrevisao).toHaveBeenCalledWith({ mesReferencia: '2026-03', origem: undefined, status: undefined });
-    expect(result.data.previsoes?.itens.map((item) => `${item.origem}/${item.status}`)).toEqual(['Recorrencia/Previsto', 'Parcela/Previsto']);
+    expect(dashboardApi.obterResumoCentralPrevisao).toHaveBeenCalledWith({
+      mesReferencia: '2026-03', origem: ['Recorrencia', 'Parcela'], status: ['Previsto', 'Substituido']
+    });
+    // O front não refiltra: exibe exatamente o que a API devolveu.
+    expect(result.data.previsoes?.itens).toHaveLength(4);
   });
 
   it('Previsões com uma única origem filtra no servidor', async () => {
     await renderReport('previsoes', { previsaoOrigem: ['Parcela'] });
 
-    expect(dashboardApi.obterResumoCentralPrevisao).toHaveBeenCalledWith({ mesReferencia: '2026-03', origem: 'Parcela', status: undefined });
+    expect(dashboardApi.obterResumoCentralPrevisao).toHaveBeenCalledWith({ mesReferencia: '2026-03', origem: ['Parcela'], status: undefined });
   });
 });
 
@@ -204,14 +218,11 @@ describe('useReportData — fontes compartilhadas sem filtros de outra aba (BUG-
     expect(params.search).toBe('');
   });
 
-  it('Alertas consulta recorrências sem os filtros da aba Recorrências e fluxo com 30 dias', async () => {
+  it('Alertas inteligentes vêm do backend, sem os filtros de outras abas', async () => {
     await renderReport('alertas', { recorrenciaAtiva: ['false'], recorrenciaTipo: ['Receber'], deferredRecorrenciaSearch: 'x', fluxoDias: '90' });
 
-    const params = vi.mocked(financeiroApi.recorrencias.listar).mock.calls[0][0];
-    expect(params.ativa).toBeUndefined();
-    expect(params.tipo).toBeUndefined();
-    expect(params.search).toBe('');
-    expect(dashboardApi.obterFluxoCaixa).toHaveBeenCalledWith({ mesReferencia: '2026-03', dias: 30 });
+    expect(dashboardApi.obterAlertasInteligentes).toHaveBeenCalledWith('2026-03');
+    expect(financeiroApi.recorrencias.listar).not.toHaveBeenCalled();
   });
 
   it('Fluxo de caixa mantém o horizonte escolhido', async () => {
