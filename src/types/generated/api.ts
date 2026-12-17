@@ -1804,8 +1804,8 @@ export interface DashboardCentralPrevisaoItensResponse {
   dias?: number;
   /** @format date */
   data?: string | null;
-  origem?: DashboardCentralPrevisaoOrigem;
-  status?: DashboardCentralPrevisaoStatus;
+  origem?: DashboardCentralPrevisaoOrigem[] | null;
+  status?: DashboardCentralPrevisaoStatus[] | null;
   itens?: DashboardCentralPrevisaoItemResponse[] | null;
 }
 
@@ -1826,8 +1826,8 @@ export interface DashboardCentralPrevisaoResumoResponse {
   dataInicial?: string;
   /** @format int32 */
   dias?: number;
-  origem?: DashboardCentralPrevisaoOrigem;
-  status?: DashboardCentralPrevisaoStatus;
+  origem?: DashboardCentralPrevisaoOrigem[] | null;
+  status?: DashboardCentralPrevisaoStatus[] | null;
   itens?: DashboardCentralPrevisaoResumoItemResponse[] | null;
 }
 

@@ -69,16 +69,13 @@ export function useReportData(activeReport: ReportKey, filters: ReportFilters) {
         }) }) },
     { source: 'fluxoCaixa' as const, filters: { referenceMonth, fluxoDias: fluxoDiasAtivo }, queryFn: async (): Promise<ReportState> => ({ fluxoCaixa: await dashboardApi.obterFluxoCaixa({ mesReferencia: referenceMonth, dias: Number(fluxoDiasAtivo) }) }) },
     { source: 'previsoes' as const, filters: { referenceMonth, previsaoOrigem, previsaoStatus }, queryFn: async (): Promise<ReportState> => {
-        // A API aceita uma origem e um status; com várias opções marcadas, filtra-se aqui.
+        // A API filtra (e valida) várias origens e status: mesmo resultado do MCP (buscar_dashboard).
         const previsoes = await dashboardApi.obterResumoCentralPrevisao({
           mesReferencia: referenceMonth,
-          origem: singleFilterValue<DashboardCentralPrevisaoOrigem>(previsaoOrigem),
-          status: singleFilterValue<DashboardCentralPrevisaoStatus>(previsaoStatus)
+          origem: previsaoOrigem.length ? (previsaoOrigem as DashboardCentralPrevisaoOrigem[]) : undefined,
+          status: previsaoStatus.length ? (previsaoStatus as DashboardCentralPrevisaoStatus[]) : undefined
         });
-        if (previsaoOrigem.length <= 1 && previsaoStatus.length <= 1) return { previsoes };
-        return { previsoes: { ...previsoes, itens: previsoes.itens.filter((item) =>
-          (previsaoOrigem.length <= 1 || previsaoOrigem.includes(item.origem)) &&
-          (previsaoStatus.length <= 1 || previsaoStatus.includes(item.status))) } };
+        return { previsoes };
       } },
     { source: 'contasPagarVencidas' as const, filters: { responsavelId, inadimplenciaTipo, deferredInadimplenciaSearch, referenceMonth }, queryFn: async (): Promise<ReportState> => ({ contasPagarVencidas: await ((!inadimplenciaTipo.length || inadimplenciaTipo.includes('pagar'))
           ? loadAllReportPages((page) => financeiroApi.contasPagar.listar({

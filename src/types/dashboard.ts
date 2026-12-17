@@ -63,8 +63,9 @@ export type DashboardCentralPrevisaoResumoFilters = {
   mesReferencia?: string;
   dataInicial?: string;
   dias?: number;
-  origem?: DashboardCentralPrevisaoOrigem;
-  status?: DashboardCentralPrevisaoStatus;
+  /** Uma ou mais origens/status: a API filtra e valida (vazio = todos). */
+  origem?: DashboardCentralPrevisaoOrigem[];
+  status?: DashboardCentralPrevisaoStatus[];
 };
 
 export type DashboardCentralPrevisaoItensFilters = DashboardCentralPrevisaoResumoFilters & {
@@ -132,8 +133,8 @@ export type DashboardCentralPrevisaoResumoItem = Omit<ApiContract<Api.DashboardC
 };
 
 export type DashboardCentralPrevisaoResumo = Omit<ApiContract<Api.DashboardCentralPrevisaoResumoResponse>, 'origem' | 'status' | 'itens'> & {
-  origem: DashboardCentralPrevisaoOrigem | null;
-  status: DashboardCentralPrevisaoStatus | null;
+  origem: DashboardCentralPrevisaoOrigem[];
+  status: DashboardCentralPrevisaoStatus[];
   itens: DashboardCentralPrevisaoResumoItem[];
 };
 
@@ -144,8 +145,8 @@ export type DashboardCentralPrevisaoItem = Omit<ApiContract<Api.DashboardCentral
 };
 
 export type DashboardCentralPrevisaoItens = Omit<ApiContract<Api.DashboardCentralPrevisaoItensResponse, 'data'>, 'origem' | 'status' | 'itens'> & {
-  origem: DashboardCentralPrevisaoOrigem | null;
-  status: DashboardCentralPrevisaoStatus | null;
+  origem: DashboardCentralPrevisaoOrigem[];
+  status: DashboardCentralPrevisaoStatus[];
   itens: DashboardCentralPrevisaoItem[];
 };
 

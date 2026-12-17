@@ -10221,14 +10221,20 @@
             "name": "Origem",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+              }
             }
           },
           {
             "name": "Status",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+              }
             }
           }
         ],
@@ -10348,14 +10354,20 @@
             "name": "Origem",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+              }
             }
           },
           {
             "name": "Status",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+              }
             }
           }
         ],
@@ -27325,10 +27337,18 @@
             "nullable": true
           },
           "origem": {
-            "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+            },
+            "nullable": true
           },
           "status": {
-            "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+            },
+            "nullable": true
           },
           "itens": {
             "type": "array",
@@ -27389,10 +27409,18 @@
             "format": "int32"
           },
           "origem": {
-            "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+            },
+            "nullable": true
           },
           "status": {
-            "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+            },
+            "nullable": true
           },
           "itens": {
             "type": "array",

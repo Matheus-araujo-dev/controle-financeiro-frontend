@@ -170,17 +170,20 @@ describe('useReportData — filtros enviados à API', () => {
     expect(params.ativa).toBe(false);
   });
 
-  it('Previsões com várias origens/status consulta sem o filtro e mantém só os itens selecionados', async () => {
+  it('Previsões com várias origens/status envia todas ao servidor, que filtra (mesma regra do MCP)', async () => {
     const result = await renderReport('previsoes', { previsaoOrigem: ['Recorrencia', 'Parcela'], previsaoStatus: ['Previsto', 'Substituido'] });
 
-    expect(dashboardApi.obterResumoCentralPrevisao).toHaveBeenCalledWith({ mesReferencia: '2026-03', origem: undefined, status: undefined });
-    expect(result.data.previsoes?.itens.map((item) => `${item.origem}/${item.status}`)).toEqual(['Recorrencia/Previsto', 'Parcela/Previsto']);
+    expect(dashboardApi.obterResumoCentralPrevisao).toHaveBeenCalledWith({
+      mesReferencia: '2026-03', origem: ['Recorrencia', 'Parcela'], status: ['Previsto', 'Substituido']
+    });
+    // O front não refiltra: exibe exatamente o que a API devolveu.
+    expect(result.data.previsoes?.itens).toHaveLength(4);
   });
 
   it('Previsões com uma única origem filtra no servidor', async () => {
     await renderReport('previsoes', { previsaoOrigem: ['Parcela'] });
 
-    expect(dashboardApi.obterResumoCentralPrevisao).toHaveBeenCalledWith({ mesReferencia: '2026-03', origem: 'Parcela', status: undefined });
+    expect(dashboardApi.obterResumoCentralPrevisao).toHaveBeenCalledWith({ mesReferencia: '2026-03', origem: ['Parcela'], status: undefined });
   });
 });
 
