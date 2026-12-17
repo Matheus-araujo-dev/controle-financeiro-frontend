@@ -1009,6 +1009,7 @@ export function RelatoriosPage() {
       {/* ── DRE Doméstica ───────────────────────────────────────────────────── */}
       {activeReport === 'dre' ? (
         <div className="space-y-6">
+          <p className="text-sm text-on-surface-variant">Lançamentos pela data de vencimento (mesma base do resultado do mês), somando os rateios por categoria.</p>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <MetricCard label="Receitas" value={formatCurrencyBRL(data.dre?.totalReceitas ?? 0)} tone="success" />
             <MetricCard label="Despesas" value={formatCurrencyBRL(data.dre?.totalDespesas ?? 0)} tone="danger" />

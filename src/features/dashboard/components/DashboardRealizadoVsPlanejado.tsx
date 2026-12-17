@@ -58,6 +58,7 @@ export function DashboardRealizadoVsPlanejado({ contasGerenciais, orcamento }: P
         <div>
           <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Realizado vs Planejado</p>
           <p className="font-headline text-base font-bold text-on-surface">Despesas por categoria</p>
+          <p className="text-[11px] text-on-surface-variant">Pela data de vencimento, mesma base de Receitas vs Despesas</p>
         </div>
       </div>
 
