@@ -88,3 +88,12 @@ it('cria o lançamento a partir do item do extrato (UX-W-22)', async () => {
   expect(apiClient.post).toHaveBeenCalledWith('/conciliacoes/c/itens/i/criar-lancamento', payload);
   expect(result.contaPagarId).toBe('cp');
 });
+it('busca candidatos do item e desfaz a conciliação no backend', async () => {
+  vi.mocked(apiClient.get).mockResolvedValue({ data: [{ id: 'm', data: '2026-09-05', valor: 10, tipo: 'Saida', descricao: null, statusCodigo: 'R', statusNome: 'Realizada' }] });
+  const candidatos = await conciliacoesApi.candidatos('c', 'i');
+  expect(apiClient.get).toHaveBeenCalledWith('/conciliacoes/c/itens/i/candidatos');
+  expect(candidatos.map((m) => m.id)).toEqual(['m']);
+  vi.mocked(apiClient.post).mockResolvedValue({ data: undefined });
+  await conciliacoesApi.desfazerItem('c', 'i');
+  expect(apiClient.post).toHaveBeenCalledWith('/conciliacoes/c/itens/i/desfazer');
+});

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { AppDataTable, type TableColumnsType } from '../../components/data/AppDataTable';
@@ -9,13 +9,11 @@ import { ComboBox } from '../../components/forms/ComboBox';
 import { PageState } from '../../components/states/PageState';
 import { Button } from '../../components/ui/Button';
 import { conciliacoesApi } from '../../services/http/conciliacoes-api';
-import { financeiroApi } from '../../services/http/financeiro-api';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR } from '../../shared/date';
 import { notify } from '../../store/notification-store';
 import type { ItemConciliacao, MovimentacaoConciliacao, StatusConciliacao } from '../../types/conciliacao';
 import { CriarLancamentoItemDialog } from './CriarLancamentoItemDialog';
-import type { MovimentacaoResumo } from '../../types/financeiro';
 
 const STATUS_ITEM: Record<string, { label: string; tone: StatusTone }> = {
   Conciliado: { label: 'Conciliado', tone: 'success' },
@@ -34,23 +32,10 @@ function scoreTone(percent: number): StatusTone {
   return 'danger';
 }
 
-/** Identificação legível de uma movimentação: data, valor com sinal e situação. */
-function descreverMovimentacao(m: MovimentacaoResumo): string {
-  const valor = `${m.tipo === 'Saida' ? '-' : ''}${formatCurrencyBRL(Math.abs(m.valor))}`;
-  return [formatDateBR(m.dataMovimentacao), valor, m.statusNome].filter(Boolean).join(' · ');
-}
-
 /** Movimentação que a API devolve junto do item (UX-W-22): data, valor com sinal, descrição e situação. */
 function descreverMovimentacaoDoItem(m: MovimentacaoConciliacao): string {
   const valor = `${m.tipo === 'Saida' ? '-' : ''}${formatCurrencyBRL(Math.abs(m.valor))}`;
   return [formatDateBR(m.data), valor, m.descricao, m.statusNome].filter(Boolean).join(' · ');
-}
-
-/** Amplia o período do extrato em alguns dias: compensações costumam cair perto das bordas. */
-function deslocarData(iso: string, dias: number) {
-  const date = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + dias);
-  return date.toISOString().slice(0, 10);
 }
 
 const PAGE_SIZE = 25;
@@ -63,6 +48,7 @@ export default function ConciliacaoDetailPage() {
   const [escolhendo, setEscolhendo] = useState<ItemConciliacao | null>(null);
   const [movimentacaoEscolhida, setMovimentacaoEscolhida] = useState('');
   const [ignorando, setIgnorando] = useState<ItemConciliacao | null>(null);
+  const [desfazendo, setDesfazendo] = useState<ItemConciliacao | null>(null);
   const [criandoLancamento, setCriandoLancamento] = useState<ItemConciliacao | null>(null);
 
   const { data, isLoading, error } = useQuery({
@@ -75,22 +61,14 @@ export default function ConciliacaoDetailPage() {
     staleTime: 30_000
   });
 
-  // A sugestão e o vínculo já vêm com data/valor/descrição (UX-W-22); as movimentações da conta
-  // no período só são buscadas para a escolha manual ("Escolher").
-  const { data: movimentacoes } = useQuery({
-    queryKey: ['conciliacoes', 'movimentacoes', data?.contaBancariaId, data?.periodoInicio, data?.periodoFim],
-    enabled: !!data && !!escolhendo,
+  // Candidatos da escolha manual vêm do backend: mesma janela da sugestão automática e do MCP
+  // (listar_candidatos_conciliacao_bancaria), já sem movimentações vinculadas a outros itens.
+  const { data: candidatos } = useQuery({
+    queryKey: ['conciliacoes', 'candidatos', id, escolhendo?.id],
+    enabled: !!id && !!escolhendo,
     staleTime: 30_000,
-    queryFn: async () =>
-      (await financeiroApi.movimentacoes.listar({
-        page: 1,
-        pageSize: 100,
-        contaBancariaId: data!.contaBancariaId,
-        dataInicial: deslocarData(data!.periodoInicio, -5),
-        dataFinal: deslocarData(data!.periodoFim, 5)
-      })).items
+    queryFn: () => conciliacoesApi.candidatos(id!, escolhendo!.id)
   });
-  const vinculadas = useMemo(() => new Set((data?.itens ?? []).map((i) => i.movimentacaoVinculadaId).filter(Boolean)), [data]);
 
   const invalidar = () => {
     void queryClient.invalidateQueries({ queryKey: ['conciliacoes', 'detail', id] });
@@ -98,7 +76,7 @@ export default function ConciliacaoDetailPage() {
   };
 
   const conciliarMutation = useMutation({
-    mutationFn: ({ itemId, movimentacaoId }: { itemId: string; movimentacaoId: string | null }) => {
+    mutationFn: ({ itemId, movimentacaoId }: { itemId: string; movimentacaoId: string }) => {
       if (!id) throw new Error('Conciliação não informada.');
       return conciliacoesApi.conciliarItem(id, itemId, { movimentacaoId });
     },
@@ -127,7 +105,22 @@ export default function ConciliacaoDetailPage() {
     }
   });
 
-  const isProcessing = conciliarMutation.isPending || ignorarMutation.isPending;
+  const desfazerMutation = useMutation({
+    mutationFn: (itemId: string) => {
+      if (!id) throw new Error('Conciliação não informada.');
+      return conciliacoesApi.desfazerItem(id, itemId);
+    },
+    onSuccess: () => {
+      invalidar();
+      setDesfazendo(null);
+      notify('success', 'Conciliação do item desfeita');
+    },
+    onError: (err: Error) => {
+      notify('error', 'Erro ao desfazer', err.message);
+    }
+  });
+
+  const isProcessing = conciliarMutation.isPending || ignorarMutation.isPending || desfazerMutation.isPending;
 
   const columns: TableColumnsType<ItemConciliacao> = [
     {
@@ -201,8 +194,19 @@ export default function ConciliacaoDetailPage() {
       align: 'right',
       sorter: false,
       render: (_value, record) => {
-        if (record.status !== 'Pendente') return null;
         const icone = (nome: string) => <span aria-hidden="true" className="material-symbols-outlined text-lg">{nome}</span>;
+        if (record.status !== 'Pendente') {
+          return (
+            <div className="flex justify-end gap-1">
+              <IconActionButton
+                label={`Desfazer ${record.status === 'Ignorado' ? 'o ignorar de' : 'a conciliação de'} ${record.descricao}`}
+                icon={icone('undo')}
+                onClick={() => setDesfazendo(record)}
+                disabled={isProcessing}
+              />
+            </div>
+          );
+        }
         return (
           <div className="flex justify-end gap-1">
             {record.sugestao && (
@@ -257,9 +261,7 @@ export default function ConciliacaoDetailPage() {
     ? Math.round(((data.itensConciliados + data.itensIgnorados) / data.totalItens) * 100)
     : 0;
   const statusConciliacao = STATUS_CONCILIACAO[data.status] ?? { label: String(data.status ?? '—'), tone: 'neutral' as StatusTone };
-  const opcoesMovimentacao = (movimentacoes ?? [])
-    .filter((m) => !vinculadas.has(m.id) || m.id === escolhendo?.movimentacaoVinculadaId)
-    .map((m) => ({ value: m.id, label: descreverMovimentacao(m) }));
+  const opcoesMovimentacao = (candidatos ?? []).map((m) => ({ value: m.id, label: descreverMovimentacaoDoItem(m) }));
 
   return (
     <div className="space-y-6">
@@ -324,6 +326,7 @@ export default function ConciliacaoDetailPage() {
         title="Escolher movimentação"
         body={escolhendo ? `${formatDateBR(escolhendo.data)} · ${escolhendo.descricao} · ${escolhendo.tipo === 'Debito' ? '-' : ''}${formatCurrencyBRL(Math.abs(escolhendo.valor))}` : ''}
         confirmLabel="Conciliar"
+        confirmDisabled={!movimentacaoEscolhida}
         loading={conciliarMutation.isPending}
         onClose={() => setEscolhendo(null)}
         onConfirm={() => {
@@ -345,7 +348,7 @@ export default function ConciliacaoDetailPage() {
           />
           {opcoesMovimentacao.length === 0 && (
             <p className="text-sm text-on-surface-variant">
-              Nenhuma movimentação livre desta conta perto do período do extrato. Registre o pagamento ou recebimento e volte aqui.
+              Nenhuma movimentação livre desta conta, no mesmo sentido, até 3 dias da data do item. Crie o lançamento ou registre o pagamento/recebimento e volte aqui.
             </p>
           )}
         </div>
@@ -375,6 +378,16 @@ export default function ConciliacaoDetailPage() {
         loading={ignorarMutation.isPending}
         onClose={() => setIgnorando(null)}
         onConfirm={() => ignorando && ignorarMutation.mutate(ignorando.id)}
+      />
+
+      <ConfirmDialog
+        open={!!desfazendo}
+        title="Desfazer a conciliação deste item?"
+        body={desfazendo ? `"${desfazendo.descricao}" volta a pendente e a movimentação vinculada fica livre. Lançamentos já criados continuam existindo.` : ''}
+        confirmLabel="Desfazer"
+        loading={desfazerMutation.isPending}
+        onClose={() => setDesfazendo(null)}
+        onConfirm={() => desfazendo && desfazerMutation.mutate(desfazendo.id)}
       />
     </div>
   );
