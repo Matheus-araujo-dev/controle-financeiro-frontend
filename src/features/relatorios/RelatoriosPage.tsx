@@ -34,7 +34,6 @@ import {
   type ReportKey
 } from './relatorios-config';
 import {
-  agingBucket,
   buildAlertas,
   buildExportDefinition,
   buildInadimplenciaRows,
@@ -211,17 +210,12 @@ export function RelatoriosPage() {
     );
   }, [previsoes]);
 
-  const inadimplenciaResumo = useMemo(() => {
-    return inadimplenciaRows.reduce(
-      (acc, item) => {
-        acc.valor += item.valor;
-        acc.maiorAtraso = Math.max(acc.maiorAtraso, item.dias);
-        acc.faixas[agingBucket(item.dias)] = (acc.faixas[agingBucket(item.dias)] ?? 0) + item.valor;
-        return acc;
-      },
-      { valor: 0, maiorAtraso: 0, faixas: {} as Record<string, number> }
-    );
-  }, [inadimplenciaRows]);
+  // Totais e faixas de atraso vêm do backend (mesma regra do MCP).
+  const inadimplenciaResumo = useMemo(() => ({
+    valor: data.inadimplencia?.valorTotal ?? 0,
+    maiorAtraso: data.inadimplencia?.maiorAtrasoDias ?? 0,
+    faixas: Object.fromEntries((data.inadimplencia?.faixas ?? []).map((f) => [f.faixa, f.valor])) as Record<string, number>
+  }), [data.inadimplencia]);
 
   // Cartões tab derived data
   const cartaoOptions = useMemo(
@@ -642,7 +636,7 @@ export function RelatoriosPage() {
                           <span key="cell2" className="text-on-surface-variant">{item.pessoa}</span>,
                           <span key="cell3" className="text-error">{formatDateBR(item.vencimento)}</span>,
                           <span key="cell4">{item.dias}</span>,
-                          <span key="cell5">{agingBucket(item.dias)}</span>,
+                          <span key="cell5">{item.faixa}</span>,
                           <span key="cell6">{item.status}</span>,
                           <span key="cell7" className="font-bold text-error">{formatCurrencyBRL(item.valor)}</span>
                       ]
@@ -1016,12 +1010,12 @@ export function RelatoriosPage() {
       {activeReport === 'dre' ? (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <MetricCard label="Receitas" value={formatCurrencyBRL(data.contasGerenciais?.totalReceitas ?? 0)} tone="success" />
-            <MetricCard label="Despesas" value={formatCurrencyBRL(data.contasGerenciais?.totalDespesas ?? 0)} tone="danger" />
+            <MetricCard label="Receitas" value={formatCurrencyBRL(data.dre?.totalReceitas ?? 0)} tone="success" />
+            <MetricCard label="Despesas" value={formatCurrencyBRL(data.dre?.totalDespesas ?? 0)} tone="danger" />
             <MetricCard
               label="Resultado"
-              value={formatCurrencyBRL(data.contasGerenciais?.saldo ?? 0)}
-              tone={(data.contasGerenciais?.saldo ?? 0) >= 0 ? 'success' : 'danger'}
+              value={formatCurrencyBRL(data.dre?.resultado ?? 0)}
+              tone={(data.dre?.resultado ?? 0) >= 0 ? 'success' : 'danger'}
             />
             <FilterCombo
               label="Responsável"
@@ -1036,45 +1030,45 @@ export function RelatoriosPage() {
             <div className="bg-surface-container px-6 py-3">
               <span className="text-[11px] font-bold uppercase tracking-widest text-primary">Receitas</span>
             </div>
-            {(data.contasGerenciais?.itens.filter((i) => i.tipo === 'Receita') ?? []).map((item) => (
+            {(data.dre?.receitas ?? []).map((item) => (
               <div key={item.contaGerencialId} className="flex items-center justify-between px-6 py-3 hover:bg-primary/5">
                 <span className="text-sm text-on-surface">
                   {item.codigo ? `${item.codigo} · ` : ''}{item.descricao}
                 </span>
-                <span className="font-bold text-primary">{formatCurrencyBRL(item.valorTotal)}</span>
+                <span className="font-bold text-primary">{formatCurrencyBRL(item.valor)}</span>
               </div>
             ))}
-            {(data.contasGerenciais?.itens.filter((i) => i.tipo === 'Receita') ?? []).length === 0 && (
+            {(data.dre?.receitas ?? []).length === 0 && (
               <p className="px-6 py-3 text-sm text-on-surface-variant italic">Nenhuma receita no período.</p>
             )}
             <div className="flex items-center justify-between border-t border-on-surface/10 bg-surface-container px-6 py-3">
               <span className="text-sm font-bold text-on-surface">Total Receitas</span>
-              <span className="font-headline text-lg font-extrabold text-primary">{formatCurrencyBRL(data.contasGerenciais?.totalReceitas ?? 0)}</span>
+              <span className="font-headline text-lg font-extrabold text-primary">{formatCurrencyBRL(data.dre?.totalReceitas ?? 0)}</span>
             </div>
 
             <div className="bg-surface-container px-6 py-3 mt-2">
               <span className="text-[11px] font-bold uppercase tracking-widest text-error">Despesas</span>
             </div>
-            {(data.contasGerenciais?.itens.filter((i) => i.tipo === 'Despesa') ?? []).map((item) => (
+            {(data.dre?.despesas ?? []).map((item) => (
               <div key={item.contaGerencialId} className="flex items-center justify-between px-6 py-3 hover:bg-primary/5">
                 <span className="text-sm text-on-surface">
                   {item.codigo ? `${item.codigo} · ` : ''}{item.descricao}
                 </span>
-                <span className="font-bold text-error">{formatCurrencyBRL(item.valorTotal)}</span>
+                <span className="font-bold text-error">{formatCurrencyBRL(item.valor)}</span>
               </div>
             ))}
-            {(data.contasGerenciais?.itens.filter((i) => i.tipo === 'Despesa') ?? []).length === 0 && (
+            {(data.dre?.despesas ?? []).length === 0 && (
               <p className="px-6 py-3 text-sm text-on-surface-variant italic">Nenhuma despesa no período.</p>
             )}
             <div className="flex items-center justify-between border-t border-on-surface/10 bg-surface-container px-6 py-3">
               <span className="text-sm font-bold text-on-surface">Total Despesas</span>
-              <span className="font-headline text-lg font-extrabold text-error">{formatCurrencyBRL(data.contasGerenciais?.totalDespesas ?? 0)}</span>
+              <span className="font-headline text-lg font-extrabold text-error">{formatCurrencyBRL(data.dre?.totalDespesas ?? 0)}</span>
             </div>
 
             <div className="flex items-center justify-between border-t-2 border-primary/30 px-6 py-4">
               <span className="font-headline text-base font-black uppercase tracking-widest text-on-surface">Resultado do Período</span>
-              <span className={`font-headline text-2xl font-black ${(data.contasGerenciais?.saldo ?? 0) >= 0 ? 'text-primary' : 'text-error'}`}>
-                {formatCurrencyBRL(data.contasGerenciais?.saldo ?? 0)}
+              <span className={`font-headline text-2xl font-black ${(data.dre?.resultado ?? 0) >= 0 ? 'text-primary' : 'text-error'}`}>
+                {formatCurrencyBRL(data.dre?.resultado ?? 0)}
               </span>
             </div>
           </div>

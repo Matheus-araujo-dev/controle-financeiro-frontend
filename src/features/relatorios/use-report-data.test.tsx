@@ -20,7 +20,10 @@ vi.mock('../../services/http/dashboard-api', () => ({
     obterResumoContasGerenciais: vi.fn(),
     obterFluxoCaixa: vi.fn(),
     obterResumoCentralPrevisao: vi.fn(),
-    obterComparativoMensal: vi.fn()
+    obterComparativoMensal: vi.fn(),
+    obterDre: vi.fn(),
+    obterAlertasInteligentes: vi.fn(),
+    obterInadimplencia: vi.fn()
   }
 }));
 
@@ -111,14 +114,22 @@ describe('useReportData — filtros enviados à API', () => {
     expect(view.result.current.data).toBe(primeiro);
   });
 
-  it('DRE ignora o filtro "Tipo" da aba Contas gerenciais', async () => {
+  it('DRE vem do backend (/relatorios/dre) com o responsável e sem o filtro "Tipo"', async () => {
     await renderReport('dre', { contaTipo: ['Despesa'], responsavelId: 'p-1' });
 
-    expect(dashboardApi.obterResumoContasGerenciais).toHaveBeenCalledWith({
-      mesReferencia: '2026-03',
-      tipo: undefined,
-      responsavelId: 'p-1'
-    });
+    expect(dashboardApi.obterDre).toHaveBeenCalledWith({ mesReferencia: '2026-03', responsavelId: 'p-1' });
+  });
+
+  it('Inadimplência vem do backend com tipo, busca e responsável', async () => {
+    await renderReport('inadimplencia', { inadimplenciaTipo: ['pagar'], deferredInadimplenciaSearch: 'luz', responsavelId: 'p-1' });
+
+    expect(dashboardApi.obterInadimplencia).toHaveBeenCalledWith({ mesReferencia: '2026-03', tipo: ['pagar'], search: 'luz', responsavelId: 'p-1' });
+  });
+
+  it('Comparativo termina no mês de referência', async () => {
+    await renderReport('comparativo', { comparativoMeses: '3' });
+
+    expect(dashboardApi.obterComparativoMensal).toHaveBeenCalledWith({ meses: 3, mesReferencia: '2026-03' });
   });
 
   it('Contas gerenciais envia o tipo único e não filtra quando os dois tipos estão marcados', async () => {
@@ -207,14 +218,11 @@ describe('useReportData — fontes compartilhadas sem filtros de outra aba (BUG-
     expect(params.search).toBe('');
   });
 
-  it('Alertas consulta recorrências sem os filtros da aba Recorrências e fluxo com 30 dias', async () => {
+  it('Alertas inteligentes vêm do backend, sem os filtros de outras abas', async () => {
     await renderReport('alertas', { recorrenciaAtiva: ['false'], recorrenciaTipo: ['Receber'], deferredRecorrenciaSearch: 'x', fluxoDias: '90' });
 
-    const params = vi.mocked(financeiroApi.recorrencias.listar).mock.calls[0][0];
-    expect(params.ativa).toBeUndefined();
-    expect(params.tipo).toBeUndefined();
-    expect(params.search).toBe('');
-    expect(dashboardApi.obterFluxoCaixa).toHaveBeenCalledWith({ mesReferencia: '2026-03', dias: 30 });
+    expect(dashboardApi.obterAlertasInteligentes).toHaveBeenCalledWith('2026-03');
+    expect(financeiroApi.recorrencias.listar).not.toHaveBeenCalled();
   });
 
   it('Fluxo de caixa mantém o horizonte escolhido', async () => {

@@ -9,8 +9,6 @@ import {
 } from './relatorios-config';
 import type { ReportWorkbookDefinition } from './report-export';
 import { monthRangeIso, todayIso } from '../../shared/date';
-import { formatCurrencyBRL } from '../../shared/currency';
-import { formatPercent, pluralize } from '../../shared/format';
 
 export type AlertSeverity = 'danger' | 'warning' | 'info';
 
@@ -22,93 +20,15 @@ export type AlertItem = {
   icon: string;
 };
 
+/** Alertas inteligentes: regras no backend (/relatorios/alertas-inteligentes, mesmo do MCP). Só formata. */
 export function buildAlertas(data: ReportState): AlertItem[] {
-  const alertas: AlertItem[] = [];
-
-  const contasVencidas = data.resumo?.contasVencidas ?? [];
-  if (contasVencidas.length > 0) {
-    const total = contasVencidas.reduce((s, i) => s + i.valor, 0);
-    alertas.push({
-      id: 'contas-vencidas',
-      severity: 'danger',
-      title: pluralize(contasVencidas.length, 'conta vencida', 'contas vencidas'),
-      description: `Total em aberto: ${formatCurrencyBRL(total)}. Regularize para evitar juros e negativação.`,
-      icon: 'warning'
-    });
-  } else if (data.resumo) {
-    // Só afirma "em dia" quando o resumo carregou; em falha/carregando não há o que afirmar (UX-W-05).
-    alertas.push({
-      id: 'sem-contas-vencidas',
-      severity: 'info',
-      title: 'Nenhuma conta vencida',
-      description: 'Todas as contas do período estão em dia.',
-      icon: 'check_circle'
-    });
-  }
-
-  if ((data.resumo?.saldoAtual ?? 0) < 0) {
-    alertas.push({
-      id: 'saldo-negativo',
-      severity: 'danger',
-      title: 'Saldo atual negativo',
-      description: `Saldo atual de ${formatCurrencyBRL(data.resumo?.saldoAtual ?? 0)}. Revise as movimentações.`,
-      icon: 'account_balance_wallet'
-    });
-  }
-
-  const fluxoDias = data.fluxoCaixa?.itens.filter((i) => i.riscoSaldoNegativo) ?? [];
-  if (fluxoDias.length > 0) {
-    alertas.push({
-      id: 'fluxo-risco',
-      severity: 'warning',
-      title: `Risco de saldo negativo em ${pluralize(fluxoDias.length, 'dia', 'dias')}`,
-      description: `A projeção de fluxo de caixa indica dias com saldo negativo nos próximos ${data.fluxoCaixa?.dias ?? 30} dias. Antecipe receitas ou adie despesas.`,
-      icon: 'trending_down'
-    });
-  }
-
-  const itensComparativo = data.comparativo?.itens ?? [];
-  if (itensComparativo.length >= 2) {
-    const atual = itensComparativo[itensComparativo.length - 1];
-    if (atual.variacaoDespesas !== null && atual.variacaoDespesas > 20) {
-      alertas.push({
-        id: 'despesa-alta',
-        severity: 'warning',
-        title: `Despesas ${formatPercent(atual.variacaoDespesas)} acima do mês anterior`,
-        description: `Em ${atual.competenciaLabel} as despesas subiram consideravelmente em relação ao período anterior. Verifique os lançamentos.`,
-        icon: 'arrow_upward'
-      });
-    }
-
-    if (atual.variacaoReceitas !== null && atual.variacaoReceitas < -20) {
-      alertas.push({
-        id: 'receita-queda',
-        severity: 'warning',
-        title: `Receitas ${formatPercent(Math.abs(atual.variacaoReceitas))} abaixo do mês anterior`,
-        description: `As receitas em ${atual.competenciaLabel} caíram em relação ao mês anterior. Monitore o fluxo de entrada.`,
-        icon: 'arrow_downward'
-      });
-    }
-  }
-
-  const recorrencias = data.recorrencias?.items ?? [];
-  // Comprometimento é saída: só recorrências de contas a pagar ativas (BUG-44).
-  const recorrenciasAtivas = recorrencias.filter((r) => r.ativa && !r.encerrada && r.contaOrigemTipo === 'ContaPagar');
-  const totalRecorrencias = recorrenciasAtivas.reduce((s, r) => s + r.valorLiquido, 0);
-  if (totalRecorrencias > 0) {
-    alertas.push({
-      id: 'recorrencias-ativas',
-      severity: 'info',
-      title: pluralize(recorrenciasAtivas.length, 'despesa recorrente ativa', 'despesas recorrentes ativas'),
-      description: `Comprometimento mensal automático de ${formatCurrencyBRL(totalRecorrencias)}.`,
-      icon: 'sync'
-    });
-  }
-
-  return alertas.sort((a, b) => {
-    const ordem: Record<AlertSeverity, number> = { danger: 0, warning: 1, info: 2 };
-    return ordem[a.severity] - ordem[b.severity];
-  });
+  return (data.alertasInteligentes?.itens ?? []).map((item) => ({
+    id: item.id,
+    severity: item.severidade,
+    title: item.titulo,
+    description: item.descricao,
+    icon: item.icone
+  }));
 }
 
 export function getCurrentReferenceMonth() {
@@ -130,21 +50,6 @@ export function emptyPaged<T, TSummary = unknown>(summary?: TSummary): PagedFina
   };
 }
 
-export function daysOverdue(date: string) {
-  // Datas puras comparadas em UTC, com "hoje" no fuso de Brasília (R2-FE-25).
-  const due = Date.parse(`${date.slice(0, 10)}T00:00:00Z`);
-  const today = Date.parse(`${todayIso()}T00:00:00Z`);
-  if (Number.isNaN(due)) return 0;
-  return Math.max(0, Math.round((today - due) / 86_400_000));
-}
-
-export function agingBucket(days: number) {
-  if (days <= 7) return 'Até 7 dias';
-  if (days <= 15) return '8 a 15 dias';
-  if (days <= 30) return '16 a 30 dias';
-  return 'Acima de 30 dias';
-}
-
 export function getRecorrenciaTipoLabel(tipo: RecorrenciaListItem['contaOrigemTipo']) {
   return tipo === 'ContaPagar' ? 'A pagar' : 'A receber';
 }
@@ -153,32 +58,19 @@ export function exportarPdf() {
   window.print();
 }
 
+/** Linhas da Inadimplência: dias de atraso e faixa vêm do backend (/relatorios/inadimplencia, mesmo do MCP). */
 export function buildInadimplenciaRows(data: ReportState) {
-  const pagar =
-    data.contasPagarVencidas?.items.map((item) => ({
-      id: item.id,
-      tipo: 'A pagar',
-      descricao: item.descricao,
-      pessoa: item.recebedorNome,
-      vencimento: item.dataVencimento,
-      valor: item.valorLiquido,
-      status: item.statusNome,
-      dias: daysOverdue(item.dataVencimento)
-    })) ?? [];
-
-  const receber =
-    data.contasReceberVencidas?.items.map((item) => ({
-      id: item.id,
-      tipo: 'A receber',
-      descricao: item.descricao,
-      pessoa: item.pagadorNome,
-      vencimento: item.dataVencimento,
-      valor: item.valorLiquido,
-      status: item.statusNome,
-      dias: daysOverdue(item.dataVencimento)
-    })) ?? [];
-
-  return [...pagar, ...receber].sort((a, b) => b.dias - a.dias || a.vencimento.localeCompare(b.vencimento));
+  return (data.inadimplencia?.itens ?? []).map((item) => ({
+    id: item.id,
+    tipo: item.tipo === 'pagar' ? 'A pagar' : 'A receber',
+    descricao: item.descricao,
+    pessoa: item.pessoa,
+    vencimento: item.dataVencimento,
+    valor: item.valor,
+    status: item.statusNome,
+    dias: item.diasAtraso,
+    faixa: item.faixa
+  }));
 }
 
 /**
@@ -374,7 +266,7 @@ export function buildExportDefinition(
             Pessoa: item.pessoa,
             Vencimento: item.vencimento,
             'Dias em atraso': item.dias,
-            Faixa: agingBucket(item.dias),
+            Faixa: item.faixa,
             Status: item.status,
             Valor: item.valor
           }))
@@ -484,8 +376,7 @@ export function buildExportDefinition(
   }
 
   if (activeReport === 'dre') {
-    const receitas = data.contasGerenciais?.itens.filter((i) => i.tipo === 'Receita') ?? [];
-    const despesas = data.contasGerenciais?.itens.filter((i) => i.tipo === 'Despesa') ?? [];
+    const dre = data.dre;
     return {
       title: 'DRE Doméstica',
       filename: `relatorio-dre-${referenceMonth}`,
@@ -496,14 +387,14 @@ export function buildExportDefinition(
           filters,
           rows: [
             { Categoria: 'RECEITAS', Conta: '', Valor: '' },
-            ...receitas.map((i) => ({ Categoria: '', Conta: i.descricao, Valor: i.valorTotal })),
-            { Categoria: 'Total Receitas', Conta: '', Valor: data.contasGerenciais?.totalReceitas ?? 0 },
+            ...(dre?.receitas ?? []).map((i) => ({ Categoria: '', Conta: i.descricao, Valor: i.valor })),
+            { Categoria: 'Total Receitas', Conta: '', Valor: dre?.totalReceitas ?? 0 },
             { Categoria: '', Conta: '', Valor: '' },
             { Categoria: 'DESPESAS', Conta: '', Valor: '' },
-            ...despesas.map((i) => ({ Categoria: '', Conta: i.descricao, Valor: i.valorTotal })),
-            { Categoria: 'Total Despesas', Conta: '', Valor: data.contasGerenciais?.totalDespesas ?? 0 },
+            ...(dre?.despesas ?? []).map((i) => ({ Categoria: '', Conta: i.descricao, Valor: i.valor })),
+            { Categoria: 'Total Despesas', Conta: '', Valor: dre?.totalDespesas ?? 0 },
             { Categoria: '', Conta: '', Valor: '' },
-            { Categoria: 'RESULTADO', Conta: '', Valor: data.contasGerenciais?.saldo ?? 0 }
+            { Categoria: 'RESULTADO', Conta: '', Valor: dre?.resultado ?? 0 }
           ]
         }
       ]

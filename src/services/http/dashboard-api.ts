@@ -20,7 +20,11 @@ import type {
   DashboardResultadoMesTipo,
   DashboardResumoFilters,
   DashboardResponsavelFilters,
-  DashboardResponsavelResumo
+  DashboardResponsavelResumo,
+  RelatorioAlertasInteligentes,
+  RelatorioDre,
+  RelatorioInadimplencia,
+  RelatorioInadimplenciaFilters
 } from '../../types/dashboard';
 import { apiClient } from './api-client';
 
@@ -73,6 +77,18 @@ export const dashboardApi = {
   },
   async obterComparativoMensal(params: DashboardComparativoMensalFilters = {}) {
     const response = await apiClient.get<DashboardComparativoMensal>('/dashboard/comparativo-mensal', { params });
+    return response.data;
+  },
+  async obterDre(params: { mesReferencia?: string; responsavelId?: string } = {}) {
+    const response = await apiClient.get<RelatorioDre>('/relatorios/dre', { params });
+    return response.data;
+  },
+  async obterAlertasInteligentes(mesReferencia?: string) {
+    const response = await apiClient.get<RelatorioAlertasInteligentes>('/relatorios/alertas-inteligentes', { params: { mesReferencia } });
+    return response.data;
+  },
+  async obterInadimplencia(params: RelatorioInadimplenciaFilters = {}) {
+    const response = await apiClient.get<RelatorioInadimplencia>('/relatorios/inadimplencia', { params });
     return response.data;
   },
   async obterResultadoMes(competencia: string) {

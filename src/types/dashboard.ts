@@ -164,6 +164,8 @@ export type DashboardResponsavelResumo = Omit<ApiContract<Api.DashboardResponsav
 
 export type DashboardComparativoMensalFilters = {
   meses?: number;
+  /** Último mês do comparativo (yyyy-MM); padrão: mês atual. */
+  mesReferencia?: string;
 };
 
 export type DashboardComparativoMensalItem = ApiContract<Api.DashboardComparativoMensalItemResponse, 'variacaoReceitas' | 'variacaoDespesas'>;
@@ -177,4 +179,32 @@ export type DashboardResultadoMesTipo = 'receitas' | 'despesas';
 export type DashboardResultadoMesItem = ApiContract<Api.DashboardResultadoMesItemResponse>;
 export type DashboardResultadoMesComposicao = Omit<ApiContract<Api.DashboardResultadoMesComposicaoResponse>, 'itens'> & {
   itens: DashboardResultadoMesItem[];
+};
+
+// Relatórios calculados no backend (/relatorios/*): mesma regra da tela e do MCP (buscar_dashboard).
+export type RelatorioDreLinha = ApiContract<Api.RelatorioDreLinhaResponse, 'codigo' | 'percentual'>;
+export type RelatorioDre = Omit<ApiContract<Api.RelatorioDreResponse>, 'receitas' | 'despesas'> & {
+  receitas: RelatorioDreLinha[];
+  despesas: RelatorioDreLinha[];
+};
+export type RelatorioAlertaSeveridade = 'danger' | 'warning' | 'info';
+export type RelatorioAlertaInteligente = Omit<ApiContract<Api.RelatorioAlertaInteligenteResponse, 'valor' | 'quantidade'>, 'severidade'> & {
+  severidade: RelatorioAlertaSeveridade;
+};
+export type RelatorioAlertasInteligentes = Omit<ApiContract<Api.RelatorioAlertasInteligentesResponse>, 'itens'> & {
+  itens: RelatorioAlertaInteligente[];
+};
+export type RelatorioInadimplenciaItem = Omit<ApiContract<Api.RelatorioInadimplenciaItemResponse, 'pessoa'>, 'tipo'> & {
+  tipo: 'pagar' | 'receber';
+};
+export type RelatorioInadimplenciaFaixa = ApiContract<Api.RelatorioInadimplenciaFaixaResponse>;
+export type RelatorioInadimplencia = Omit<ApiContract<Api.RelatorioInadimplenciaResponse>, 'itens' | 'faixas'> & {
+  faixas: RelatorioInadimplenciaFaixa[];
+  itens: RelatorioInadimplenciaItem[];
+};
+export type RelatorioInadimplenciaFilters = {
+  mesReferencia?: string;
+  tipo?: Array<'pagar' | 'receber'>;
+  search?: string;
+  responsavelId?: string;
 };
