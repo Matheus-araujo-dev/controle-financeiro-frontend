@@ -1804,8 +1804,8 @@ export interface DashboardCentralPrevisaoItensResponse {
   dias?: number;
   /** @format date */
   data?: string | null;
-  origem?: DashboardCentralPrevisaoOrigem;
-  status?: DashboardCentralPrevisaoStatus;
+  origem?: DashboardCentralPrevisaoOrigem[] | null;
+  status?: DashboardCentralPrevisaoStatus[] | null;
   itens?: DashboardCentralPrevisaoItemResponse[] | null;
 }
 
@@ -1826,8 +1826,8 @@ export interface DashboardCentralPrevisaoResumoResponse {
   dataInicial?: string;
   /** @format int32 */
   dias?: number;
-  origem?: DashboardCentralPrevisaoOrigem;
-  status?: DashboardCentralPrevisaoStatus;
+  origem?: DashboardCentralPrevisaoOrigem[] | null;
+  status?: DashboardCentralPrevisaoStatus[] | null;
   itens?: DashboardCentralPrevisaoResumoItemResponse[] | null;
 }
 
@@ -3470,6 +3470,7 @@ export interface RecorrenciaListItemResponse {
   /** @format uuid */
   recorrenciaDespesaId?: string | null;
   recorrenciaDespesaDescricao?: string | null;
+  semResponsavel?: boolean;
 }
 
 export interface RecorrenciaListResponse {
@@ -4205,4 +4206,33 @@ export interface ProcessarRevisaoFaturaResponse {
   revisaoConcluida?: boolean;
   resultados?: ResultadoItemLoteFaturaResponse[] | null;
   sessao?: ConciliacaoFaturaResponse;
+}
+
+export interface PreviaAlteracaoRecorrenciaResponse {
+  /** @format uuid */
+  contaId?: string;
+  /** @format uuid */
+  regraRecorrenciaId?: string;
+  escopo?: string | null;
+  /** @format int32 */
+  totalAlteradas?: number;
+  /** @format int32 */
+  liquidadasIgnoradas?: number;
+  /** @format int32 */
+  editadasSobrescritas?: number;
+  atualizaModelo?: boolean;
+  itens?: ItemPreviaAlteracaoRecorrencia[] | null;
+  resumo?: string | null;
+}
+
+export interface ItemPreviaAlteracaoRecorrencia {
+  /** @format uuid */
+  contaId?: string;
+  competencia?: string | null;
+  /** @format date */
+  vencimento?: string;
+  /** @format double */
+  valorAtual?: number;
+  statusCodigo?: string | null;
+  editadaIndividualmente?: boolean;
 }

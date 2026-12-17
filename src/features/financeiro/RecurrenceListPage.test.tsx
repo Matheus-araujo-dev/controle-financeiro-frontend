@@ -92,6 +92,40 @@ function renderPage() {
   );
 }
 
+describe('RecurrenceListPage — modelo atualizado e responsável', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('ao voltar para a tela rebusca o modelo atualizado (sem mostrar o valor antigo do cache)', async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setDefaultOptions({ queries: { retry: false, gcTime: 60_000, staleTime: 5 * 60_000 } });
+    const montar = () =>
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <RecurrenceListPage />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+    mockListar([{ ...recorrenciaPagar, descricao: 'Financiamento do carro', valorLiquido: 860 }]);
+    const primeira = montar();
+    expect((await screen.findAllByText('R$860,00')).length).toBeGreaterThan(0);
+    primeira.unmount();
+
+    // "Esta e as futuras" atualizou o modelo no backend (pela tela ou pelo MCP).
+    mockListar([{ ...recorrenciaPagar, descricao: 'Financiamento do carro', valorLiquido: 869.22 }]);
+    montar();
+    await waitFor(() => expect(screen.getAllByText('R$869,22').length).toBeGreaterThan(0));
+    expect(screen.queryByText('R$860,00')).not.toBeInTheDocument();
+  });
+
+  it('acusa recorrência sem membro responsável', async () => {
+    mockListar([{ ...recorrenciaPagar, semResponsavel: true }]);
+    renderPage();
+    expect((await screen.findAllByText('Sem responsável')).length).toBeGreaterThan(0);
+  });
+});
+
 describe('RecurrenceListPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();

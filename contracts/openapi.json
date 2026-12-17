@@ -10221,14 +10221,20 @@
             "name": "Origem",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+              }
             }
           },
           {
             "name": "Status",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+              }
             }
           }
         ],
@@ -10348,14 +10354,20 @@
             "name": "Origem",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+              }
             }
           },
           {
             "name": "Status",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+              }
             }
           }
         ],
@@ -27325,10 +27337,18 @@
             "nullable": true
           },
           "origem": {
-            "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+            },
+            "nullable": true
           },
           "status": {
-            "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+            },
+            "nullable": true
           },
           "itens": {
             "type": "array",
@@ -27389,10 +27409,18 @@
             "format": "int32"
           },
           "origem": {
-            "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCentralPrevisaoOrigem"
+            },
+            "nullable": true
           },
           "status": {
-            "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCentralPrevisaoStatus"
+            },
+            "nullable": true
           },
           "itens": {
             "type": "array",
@@ -31724,6 +31752,9 @@
           "recorrenciaDespesaDescricao": {
             "type": "string",
             "nullable": true
+          },
+          "semResponsavel": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -33758,6 +33789,79 @@
           },
           "sessao": {
             "$ref": "#/components/schemas/ConciliacaoFaturaResponse"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PreviaAlteracaoRecorrenciaResponse": {
+        "type": "object",
+        "properties": {
+          "contaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "regraRecorrenciaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "escopo": {
+            "type": "string",
+            "nullable": true
+          },
+          "totalAlteradas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "liquidadasIgnoradas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "editadasSobrescritas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "atualizaModelo": {
+            "type": "boolean"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemPreviaAlteracaoRecorrencia"
+            },
+            "nullable": true
+          },
+          "resumo": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ItemPreviaAlteracaoRecorrencia": {
+        "type": "object",
+        "properties": {
+          "contaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "competencia": {
+            "type": "string",
+            "nullable": true
+          },
+          "vencimento": {
+            "type": "string",
+            "format": "date"
+          },
+          "valorAtual": {
+            "type": "number",
+            "format": "double"
+          },
+          "statusCodigo": {
+            "type": "string",
+            "nullable": true
+          },
+          "editadaIndividualmente": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
