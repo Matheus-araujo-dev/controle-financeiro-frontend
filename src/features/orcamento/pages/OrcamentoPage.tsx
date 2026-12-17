@@ -336,7 +336,7 @@ export function OrcamentoPage() {
         <p className="text-sm text-on-surface-variant">
           {multiPeriodo
             ? `Comparativo dos últimos 6 meses até ${formatCompetencia(competencia)}.`
-            : `Metas por categoria de despesa em ${formatCompetencia(competencia)}.`}
+            : `Metas por categoria de despesa em ${formatCompetencia(competencia)}. Realizado pela data de vencimento.`}
         </p>
         <div className="flex flex-wrap items-center gap-3">
           {orcamento && (
