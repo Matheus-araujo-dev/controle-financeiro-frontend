@@ -855,7 +855,7 @@ describe('FinancialAccountFormPage', () => {
     expect(reembolsoToggle).toHaveAttribute('aria-checked', 'true');
   }, 20000);
 
-  it('contas a receber: confere duplicidade pelo pagador (chips), não pelo recebedor', async () => {
+  it('aviso de duplicata vem do backend (409 CONTA_DUPLICADA) e "Criar mesmo assim" reenvia com criarMesmoAssim', async () => {
     const config = createConfig();
     config.key = 'contas-receber';
     config.tipo = 'receber';
@@ -864,14 +864,20 @@ describe('FinancialAccountFormPage', () => {
     config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
       { label: 'Boleto', value: 'f1', ehCartao: false, baixarAutomaticamente: false }
     ]);
-    config.checkDuplicate = vi.fn().mockResolvedValue(null);
+    config.create = vi
+      .fn()
+      .mockRejectedValueOnce(contaDuplicadaError())
+      .mockResolvedValueOnce({ id: 'novo-1' });
     renderWithRoute('/contas-receber/novo', '/contas-receber/novo', config);
 
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
 
-    await waitFor(() => expect(config.checkDuplicate).toHaveBeenCalled());
-    expect(config.checkDuplicate).toHaveBeenCalledWith('Despesa de teste', '2026-04-20', 'p2', 100);
+    fireEvent.click(await screen.findByRole('button', { name: /Criar mesmo assim/i }));
+    await waitFor(() => expect(config.create).toHaveBeenCalledTimes(2));
+    expect(config.create.mock.calls[0][1]).toBeUndefined();
+    expect(config.create.mock.calls[1][1]).toEqual({ criarMesmoAssim: true });
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/contas-receber'));
   }, 20000);
 
   it('"Criar mesmo assim" tocado duas vezes cria um único lançamento (BUG-19)', async () => {
@@ -883,9 +889,11 @@ describe('FinancialAccountFormPage', () => {
     config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
       { label: 'Boleto', value: 'f1', ehCartao: false, baixarAutomaticamente: false }
     ]);
-    config.checkDuplicate = vi.fn().mockResolvedValue([{ id: 'd1', descricao: 'Despesa de teste', valor: 100, dataVencimento: '2026-04-20' }]);
     let resolveCreate: (value: unknown) => void = () => {};
-    config.create = vi.fn(() => new Promise((resolve) => { resolveCreate = resolve; }));
+    config.create = vi
+      .fn()
+      .mockRejectedValueOnce(contaDuplicadaError())
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveCreate = resolve; }));
     renderWithRoute('/contas-receber/novo', '/contas-receber/novo', config);
 
     expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
@@ -894,12 +902,12 @@ describe('FinancialAccountFormPage', () => {
     const criar = await screen.findByRole('button', { name: /Criar mesmo assim/i });
     fireEvent.click(criar);
     fireEvent.click(criar);
-    await waitFor(() => expect(config.create).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(config.create).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('button', { name: /Criar mesmo assim/i })).toBeDisabled();
 
     resolveCreate({ id: 'novo-1' });
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/contas-receber'));
-    expect(config.create).toHaveBeenCalledTimes(1);
+    expect(config.create).toHaveBeenCalledTimes(2);
   }, 20000);
 
   it('reembolso de conta a pagar: quem pagou vira recebedor e quem recebeu vira pagador', async () => {
@@ -928,3 +936,20 @@ describe('FinancialAccountFormPage', () => {
     );
   }, 20000);
 });
+
+function contaDuplicadaError() {
+  return {
+    isAxiosError: true,
+    message: 'Request failed with status code 409',
+    response: {
+      status: 409,
+      data: {
+        code: 'CONTA_DUPLICADA',
+        message: 'Já existe 1 conta em aberto parecida.',
+        duplicadas: [
+          { id: 'd1', descricao: 'Despesa de teste', pessoaNome: 'Fulano', valorLiquido: 100, dataVencimento: '2026-04-20', statusNome: 'Pendente', statusCodigo: 'PENDENTE' }
+        ]
+      }
+    }
+  };
+}

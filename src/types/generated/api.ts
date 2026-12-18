@@ -1080,6 +1080,26 @@ export interface ContaConciliacaoResponse {
   rateios?: RateioConciliacaoResponse[] | null;
 }
 
+export interface ContaDuplicadaErrorResponse {
+  code?: string | null;
+  message?: string | null;
+  duplicadas?: ContaDuplicadaResponse[] | null;
+  traceId?: string | null;
+}
+
+export interface ContaDuplicadaResponse {
+  /** @format uuid */
+  id?: string;
+  descricao?: string | null;
+  pessoaNome?: string | null;
+  /** @format double */
+  valorLiquido?: number;
+  /** @format date */
+  dataVencimento?: string;
+  statusNome?: string | null;
+  statusCodigo?: string | null;
+}
+
 export interface ContaGerencialDetalheResponse {
   /** @format uuid */
   id?: string;
@@ -1634,6 +1654,7 @@ export interface CriarContaPagarRequest {
   valoresPorPagador?: number[] | null;
   modoDivisao?: ModoDivisaoConta;
   codigoPagamento?: string | null;
+  criarMesmoAssim?: boolean;
 }
 
 export interface CriarContaReceberRequest {
@@ -1673,6 +1694,7 @@ export interface CriarContaReceberRequest {
   pagadoresAdicionaisIds?: string[] | null;
   valoresPorPagador?: number[] | null;
   modoDivisao?: ModoDivisaoConta;
+  criarMesmoAssim?: boolean;
 }
 
 export interface CriarConviteFamiliaRequest {

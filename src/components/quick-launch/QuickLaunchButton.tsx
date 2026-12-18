@@ -12,7 +12,7 @@ import { Button } from '../ui/Button';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { notify } from '../../store/notification-store';
-import { getApiErrorMessage, isFaturaIndisponivelError } from '../../services/http/api-error';
+import { getApiErrorMessage, getContasDuplicadas, isFaturaIndisponivelError } from '../../services/http/api-error';
 import { CurrencyInput } from '../../shared/CurrencyInput';
 import { formatCurrencyBRL, redistributeCurrency, roundCurrency, splitCurrencyEvenly, sumCurrency, toCentavos } from '../../shared/currency';
 import { FormField, formFieldClass, formLabelClass } from '../forms/FormPrimitives';
@@ -24,7 +24,7 @@ import { QuickAddCartaoModal } from '../../features/cadastros/quick-add/QuickAdd
 import { QuickAddContaBancariaModal } from '../../features/cadastros/quick-add/QuickAddContaBancariaModal';
 import { DuplicateAlertModal } from '../../features/financeiro/financial-account-form/DuplicateAlertModal';
 import { FaturaIndisponivelModal } from '../../features/financeiro/financial-account-form/FaturaIndisponivelModal';
-import { checkContaPagarDuplicate, checkContaReceberDuplicate, type DuplicateItemSummary } from '../../features/financeiro/financial-rules';
+import type { DuplicateItemSummary } from '../../features/financeiro/financial-rules';
 import { mapContaGerencialHierarchyData } from '../../shared/conta-gerencial';
 import { handleIntegerPaste, keepOnlyDigits, preventScientificNotation } from '../../shared/number-input';
 import type { ComboBoxOption } from '../forms/ComboBox';
@@ -220,7 +220,7 @@ export function QuickLaunchModal({
   type LaunchFn = () => Promise<string | void>;
   type OnSuccessFn = (id?: string) => Promise<void> | void;
   const [pendingLaunch, setPendingLaunch] = useState<{ fn: LaunchFn; retryFn: LaunchFn; items: DuplicateItemSummary[]; onSuccess: OnSuccessFn } | null>(null);
-  const [pendingFaturaIndisponivel, setPendingFaturaIndisponivel] = useState<{ retryFn: LaunchFn; message: string; onSuccess: OnSuccessFn } | null>(null);
+  const [pendingFaturaIndisponivel, setPendingFaturaIndisponivel] = useState<{ retryFn: LaunchFn; message: string; onSuccess: OnSuccessFn; mesmoAssim?: LaunchFn } | null>(null);
   const lastAutoFilledContaRef = useRef<string | null>(null);
   const lastAutoFilledMembroRef = useRef<string | null>(null);
 
@@ -645,7 +645,9 @@ export function QuickLaunchModal({
   async function performLaunch(
     launchFn: () => Promise<string | void>,
     retryFn?: () => Promise<string | void>,
-    onSuccess?: (id?: string) => Promise<void> | void
+    onSuccess?: (id?: string) => Promise<void> | void,
+    /** Mesmas criações reenviando `criarMesmoAssim: true`, usadas se o backend avisar duplicata (409 CONTA_DUPLICADA). */
+    mesmoAssim?: { fn: () => Promise<string | void>; retryFn: () => Promise<string | void> }
   ) {
     setSaving(true);
     try {
@@ -656,8 +658,19 @@ export function QuickLaunchModal({
       if (onSuccess) await onSuccess(typeof createdId === 'string' ? createdId : undefined);
       else onClose();
     } catch (error) {
+      const duplicadas = getContasDuplicadas(error);
+      if (duplicadas && mesmoAssim) {
+        // Aviso do backend (mesma regra da API e do MCP): só grava se a pessoa confirmar.
+        setPendingLaunch({ fn: mesmoAssim.fn, retryFn: mesmoAssim.retryFn, items: duplicadas, onSuccess: onSuccess ?? (() => onClose()) });
+        return;
+      }
       if (isFaturaIndisponivelError(error) && retryFn) {
-        setPendingFaturaIndisponivel({ retryFn, message: getApiErrorMessage(error), onSuccess: onSuccess ?? (() => onClose()) });
+        setPendingFaturaIndisponivel({
+          retryFn,
+          message: getApiErrorMessage(error),
+          onSuccess: onSuccess ?? (() => onClose()),
+          mesmoAssim: mesmoAssim?.retryFn
+        });
         return;
       }
       notify('error', 'Falha ao criar lançamento', getApiErrorMessage(error));
@@ -693,7 +706,7 @@ export function QuickLaunchModal({
       recorrencia: null
     };
 
-    function buildLaunchFn(forcarProximaFatura: boolean): () => Promise<string> {
+    function buildLaunchFn(forcarProximaFatura: boolean, criarMesmoAssim = false): () => Promise<string> {
       const allRespIds = [membroId, ...pagadoresAdicionaisIds].filter(Boolean);
       // Conta única: o principal é o primeiro (membroId → pagadorId).
       const divisao = buildDivisaoPayload(allRespIds, membrosValores, modoDivisao);
@@ -709,6 +722,7 @@ export function QuickLaunchModal({
             forcarProximaFatura,
             contaVinculadaOrigemId,
             codigoPagamento: codigoPagamento.trim() || null,
+            ...(criarMesmoAssim ? { criarMesmoAssim: true } : {}),
             ...divisao
           });
           notify('success', 'Lançamento criado', base.descricao);
@@ -721,6 +735,7 @@ export function QuickLaunchModal({
           recebedorId: pessoaId,
           pagadorId: membroId,
           contaVinculadaOrigemId,
+          ...(criarMesmoAssim ? { criarMesmoAssim: true } : {}),
           ...divisao
         });
         notify('success', 'Lançamento criado', base.descricao);
@@ -740,22 +755,10 @@ export function QuickLaunchModal({
     };
     const launchFn = remember(buildLaunchFn(false));
     const launchFnForcado = remember(buildLaunchFn(true));
+    const mesmoAssim = { fn: remember(buildLaunchFn(false, true)), retryFn: remember(buildLaunchFn(true, true)) };
 
-    setSaving(true);
-    try {
-      const duplicates = await (tipo === 'pagar'
-        ? checkContaPagarDuplicate(base.descricao, base.dataVencimento, pessoaId, valor)
-        : checkContaReceberDuplicate(base.descricao, base.dataVencimento, membroId, valor));
-
-      if (duplicates) {
-        setPendingLaunch({ fn: launchFn, retryFn: launchFnForcado, items: duplicates, onSuccess });
-        return;
-      }
-    } finally {
-      setSaving(false);
-    }
-
-    await performLaunch(launchFn, launchFnForcado, onSuccess);
+    // A duplicidade é conferida pelo backend na criação (409 CONTA_DUPLICADA) — mesma regra da API e do MCP.
+    await performLaunch(launchFn, launchFnForcado, onSuccess, mesmoAssim);
   }
 
   async function handleSubmit() {
@@ -1467,9 +1470,9 @@ export function QuickLaunchModal({
         message={pendingFaturaIndisponivel?.message ?? null}
         onConfirm={async () => {
           if (!pendingFaturaIndisponivel) return;
-          const { retryFn, onSuccess } = pendingFaturaIndisponivel;
+          const { retryFn, onSuccess, mesmoAssim } = pendingFaturaIndisponivel;
           setPendingFaturaIndisponivel(null);
-          await performLaunch(retryFn, undefined, onSuccess);
+          await performLaunch(retryFn, undefined, onSuccess, mesmoAssim ? { fn: mesmoAssim, retryFn: mesmoAssim } : undefined);
         }}
         onCancel={() => setPendingFaturaIndisponivel(null)}
       />
