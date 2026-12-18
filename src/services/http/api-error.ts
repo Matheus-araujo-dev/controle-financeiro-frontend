@@ -120,6 +120,24 @@ export function getApiErrorCode(error: unknown): string | undefined {
   return backendData(error)?.code ?? undefined;
 }
 
+/** Conta em aberto parecida devolvida pelo aviso de duplicata do backend (409 CONTA_DUPLICADA). */
+export type ContaDuplicadaItem = {
+  id: string;
+  descricao: string;
+  pessoaNome: string;
+  valorLiquido: number;
+  dataVencimento: string;
+  statusNome: string;
+  statusCodigo: string;
+};
+
+/** Contas parecidas do aviso de duplicata, ou `null` se o erro não é esse aviso. */
+export function getContasDuplicadas(error: unknown): ContaDuplicadaItem[] | null {
+  if (getApiErrorCode(error) !== 'CONTA_DUPLICADA') return null;
+  const lista = (backendData(error) as { duplicadas?: unknown } | undefined)?.duplicadas;
+  return Array.isArray(lista) ? (lista as ContaDuplicadaItem[]) : [];
+}
+
 export function isFaturaIndisponivelError(error: unknown): boolean {
   return getApiErrorCode(error) === 'FATURA_INDISPONIVEL';
 }

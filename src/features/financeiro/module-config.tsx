@@ -2,7 +2,6 @@ import type { SummaryCardItem } from '../../components/data/ListSummaryCards';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { comprasPlanejadasApi } from '../../services/http/compras-planejadas-api';
-import { checkContaPagarDuplicate, checkContaReceberDuplicate, type DuplicateItemSummary } from './financial-rules';
 import { formatCurrencyBRL, roundCurrency, toCentavos } from '../../shared/currency';
 import { pluralize } from '../../shared/format';
 import { toMonthInputValue, todayIso } from '../../shared/date';
@@ -138,7 +137,7 @@ export type FinanceiroModuleConfig<TSummary extends object, TDetail, TFilters> =
     summary?: unknown;
   }>;
   detail(id: string): Promise<TDetail>;
-  create(values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
+  create(values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean; criarMesmoAssim?: boolean }): Promise<TDetail>;
   update(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean; propagarParaVinculada?: boolean }): Promise<TDetail>;
   alterarFuturas?(id: string, values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }): Promise<TDetail>;
   /** Prévia do alcance de "esta e as futuras" (backend): o mesmo resumo que o MCP mostra. */
@@ -160,7 +159,6 @@ export type FinanceiroModuleConfig<TSummary extends object, TDetail, TFilters> =
   loadRateioOptions(): Promise<RateioOption[]>;
   resolveCreateDefaults?(searchParams: URLSearchParams): Promise<Partial<FinanceiroFormValues> | null>;
   buildSummaryItems?(summary: FinanceiroResumo): SummaryCardItem[];
-  checkDuplicate?(descricao: string, dataVencimento: string, pessoaId?: string, valor?: number): Promise<DuplicateItemSummary[] | null>;
 };
 
 /**
@@ -485,6 +483,7 @@ function buildContaPagarPayload(values: FinanceiroFormValues, opts?: PayloadOpts
     })),
     recorrencia: buildRecorrenciaPayload(values),
     forcarProximaFatura: opts?.forcarProximaFatura,
+    ...(opts?.criarMesmoAssim ? { criarMesmoAssim: true } : {}),
     ...(opts?.propagarParaVinculada ? { propagarParaVinculada: true } : {}),
     ...buildPagadoresPayload(values, opts),
     ...buildCodigoPagamentoPayload(values.codigoPagamento, opts?.atualizacao)
@@ -499,7 +498,7 @@ function buildCodigoPagamentoPayload(codigo: string | undefined, atualizacao?: b
   return atualizacao ? { codigoPagamento: '' } : {};
 }
 
-type PayloadOpts = { propagarParaVinculada?: boolean; atualizacao?: boolean };
+type PayloadOpts = { propagarParaVinculada?: boolean; atualizacao?: boolean; criarMesmoAssim?: boolean };
 
 function buildPagadoresPayload(values: FinanceiroFormValues, opts?: PayloadOpts) {
   const allIds = [values.responsavelId, ...values.responsaveisAdicionaisIds].filter(Boolean);
@@ -534,6 +533,7 @@ function buildContaReceberPayload(values: FinanceiroFormValues, opts?: PayloadOp
       valor: item.valor
     })),
     recorrencia: buildRecorrenciaPayload(values),
+    ...(opts?.criarMesmoAssim ? { criarMesmoAssim: true } : {}),
     ...(opts?.propagarParaVinculada ? { propagarParaVinculada: true } : {}),
     ...buildPagadoresPayload(values, opts)
   };
@@ -722,7 +722,6 @@ export const contasPagarModuleConfig: FinanceiroModuleConfig<ContaPagarResumo, C
     };
   },
   buildSummaryItems: (summary) => buildContaFinanceiraSummaryItems(summary as ContaFinanceiraListSummary),
-  checkDuplicate: checkContaPagarDuplicate
 };
 
 export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResumo, ContaReceberDetalhe, ContaReceberFilters> = {
@@ -753,7 +752,7 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   defaultValues,
   list: financeiroApi.contasReceber.listar,
   detail: financeiroApi.contasReceber.obterPorId,
-  create: (values) => financeiroApi.contasReceber.criar(buildContaReceberPayload(values)),
+  create: (values, opts) => financeiroApi.contasReceber.criar(buildContaReceberPayload(values, opts)),
   update: (id, values, opts) => financeiroApi.contasReceber.atualizar(id, buildContaReceberPayload(values, { ...opts, atualizacao: true })),
   alterarCategoria: (id, values) => financeiroApi.contasReceber.alterarCategoria(id, buildAlterarCategoriaPayload(values)),
   alterarFuturas: (id, values) => financeiroApi.contasReceber.alterarFuturas(id, buildContaReceberPayload(values, { atualizacao: true })),
@@ -795,6 +794,5 @@ export const contasReceberModuleConfig: FinanceiroModuleConfig<ContaReceberResum
   loadCartaoOptions,
   loadRateioOptions: () => loadRateioOptions('Receita'),
   buildSummaryItems: (summary) => buildContaFinanceiraSummaryItems(summary as ContaFinanceiraListSummary),
-  checkDuplicate: checkContaReceberDuplicate
 };
 

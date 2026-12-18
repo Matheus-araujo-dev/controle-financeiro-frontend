@@ -199,7 +199,8 @@ vi.mock('../../store/notification-store', () => ({
 
 vi.mock('../../services/http/api-error', () => ({
   getApiErrorMessage: () => 'Erro de API',
-  isFaturaIndisponivelError: () => false
+  isFaturaIndisponivelError: () => false,
+  getContasDuplicadas: (error: { duplicadas?: unknown[] } | undefined) => error?.duplicadas ?? null
 }));
 
 const contasBancariasResponse = {
@@ -806,7 +807,7 @@ describe('QuickLaunchButton', () => {
     );
   });
 
-  it('"Vou receber" + "Salvar e lançar outro" envia recebedor e pagador nos campos certos e confere duplicidade pelo pagador', async () => {
+  it('"Vou receber" + "Salvar e lançar outro" envia recebedor e pagador nos campos certos', async () => {
     const user = userEvent.setup();
     render(<QuickLaunchModal onClose={vi.fn()} />, { wrapper: Wrapper });
 
@@ -828,7 +829,38 @@ describe('QuickLaunchButton', () => {
     expect(financeiroApi.contasReceber.criar).toHaveBeenCalledWith(
       expect.objectContaining({ recebedorId: 'r1', pagadorId: 'r2' })
     );
-    expect(financeiroApi.contasReceber.listar).toHaveBeenCalledWith(expect.objectContaining({ pagadorId: 'r2' }));
+    // A duplicidade não é mais conferida pela listagem no front: é o backend que avisa (409).
+    expect(financeiroApi.contasReceber.listar).not.toHaveBeenCalled();
+  });
+
+  it('aviso de duplicata do backend abre o modal e "Criar mesmo assim" reenvia com criarMesmoAssim', async () => {
+    const user = userEvent.setup();
+    render(<QuickLaunchModal onClose={vi.fn()} />, { wrapper: Wrapper });
+
+    const dialog = await screen.findByRole('dialog', { name: /lan.amento r.pido/i });
+    await waitFor(() => expect(cadastrosApi.pessoas.listar).toHaveBeenCalled());
+
+    await user.click(within(dialog).getByRole('button', { name: /vou receber/i }));
+    await user.type(within(dialog).getByPlaceholderText(/sal.rio/i), 'Vale salario');
+    await user.type(within(dialog).getByLabelText('Valor'), '1000');
+    await user.selectOptions(await within(dialog).findByLabelText('Recebedor'), 'r1');
+    await user.selectOptions(within(dialog).getByLabelText(/adicionar pagador/i), 'r2');
+    await user.selectOptions(within(dialog).getByLabelText('Forma de pagamento'), 'f-pix');
+    await user.selectOptions(within(dialog).getByLabelText('Categoria'), 'cr1');
+
+    vi.mocked(financeiroApi.contasReceber.criar)
+      .mockRejectedValueOnce({
+        duplicadas: [
+          { id: 'd1', descricao: 'Vale salario', pessoaNome: 'Fulano', valorLiquido: 1000, dataVencimento: '2026-04-20', statusNome: 'Pendente', statusCodigo: 'PENDENTE' }
+        ]
+      })
+      .mockResolvedValueOnce({ id: 'cr-dup' } as never);
+    await user.click(within(dialog).getByRole('button', { name: /Salvar e lan.ar outro/i }));
+
+    await user.click(await screen.findByRole('button', { name: /Criar mesmo assim/i }));
+    await waitFor(() => expect(financeiroApi.contasReceber.criar).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(financeiroApi.contasReceber.criar).mock.calls[0][0]).not.toHaveProperty('criarMesmoAssim');
+    expect(financeiroApi.contasReceber.criar).toHaveBeenLastCalledWith(expect.objectContaining({ criarMesmoAssim: true }));
   });
 
   it('preenche chips com nomes via initialValues.pagadoresAdicionaisIds e membrosNomes', async () => {
