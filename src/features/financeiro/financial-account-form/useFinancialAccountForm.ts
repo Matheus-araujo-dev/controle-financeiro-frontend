@@ -112,6 +112,9 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const [pendingDuplicateOpts, setPendingDuplicateOpts] = useState<{ forcarProximaFatura?: boolean } | undefined>(undefined);
   const [pendingFaturaIndisponivelValues, setPendingFaturaIndisponivelValues] = useState<FinanceiroFormValues | null>(null);
   const [faturaIndisponivelMessage, setFaturaIndisponivelMessage] = useState<string | null>(null);
+  // Opções do envio que caiu na fatura indisponível (ex.: criarMesmoAssim já confirmado): a nova
+  // tentativa com "Incluir na próxima fatura" as preserva.
+  const [pendingFaturaIndisponivelOpts, setPendingFaturaIndisponivelOpts] = useState<{ criarMesmoAssim?: boolean } | undefined>(undefined);
   const [gerarReembolso, setGerarReembolso] = useState(false);
   const [reembolsoData, setReembolsoData] = useState<QuickLaunchInitialValues | null>(null);
   const [contaVinculada, setContaVinculada] = useState<ContaVinculadaResumo | null>(null);
@@ -383,7 +386,8 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
         navigate(voltarPara);
       } catch (error) {
         const duplicadas = getContasDuplicadas(error);
-        if (duplicadas) {
+        // Já confirmado ("Criar mesmo assim"): um novo 409 não reabre o aviso, vira erro visível.
+        if (duplicadas && !opts?.criarMesmoAssim) {
           // Aviso de duplicata do backend (mesma regra da API e do MCP): só cria após confirmação.
           setDuplicateItems(duplicadas);
           setPendingDuplicateValues(values);
@@ -392,6 +396,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
         }
         if (isFaturaIndisponivelError(error)) {
           setPendingFaturaIndisponivelValues(values);
+          setPendingFaturaIndisponivelOpts(opts?.criarMesmoAssim ? { criarMesmoAssim: true } : undefined);
           setFaturaIndisponivelMessage(getApiErrorMessage(error));
           return;
         }
@@ -483,11 +488,13 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     if (!pendingDuplicateValues) return;
     const values = pendingDuplicateValues;
     // O aviso fica aberto (com loading) até a criação terminar: um segundo toque não cria outra conta.
+    const opts = { ...pendingDuplicateOpts, criarMesmoAssim: true };
     await runSaving(async () => {
       try {
-        await doCreate(values, { ...pendingDuplicateOpts, criarMesmoAssim: true });
+        await doCreate(values, opts);
       } finally {
-        setPendingDuplicateValues(null);
+        // Fecha o aviso sem apagar o que doCreate acabou de abrir (erro, fatura indisponível).
+        setPendingDuplicateValues((atual) => (atual === values ? null : atual));
         setDuplicateItems(null);
         setPendingDuplicateOpts(undefined);
       }
@@ -510,8 +517,10 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const confirmarProximaFatura = useCallback(async () => {
     if (!pendingFaturaIndisponivelValues) return;
     const values = pendingFaturaIndisponivelValues;
+    const optsAnteriores = pendingFaturaIndisponivelOpts;
     await runSaving(async () => {
       setPendingFaturaIndisponivelValues(null);
+      setPendingFaturaIndisponivelOpts(undefined);
       setFaturaIndisponivelMessage(null);
       if (id) {
         try {
@@ -522,13 +531,14 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
           handleSaveError(error);
         }
       } else {
-        await doCreate(values, { forcarProximaFatura: true });
+        await doCreate(values, { ...optsAnteriores, forcarProximaFatura: true });
       }
     });
-  }, [pendingFaturaIndisponivelValues, id, config, navigate, voltarPara, doCreate, handleSaveError, runSaving]);
+  }, [pendingFaturaIndisponivelValues, pendingFaturaIndisponivelOpts, id, config, navigate, voltarPara, doCreate, handleSaveError, runSaving]);
 
   const cancelarFaturaIndisponivel = useCallback(() => {
     setPendingFaturaIndisponivelValues(null);
+    setPendingFaturaIndisponivelOpts(undefined);
     setFaturaIndisponivelMessage(null);
   }, []);
 

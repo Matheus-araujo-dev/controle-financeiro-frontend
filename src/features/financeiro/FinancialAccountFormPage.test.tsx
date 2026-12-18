@@ -910,6 +910,47 @@ describe('FinancialAccountFormPage', () => {
     expect(config.create).toHaveBeenCalledTimes(2);
   }, 20000);
 
+  it('segundo 409 depois de "Criar mesmo assim" mostra o erro em vez de sumir', async () => {
+    const config = createConfig();
+    config.key = 'contas-receber';
+    config.tipo = 'receber';
+    config.routeBase = '/contas-receber';
+    config.defaultValues = { ...validValues, ehRecorrente: false, cartaoId: '' };
+    config.loadFormaPagamentoOptions = vi.fn().mockResolvedValue([
+      { label: 'Boleto', value: 'f1', ehCartao: false, baixarAutomaticamente: false }
+    ]);
+    config.create = vi.fn().mockRejectedValueOnce(contaDuplicadaError()).mockRejectedValueOnce(contaDuplicadaError());
+    renderWithRoute('/contas-receber/novo', '/contas-receber/novo', config);
+
+    expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Criar mesmo assim/i }));
+
+    await waitFor(() => expect(config.create).toHaveBeenCalledTimes(2));
+    expect((await screen.findAllByText(/Já existe 1 conta em aberto parecida/)).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /Criar mesmo assim/i })).not.toBeInTheDocument();
+    expect(navigateMock).not.toHaveBeenCalledWith('/contas-receber');
+  }, 20000);
+
+  it('duplicata → fatura indisponível: "Incluir na próxima fatura" mantém criarMesmoAssim', async () => {
+    const config = createConfig();
+    config.create = vi
+      .fn()
+      .mockRejectedValueOnce(contaDuplicadaError())
+      .mockRejectedValueOnce(faturaIndisponivelError())
+      .mockResolvedValueOnce({ id: 'novo-1' });
+    renderWithRoute('/contas-pagar/novo', '/contas-pagar/novo', config);
+
+    expect(await screen.findByText('Rateio por Centro de Custo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar lançamento' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Criar mesmo assim/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Incluir na próxima fatura' }));
+
+    await waitFor(() => expect(config.create).toHaveBeenCalledTimes(3));
+    expect(config.create.mock.calls[1][1]).toEqual({ criarMesmoAssim: true });
+    expect(config.create.mock.calls[2][1]).toEqual({ criarMesmoAssim: true, forcarProximaFatura: true });
+  }, 20000);
+
   it('reembolso de conta a pagar: quem pagou vira recebedor e quem recebeu vira pagador', async () => {
     const config = createConfig();
     config.defaultValues = { ...validValues, ehRecorrente: false, quantidadeParcelas: 1, cartaoId: '' };
@@ -952,4 +993,14 @@ function contaDuplicadaError() {
       }
     }
   };
+}
+
+function faturaIndisponivelError() {
+  return new AxiosError('Unprocessable', '422', undefined, undefined, {
+    data: { code: 'FATURA_INDISPONIVEL', message: 'A fatura de 07/2026 já está fechada. Deseja incluí-la na próxima fatura?' },
+    status: 422,
+    statusText: 'Unprocessable Entity',
+    headers: {},
+    config: {} as never
+  });
 }
