@@ -172,6 +172,8 @@ export type ContaPagarPayload = Omit<ApiContract<Pick<Api.CriarContaPagarRequest
   propagarParaVinculada?: boolean;
   /** Pix/boleto. Na criação, nulo = sem código; na atualização, "" remove e nulo mantém. */
   codigoPagamento?: string | null;
+  /** Só na criação: confirma o aviso de possível duplicata (409 CONTA_DUPLICADA). */
+  criarMesmoAssim?: boolean;
 };
 
 export type ContaPagarFilters = ListQueryBase & {
@@ -214,6 +216,8 @@ export type ContaReceberDetalhe = Omit<ApiContract<Api.ContaReceberDetalheRespon
 export type ContaReceberPayload = Omit<ApiContract<Pick<Api.CriarContaReceberRequest, 'numeroDocumento' | 'dataEmissao' | 'pagadorId' | 'dataVencimento' | 'formaPagamentoId' | 'cartaoId' | 'contaBancariaId' | 'dataLiquidacao' | 'valorOriginal' | 'valorDesconto' | 'valorJuros' | 'valorMulta' | 'quantidadeParcelas' | 'descricao' | 'observacao' | 'rateios' | 'recorrencia' | 'contaVinculadaOrigemId' | 'pagadoresAdicionaisIds'>, 'numeroDocumento' | 'cartaoId' | 'contaBancariaId' | 'dataLiquidacao' | 'observacao' | 'contaVinculadaOrigemId', 'contaVinculadaOrigemId'>, 'rateios' | 'recorrencia' | 'pagadoresAdicionaisIds'> & {
   /** Quem recebe o valor (opcional no contrato `CriarContaReceberRequest`). */
   recebedorId?: string | null;
+  /** Só na criação: confirma o aviso de possível duplicata (409 CONTA_DUPLICADA). */
+  criarMesmoAssim?: boolean;
   rateios: RateioPayload[];
   recorrencia: RecorrenciaPayload | null;
   pagadoresAdicionaisIds?: string[];

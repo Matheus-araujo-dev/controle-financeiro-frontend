@@ -7,7 +7,7 @@ import { useUnsavedChangesGuard } from '../../../hooks/useUnsavedChangesGuard';
 
 import { applyApiErrorToForm } from '../../../services/forms/applyServerValidationErrors';
 
-import { isFaturaIndisponivelError, getApiErrorMessage } from '../../../services/http/api-error';
+import { isFaturaIndisponivelError, getContasDuplicadas, getApiErrorMessage } from '../../../services/http/api-error';
 import type {
   AnyFinanceiroModuleConfig,
   FinanceiroFormValues,
@@ -109,6 +109,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   const [previaFuturas, setPreviaFuturas] = useState<string | null>(null);
   const [pendingDuplicateValues, setPendingDuplicateValues] = useState<FinanceiroFormValues | null>(null);
   const [duplicateItems, setDuplicateItems] = useState<DuplicateItemSummary[] | null>(null);
+  const [pendingDuplicateOpts, setPendingDuplicateOpts] = useState<{ forcarProximaFatura?: boolean } | undefined>(undefined);
   const [pendingFaturaIndisponivelValues, setPendingFaturaIndisponivelValues] = useState<FinanceiroFormValues | null>(null);
   const [faturaIndisponivelMessage, setFaturaIndisponivelMessage] = useState<string | null>(null);
   const [gerarReembolso, setGerarReembolso] = useState(false);
@@ -355,7 +356,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
   );
 
   const doCreate = useCallback(
-    async (values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean }) => {
+    async (values: FinanceiroFormValues, opts?: { forcarProximaFatura?: boolean; criarMesmoAssim?: boolean }) => {
       try {
         const created = await config.create(values, opts);
         invalidateRef.current();
@@ -381,6 +382,14 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
         }
         navigate(voltarPara);
       } catch (error) {
+        const duplicadas = getContasDuplicadas(error);
+        if (duplicadas) {
+          // Aviso de duplicata do backend (mesma regra da API e do MCP): só cria após confirmação.
+          setDuplicateItems(duplicadas);
+          setPendingDuplicateValues(values);
+          setPendingDuplicateOpts(opts);
+          return;
+        }
         if (isFaturaIndisponivelError(error)) {
           setPendingFaturaIndisponivelValues(values);
           setFaturaIndisponivelMessage(getApiErrorMessage(error));
@@ -454,16 +463,7 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
           navigate(voltarPara);
           return;
         } else {
-          if (config.checkDuplicate) {
-            // Contas a receber conferem duplicidade pelo pagador (chips); contas a pagar, pelo recebedor.
-            const pessoaDuplicidade = config.tipo === 'receber' ? values.responsavelId : values.pessoaId;
-            const duplicates = await config.checkDuplicate(values.descricao, values.dataVencimento, pessoaDuplicidade, values.valorOriginal);
-            if (duplicates) {
-              setDuplicateItems(duplicates);
-              setPendingDuplicateValues(values);
-              return;
-            }
-          }
+          // A duplicidade é conferida pelo backend na criação (409 CONTA_DUPLICADA), tratada em doCreate.
           await doCreate(values);
         }
       } catch (error) {
@@ -485,13 +485,14 @@ export function useFinancialAccountForm(config: AnyFinanceiroModuleConfig) {
     // O aviso fica aberto (com loading) até a criação terminar: um segundo toque não cria outra conta.
     await runSaving(async () => {
       try {
-        await doCreate(values);
+        await doCreate(values, { ...pendingDuplicateOpts, criarMesmoAssim: true });
       } finally {
         setPendingDuplicateValues(null);
         setDuplicateItems(null);
+        setPendingDuplicateOpts(undefined);
       }
     });
-  }, [pendingDuplicateValues, doCreate, runSaving]);
+  }, [pendingDuplicateValues, pendingDuplicateOpts, doCreate, runSaving]);
 
   const cancelDuplicateCheck = useCallback(() => {
     setPendingDuplicateValues(null);
