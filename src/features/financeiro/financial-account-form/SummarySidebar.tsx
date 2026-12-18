@@ -67,7 +67,7 @@ function RecorrenciaCancelDialog({
       icon="repeat"
       tone="danger"
       title="Cancelar lançamento recorrente"
-      description="Este lançamento está vinculado a uma recorrência ativa. Deseja pausar a recorrência para que novas contas não sejam geradas?"
+      description="Este lançamento é recorrente (pertence a uma recorrência). Deseja pausar a recorrência para que novas contas não sejam geradas?"
       actions={[
         { label: 'Não, manter recorrência', onClick: onCancelarApenas },
         { label: 'Sim, pausar recorrência', variant: 'danger', onClick: onCancelarEPausar },

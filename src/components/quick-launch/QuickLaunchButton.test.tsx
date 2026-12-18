@@ -199,7 +199,7 @@ vi.mock('../../store/notification-store', () => ({
 
 vi.mock('../../services/http/api-error', () => ({
   getApiErrorMessage: () => 'Erro de API',
-  isFaturaIndisponivelError: () => false,
+  isFaturaIndisponivelError: (error: { fatura?: boolean } | undefined) => error?.fatura === true,
   getContasDuplicadas: (error: { duplicadas?: unknown[] } | undefined) => error?.duplicadas ?? null
 }));
 
@@ -861,6 +861,54 @@ describe('QuickLaunchButton', () => {
     await waitFor(() => expect(financeiroApi.contasReceber.criar).toHaveBeenCalledTimes(2));
     expect(vi.mocked(financeiroApi.contasReceber.criar).mock.calls[0][0]).not.toHaveProperty('criarMesmoAssim');
     expect(financeiroApi.contasReceber.criar).toHaveBeenLastCalledWith(expect.objectContaining({ criarMesmoAssim: true }));
+  });
+
+  async function preencherReceita(user: ReturnType<typeof userEvent.setup>) {
+    const dialog = await screen.findByRole('dialog', { name: /lan.amento r.pido/i });
+    await waitFor(() => expect(cadastrosApi.pessoas.listar).toHaveBeenCalled());
+    await user.click(within(dialog).getByRole('button', { name: /vou receber/i }));
+    await user.type(within(dialog).getByPlaceholderText(/sal.rio/i), 'Vale salario');
+    await user.type(within(dialog).getByLabelText('Valor'), '1000');
+    await user.selectOptions(await within(dialog).findByLabelText('Recebedor'), 'r1');
+    await user.selectOptions(within(dialog).getByLabelText(/adicionar pagador/i), 'r2');
+    await user.selectOptions(within(dialog).getByLabelText('Forma de pagamento'), 'f-pix');
+    await user.selectOptions(within(dialog).getByLabelText('Categoria'), 'cr1');
+    return dialog;
+  }
+
+  const duplicadaErro = {
+    duplicadas: [
+      { id: 'd1', descricao: 'Vale salario', pessoaNome: 'Fulano', valorLiquido: 1000, dataVencimento: '2026-04-20', statusNome: 'Pendente', statusCodigo: 'PENDENTE' }
+    ]
+  };
+
+  it('PWA: segundo 409 depois de "Criar mesmo assim" mostra o erro', async () => {
+    const user = userEvent.setup();
+    render(<QuickLaunchModal onClose={vi.fn()} />, { wrapper: Wrapper });
+    const dialog = await preencherReceita(user);
+    vi.mocked(financeiroApi.contasReceber.criar).mockRejectedValueOnce(duplicadaErro).mockRejectedValueOnce(duplicadaErro);
+    await user.click(within(dialog).getByRole('button', { name: /Salvar e lan.ar outro/i }));
+
+    await user.click(await screen.findByRole('button', { name: /Criar mesmo assim/i }));
+    await waitFor(() => expect(financeiroApi.contasReceber.criar).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('error', 'Falha ao criar lançamento', expect.any(String)));
+    expect(screen.queryByRole('button', { name: /Criar mesmo assim/i })).not.toBeInTheDocument();
+  });
+
+  it('PWA: duplicata → fatura indisponível mantém criarMesmoAssim ao incluir na próxima fatura', async () => {
+    const user = userEvent.setup();
+    render(<QuickLaunchModal onClose={vi.fn()} />, { wrapper: Wrapper });
+    const dialog = await preencherReceita(user);
+    vi.mocked(financeiroApi.contasReceber.criar)
+      .mockRejectedValueOnce(duplicadaErro)
+      .mockRejectedValueOnce({ fatura: true })
+      .mockResolvedValueOnce({ id: 'cr-ok' } as never);
+    await user.click(within(dialog).getByRole('button', { name: /Salvar e lan.ar outro/i }));
+
+    await user.click(await screen.findByRole('button', { name: /Criar mesmo assim/i }));
+    await user.click(await screen.findByRole('button', { name: 'Incluir na próxima fatura' }));
+    await waitFor(() => expect(financeiroApi.contasReceber.criar).toHaveBeenCalledTimes(3));
+    expect(vi.mocked(financeiroApi.contasReceber.criar).mock.calls[2][0]).toEqual(expect.objectContaining({ criarMesmoAssim: true }));
   });
 
   it('preenche chips com nomes via initialValues.pagadoresAdicionaisIds e membrosNomes', async () => {
