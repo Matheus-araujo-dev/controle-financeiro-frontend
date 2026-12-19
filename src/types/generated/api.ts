@@ -2202,6 +2202,10 @@ export interface DefinirAvisoRecorrenciaRequest {
   avisar?: boolean;
 }
 
+export interface DefinirCodigoPagamentoFaturaRequest {
+  codigoPagamento?: string | null;
+}
+
 export interface DefinirCodigosPagamentoRecorrenciaRequest {
   itens?: CodigoPagamentoCompetenciaRequest[] | null;
 }
@@ -2331,6 +2335,11 @@ export interface FaturaDetalheResponse {
   valorConferido?: number;
   /** @format double */
   valorDocumento?: number | null;
+  codigoPagamento?: string | null;
+  tipoCodigoPagamento?: string | null;
+  tipoCodigoPagamentoDescricao?: string | null;
+  /** @format uuid */
+  contaPagarFaturaId?: string | null;
 }
 
 export interface FaturaItemResponse {
@@ -2417,6 +2426,11 @@ export interface FaturaResumoResponse {
   valorConferido?: number;
   /** @format double */
   valorDocumento?: number | null;
+  codigoPagamento?: string | null;
+  tipoCodigoPagamento?: string | null;
+  tipoCodigoPagamentoDescricao?: string | null;
+  /** @format uuid */
+  contaPagarFaturaId?: string | null;
 }
 
 export interface FechamentoMensalItemResponse {
@@ -2466,6 +2480,10 @@ export interface FechamentoMensalResponse {
   reabertoEmUtc?: string | null;
   justificativaReabertura?: string | null;
   itens?: FechamentoMensalItemResponse[] | null;
+}
+
+export interface FecharFaturaRequest {
+  codigoPagamento?: string | null;
 }
 
 export interface FormaPagamentoDetalheResponse {

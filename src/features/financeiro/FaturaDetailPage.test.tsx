@@ -109,7 +109,7 @@ describe('FaturaDetailPage', () => {
     expect(financeiroApi.faturas.fechar).not.toHaveBeenCalled();
     const dialogo = await screen.findByRole('dialog');
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Fechar fatura' }));
-    await waitFor(() => expect(financeiroApi.faturas.fechar).toHaveBeenCalled());
+    await waitFor(() => expect(financeiroApi.faturas.fechar).toHaveBeenCalledWith(expect.any(String), null));
   });
 
   it('mostra a compra cancelada e o estorno como par que soma zero (PRD-01)', async () => {
