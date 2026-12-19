@@ -310,7 +310,7 @@ export type MovimentacaoFilters = ListQueryBase & {
 
 // valorTotal é o valor da fatura (o total do documento importado, quando há); valorConferido é a soma dos
 // lançamentos. Os dois campos novos são opcionais para respostas antigas.
-export type FaturaResumo = Omit<ApiContract<Api.FaturaResumoResponse, 'dataPagamento' | 'valorDocumento', 'valorConferido' | 'valorDocumento'>, 'statusCodigo'> & {
+export type FaturaResumo = Omit<ApiContract<Api.FaturaResumoResponse, 'dataPagamento' | 'valorDocumento' | 'codigoPagamento' | 'tipoCodigoPagamento' | 'tipoCodigoPagamentoDescricao' | 'contaPagarFaturaId', 'valorConferido' | 'valorDocumento' | 'codigoPagamento' | 'tipoCodigoPagamento' | 'tipoCodigoPagamentoDescricao' | 'contaPagarFaturaId'>, 'statusCodigo'> & {
   statusCodigo: StatusFaturaCodigo;
 };
 
