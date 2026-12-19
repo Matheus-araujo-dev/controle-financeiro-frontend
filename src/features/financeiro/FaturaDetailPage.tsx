@@ -27,6 +27,9 @@ import { cadastrosApi } from '../../services/http/cadastros-api';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { conciliacaoFaturaApi } from '../../services/http/conciliacao-fatura-api';
 import { ImportarFaturaDropzone } from './ImportarFaturaDropzone';
+import { FaturaCodigoPagamentoCard } from './FaturaCodigoPagamentoCard';
+import { CodigoPagamentoField } from '../../components/pagamento/CodigoPagamentoField';
+import { analisarCodigoPagamento } from '../../shared/codigo-pagamento';
 import { conferenciaFatura, textoConferencia } from './fatura-conferencia';
 import { formatCurrencyBRL } from '../../shared/currency';
 import { formatDateBR, formatMonthYearBR } from '../../shared/date';
@@ -94,6 +97,7 @@ export function FaturaDetailPage() {
   const [actionError, setActionError] = useState<string>();
   const [confirmEstorno, setConfirmEstorno] = useState(false);
   const [confirmFechar, setConfirmFechar] = useState(false);
+  const [codigoFechamento, setCodigoFechamento] = useState('');
   const hasInitializedPayment = useRef(false);
   // Filtros, ordenação e paginação dos itens ficam na URL: ao abrir um item e voltar (salvar ou
   // descartar), a lista reaparece exatamente como estava.
@@ -215,7 +219,7 @@ export function FaturaDetailPage() {
   });
 
   const fecharMutation = useMutation({
-    mutationFn: () => financeiroApi.faturas.fechar(id!),
+    mutationFn: (codigo: string | null) => financeiroApi.faturas.fechar(id!, codigo),
     onSuccess: (response) => {
       queryClient.setQueryData(['faturas', 'detail', id], (old: typeof data) => ({
         ...old,
@@ -461,8 +465,30 @@ export function FaturaDetailPage() {
         icon="lock"
         confirmLabel="Fechar fatura"
         loading={fecharMutation.isPending}
+        confirmDisabled={codigoFechamento.trim() !== '' && !analisarCodigoPagamento(codigoFechamento.trim()).ok}
         onClose={() => setConfirmFechar(false)}
-        onConfirm={() => { setConfirmFechar(false); fecharMutation.mutate(); }}
+        onConfirm={() => {
+          const analise = codigoFechamento.trim() ? analisarCodigoPagamento(codigoFechamento.trim()) : null;
+          setConfirmFechar(false);
+          fecharMutation.mutate(analise?.ok ? analise.valor.codigo : null);
+          setCodigoFechamento('');
+        }}
+      >
+        <CodigoPagamentoField
+          value={codigoFechamento}
+          onChange={setCodigoFechamento}
+          referencia={{ valor: detail.valorTotal, vencimento: detail.dataVencimento }}
+          inputClassName="h-10 rounded-xl border border-on-surface/12 bg-surface px-3 text-sm text-on-surface"
+          ajuda="Opcional: linha digitável, código de barras ou Pix copia e cola da fatura."
+        />
+      </ConfirmDialog>
+
+      <FaturaCodigoPagamentoCard
+        fatura={detail}
+        onAtualizada={(response) => {
+          queryClient.setQueryData(['faturas', 'detail', id], (old: typeof data) => ({ ...old, detail: response }));
+          invalidateRelated();
+        }}
       />
 
       {/* KPI cards */}

@@ -16,13 +16,15 @@ type Props = {
   referencia?: { valor?: number | null; vencimento?: string | null };
   inputClassName?: string;
   labelClassName?: string;
+  /** Texto de ajuda quando o campo está vazio. */
+  ajuda?: string;
 };
 
 /**
  * Campo do código de pagamento: aceita Pix copia e cola, chave Pix ou linha digitável (colar
  * sempre funciona), mostra o tipo detectado ou o motivo do erro e lê o código de um PDF/imagem.
  */
-export function CodigoPagamentoField({ value, onChange, onBlur, error, referencia, inputClassName = '', labelClassName = '' }: Props) {
+export function CodigoPagamentoField({ value, onChange, onBlur, error, referencia, inputClassName = '', labelClassName = '', ajuda = 'Opcional. Sem código, vale a chave Pix padrão do recebedor.' }: Props) {
   const inputId = useId();
   const arquivoRef = useRef<HTMLInputElement>(null);
   const extracao = useExtrairCodigos();
@@ -89,7 +91,7 @@ export function CodigoPagamentoField({ value, onChange, onBlur, error, referenci
       </div>
       <p id={`${inputId}-ajuda`} className={`text-xs ${erroExibido ? 'font-semibold text-error' : 'text-on-surface-variant'}`} role={erroExibido ? 'alert' : undefined}>
         {erroExibido ??
-          (analise?.ok ? `${descreverTipoCodigo(analise.valor.tipo)} detectado.` : 'Opcional. Sem código, vale a chave Pix padrão do recebedor.')}
+          (analise?.ok ? `${descreverTipoCodigo(analise.valor.tipo)} detectado.` : ajuda)}
       </p>
 
       <ConfirmDialog

@@ -144,7 +144,12 @@ export const financeiroApi = {
     }) =>
       getPaged<FaturaItem>(`/faturas/${faturaId}/itens`, params as Record<string, unknown>),
     pagar: (id: string, payload: PagarFaturaPayload) => post<FaturaDetalhe>(`/faturas/${id}/pagar`, payload),
-    fechar: (id: string) => post<FaturaDetalhe>(`/faturas/${id}/fechar`),
+    /** Fecha a fatura; o código de pagamento (boleto ou Pix) é opcional. */
+    fechar: (id: string, codigoPagamento?: string | null) =>
+      post<FaturaDetalhe>(`/faturas/${id}/fechar`, codigoPagamento ? { codigoPagamento } : undefined),
+    /** Grava, troca ou remove (nulo/vazio) o código de pagamento da fatura fechada ou paga. */
+    definirCodigoPagamento: (id: string, codigoPagamento: string | null) =>
+      put<FaturaDetalhe>(`/faturas/${id}/codigo-pagamento`, { codigoPagamento }),
     estornar: (id: string) => post<FaturaDetalhe>(`/faturas/${id}/estornar`),
     reabrir: (id: string) => post<FaturaDetalhe>(`/faturas/${id}/reabrir`),
   },
