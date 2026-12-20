@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FaturaCodigoPagamentoCard } from './FaturaCodigoPagamentoCard';
 import { financeiroApi } from '../../services/http/financeiro-api';
+import { useAuthStore } from '../../store/auth-store';
 
 vi.mock('../../services/http/financeiro-api', () => ({
   financeiroApi: { faturas: { definirCodigoPagamento: vi.fn() } }
@@ -24,8 +25,44 @@ function renderCard(props: Partial<Parameters<typeof FaturaCodigoPagamentoCard>[
   return onAtualizada;
 }
 
+function comPapel(papel: string | null) {
+  useAuthStore.setState({
+    currentUser: { userId: 'u1', displayName: 'Ana', workspace: papel ? { id: 'w1', nome: 'Casa', papel } : null }
+  } as never);
+}
+
 describe('FaturaCodigoPagamentoCard', () => {
   beforeEach(() => vi.clearAllMocks());
+  afterEach(() => useAuthStore.setState({ currentUser: null, token: null } as never));
+
+  it.each(['Membro', 'Administrador'])('%s vê Copiar, Editar e Remover e remove pela API', async (papel) => {
+    comPapel(papel);
+    vi.mocked(financeiroApi.faturas.definirCodigoPagamento).mockResolvedValue({ id: 'f1' } as never);
+    renderCard({ codigoPagamento: BOLETO, tipoCodigoPagamento: 'BOLETO_BANCARIO' });
+    expect(screen.getByRole('button', { name: /copiar/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /editar código/i })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /remover/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remover código' }));
+    await waitFor(() => expect(financeiroApi.faturas.definirCodigoPagamento).toHaveBeenCalledWith('f1', null));
+  });
+
+  it('Membro informa o código numa fatura sem código', async () => {
+    comPapel('Membro');
+    vi.mocked(financeiroApi.faturas.definirCodigoPagamento).mockResolvedValue({ id: 'f1' } as never);
+    renderCard();
+    await userEvent.click(screen.getByRole('button', { name: /informar código/i }));
+    await userEvent.type(screen.getByLabelText(/código de pagamento \(pix ou boleto\)/i), BOLETO);
+    await userEvent.click(screen.getByRole('button', { name: /salvar código/i }));
+    await waitFor(() => expect(financeiroApi.faturas.definirCodigoPagamento).toHaveBeenCalledWith('f1', BOLETO));
+  });
+
+  it('Visualizador só copia: sem Editar nem Remover', () => {
+    comPapel('Visualizador');
+    renderCard({ codigoPagamento: BOLETO, tipoCodigoPagamento: 'BOLETO_BANCARIO' });
+    expect(screen.getByRole('button', { name: /copiar/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /editar código/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /remover/i })).not.toBeInTheDocument();
+  });
 
   it('não aparece em fatura aberta', () => {
     renderCard({ statusCodigo: 'ABERTA' });
