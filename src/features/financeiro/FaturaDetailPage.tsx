@@ -28,6 +28,7 @@ import { financeiroApi } from '../../services/http/financeiro-api';
 import { conciliacaoFaturaApi } from '../../services/http/conciliacao-fatura-api';
 import { ImportarFaturaDropzone } from './ImportarFaturaDropzone';
 import { FaturaCodigoPagamentoCard } from './FaturaCodigoPagamentoCard';
+import { temPapel, usePapelAtual } from '../../security/papel';
 import { CodigoPagamentoField } from '../../components/pagamento/CodigoPagamentoField';
 import { analisarCodigoPagamento } from '../../shared/codigo-pagamento';
 import { conferenciaFatura, textoConferencia } from './fatura-conferencia';
@@ -98,6 +99,10 @@ export function FaturaDetailPage() {
   const [confirmEstorno, setConfirmEstorno] = useState(false);
   const [confirmFechar, setConfirmFechar] = useState(false);
   const [codigoFechamento, setCodigoFechamento] = useState('');
+  // Pagar, fechar, estornar e reabrir são só do Administrador (backend: [ApenasAdministrador]).
+  // O código de pagamento é de Administrador e Membro (FaturaCodigoPagamentoCard).
+  const papelAtual = usePapelAtual();
+  const ehAdmin = temPapel(papelAtual, 'Administrador');
   const hasInitializedPayment = useRef(false);
   // Filtros, ordenação e paginação dos itens ficam na URL: ao abrir um item e voltar (salvar ou
   // descartar), a lista reaparece exatamente como estava.
@@ -226,6 +231,9 @@ export function FaturaDetailPage() {
         detail: response
       }));
       setActionError(undefined);
+      // Só limpa o código digitado no fechamento quando deu certo: se falhar, ele continua no
+      // diálogo para corrigir/tentar de novo.
+      setCodigoFechamento('');
       invalidateRelated();
     },
     onError: (err) => setActionError(err instanceof Error ? err.message : 'Falha ao fechar a fatura.')
@@ -425,12 +433,12 @@ export function FaturaDetailPage() {
             to={`/faturas/${id}/conciliar`}
             variant="secondary"
             size="md"
-            className={detail.statusCodigo === 'PAGA' ? 'min-[420px]:col-span-2' : ''}
+            className={detail.statusCodigo === 'PAGA' || !ehAdmin ? 'min-[420px]:col-span-2' : ''}
             icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">fact_check</span>}
           >
             Revisar importação
           </Button>
-          {detail.statusCodigo === 'ABERTA' && (
+          {ehAdmin && detail.statusCodigo === 'ABERTA' && (
             <Button
               type="button"
               variant="secondary"
@@ -443,7 +451,7 @@ export function FaturaDetailPage() {
               Fechar fatura
             </Button>
           )}
-          {detail.statusCodigo === 'FECHADA' && (
+          {ehAdmin && detail.statusCodigo === 'FECHADA' && (
             <Button
               type="button"
               variant="secondary"
@@ -471,7 +479,6 @@ export function FaturaDetailPage() {
           const analise = codigoFechamento.trim() ? analisarCodigoPagamento(codigoFechamento.trim()) : null;
           setConfirmFechar(false);
           fecharMutation.mutate(analise?.ok ? analise.valor.codigo : null);
-          setCodigoFechamento('');
         }}
       >
         <CodigoPagamentoField
@@ -580,16 +587,20 @@ export function FaturaDetailPage() {
                 />
               </div>
             </div>
-            <Button
-              type="button"
-              variant="primary"
-              size="lg"
-              disabled={!canSubmitPayment || saving}
-              loading={saving}
-              onClick={() => pagarMutation.mutate()}
-            >
-              Confirmar pagamento
-            </Button>
+            {ehAdmin ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                disabled={!canSubmitPayment || saving}
+                loading={saving}
+                onClick={() => pagarMutation.mutate()}
+              >
+                Confirmar pagamento
+              </Button>
+            ) : (
+              <p className="text-sm text-on-surface-variant">Só administradores da família registram o pagamento da fatura.</p>
+            )}
           </div>
         ) : (
           <div className="space-y-4">
@@ -605,16 +616,18 @@ export function FaturaDetailPage() {
                 </div>
               ))}
             </div>
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              disabled={saving}
-              loading={saving}
-              onClick={() => setConfirmEstorno(true)}
-            >
-              Estornar pagamento
-            </Button>
+            {ehAdmin ? (
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                disabled={saving}
+                loading={saving}
+                onClick={() => setConfirmEstorno(true)}
+              >
+                Estornar pagamento
+              </Button>
+            ) : null}
           </div>
         )}
       </div>
