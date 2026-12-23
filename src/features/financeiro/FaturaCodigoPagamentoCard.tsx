@@ -7,6 +7,7 @@ import { CopiarCodigoButton } from '../../components/pagamento/CopiarCodigoButto
 import { analisarCodigoPagamento, descreverTipoCodigo, formatarCodigoParaExibir } from '../../shared/codigo-pagamento';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import type { FaturaDetalhe } from '../../types/financeiro';
+import { temPapel, usePapelAtual } from '../../security/papel';
 
 type Props = {
   fatura: Pick<FaturaDetalhe, 'id' | 'statusCodigo' | 'codigoPagamento' | 'tipoCodigoPagamento' | 'valorTotal' | 'dataVencimento'>;
@@ -16,13 +17,15 @@ type Props = {
 /**
  * Código de pagamento da fatura fechada ou paga (linha digitável, código de barras ou Pix copia e
  * cola): exibe com "Copiar" e permite editar/remover. A validação é a mesma das contas a pagar
- * (o backend é quem garante); o código não muda valor nem status da fatura.
+ * (o backend é quem garante); o código não muda valor nem status da fatura. Editar/Remover valem
+ * para Administrador e Membro (decisão do dono, igual ao PUT da API e ao MCP); Visualizador só copia.
  */
 export function FaturaCodigoPagamentoCard({ fatura, onAtualizada }: Props) {
   const [editando, setEditando] = useState(false);
   const [valor, setValor] = useState('');
   const [confirmarRemocao, setConfirmarRemocao] = useState(false);
   const [erro, setErro] = useState<string>();
+  const podeEditar = temPapel(usePapelAtual(), 'Membro');
 
   const salvar = useMutation({
     mutationFn: (codigo: string | null) => financeiroApi.faturas.definirCodigoPagamento(fatura.id, codigo),
@@ -83,7 +86,7 @@ export function FaturaCodigoPagamentoCard({ fatura, onAtualizada }: Props) {
             <p className="text-sm text-on-surface-variant">Nenhum código informado.</p>
           )}
           {erro ? <p role="alert" className="text-xs font-semibold text-error">{erro}</p> : null}
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+          {podeEditar ? <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
             {codigo ? (
               <Button type="button" variant="ghost" size="md" disabled={salvar.isPending} onClick={() => setConfirmarRemocao(true)}
                 icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">delete</span>}>
@@ -95,7 +98,7 @@ export function FaturaCodigoPagamentoCard({ fatura, onAtualizada }: Props) {
               icon={<span aria-hidden="true" className="material-symbols-outlined text-lg">edit</span>}>
               {codigo ? 'Editar código' : 'Informar código'}
             </Button>
-          </div>
+          </div> : null}
         </>
       )}
 

@@ -4,6 +4,7 @@ import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { FaturaDetailPage } from './FaturaDetailPage';
+import { useAuthStore } from '../../store/auth-store';
 import { financeiroApi } from '../../services/http/financeiro-api';
 import { cadastrosApi } from '../../services/http/cadastros-api';
 import { conciliacaoFaturaApi } from '../../services/http/conciliacao-fatura-api';
@@ -110,6 +111,65 @@ describe('FaturaDetailPage', () => {
     const dialogo = await screen.findByRole('dialog');
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Fechar fatura' }));
     await waitFor(() => expect(financeiroApi.faturas.fechar).toHaveBeenCalledWith(expect.any(String), null));
+  });
+
+  it('se fechar falhar, o código digitado continua no diálogo', async () => {
+    vi.mocked(cadastrosApi.contasBancarias.listar).mockResolvedValue({ items: [] } as never);
+    vi.mocked(financeiroApi.faturas.obterPorId).mockResolvedValue({
+      id: 'f1', cartaoNome: 'Visa', competencia: '2026-04', dataFechamento: '2026-04-10',
+      dataVencimento: '2026-04-20', valorTotal: 0, quantidadeItens: 0, statusCodigo: 'ABERTA', statusNome: 'Aberta', itens: []
+    } as never);
+    vi.mocked(financeiroApi.faturas.listarItens).mockResolvedValue({ items: [], page: 1, pageSize: 50, totalItems: 0, totalPages: 0 });
+    vi.mocked(financeiroApi.faturas.fechar).mockRejectedValueOnce(new Error('Falhou'));
+    render(
+      <MemoryRouter initialEntries={['/faturas/f1']}>
+        <Routes>
+          <Route path="/faturas/:id" element={<FaturaDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+      { wrapper: TestWrapper }
+    );
+    const boleto = '00190500954014481606906809350314337370000000100';
+    await userEvent.click(await screen.findByRole('button', { name: 'Fechar fatura' }));
+    let dialogo = await screen.findByRole('dialog');
+    await userEvent.type(within(dialogo).getByLabelText(/código de pagamento \(pix ou boleto\)/i), boleto);
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Fechar fatura' }));
+    await waitFor(() => expect(financeiroApi.faturas.fechar).toHaveBeenCalledWith('f1', boleto));
+    expect(await screen.findByText('Falhou')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar fatura' }));
+    dialogo = await screen.findByRole('dialog');
+    expect(within(dialogo).getByLabelText(/código de pagamento \(pix ou boleto\)/i)).toHaveValue(boleto);
+  });
+
+  it('Membro não vê fechar, reabrir, pagar nem estornar', async () => {
+    useAuthStore.setState({
+      currentUser: { userId: 'u1', displayName: 'Ana', workspace: { id: 'w1', nome: 'Casa', papel: 'Membro' } }
+    } as never);
+    try {
+      vi.mocked(cadastrosApi.contasBancarias.listar).mockResolvedValue({ items: [] } as never);
+      vi.mocked(financeiroApi.faturas.obterPorId).mockResolvedValue({
+        id: 'f1', cartaoNome: 'Visa', competencia: '2026-04', dataFechamento: '2026-04-10',
+        dataVencimento: '2026-04-20', valorTotal: 100, quantidadeItens: 0, statusCodigo: 'FECHADA', statusNome: 'Fechada', itens: []
+      } as never);
+      vi.mocked(financeiroApi.faturas.listarItens).mockResolvedValue({ items: [], page: 1, pageSize: 50, totalItems: 0, totalPages: 0 });
+      render(
+        <MemoryRouter initialEntries={['/faturas/f1']}>
+          <Routes>
+            <Route path="/faturas/:id" element={<FaturaDetailPage />} />
+          </Routes>
+        </MemoryRouter>,
+        { wrapper: TestWrapper }
+      );
+      expect(await screen.findByText('Só administradores da família registram o pagamento da fatura.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Reabrir fatura' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Fechar fatura' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Confirmar pagamento' })).not.toBeInTheDocument();
+      // O código de pagamento continua editável para o membro.
+      expect(screen.getByRole('button', { name: /informar código/i })).toBeInTheDocument();
+    } finally {
+      useAuthStore.setState({ currentUser: null, token: null } as never);
+    }
   });
 
   it('mostra a compra cancelada e o estorno como par que soma zero (PRD-01)', async () => {
