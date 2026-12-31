@@ -6,12 +6,12 @@ import { BankIconPicker } from './BankIconPicker';
 describe('seletores de cor e ícone (UX-W-27)', () => {
   it('expõe nome e estado de cada cor e permite limpar', async () => {
     const onChange = vi.fn();
-    render(<ColorPicker value="#3b82f6" onChange={onChange} />);
-    expect(screen.getByRole('button', { name: 'Azul' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Verde' })).toHaveAttribute('aria-pressed', 'false');
+    render(<ColorPicker value="#e8b923" onChange={onChange} />);
+    expect(screen.getByRole('button', { name: 'Dourado' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Cinza' })).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(screen.getByRole('button', { name: 'Sem cor' }));
     expect(onChange).toHaveBeenLastCalledWith('');
-    await userEvent.click(screen.getByRole('button', { name: 'Azul' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Dourado' }));
     expect(onChange).toHaveBeenLastCalledWith('');
   });
 

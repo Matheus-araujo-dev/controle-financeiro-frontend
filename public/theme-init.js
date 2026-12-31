@@ -2,7 +2,7 @@
 // claro num sistema escuro vê a tela escura até o JavaScript carregar. Arquivo externo porque a
 // CSP não permite script inline. Mantém a mesma regra de `src/store/theme-store.ts`.
 (function () {
-  var COLORS = { dark: '#0d0f11', light: '#f3f5f4' };
+  var COLORS = { dark: '#0f0f0f', light: '#f5f5f5' };
   var preference = 'system';
   try {
     var stored = localStorage.getItem('theme-preference');

@@ -200,9 +200,9 @@ function renderStyles() {
   <fonts count="7">
     <font><sz val="11"/><name val="Calibri"/></font>
     <font><b/><sz val="11"/><name val="Calibri"/></font>
-    <font><b/><sz val="13"/><name val="Calibri"/><color rgb="FF111827"/></font>
-    <font><sz val="10"/><name val="Calibri"/><color rgb="FF6B7280"/></font>
-    <font><b/><sz val="11"/><name val="Calibri"/><color rgb="FF111827"/></font>
+    <font><b/><sz val="13"/><name val="Calibri"/><color rgb="FF181818"/></font>
+    <font><sz val="10"/><name val="Calibri"/><color rgb="FF727272"/></font>
+    <font><b/><sz val="11"/><name val="Calibri"/><color rgb="FF181818"/></font>
     <font><sz val="11"/><name val="Calibri"/><color rgb="FF059669"/></font>
     <font><sz val="11"/><name val="Calibri"/><color rgb="FFB91C1C"/></font>
   </fonts>
@@ -212,9 +212,9 @@ function renderStyles() {
   </fills>
   <borders count="4">
     <border><left/><right/><top/><bottom/><diagonal/></border>
-    <border><left style="thick"><color rgb="FF2BF58E"/></left><right/><top/><bottom/><diagonal/></border>
-    <border><left/><right/><top/><bottom style="medium"><color rgb="FF2BF58E"/></bottom><diagonal/></border>
-    <border><left/><right/><top style="medium"><color rgb="FF2BF58E"/></top><bottom/><diagonal/></border>
+    <border><left style="thick"><color rgb="FFE8B923"/></left><right/><top/><bottom/><diagonal/></border>
+    <border><left/><right/><top/><bottom style="medium"><color rgb="FFE8B923"/></bottom><diagonal/></border>
+    <border><left/><right/><top style="medium"><color rgb="FFE8B923"/></top><bottom/><diagonal/></border>
   </borders>
   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
   <cellXfs count="11">

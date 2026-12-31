@@ -13,8 +13,8 @@ const LIGHT_QUERY = '(prefers-color-scheme: light)';
 
 /** Cor da barra do navegador/PWA = superfície de cada tema (mesmos valores de `theme.css`). */
 export const THEME_COLORS: Record<ResolvedTheme, string> = {
-  dark: '#0d0f11',
-  light: '#f3f5f4',
+  dark: '#0f0f0f',
+  light: '#f5f5f5',
 };
 
 export function readThemePreference(): ThemePreference {

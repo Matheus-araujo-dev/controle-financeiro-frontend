@@ -26,7 +26,7 @@ describe('theme-init.js (R2-FE-30)', () => {
   it('aplica a preferência salva antes do bundle', () => {
     const { theme, meta } = run('light', false);
     expect(theme).toBe('light');
-    expect(meta.content).toBe('#f3f5f4');
+    expect(meta.content).toBe('#f5f5f5');
     expect(meta.hasAttribute('media')).toBe(false);
     expect(run('dark', true).theme).toBe('dark');
   });

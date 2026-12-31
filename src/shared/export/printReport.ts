@@ -86,17 +86,17 @@ body{font-family:'Segoe UI',Calibri,Arial,sans-serif;font-size:11pt;color:#1a1a1
 ${SHARED_CSS}
 .data-section{padding:0 24px 24px}
 table{width:100%;border-collapse:collapse;margin-top:16px;font-size:10pt}
-thead th{background:#1f2329;color:#2bf58e;font-weight:700;padding:8px 10px;text-align:left;font-size:9pt;letter-spacing:.02em}
+thead th{background:#232323;color:#e8b923;font-weight:700;padding:8px 10px;text-align:left;font-size:9pt;letter-spacing:.02em}
 thead th.right{text-align:right}
-tbody tr:nth-child(even){background:#f8fafc}
-tbody td{padding:6px 10px;border-bottom:1px solid #f1f5f9}
+tbody tr:nth-child(even){background:#fafafa}
+tbody td{padding:6px 10px;border-bottom:1px solid #f4f4f4}
 td.right{text-align:right}
 td.pos{color:#059669;font-weight:600}
 td.neg{color:#dc2626;font-weight:600}
-.total-row td{font-weight:700;border-top:2px solid #2bf58e!important;border-bottom:none;padding-top:8px}
-.date-group-header td{background:#f1f5f9;padding:4px 10px;border-bottom:0.5px solid #e5e7eb}
+.total-row td{font-weight:700;border-top:2px solid #e8b923!important;border-bottom:none;padding-top:8px}
+.date-group-header td{background:#f4f4f4;padding:4px 10px;border-bottom:0.5px solid #e7e7e7}
 .dg-label{display:flex;justify-content:space-between;align-items:baseline}
-.dg-date{font-size:8.5pt;font-weight:700;color:#374151;letter-spacing:.01em}
+.dg-date{font-size:8.5pt;font-weight:700;color:#404040;letter-spacing:.01em}
 .dg-total{font-size:9pt;font-weight:700}
 .dg-total.pos{color:#059669}
 .dg-total.neg{color:#dc2626}

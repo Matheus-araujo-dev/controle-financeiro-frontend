@@ -63,8 +63,8 @@ describe('DashboardSaldoPorConta', () => {
     const contas = [makeConta({ cor: null })];
     const { container } = render(<DashboardSaldoPorConta contas={contas} />);
     const iconContainer = container.querySelector('[style*="background-color"]') as HTMLElement;
-    // Browser converts #2bf58e20 → rgba(43, 245, 142, 0.125)
-    expect(iconContainer?.style.backgroundColor).toMatch(/43.*245.*142|2bf58e/i);
+    // Browser converts #e8b92320 → rgba(232, 185, 35, 0.125)
+    expect(iconContainer?.style.backgroundColor).toMatch(/232.*185.*35|e8b923/i);
   });
 
   it('uses provided cor', () => {

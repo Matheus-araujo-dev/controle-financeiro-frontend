@@ -10,8 +10,8 @@
   "display_override": [
     "standalone"
   ],
-  "theme_color": "#0d0f11",
-  "background_color": "#0d0f11",
+  "theme_color": "#0f0f0f",
+  "background_color": "#0f0f0f",
   "categories": [
     "finance",
     "productivity"
