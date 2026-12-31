@@ -20,7 +20,7 @@ export function QuickAddCartaoModal({ open, onClose, onSuccess }: Props) {
   const [diaFechamento, setDiaFechamento] = useState(1);
   const [diaVencimento, setDiaVencimento] = useState(10);
   const [icone, setIcone] = useState<string>('credit_card');
-  const [cor, setCor] = useState<string>('#2bf58e');
+  const [cor, setCor] = useState<string>('#e8b923');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -65,7 +65,7 @@ export function QuickAddCartaoModal({ open, onClose, onSuccess }: Props) {
     setDiaFechamento(1);
     setDiaVencimento(10);
     setIcone('credit_card');
-    setCor('#2bf58e');
+    setCor('#e8b923');
     setError(undefined);
     onClose();
   }

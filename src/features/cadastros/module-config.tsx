@@ -853,7 +853,7 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
     limiteCredito: null,
     ativo: true,
     icone: 'credit_card',
-    cor: '#2bf58e',
+    cor: '#e8b923',
     recebedorPadraoFaturaId: '',
     formaPagamentoPadraoFaturaId: '',
     pagadorPadraoId: ''
@@ -886,7 +886,7 @@ export const cartoesModuleConfig: MasterDataModuleConfig<CartaoResumo, CartaoDet
     limiteCredito: detail.limiteCredito,
     ativo: detail.ativo,
     icone: detail.icone ?? 'credit_card',
-    cor: detail.cor ?? '#2bf58e',
+    cor: detail.cor ?? '#e8b923',
     recebedorPadraoFaturaId: detail.recebedorPadraoFaturaId ?? '',
     formaPagamentoPadraoFaturaId: detail.formaPagamentoPadraoFaturaId ?? '',
     pagadorPadraoId: detail.pagadorPadraoId ?? ''

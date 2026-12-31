@@ -7,7 +7,7 @@ type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'child
 };
 
 /**
- * Caixa de seleção do app: caixa nativa com aparência própria (verde do tema, não o azul do
+ * Caixa de seleção do app: caixa nativa com aparência própria (dourado do tema, não o azul do
  * sistema), espaço fixo até o texto e alinhada à primeira linha quando o rótulo quebra.
  */
 export function Checkbox({ children, className = '', disabled, ...inputProps }: CheckboxProps) {

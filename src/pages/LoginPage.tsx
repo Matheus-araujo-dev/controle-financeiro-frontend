@@ -77,7 +77,7 @@ export function LoginPage() {
           </p>
           <h1 className="mb-3 font-headline text-4xl font-extrabold tracking-tight text-on-surface">
             Bem-vindo{' '}
-            <span className="text-primary" style={{ textShadow: '0 0 30px rgba(63,255,139,0.4)' }}>
+            <span className="text-primary" style={{ textShadow: '0 0 30px rgba(232,185,35,0.4)' }}>
               de volta
             </span>
           </h1>
@@ -99,7 +99,7 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={handleGoogleLogin}
-                  className="flex h-14 w-full cursor-pointer select-none items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white text-base font-semibold text-gray-700 shadow-sm transition-all hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.98] active:bg-gray-100"
+                  className="flex h-14 w-full cursor-pointer select-none items-center justify-center gap-3 rounded-xl border border-neutral-200 bg-white text-base font-semibold text-neutral-700 shadow-sm transition-all hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-[0.98] active:bg-neutral-100"
                 >
                   <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>

@@ -9,10 +9,10 @@ import { InlineError } from '../../../components/states/InlineError';
 import { formatPercent, formatSignedPercent } from '../../../shared/format';
 
 const TIPO_COLORS: Record<number, string> = {
-  1: '#2bf58e',
-  2: '#a3e635',
-  3: '#f5c842',
-  4: '#f59342',
+  1: '#e8b923',
+  2: '#f5dc8c',
+  3: '#856400',
+  4: '#c4c4c4',
   5: '#8a8a8a'
 };
 

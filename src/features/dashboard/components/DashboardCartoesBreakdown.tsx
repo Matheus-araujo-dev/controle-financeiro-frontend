@@ -72,7 +72,7 @@ export function DashboardCartoesBreakdown({ competencia }: DashboardCartoesBreak
           <ul className="space-y-2">
             {grouped.map((g) => {
               const meta = cartaoMap.get(g.cartaoId);
-              const cor = meta?.cor ?? '#2bf58e';
+              const cor = meta?.cor ?? '#e8b923';
               const icone = meta?.icone ?? 'credit_card';
               const pct = totalFaturas > 0 ? (g.valor / totalFaturas) * 100 : 0;
               return (

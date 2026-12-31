@@ -70,7 +70,7 @@ describe('manifesto e ícones do PWA (UX-M-12)', () => {
     expect(manifest.id).toBe('/');
     expect(manifest.short_name).toBe('Finanças');
     expect(manifest.orientation).toBeUndefined();
-    expect(manifest.theme_color).toBe('#0d0f11');
+    expect(manifest.theme_color).toBe('#0f0f0f');
     expect(manifest.shortcuts.map((s) => s.url)).toContain('/dashboard?lancar=1');
   });
 
@@ -110,7 +110,7 @@ describe('manifesto e ícones do PWA (UX-M-12)', () => {
     const html = read('index.html');
     expect(html).toContain('<link rel="apple-touch-icon" href="/icons/apple-touch-icon-180.png" />');
     expect(html).toContain('<meta name="apple-mobile-web-app-title" content="Finanças" />');
-    expect(html).toContain('<meta name="theme-color" content="#0d0f11" media="(prefers-color-scheme: dark)" />');
-    expect(html).toContain('<meta name="theme-color" content="#f3f5f4" media="(prefers-color-scheme: light)" />');
+    expect(html).toContain('<meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)" />');
+    expect(html).toContain('<meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />');
   });
 });

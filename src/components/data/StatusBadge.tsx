@@ -1,11 +1,11 @@
 export type StatusTone = 'success' | 'neutral' | 'danger' | 'warning' | 'info';
 
 const toneStyles: Record<StatusTone, { dot: string; text: string; bg: string }> = {
-  success: { dot: 'bg-primary', text: 'text-primary', bg: 'bg-primary/10' },
+  success: { dot: 'bg-success', text: 'text-success', bg: 'bg-success/10' },
   neutral: { dot: 'bg-on-surface-variant', text: 'text-on-surface-variant', bg: 'bg-on-surface/5' },
   danger: { dot: 'bg-error', text: 'text-error', bg: 'bg-error/10' },
   warning: { dot: 'bg-warning', text: 'text-warning', bg: 'bg-warning/10' },
-  // `info` tem token próprio (azul), distinto de success/primary (CC-03/UX-W-03).
+  // `info` tem token próprio (cinza), distinto de success/primary (CC-03/UX-W-03).
   info: { dot: 'bg-info', text: 'text-info', bg: 'bg-info/10' }
 };
 

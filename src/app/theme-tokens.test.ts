@@ -28,6 +28,15 @@ describe('tokens de tema (UX-W-03/PROD-07)', () => {
     }
   });
 
+  it('interface sem azul: o canal azul nunca é o mais forte (paleta oficial)', () => {
+    const cores = [...css.matchAll(/#([0-9a-f]{6})\b/gi)].map((m) => m[1]);
+    expect(cores.length).toBeGreaterThan(50);
+    for (const hex of cores) {
+      const [r, g, b] = [0, 2, 4].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+      expect(b, `#${hex}`).toBeLessThanOrEqual(Math.max(r, g));
+    }
+  });
+
   it('ícone com nome fora do subset não estoura a largura do layout (vira texto longo)', () => {
     const icon = block('  .material-symbols-outlined');
     expect(icon).toContain('max-width: 1em;');

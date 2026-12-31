@@ -17,7 +17,7 @@ export function QuickAddContaBancariaModal({ open, onClose, onSuccess }: Props) 
   const [nome, setNome] = useState('');
   const [banco, setBanco] = useState('');
   const [icone, setIcone] = useState<string>('account_balance');
-  const [cor, setCor] = useState<string>('#2bf58e');
+  const [cor, setCor] = useState<string>('#e8b923');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -56,7 +56,7 @@ export function QuickAddContaBancariaModal({ open, onClose, onSuccess }: Props) 
     setNome('');
     setBanco('');
     setIcone('account_balance');
-    setCor('#2bf58e');
+    setCor('#e8b923');
     setError(undefined);
     onClose();
   }
