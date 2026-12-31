@@ -49,62 +49,62 @@ function fmtDate(iso: string): string {
 const CSS = `
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 @page{size:A4 portrait;margin:14mm 12mm}
-body{font-family:'Segoe UI',Arial,sans-serif;font-size:9pt;color:#111827;background:#fff}
+body{font-family:'Segoe UI',Arial,sans-serif;font-size:9pt;color:#181818;background:#fff}
 
-.doc-header{background:#1f2329;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
-.brand{font-size:15pt;font-weight:700;color:#2bf58e;letter-spacing:-.02em}
-.brand span{color:#e8eae9}
+.doc-header{background:#232323;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:15pt;font-weight:700;color:#e8b923;letter-spacing:-.02em}
+.brand span{color:#eaeaea}
 .doc-meta{text-align:right}
-.doc-meta h1{font-size:12pt;font-weight:700;color:#e8eae9}
-.doc-meta .sub{font-size:8pt;color:#98a09d;margin-top:3px}
+.doc-meta h1{font-size:12pt;font-weight:700;color:#eaeaea}
+.doc-meta .sub{font-size:8pt;color:#9e9e9e;margin-top:3px}
 
 .body{padding:14px 0 0}
 
 .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
-.kpi-card{border:1px solid #e5e7eb;border-radius:8px;padding:9px 12px}
-.kpi-label{font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;margin-bottom:4px}
+.kpi-card{border:1px solid #e7e7e7;border-radius:8px;padding:9px 12px}
+.kpi-label{font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#727272;margin-bottom:4px}
 .kpi-value{font-size:13pt;font-weight:800;line-height:1.1}
 .kpi-value.pos{color:#059669}
 .kpi-value.neg{color:#dc2626}
-.kpi-value.neutral{color:#1f2329}
+.kpi-value.neutral{color:#232323}
 .kpi-value.warn{color:#d97706}
 
 .res-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
-.res-card{border:1px solid #e5e7eb;border-radius:8px;padding:9px 12px}
-.res-label{font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#6b7280;margin-bottom:4px}
+.res-card{border:1px solid #e7e7e7;border-radius:8px;padding:9px 12px}
+.res-label{font-size:6.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#727272;margin-bottom:4px}
 .res-value{font-size:14pt;font-weight:800;line-height:1.1}
 .res-value.pos{color:#059669}
 .res-value.neg{color:#dc2626}
-.res-bar{display:flex;height:5px;border-radius:4px;overflow:hidden;margin-top:6px;background:#f3f4f6}
+.res-bar{display:flex;height:5px;border-radius:4px;overflow:hidden;margin-top:6px;background:#f4f4f4}
 .res-bar-pos{background:#059669}
 .res-bar-neg{background:#dc2626}
 
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .section{margin-bottom:14px}
-.sec-title{font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#374151;border-bottom:1.5px solid #1f2329;padding-bottom:4px;margin-bottom:8px}
+.sec-title{font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#404040;border-bottom:1.5px solid #232323;padding-bottom:4px;margin-bottom:8px}
 
 table{width:100%;border-collapse:collapse}
-th{background:#1f2329;color:#e8eae9;padding:5px 8px;text-align:left;font-size:7pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+th{background:#232323;color:#eaeaea;padding:5px 8px;text-align:left;font-size:7pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 th.r{text-align:right}
-td{padding:5px 8px;border-bottom:.5px solid #f3f4f6;font-size:8.5pt;vertical-align:middle}
+td{padding:5px 8px;border-bottom:.5px solid #f4f4f4;font-size:8.5pt;vertical-align:middle}
 tr:last-child td{border-bottom:none}
-tr:nth-child(even) td{background:#f9fafb}
+tr:nth-child(even) td{background:#fafafa}
 .r{text-align:right}
 .pos{color:#059669;font-weight:700}
 .neg{color:#dc2626;font-weight:700}
-.muted{color:#6b7280}
+.muted{color:#727272}
 .tipo-badge{display:inline-block;padding:1px 5px;border-radius:4px;font-size:7pt;font-weight:700;text-transform:uppercase}
 .tipo-pagar{background:#fee2e2;color:#dc2626}
 .tipo-receber{background:#d1fae5;color:#059669}
 .tipo-saida{background:#fee2e2;color:#dc2626}
 .tipo-entrada{background:#d1fae5;color:#059669}
 
-.bar-wrap{background:#e5e7eb;border-radius:3px;height:5px;margin-top:3px;overflow:hidden}
+.bar-wrap{background:#e7e7e7;border-radius:3px;height:5px;margin-top:3px;overflow:hidden}
 .bar-ok{background:#059669}
 .bar-warn{background:#d97706}
 .bar-over{background:#dc2626}
 
-.doc-footer{margin-top:16px;padding-top:8px;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;font-size:7pt;color:#9ca3af}
+.doc-footer{margin-top:16px;padding-top:8px;border-top:1px solid #e7e7e7;display:flex;justify-content:space-between;font-size:7pt;color:#a2a2a2}
 `;
 
 function kpiCard(label: string, value: number, cls: 'pos' | 'neg' | 'neutral' | 'warn'): string {
@@ -161,7 +161,7 @@ function buildContas(contas: DashboardPrintData['contas']): string {
       <thead><tr><th>Conta</th><th>Banco</th><th class="r">Saldo</th></tr></thead>
       <tbody>
         ${rows}
-        <tr style="font-weight:700;background:#f9fafb">
+        <tr style="font-weight:700;background:#fafafa">
           <td colspan="2" style="font-weight:700">Total</td>
           <td class="r ${total >= 0 ? 'pos' : 'neg'}">${esc(fmtCurrency(total))}</td>
         </tr>

@@ -17,25 +17,25 @@ export function esc(value: string): string {
 export const SHARED_CSS = `
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
-.doc-header{background:#1f2329;padding:14px 24px;display:flex;justify-content:space-between;align-items:center}
-.brand{font-size:16pt;font-weight:700;color:#2bf58e;letter-spacing:-.02em}
-.brand span{color:#e8eae9}
+.doc-header{background:#232323;padding:14px 24px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:16pt;font-weight:700;color:#e8b923;letter-spacing:-.02em}
+.brand span{color:#eaeaea}
 .doc-meta{text-align:right}
-.doc-meta h1{font-size:13pt;font-weight:700;color:#e8eae9}
-.doc-meta .sub{font-size:9pt;color:#98a09d;margin-top:3px}
+.doc-meta h1{font-size:13pt;font-weight:700;color:#eaeaea}
+.doc-meta .sub{font-size:9pt;color:#9e9e9e;margin-top:3px}
 
-.summary{display:flex;border-bottom:1px solid #e5e7eb}
-.sum-card{flex:1;padding:10px 24px;border-right:1px solid #e5e7eb}
+.summary{display:flex;border-bottom:1px solid #e7e7e7}
+.sum-card{flex:1;padding:10px 24px;border-right:1px solid #e7e7e7}
 .sum-card:last-child{border-right:none}
-.sum-label{font-size:7.5pt;text-transform:uppercase;letter-spacing:.05em;color:#6b7280;font-weight:700}
+.sum-label{font-size:7.5pt;text-transform:uppercase;letter-spacing:.05em;color:#727272;font-weight:700}
 .sum-value{font-size:14pt;font-weight:700;margin-top:3px}
 .sum-value.pos{color:#059669}
 .sum-value.neg{color:#dc2626}
 
-.filters-bar{padding:6px 24px;font-size:9pt;color:#6b7280;background:#f8fafc;border-bottom:1px solid #e5e7eb}
-.filters-bar strong{color:#374151}
+.filters-bar{padding:6px 24px;font-size:9pt;color:#727272;background:#fafafa;border-bottom:1px solid #e7e7e7}
+.filters-bar strong{color:#404040}
 
-.doc-footer{padding:10px 24px;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;font-size:8pt;color:#9ca3af;margin-top:auto}
+.doc-footer{padding:10px 24px;border-top:1px solid #e7e7e7;display:flex;justify-content:space-between;font-size:8pt;color:#a2a2a2;margin-top:auto}
 `;
 
 export function buildHeader(title: string, now: string, periodStr: string): string {

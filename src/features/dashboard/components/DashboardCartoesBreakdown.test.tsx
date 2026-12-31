@@ -130,10 +130,10 @@ describe('DashboardCartoesBreakdown', () => {
     });
     const { container } = renderComponent();
     await screen.findByText('Unknown Card');
-    // Fallback color is #2bf58e; browser may convert to rgba
+    // Fallback color is #e8b923; browser may convert to rgba
     const iconContainer = container.querySelector('[style*="background-color"]') as HTMLElement;
     expect(iconContainer).toBeInTheDocument();
-    expect(iconContainer.style.backgroundColor).toMatch(/43.*245.*142|2bf58e/i);
+    expect(iconContainer.style.backgroundColor).toMatch(/232.*185.*35|e8b923/i);
   });
 
   it('shows "Ver todas" link to /faturas', async () => {

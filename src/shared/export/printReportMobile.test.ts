@@ -105,9 +105,9 @@ describe('buildMobilePrintHtml', () => {
     expect(html).toContain('3 registros');
   });
 
-  it('usa borda esmeralda #2bf58e no separador de grupo', () => {
+  it('usa borda dourada #e8b923 no separador de grupo', () => {
     const html = buildMobilePrintHtml(baseDef);
-    expect(html).toContain('border-bottom:1.5px solid #2bf58e');
+    expect(html).toContain('border-bottom:1.5px solid #e8b923');
   });
 
   it('renderiza linha de total com label e valor correto', () => {
@@ -144,9 +144,9 @@ describe('buildMobilePrintHtml', () => {
     expect(html).not.toContain('<div class="total-row">');
   });
 
-  it('usa borda esmeralda #2bf58e na linha de total', () => {
+  it('usa borda dourada #e8b923 na linha de total', () => {
     const html = buildMobilePrintHtml(baseDef);
-    expect(html).toContain('border-top:2px solid #2bf58e');
+    expect(html).toContain('border-top:2px solid #e8b923');
   });
 });
 

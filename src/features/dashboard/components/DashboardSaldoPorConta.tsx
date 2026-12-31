@@ -32,7 +32,7 @@ export function DashboardSaldoPorConta({ contas }: Props) {
       ) : (
         <ul className="space-y-2">
           {sorted.map((conta) => {
-            const cor = conta.cor ?? '#2bf58e';
+            const cor = conta.cor ?? '#e8b923';
             const icone = conta.icone ?? 'account_balance';
             const isPositive = conta.saldoAtual >= 0;
 

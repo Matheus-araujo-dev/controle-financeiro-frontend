@@ -1,16 +1,17 @@
+// Paleta oficial: preto, branco, cinza, amarelo e dourado.
 const PRESET_COLORS = [
-  { value: '#2bf58e', label: 'Esmeralda' },
-  { value: '#22c55e', label: 'Verde' },
-  { value: '#84cc16', label: 'Lima' },
-  { value: '#eab308', label: 'Âmbar' },
-  { value: '#f97316', label: 'Laranja' },
-  { value: '#ef4444', label: 'Vermelho' },
-  { value: '#ec4899', label: 'Rosa' },
-  { value: '#8b5cf6', label: 'Roxo' },
-  { value: '#3b82f6', label: 'Azul' },
-  { value: '#06b6d4', label: 'Ciano' },
-  { value: '#78716c', label: 'Pedra' },
-  { value: '#6b7280', label: 'Cinza' },
+  { value: '#e8b923', label: 'Dourado' },
+  { value: '#f5dc8c', label: 'Dourado claro' },
+  { value: '#b8860b', label: 'Ouro velho' },
+  { value: '#856400', label: 'Dourado escuro' },
+  { value: '#ffd966', label: 'Amarelo' },
+  { value: '#fff0b8', label: 'Creme' },
+  { value: '#5c4700', label: 'Bronze' },
+  { value: '#f5f5f5', label: 'Branco' },
+  { value: '#c4c4c4', label: 'Cinza claro' },
+  { value: '#8c8c8c', label: 'Cinza' },
+  { value: '#5f5f5f', label: 'Cinza escuro' },
+  { value: '#3a3a3a', label: 'Grafite' },
 ];
 
 type ColorPickerProps = {

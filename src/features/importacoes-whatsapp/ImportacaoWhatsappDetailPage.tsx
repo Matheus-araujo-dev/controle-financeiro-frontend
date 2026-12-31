@@ -314,7 +314,7 @@ function renderReviewRecordSummary(
         <Typography.Text strong ellipsis={{ tooltip: effectiveDescription }}>
           {effectiveDescription}
         </Typography.Text>
-        {payload.ehEstorno ? <Tag color="purple">Estorno</Tag> : null}
+        {payload.ehEstorno ? <Tag color="gold">Estorno</Tag> : null}
       </div>
 
       <Space wrap size={[8, 8]}>
@@ -703,7 +703,7 @@ export function ImportacaoWhatsappDetailPage() {
       ) : null}
 
       {hasConfirmedCardItems && invoiceClosureCompleted ? (
-        <Card size="small" style={{ borderColor: 'var(--ant-color-success)', backgroundColor: 'rgba(63, 255, 139, 0.08)' }}>
+        <Card size="small" style={{ borderColor: 'var(--ant-color-success)', backgroundColor: 'rgba(64, 216, 153, 0.08)' }}>
           <Typography.Text>
             Fechamento da fatura concluído. Reabra a importação para edição se precisar refazer a materialização.
           </Typography.Text>

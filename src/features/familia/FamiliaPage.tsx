@@ -165,7 +165,7 @@ function MinhasParticipacoes() {
                 key={p.id}
                 avatar={
                   <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-primary/10 border border-primary/20">
-                    <span className="material-symbols-outlined text-base" style={{ color: '#2bf58e' }}>workspaces</span>
+                    <span className="material-symbols-outlined text-base" style={{ color: '#e8b923' }}>workspaces</span>
                   </div>
                 }
                 title={<span className={ativo ? 'font-bold' : undefined}>{p.nome}</span>}

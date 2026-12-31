@@ -6,7 +6,7 @@ import { formatCurrencyBRL } from '../../../shared/currency';
 import { loadAllItems } from '../../../shared/load-all-pages';
 import { InlineError } from '../../../components/states/InlineError';
 
-function ProgressRing({ percent, color = '#2bf58e', size = 64 }: { percent: number; color?: string; size?: number }) {
+function ProgressRing({ percent, color = '#e8b923', size = 64 }: { percent: number; color?: string; size?: number }) {
   const r = (size - 8) / 2;
   const circ = 2 * Math.PI * r;
   const filled = circ * Math.min(1, Math.max(0, percent));
